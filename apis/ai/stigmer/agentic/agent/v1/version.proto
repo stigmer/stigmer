@@ -52,6 +52,20 @@ message AgentVersionEntry {
   // subagent pins, skill and plugin references, declared keys and vaults a
   // turn on this version runs with.
   AgentSpec spec_snapshot = 7;
+
+  // This version's place in the agent's history, the oldest being 1: the
+  // number a person calls the version by.
+  //
+  // The newest version's number is how many versions the agent has, since
+  // a version is never removed while the agent exists. 0 for an agent saved
+  // before versions were kept, until its next save.
+  //
+  // @internal
+  // Counted at read from the version archive, in the history's order
+  // (archive instant, then sequence), never stored. A version's place never
+  // changes: an agent's archived rows are repointed, never duplicated, and
+  // go only with the agent.
+  uint32 number = 8;
 }
 
 // ListAgentVersionsInput requests the version history for an agent.
@@ -76,7 +90,8 @@ message ListAgentVersionsInput {
 
 // ListAgentVersionsResponse contains a page of agent version history.
 message ListAgentVersionsResponse {
-  // Ordered list of versions (newest first).
+  // Ordered list of versions (newest first). The first page's first entry
+  // is the newest version, and its number is how many versions there are.
   repeated AgentVersionEntry entries = 1;
 
   // Set when more entries may follow: pass it as page_token to continue.

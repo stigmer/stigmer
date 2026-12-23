@@ -1072,6 +1072,46 @@ export function describeStoreContract(
         await fx.store.listAuditRecordsPage(KIND, "acme", foreign!.seq, 10),
       ).toEqual([]);
     });
+    it("countAuditRecordsThrough is a record's place in its history, the oldest 1, unmoved by later versions", async () => {
+      const org = makeOrganization();
+      for (const hash of ["hash-1", "hash-2", "hash-3"]) {
+        await fx.store.saveAudit(KIND, "acme", OrganizationSchema, org, hash, "");
+      }
+      // Another resource's versions count for it alone.
+      await fx.store.saveAudit(KIND, "other", OrganizationSchema, org, "hash-1", "");
+
+      const places = async (): Promise<number[]> => {
+        const records = await fx.store.listAuditRecords(KIND, "acme");
+        return Promise.all(
+          records.map((record) =>
+            fx.store.countAuditRecordsThrough(KIND, "acme", record.seq),
+          ),
+        );
+      };
+      expect(await places()).toEqual([3, 2, 1]);
+
+      await fx.store.saveAudit(KIND, "acme", OrganizationSchema, org, "hash-4", "");
+      expect(await places()).toEqual([4, 3, 2, 1]);
+
+      // A tag move rewrites the tag column only: no place moves.
+      await fx.store.setAuditTag(KIND, "acme", "hash-2", "stable");
+      expect(await places()).toEqual([4, 3, 2, 1]);
+    });
+
+    it("countAuditRecordsThrough a sequence of another resource, or none, counts nothing", async () => {
+      const org = makeOrganization();
+      await fx.store.saveAudit(KIND, "acme", OrganizationSchema, org, "hash-1", "");
+      await fx.store.saveAudit(KIND, "other", OrganizationSchema, org, "hash-1", "");
+      const [foreign] = await fx.store.listAuditRecords(KIND, "other");
+
+      expect(
+        await fx.store.countAuditRecordsThrough(KIND, "acme", foreign!.seq),
+      ).toBe(0);
+      expect(
+        await fx.store.countAuditRecordsThrough(KIND, "acme", "999999999"),
+      ).toBe(0);
+    });
+
     it("deleteAuditByResourceId removes the resource's records and reports the count", async () => {
       const org = makeOrganization();
       await fx.store.saveAudit(

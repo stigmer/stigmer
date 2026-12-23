@@ -133,7 +133,7 @@ test.describe("CON-08 after the first job, the console says what comes next and 
     await editor.getByRole("button", { name: "Review change" }).click();
     await expect(editor.getByText("1 line added, 1 line removed.", { exact: false })).toBeVisible();
     await editor.getByLabel("What did you change?").fill("Flags at 5%.");
-    await editor.getByRole("button", { name: "Save as a new version" }).click();
+    await editor.getByRole("button", { name: /^Save as (version \d+|a new version)$/ }).click();
     await expect(editor).toBeHidden({ timeout: 15_000 });
     await expect(strip.getByRole("status")).toHaveText("Your change is saved as a new version.", { timeout: 15_000 });
     await expect(change.getByText("Saved as version 2.")).toBeVisible({ timeout: 15_000 });

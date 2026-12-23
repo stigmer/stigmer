@@ -9,8 +9,10 @@
 // tab, quality report and session view draw from the same two names.
 //
 // The history is mapped to `VersionEntry`, the timeline shape every
-// versioned resource shares, so the kit's `VersionTimeline` draws it as is;
-// the full spec of each version stays reachable by hash through `getSpec`.
+// versioned resource shares, so the kit's `VersionTimeline` draws it as is:
+// each version's number (its place, the oldest 1; the newest's is how many
+// there are) and who saved it, by name, else email, else id. The full spec
+// of each version stays reachable by hash through `getSpec`.
 // Tests: ./__tests__/useAgentVersions.test.tsx.
 
 import { useCallback, useMemo } from "react";
@@ -175,9 +177,11 @@ function mapProtoToVersionEntry(proto: ProtoAgentVersionEntry): VersionEntry {
       ? {
           id: proto.appliedBy.id,
           avatar: proto.appliedBy.avatar || undefined,
-          displayName: undefined,
+          displayName: proto.appliedBy.displayName || undefined,
+          email: proto.appliedBy.email || undefined,
         }
       : undefined,
+    ...(proto.number > 0 ? { number: proto.number } : {}),
     label: proto.versionHash.slice(0, SHORT_HASH_LENGTH),
     sublabel: proto.message || undefined,
     isCurrent: proto.isCurrent,

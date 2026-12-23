@@ -95,6 +95,7 @@ import {
   ANATOMY_GROUPS,
   emptyPartWords,
   foldLine,
+  PART_LABELS,
   plural,
   toolInPlainWords,
   type AnatomyGroup,
@@ -152,6 +153,12 @@ export interface AgentAnatomyProps {
   readonly renderLink?: RenderLink;
   /** The journey's strip, drawn above the groups for the owner of an agent the journey made. */
   readonly strip?: ReactNode;
+  /**
+   * How many versions the agent has, and whether the current one is the
+   * newest, for the instructions editor's "Save as version 9"; absent
+   * when the count isn't known.
+   */
+  readonly versions?: { readonly count: number; readonly currentIsNewest: boolean };
   /** For the owner of a journey agent: the change made on this visit, and its setter. */
   readonly journey?: {
     readonly change: JourneyChange;
@@ -393,19 +400,6 @@ function GroupCard({
 }
 
 /** The labels each part's row is titled by. */
-const PART_LABELS: Readonly<Record<AnatomyGroup["parts"][number], string>> = {
-  instructions: "Instructions",
-  skills: "Skills",
-  plugins: "Plugins",
-  servers: "MCP servers",
-  subagents: "Subagents",
-  tools: "Tools",
-  computer: "Computer",
-  environment: "Environment",
-  run: "Run defaults",
-  vars: "Variables",
-  hooks: "Hooks",
-};
 
 /** Parts whose editor exists today: their empty state offers Add. */
 const ADDABLE: ReadonlySet<EmptiablePart> = new Set([
@@ -751,6 +745,7 @@ function InstructionsPart(props: PartProps) {
         agentName={agent.metadata?.name ?? ""}
         stored={text}
         savedBy={savedBy}
+        {...(props.versions !== undefined ? { versions: props.versions } : {})}
         busy={props.isSaving}
         trouble={troubleFor(props, "instructions")}
         onSave={save}

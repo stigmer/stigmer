@@ -134,6 +134,22 @@ private static final long serialVersionUID = 0L;
     return metrics_.get(index);
   }
 
+  public static final int FLAGGED_RUNS_FIELD_NUMBER = 3;
+  private int flaggedRuns_ = 0;
+  /**
+   * <pre>
+   * Distinct runs with any problem: a failed check, a failed judge verdict
+   * or a person's thumbs down. A run with several is counted once.
+   * </pre>
+   *
+   * <code>int32 flagged_runs = 3 [json_name = "flaggedRuns"];</code>
+   * @return The flaggedRuns.
+   */
+  @java.lang.Override
+  public int getFlaggedRuns() {
+    return flaggedRuns_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -153,6 +169,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < metrics_.size(); i++) {
       output.writeMessage(2, metrics_.get(i));
+    }
+    if (flaggedRuns_ != 0) {
+      output.writeInt32(3, flaggedRuns_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -176,6 +195,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (flaggedRuns_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(3, flaggedRuns_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -195,6 +218,8 @@ private static final long serialVersionUID = 0L;
         != other.getRuns()) return false;
     if (!getMetricsList()
         .equals(other.getMetricsList())) return false;
+    if (getFlaggedRuns()
+        != other.getFlaggedRuns()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -212,6 +237,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + METRICS_FIELD_NUMBER;
       hash = (53 * hash) + getMetricsList().hashCode();
     }
+    hash = (37 * hash) + FLAGGED_RUNS_FIELD_NUMBER;
+    hash = (53 * hash) + getFlaggedRuns();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -355,6 +382,7 @@ private static final long serialVersionUID = 0L;
         metricsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000002);
+      flaggedRuns_ = 0;
       return this;
     }
 
@@ -404,6 +432,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.runs_ = runs_;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.flaggedRuns_ = flaggedRuns_;
+      }
     }
 
     @java.lang.Override
@@ -446,6 +477,9 @@ private static final long serialVersionUID = 0L;
             metricsBuilder_.addAllMessages(other.metrics_);
           }
         }
+      }
+      if (other.getFlaggedRuns() != 0) {
+        setFlaggedRuns(other.getFlaggedRuns());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -491,6 +525,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 18
+            case 24: {
+              flaggedRuns_ = input.readInt32();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -880,6 +919,53 @@ private static final long serialVersionUID = 0L;
         metrics_ = null;
       }
       return metricsBuilder_;
+    }
+
+    private int flaggedRuns_ ;
+    /**
+     * <pre>
+     * Distinct runs with any problem: a failed check, a failed judge verdict
+     * or a person's thumbs down. A run with several is counted once.
+     * </pre>
+     *
+     * <code>int32 flagged_runs = 3 [json_name = "flaggedRuns"];</code>
+     * @return The flaggedRuns.
+     */
+    @java.lang.Override
+    public int getFlaggedRuns() {
+      return flaggedRuns_;
+    }
+    /**
+     * <pre>
+     * Distinct runs with any problem: a failed check, a failed judge verdict
+     * or a person's thumbs down. A run with several is counted once.
+     * </pre>
+     *
+     * <code>int32 flagged_runs = 3 [json_name = "flaggedRuns"];</code>
+     * @param value The flaggedRuns to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFlaggedRuns(int value) {
+
+      flaggedRuns_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Distinct runs with any problem: a failed check, a failed judge verdict
+     * or a person's thumbs down. A run with several is counted once.
+     * </pre>
+     *
+     * <code>int32 flagged_runs = 3 [json_name = "flaggedRuns"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFlaggedRuns() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      flaggedRuns_ = 0;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.score.v1.QualitySummary)

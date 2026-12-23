@@ -6,12 +6,14 @@
  * place the error), the page's comfort when
  * it knows one, "Try again" only where trying again can help, "Sign in
  * again" for a signed-out error when the host can sign in, Copy details
- * always, and nothing at all with no error.
+ * always, and nothing at all with no error. And the reason sentence a
+ * page puts after its own headline: the kit's sentence for a failure it
+ * can place, else the error's own words as one sentence.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { ErrorMessage } from "../ErrorMessage";
+import { ErrorMessage, errorReasonSentence } from "../ErrorMessage";
 
 afterEach(cleanup);
 
@@ -103,5 +105,19 @@ describe("ErrorMessage", () => {
     expect(alert.className).toContain("stg:bg-status-failed-subtle");
     expect(alert.className).not.toContain("stg:text-destructive");
     expect(alert.className).not.toContain("/20");
+  });
+});
+
+describe("errorReasonSentence", () => {
+  it("says why in the kit's sentence for a failure it can place", () => {
+    expect(errorReasonSentence(new ConnectError("the reason", Code.Unavailable))).toBe("Stigmer didn't answer.");
+  });
+
+  it("says the error's own words as one sentence when it can't place it", () => {
+    expect(errorReasonSentence(new Error("the store is busy..."))).toBe("The store is busy.");
+  });
+
+  it("says something went wrong when the error's own words are only dots", () => {
+    expect(errorReasonSentence(new Error("..."))).toBe("Something went wrong.");
   });
 });

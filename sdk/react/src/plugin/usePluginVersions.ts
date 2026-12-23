@@ -67,7 +67,12 @@ function toVersionEntry(proto: ProtoPluginVersionEntry): VersionEntry {
     id: proto.digest,
     timestamp: proto.pushedAt ? timestampDate(proto.pushedAt) : new Date(0),
     actor: proto.pushedBy
-      ? { id: proto.pushedBy.id, avatar: proto.pushedBy.avatar || undefined, displayName: undefined }
+      ? {
+          id: proto.pushedBy.id,
+          avatar: proto.pushedBy.avatar || undefined,
+          displayName: proto.pushedBy.displayName || undefined,
+          email: proto.pushedBy.email || undefined,
+        }
       : undefined,
     label: proto.digest.slice(0, 12),
     sublabel: proto.message || undefined,

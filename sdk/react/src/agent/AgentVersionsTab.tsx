@@ -1,14 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { getUserMessage } from "@stigmer/client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { VersionTimeline } from "../version-history/VersionTimeline.js";
-import { DiffViewer } from "../version-history/DiffViewer.js";
-import { computeDiff, useAgentVersions } from "@stigmer/react-core";
-import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { useAgentVersions, useWhoAmI, type VersionEntry } from "@stigmer/react-core";
+import { ArrowLeftRight, RotateCcw } from "lucide-react";
+import { Button } from "../button/Button.js";
+import { errorReasonSentence } from "../error/ErrorMessage.js";
 import { Notice } from "../internal/surface/Notice.js";
+import { useIsNarrowerThan } from "../internal/useIsNarrowerThan.js";
+import { VersionTimeline } from "../version-history/VersionTimeline.js";
+import { changeSummary, compareAgentSpecs, type CompareWords } from "./agent-spec-diff.js";
+import { useModelRegistry } from "../models/useModelRegistry.js";
+import { agentHarnessOf } from "./run-defaults.js";
+import { plural } from "./overview/anatomy-words.js";
+import { CompareVersionsDialog } from "./versions/CompareVersionsDialog.js";
+import { GoBackDialog } from "./versions/GoBackDialog.js";
+import { TagVersionDialog } from "./versions/TagVersionDialog.js";
+import { usePinWords } from "./versions/useSubagentReads.js";
+import { useVersionResults } from "./versions/useVersionResults.js";
+import { VersionAsItWas } from "./versions/VersionAsItWas.js";
+import { VersionDetail } from "./versions/VersionDetail.js";
+import { resultWords } from "./versions/version-results.js";
+import { lastSaveOf, lastSaveWords, versionName } from "./versions/version-words.js";
 
 /** Props for {@link AgentVersionsTab}. */
 export interface AgentVersionsTabProps {
@@ -16,16 +31,44 @@ export interface AgentVersionsTabProps {
   readonly agent: Agent;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
+  /**
+   * The viewer may edit the agent: Tag it and Go back to this version are
+   * offered. The server judges each act again.
+   * @default false
+   */
+  readonly editable?: boolean;
+  /** Called with the agent as saved by Go back or tagged by Tag it. */
+  readonly onSaved?: (agent: Agent) => void;
+  /** Called when Go back was refused because the agent changed: read it again. */
+  readonly onStale?: () => void;
+  /** Opens the agent's answers on a version (Quality); the count reads as plain words without it. */
+  readonly onOpenAnswers?: (versionHash: string) => void;
+  /** Opens a version's cases; the count reads as plain words without it. */
+  readonly onOpenCases?: (versionHash: string) => void;
 }
+
+/** Below this width the opened version takes the list's place. */
+const NARROW_PX = 720;
+/** The history's page: the server's default. */
+const PAGE = 50;
+
+type Opened = { readonly view: "detail" | "asItWas"; readonly hash: string } | null;
+type Popup =
+  | { readonly kind: "compare"; readonly initial?: readonly [string, string] }
+  | { readonly kind: "tag"; readonly hash: string }
+  | { readonly kind: "back"; readonly hash: string }
+  | null;
 
 /**
  * Tab content for the "Versions" panel in the agent detail page.
  *
- * Every apply that changes an agent records a version; every conversation
- * turn records the version it ran. The timeline lists them newest first,
- * with the current one marked and each version's tag and message; selecting
- * an older version shows how its instructions differ from the current
- * version's, so a reader can see what a past turn's agent was told.
+ * Every save that changes what an agent is adds a version, numbered from
+ * the oldest. The list shows them newest first: each version's number, who
+ * saved it and when, its note, what it changed against the one before it,
+ * and how it did in the last 90 days. Opening one shows it whole, with
+ * Compare with…, See it as it was, and for an editor Tag it and Go back to
+ * this version. Going back saves that version's definition as the agent's:
+ * nothing is deleted, and the list then says it is current again.
  *
  * All visual properties flow through `--stgm-*` design tokens.
  * Zero Console dependencies — safe for platform builder embedding.
@@ -35,91 +78,317 @@ export interface AgentVersionsTabProps {
  * import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
  *
  * function History({ agent }: { agent: Agent }) {
- *   return <AgentVersionsTab agent={agent} />;
+ *   return <AgentVersionsTab agent={agent} editable onSaved={() => {}} />;
  * }
  * ```
  */
-export function AgentVersionsTab({ agent, className }: AgentVersionsTabProps) {
-  const [selectedHash, setSelectedHash] = useState<string | null>(null);
-  const versionPages = useAgentVersions(
-    agent.metadata?.org ?? "",
-    agent.metadata?.slug ?? "",
+export function AgentVersionsTab({
+  agent,
+  className,
+  editable = false,
+  onSaved,
+  onStale,
+  onOpenAnswers,
+  onOpenCases,
+}: AgentVersionsTabProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const narrow = useIsNarrowerThan(rootRef, NARROW_PX);
+  const [opened, setOpened] = useState<Opened>(null);
+  const [popup, setPopup] = useState<Popup>(null);
+  const pages = useAgentVersions(agent.metadata?.org ?? "", agent.metadata?.slug ?? "");
+  const { versions, isLoading, error, refetch, getSpec } = pages;
+  const { account } = useWhoAmI();
+  const viewerId = account?.metadata?.id;
+
+  // A save here or elsewhere moves the agent's current version: read the
+  // history again so Current and the numbers follow.
+  const currentHash = agent.status?.versionHash ?? "";
+  const seenHash = useRef(currentHash);
+  useEffect(() => {
+    if (seenHash.current === currentHash) return;
+    seenHash.current = currentHash;
+    refetch();
+  }, [currentHash, refetch]);
+
+  // The newest version's number is how many there are; a server that
+  // doesn't number versions leaves the count to what is loaded.
+  const count = versions[0]?.number ?? versions.length;
+  const current = versions.find((entry) => entry.isCurrent === true);
+  const wentBack =
+    current?.number !== undefined && versions[0]?.number !== undefined && current.number < versions[0].number;
+  const currentLabel = wentBack ? "Current again" : "Current";
+  const lastSave = lastSaveOf(agent, viewerId);
+
+  const subagentRefs = useMemo(() => {
+    const refs: ApiResourceReference[] = [...(agent.spec?.subagents ?? [])];
+    for (const entry of versions) refs.push(...(getSpec(entry.id)?.subagents ?? []));
+    return refs;
+  }, [agent.spec, versions, getSpec]);
+  const pinWords = usePinWords(subagentRefs);
+  // A model reads as the registry names it, as the header's facts and Run defaults do.
+  const { getModel } = useModelRegistry({ harness: agentHarnessOf(agent.spec) });
+  const words: CompareWords = useMemo(
+    () => ({ pin: pinWords, model: (name: string) => getModel(name)?.displayName ?? name }),
+    [pinWords, getModel],
   );
-  const { versions, isLoading, error, refetch, getSpec } = versionPages;
-  // The current version, when the loaded history holds it; with none
-  // loaded there is nothing to compare against, so no diff is shown.
-  const currentHash = versions.find((v) => v.isCurrent)?.id ?? "";
-  const showDiff =
-    selectedHash !== null && currentHash !== "" && selectedHash !== currentHash;
+  const results = useVersionResults(
+    agent,
+    useMemo(() => versions.map((entry) => entry.id), [versions]),
+    count,
+  );
 
-  const hunks = useMemo(() => {
-    if (!showDiff) return [];
-    return computeDiff(
-      withFinalNewline(getSpec(selectedHash)?.instructions ?? ""),
-      withFinalNewline(getSpec(currentHash)?.instructions ?? ""),
-    );
-  }, [showDiff, selectedHash, currentHash, getSpec]);
+  const indexOf = (hash: string) => versions.findIndex((entry) => entry.id === hash);
+  const previousOf = (hash: string): VersionEntry | undefined => versions[indexOf(hash) + 1];
+  const openedEntry = opened !== null ? versions.find((entry) => entry.id === opened.hash) : undefined;
+  const detailOpen = opened?.view === "detail" && openedEntry !== undefined;
 
-  if (error !== null && !isLoading && versions.length === 0) {
-    const reason = getUserMessage(error).replace(/\.+$/, "");
-    return (
-      <div className={cn("stg:flex stg:min-h-[24rem]", className)}>
-        <div className="stg:w-full stg:max-w-md stg:pt-2">
-          <Notice
-            tone="failed"
-            role="alert"
-            headline={`Couldn't read this agent's versions: ${reason}. The agent itself is unchanged.`}
-            act={{ label: "Try again", onClick: refetch }}
+  // Focus follows what opens: the opened version's heading, the banner.
+  useEffect(() => {
+    if (opened?.view === "detail") headingRef.current?.focus();
+    if (opened?.view === "asItWas") bannerRef.current?.focus();
+  }, [opened]);
+
+  const rowLines = (entry: VersionEntry, short: boolean) => {
+    const how = resultWords(results.of(entry.id), results.context, short);
+    if (short) return [<span key="how" className="stg:text-xs stg:text-muted-foreground">{how}</span>];
+    const previous = previousOf(entry.id);
+    const what =
+      entry.number === 1 || (previous === undefined && !pages.hasMore)
+        ? "Its first version."
+        : previous === undefined
+          ? "Load more to see what it changed."
+          : changeSummary(
+              compareAgentSpecs(getSpec(previous.id) ?? undefined, getSpec(entry.id) ?? undefined, words),
+            );
+    return [
+      <span key="what" className="stg:text-sm stg:text-foreground">{what}</span>,
+      <span key="how" className="stg:text-xs stg:text-muted-foreground">{how}</span>,
+    ];
+  };
+
+  const saved = (updated: Agent) => {
+    onSaved?.(updated);
+    refetch();
+  };
+
+  if (opened?.view === "asItWas" && openedEntry !== undefined) {
+    const spec = getSpec(openedEntry.id);
+    if (spec !== null) {
+      return (
+        <div ref={rootRef} className={className}>
+          <VersionAsItWas
+            agent={agent}
+            version={openedEntry}
+            spec={spec}
+            focusRef={bannerRef}
+            onBack={() => setOpened({ view: "detail", hash: openedEntry.id })}
           />
         </div>
+      );
+    }
+  }
+
+  const head = (title: string, sub: string, compare: boolean) => (
+    <div className="stg:flex stg:flex-wrap stg:items-start stg:gap-3">
+      {/* The words take the row until they would wrap narrower than a phrase; then Compare goes under them. */}
+      <div className="stg:min-w-0 stg:grow stg:basis-64">
+        <h3 className="stg:text-base stg:font-semibold">{title}</h3>
+        {sub !== "" && <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>}
+      </div>
+      {compare && (
+        <Button
+          variant="outline"
+          size="sm"
+          icon={<ArrowLeftRight aria-hidden="true" />}
+          onClick={() => setPopup({ kind: "compare" })}
+        >
+          Compare two versions
+        </Button>
+      )}
+    </div>
+  );
+
+  if (error !== null && !isLoading && versions.length === 0) {
+    return (
+      <div ref={rootRef} className={cn("stg:flex stg:min-h-[24rem] stg:flex-col stg:gap-3", className)}>
+        {head("Versions", "", false)}
+        <Notice
+          tone="failed"
+          role="alert"
+          headline={
+            <>
+              {"Couldn't read this agent's versions. "}
+              <span className="stg:font-normal">{errorReasonSentence(error)}</span>
+            </>
+          }
+          act={{ label: "Try again", onClick: refetch }}
+        >
+          Nothing was lost: only this read failed. The agent itself is unchanged.
+        </Notice>
       </div>
     );
   }
 
-  return (
-    <div className={cn("stg:flex stg:min-h-[24rem] stg:gap-4", className)}>
-      <div
-        className={cn(
-          "stg:flex stg:shrink-0 stg:flex-col stg:overflow-y-auto",
-          showDiff ? "stg:w-[280px]" : "stg:w-full stg:max-w-md",
-        )}
-      >
-        <VersionTimeline
-          entries={versions}
-          isLoading={isLoading}
-          selectedId={selectedHash ?? undefined}
-          onEntrySelect={setSelectedHash}
-          emptyMessage="No versions yet. The agent's next change records its first version."
+  const listNarrow = detailOpen && !narrow;
+  const next = Math.min(PAGE, Math.max(count - versions.length, 0)) || PAGE;
+  const footer = pages.hasMore ? (
+    pages.loadMoreError !== null ? (
+      <div className="stg:border-t stg:border-border">
+        <Notice
+          tone="failed"
+          role="alert"
+          className="stg:rounded-none stg:border-0"
+          headline={
+            <>
+              {`Couldn't load the next ${next}. `}
+              <span className="stg:font-normal">
+                {`${errorReasonSentence(pages.loadMoreError)} The ${versions.length} above are still here.`}
+              </span>
+            </>
+          }
+          act={{ label: "Try again", onClick: pages.loadMore }}
         />
-        <LoadMoreFooter hasMore={versionPages.hasMore} loadMore={versionPages.loadMore} isLoadingMore={versionPages.isLoadingMore} loadMoreError={versionPages.loadMoreError} />
       </div>
+    ) : (
+      <button
+        type="button"
+        onClick={pages.loadMore}
+        disabled={pages.isLoadingMore}
+        className="stg:w-full stg:border-t stg:border-border stg:px-4 stg:py-2.5 stg:text-sm stg:font-medium stg:text-foreground stg:hover:bg-accent stg:disabled:text-muted-foreground"
+      >
+        {pages.isLoadingMore ? "Loading…" : `Load ${next} more`}
+      </button>
+    )
+  ) : undefined;
 
-      {showDiff && (
-        <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
-          <div className="stg:mb-2 stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-muted-foreground">
-            <span>
-              Comparing{" "}
-              <code className="stg:rounded stg:bg-muted stg:px-1 stg:py-0.5 stg:font-mono stg:text-2xs">
-                {selectedHash.slice(0, 8)}
-              </code>{" "}
-              with current
-            </span>
-          </div>
-          <DiffViewer
-            hunks={hunks}
-            filePath="instructions"
-            className="stg:flex-1"
-          />
-        </div>
+  const list = (
+    <div className="stg:flex stg:flex-col stg:gap-3">
+      {isLoading
+        ? head("Versions", "Newest first, by when each was first saved.", false)
+        : versions.length === 0
+          ? head("Versions", "", false)
+          : head(
+              plural(count, "version"),
+              "Newest first, by when each was first saved. Each save that changes what the agent is adds one.",
+              !listNarrow && count > 1,
+            )}
+      {wentBack && !listNarrow && current !== undefined && (
+        <Notice tone="plain" role="status" icon={<RotateCcw aria-hidden="true" />} headline={`${versionName(current)} is current again.`}>
+          {`${lastSave !== undefined ? `The agent was last saved ${lastSaveWords(lastSave)}. ` : ""}New conversations get ${versionName(current).toLowerCase()}.`}
+        </Notice>
+      )}
+      {count === 1 && !listNarrow && !isLoading && (
+        <p className="stg:text-sm stg:text-muted-foreground">This is its first version. Each save adds one.</p>
+      )}
+      <VersionTimeline
+        entries={versions}
+        isLoading={isLoading}
+        selectedId={detailOpen ? opened.hash : undefined}
+        onEntrySelect={(hash) =>
+          setOpened(opened?.view === "detail" && opened.hash === hash ? null : { view: "detail", hash })
+        }
+        entryLines={(entry) => rowLines(entry, listNarrow)}
+        showNotes={!listNarrow}
+        currentLabel={currentLabel}
+        footer={footer}
+        emptyMessage="No versions yet. This agent was made before Stigmer kept versions. Its next save records its first one, and every save after adds another."
+      />
+      {/* Why a version's date and the agent's last save can differ: each is read from its own record. */}
+      {!listNarrow && !narrow && !isLoading && count > 1 && (
+        <p className="stg:text-xs stg:text-muted-foreground">
+          Who saved each version, and when, is the save's own record. The agent's last save is read from the agent itself.
+        </p>
       )}
     </div>
   );
-}
 
-/**
- * Instructions end without a newline as often as with one; diffing them as
- * written would mark an unchanged last line as removed and re-added.
- */
-function withFinalNewline(text: string): string {
-  return text === "" || text.endsWith("\n") ? text : `${text}\n`;
+  const detail =
+    detailOpen && openedEntry !== undefined ? (
+      <VersionDetail
+        version={openedEntry}
+        previous={previousOf(openedEntry.id)}
+        hasOlder={pages.hasMore}
+        getSpec={getSpec}
+        words={words}
+        result={results.of(openedEntry.id)}
+        context={results.context}
+        currentLabel={currentLabel}
+        {...(wentBack && lastSave !== undefined ? { lastSave } : {})}
+        editable={editable}
+        newerThanCurrent={
+          current?.number !== undefined && openedEntry.number !== undefined && openedEntry.number > current.number
+        }
+        narrow={narrow}
+        headingRef={headingRef}
+        onClose={() => setOpened(null)}
+        onCompare={() => {
+          const other = openedEntry.isCurrent === true ? previousOf(openedEntry.id)?.id : current?.id;
+          setPopup({ kind: "compare", initial: [openedEntry.id, other ?? openedEntry.id] });
+        }}
+        onTag={() => setPopup({ kind: "tag", hash: openedEntry.id })}
+        onGoBack={() => setPopup({ kind: "back", hash: openedEntry.id })}
+        onSeeAsItWas={() => setOpened({ view: "asItWas", hash: openedEntry.id })}
+        {...(onOpenAnswers !== undefined ? { onOpenAnswers } : {})}
+        {...(onOpenCases !== undefined ? { onOpenCases } : {})}
+      />
+    ) : null;
+
+  const popupEntry =
+    popup !== null && popup.kind !== "compare" ? versions.find((entry) => entry.id === popup.hash) : undefined;
+  const popupSpec = popupEntry !== undefined ? getSpec(popupEntry.id) : null;
+
+  return (
+    <div ref={rootRef} className={cn("stg:flex stg:min-h-[24rem] stg:gap-6", className)}>
+      {narrow && detail !== null ? (
+        <div className="stg:min-w-0 stg:flex-1">{detail}</div>
+      ) : (
+        <>
+          <div className={cn("stg:flex stg:min-w-0 stg:flex-col", detail !== null ? "stg:w-[22rem] stg:shrink-0" : "stg:w-full stg:max-w-3xl")}>
+            {list}
+          </div>
+          {detail !== null && <div className="stg:min-w-0 stg:flex-1">{detail}</div>}
+        </>
+      )}
+      {popup?.kind === "compare" && (
+        <CompareVersionsDialog
+          open
+          onClose={() => setPopup(null)}
+          versions={versions}
+          {...(popup.initial !== undefined ? { initial: popup.initial } : {})}
+          getSpec={getSpec}
+          summaryOf={results.summaryOf}
+          resultOf={results.of}
+          context={results.context}
+          words={words}
+        />
+      )}
+      {popup?.kind === "tag" && popupEntry !== undefined && (
+        <TagVersionDialog
+          open
+          onClose={() => setPopup(null)}
+          agent={agent}
+          version={popupEntry}
+          versions={versions}
+          onTagged={saved}
+        />
+      )}
+      {popup?.kind === "back" && popupEntry !== undefined && popupSpec !== null && (
+        <GoBackDialog
+          open
+          onClose={() => setPopup(null)}
+          agent={agent}
+          version={popupEntry}
+          current={current}
+          versions={versions}
+          spec={popupSpec}
+          words={words}
+          {...(viewerId !== undefined ? { viewerId } : {})}
+          onSaved={saved}
+          onStale={() => onStale?.()}
+        />
+      )}
+    </div>
+  );
 }

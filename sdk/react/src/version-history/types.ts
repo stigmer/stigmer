@@ -58,6 +58,17 @@ export interface VersionTimelineProps {
   readonly emptyMessage?: string;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
+  /**
+   * Lines a row draws under its note, such as what the version changed and
+   * how it did; none when omitted.
+   */
+  readonly entryLines?: (entry: VersionEntry) => readonly ReactNode[];
+  /** Whether a row draws its note. @default true */
+  readonly showNotes?: boolean;
+  /** The current version's mark, such as "Current again". @default "Current" */
+  readonly currentLabel?: string;
+  /** Drawn inside the list, under its last row: a Load more, or why it failed. */
+  readonly footer?: ReactNode;
 }
 
 // ---------------------------------------------------------------------------
@@ -78,4 +89,10 @@ export interface VersionTimelineEntryProps {
   readonly onSelect?: () => void;
   /** Optional trailing content (e.g., action buttons). */
   readonly trailing?: ReactNode;
+  /** Lines drawn under the note. */
+  readonly lines?: readonly ReactNode[];
+  /** Whether the note is drawn. @default true */
+  readonly showNote?: boolean;
+  /** The current version's mark. @default "Current" */
+  readonly currentLabel?: string;
 }

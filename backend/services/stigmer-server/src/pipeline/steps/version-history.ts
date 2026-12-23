@@ -368,6 +368,11 @@ export interface VersionHistoryBinding<
     tag: string,
   ): Entry;
   response(entries: Entry[], nextPageToken: string): Response;
+  /**
+   * Sets an entry's place in the history, the oldest being 1. A kind whose
+   * entries carry no number leaves it out, and its reads count nothing.
+   */
+  numberEntry?(entry: Entry, number: number): void;
 }
 
 /** Resolves the head by slug and captures its id and hash. */
@@ -454,8 +459,25 @@ export function newLoadAndMapVersionsStep<
 
       const more = records.length > size;
       const page = more ? records.slice(0, size) : records;
+
+      // A page is a run of consecutive records, newest first, so one count
+      // of the first record's place numbers the rest.
+      let firstNumber = 0;
+      const first = page[0];
+      if (binding.numberEntry !== undefined && first !== undefined) {
+        try {
+          firstNumber = await store.countAuditRecordsThrough(
+            ctx.apiResourceKind,
+            resourceId,
+            first.seq,
+          );
+        } catch (error) {
+          throw internalError(error, "failed to number version history");
+        }
+      }
+
       const entries: Entry[] = [];
-      for (const record of page) {
+      for (const [index, record] of page.entries()) {
         let snapshot: MessageShape<Desc>;
         try {
           snapshot = fromBinary(binding.schema, record.data);
@@ -463,9 +485,13 @@ export function newLoadAndMapVersionsStep<
           continue;
         }
         // Tag comes from the audit column (source of truth), not the snapshot.
-        entries.push(
-          binding.mapEntry(snapshot, record.seq === currentSeq, record.tag),
+        const entry = binding.mapEntry(
+          snapshot,
+          record.seq === currentSeq,
+          record.tag,
         );
+        binding.numberEntry?.(entry, firstNumber - index);
+        entries.push(entry);
       }
       const last = page[page.length - 1];
       const nextPageToken =
@@ -603,7 +629,38 @@ export async function getVersionEntry<
     lookup.resourceId,
     lookup.versionHash,
   );
-  return binding.mapEntry(version.resource, version.isCurrent, version.tag);
+  const entry = binding.mapEntry(
+    version.resource,
+    version.isCurrent,
+    version.tag,
+  );
+  if (binding.numberEntry !== undefined) {
+    binding.numberEntry(
+      entry,
+      await versionNumber(store, binding.kind, lookup.resourceId, lookup.versionHash),
+    );
+  }
+  return entry;
+}
+
+/**
+ * A version's place in its history: its newest record's, counted. 0 when
+ * no record holds it, as for a head saved before versions were kept.
+ */
+async function versionNumber(
+  store: Store,
+  kind: ApiResourceKind,
+  resourceId: string,
+  hash: string,
+): Promise<number> {
+  try {
+    const seq = await currentRecordSeq(store, kind, resourceId, hash);
+    return seq === ""
+      ? 0
+      : await store.countAuditRecordsThrough(kind, resourceId, seq);
+  } catch (error) {
+    throw internalError(error, "failed to number version");
+  }
 }
 
 /** A hash shortened for messages and logs: the first 12 hex characters. */

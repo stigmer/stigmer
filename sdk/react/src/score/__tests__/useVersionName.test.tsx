@@ -1,8 +1,10 @@
 /**
  * Pins the one version namer both tabs read: it asks for the agent's
- * versions by organization and slug, names an untagged version by the day
- * it was applied and a tagged one by its tag, reads a hash it does not
- * hold as its short hash, and asks nothing without an agent.
+ * versions by organization and slug and names a numbered version
+ * "Version N", tagged or not; from a server that doesn't number versions,
+ * an untagged version by the day it was applied and a tagged one by its
+ * tag; it reads a hash it does not hold as its short hash, and asks
+ * nothing without an agent.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -43,6 +45,21 @@ describe("useVersionName", () => {
     expect(result.current(TAGGED)).toBe("v3");
     expect(result.current("c".repeat(64))).toBe("cccccccccccc");
     expect(listVersions).toHaveBeenCalledWith(expect.objectContaining({ org: "org_acme", slug: "reviewer" }));
+  });
+
+  it("names a numbered version by its number, tagged or not", async () => {
+    const listVersions = vi.fn(async () => ({
+      entries: [
+        { versionHash: TAGGED, tag: "v3", number: 2 },
+        { versionHash: UNTAGGED, tag: "", number: 1 },
+      ],
+      nextPageToken: "",
+    }));
+    const { result } = renderHook(() => useVersionName("org_acme", "reviewer"), { wrapper: wrap(listVersions) });
+    await waitFor(() => expect(result.current(TAGGED)).toBe("Version 2"));
+    expect(result.current(UNTAGGED)).toBe("Version 1");
+    expect(result.current("")).toBe("unversioned");
+    expect(result.current("c".repeat(64))).toBe("cccccccccccc");
   });
 
   it("asks nothing without an agent, and reads a hash as its short hash", () => {

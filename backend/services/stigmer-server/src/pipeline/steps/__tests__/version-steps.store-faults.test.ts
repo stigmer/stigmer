@@ -36,7 +36,11 @@
  *   - the version-metadata rule leaves a head with no hash or no metadata as
  *     it is, and on an unchanged hash keeps the stored id and chain;
  *   - a version page whose head hash no audit row holds marks no version
- *     current, and a failing read of the current record is Internal.
+ *     current, and a failing read of the current record is Internal;
+ *   - a version's number: a page counts its first record's place once and
+ *     numbers down from it, getVersionEntry counts its record's (0 when no
+ *     record holds it), a failing count is Internal, and a kind whose
+ *     entries carry no number counts nothing.
  */
 import { clone, create, toBinary } from "@bufbuild/protobuf";
 import type { DescMessage, MessageShape } from "@bufbuild/protobuf";
@@ -133,25 +137,75 @@ async function failureOf(run: Promise<unknown>): Promise<ConnectError> {
 describe("getVersionEntry", () => {
   const lookup = { resourceId: "agt_1", versionHash: OLD };
 
-  it("answers the head as current with its live tag", async () => {
-    const store = storeWith({ getResource: async () => agent(HEAD, "stable") });
+  it("answers the head as current with its live tag and its record's place", async () => {
+    const counted: string[] = [];
+    const store = storeWith({
+      getResource: async () => agent(HEAD, "stable"),
+      getAuditRecordByHash: async () => ({ ...record(HEAD, "stable"), seq: "41" }),
+      countAuditRecordsThrough: async (_kind: ApiResourceKind, _id: string, through: string) => {
+        counted.push(through);
+        return 8;
+      },
+    });
     const entry = await getVersionEntry(store, agentVersionBinding, {
       resourceId: "agt_1",
       versionHash: HEAD,
     });
-    expect(entry.isCurrent).toBe(true);
-    expect(entry.tag).toBe("stable");
+    expect([entry.isCurrent, entry.tag, entry.number]).toEqual([true, "stable", 8]);
+    expect(counted).toEqual(["41"]);
   });
 
-  it("answers an archived version with the audit column's tag", async () => {
+  it("answers an archived version with the audit column's tag and its place", async () => {
     const store = storeWith({
       getResource: async () => agent(HEAD),
-      getAuditRecordByHash: async () => record(OLD, "prod"),
+      getAuditRecordByHash: async () => ({ ...record(OLD, "prod"), seq: "12" }),
+      countAuditRecordsThrough: async () => 5,
     });
     const entry = await getVersionEntry(store, agentVersionBinding, lookup);
     expect(entry.isCurrent).toBe(false);
     expect(entry.tag).toBe("prod");
+    expect(entry.number).toBe(5);
     expect(entry.specSnapshot?.instructions).toBe("Instructions at bbbb.");
+  });
+
+  it("numbers a head no record holds 0 without counting, and is Internal when the count fails", async () => {
+    const unarchived = await getVersionEntry(
+      storeWith({
+        getResource: async () => agent(HEAD),
+        getAuditRecordByHash: async () => Promise.reject(new AuditNotFoundError("none")),
+        countAuditRecordsThrough: async () => Promise.reject(new Error("never counted")),
+      }),
+      agentVersionBinding,
+      { resourceId: "agt_1", versionHash: HEAD },
+    );
+    expect([unarchived.isCurrent, unarchived.number]).toEqual([true, 0]);
+    const failure = await failureOf(
+      getVersionEntry(
+        storeWith({
+          getResource: async () => agent(HEAD),
+          getAuditRecordByHash: async () => ({ ...record(OLD, ""), seq: "12" }),
+          countAuditRecordsThrough: async () => Promise.reject(STORE_DOWN),
+        }),
+        agentVersionBinding,
+        lookup,
+      ),
+    );
+    expect([failure.code, failure.rawMessage]).toEqual([Code.Internal, "failed to number version"]);
+  });
+
+  it("counts nothing for a kind whose entries carry no number", async () => {
+    const unnumbered = { ...agentVersionBinding };
+    delete unnumbered.numberEntry;
+    const entry = await getVersionEntry(
+      storeWith({
+        getResource: async () => agent(HEAD),
+        getAuditRecordByHash: async () => record(OLD, ""),
+        countAuditRecordsThrough: async () => Promise.reject(new Error("never counted")),
+      }),
+      unnumbered,
+      lookup,
+    );
+    expect(entry.number).toBe(0);
   });
 
   it("is NotFound for a missing resource and Internal for a failing read of it", async () => {
@@ -710,7 +764,11 @@ describe("the version-metadata rule", () => {
 });
 
 describe("a version page", () => {
-  async function page(getAuditRecordByHash: () => Promise<AuditRecord>): Promise<ListAgentVersionsResponse> {
+  async function page(
+    getAuditRecordByHash: () => Promise<AuditRecord>,
+    countAuditRecordsThrough: (kind: ApiResourceKind, id: string, through: string) => Promise<number> = async () => 2,
+    binding: typeof agentVersionBinding = agentVersionBinding,
+  ): Promise<ListAgentVersionsResponse> {
     const ctx = new RequestContext(
       ListAgentVersionsInputSchema,
       create(ListAgentVersionsInputSchema, { org: "acme", slug: "reviewer" }),
@@ -726,8 +784,9 @@ describe("a version page", () => {
           { ...record(HEAD, ""), seq: "1" },
         ],
         getAuditRecordByHash,
+        countAuditRecordsThrough,
       }),
-      agentVersionBinding,
+      binding,
       "LoadAndMapAgentVersions",
     ).execute(ctx);
     return ctx.get(LIST_VERSIONS_RESPONSE_KEY) as ListAgentVersionsResponse;
@@ -741,5 +800,37 @@ describe("a version page", () => {
   it("is Internal when the read of the current record fails", async () => {
     const failure = await failureOf(page(async () => Promise.reject(STORE_DOWN)));
     expect([failure.code, failure.rawMessage]).toEqual([Code.Internal, "failed to load version history"]);
+  });
+
+  it("numbers the page down from its first record's place, counted once", async () => {
+    const counted: string[] = [];
+    const listed = await page(
+      async () => ({ ...record(HEAD, ""), seq: "1" }),
+      async (_kind, _id, through) => {
+        counted.push(through);
+        return 9;
+      },
+    );
+    expect(listed.entries.map((entry) => entry.number)).toEqual([9, 8]);
+    expect(counted).toEqual(["2"]);
+  });
+
+  it("is Internal when the count fails, and counts nothing for a kind whose entries carry no number", async () => {
+    const failure = await failureOf(
+      page(
+        async () => ({ ...record(HEAD, ""), seq: "1" }),
+        async () => Promise.reject(STORE_DOWN),
+      ),
+    );
+    expect([failure.code, failure.rawMessage]).toEqual([Code.Internal, "failed to number version history"]);
+
+    const unnumbered = { ...agentVersionBinding };
+    delete unnumbered.numberEntry;
+    const listed = await page(
+      async () => ({ ...record(HEAD, ""), seq: "1" }),
+      async () => Promise.reject(new Error("never counted")),
+      unnumbered,
+    );
+    expect(listed.entries.map((entry) => entry.number)).toEqual([0, 0]);
   });
 });

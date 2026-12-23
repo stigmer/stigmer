@@ -1178,6 +1178,20 @@ export interface Store {
   ): Promise<AuditRecord[]>;
 
   /**
+   * How many of the resource's archived versions come at or before the
+   * record whose `seq` is `through`, counting from the oldest in
+   * listAuditRecords' order: that record's place in its history, the
+   * oldest being 1. A record archived later never changes the answer. A
+   * `through` naming no record of this resource answers 0. `through` is
+   * decimal text the caller has validated.
+   */
+  countAuditRecordsThrough(
+    kind: ApiResourceKind,
+    resourceId: string,
+    through: string,
+  ): Promise<number>;
+
+  /**
    * Single archived version by exact hash, authoritative tag included.
    * Duplicate rows for one (kind, resourceId, versionHash) are LEGAL data
    * (skill re-push archives prior content as a fresh row) — newest wins,

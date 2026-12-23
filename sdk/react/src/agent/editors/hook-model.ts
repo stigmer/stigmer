@@ -39,6 +39,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import type { HookSourceInput } from "@stigmer/client";
+import { hookRuleInWords, type HookRule } from "../overview/anatomy-words.js";
 
 /** One hook group as a save takes it. */
 export type HookGroupInput = NonNullable<
@@ -443,4 +444,38 @@ export function withRule(
       });
   }
   return kept;
+}
+
+/**
+ * One rule's whole sentence, as the Hooks part and a comparison of two
+ * versions say it: "Before it writes a new file, matching closed-months/**:
+ * stops it", or "…: runs your command" for a command the form didn't write.
+ */
+export function hookRuleSentence(rule: HookRule & { readonly command: string }): string {
+  const ready = rule.event === "PreToolUse" ? readyAnswerOf(rule.command) : null;
+  return `${hookRuleInWords(rule)}: ${ready ? DECISION_WORDS[ready.decision] : "runs your command"}`;
+}
+
+/** One rule: one command of one hook group, as the page reads it. */
+export interface HookCommandRule {
+  readonly event: string;
+  readonly matcher: string;
+  readonly condition: string;
+  readonly command: string;
+}
+
+/** Every command the agent's own hooks run, one rule each, in order. */
+export function agentHookRules(hooks: readonly HookSource[]): readonly HookCommandRule[] {
+  return hooks.flatMap((source) =>
+    source.source.case === "inline"
+      ? source.source.value.groups.flatMap((group) =>
+          group.handlers.map((handler) => ({
+            event: group.event,
+            matcher: group.matcher,
+            condition: handler.condition,
+            command: [handler.command, ...handler.args].join(" "),
+          })),
+        )
+      : [],
+  );
 }

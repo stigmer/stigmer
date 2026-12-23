@@ -163,6 +163,10 @@ message QualitySummary {
   // One tally per metric and evaluator version. Two versions of the same
   // checks or rubrics are never added together.
   repeated MetricTally metrics = 2;
+
+  // Distinct runs with any problem: a failed check, a failed judge verdict
+  // or a person's thumbs down. A run with several is counted once.
+  int32 flagged_runs = 3;
 }
 
 // MetricTally counts the grades of one metric at one evaluator version.

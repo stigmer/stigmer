@@ -156,7 +156,8 @@ function mapProtoToVersionEntry(proto: ProtoSkillVersionEntry): VersionEntry {
       ? {
           id: proto.pushedBy.id,
           avatar: proto.pushedBy.avatar || undefined,
-          displayName: undefined,
+          displayName: proto.pushedBy.displayName || undefined,
+          email: proto.pushedBy.email || undefined,
         }
       : undefined,
     label: proto.versionHash.slice(0, 12),

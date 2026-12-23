@@ -376,6 +376,10 @@ export function AgentDetailView({
   // only that section shows the message. The backend's message is the
   // UX: server refusals arrive as actionable FAILED_PRECONDITION
   // messages.
+  // The version the last save here made, from the save's own answer: the
+  // count reads again on it even when reading the agent again fails, so a
+  // save can be named by its number ("Saved as version 9.").
+  const [savedVersion, setSavedVersion] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<{
     field: string;
     kind: SaveRefusal;
@@ -391,6 +395,7 @@ export function AgentDetailView({
       try {
         const { resource, paths } = maskedEdit(agent, buildAgentProto, patch);
         const updated = await update(resource, paths);
+        setSavedVersion(updated.status?.versionHash || undefined);
         onResourceUpdated?.(updated);
         refetch();
         return true;
@@ -457,12 +462,25 @@ export function AgentDetailView({
   const [renameOpen, setRenameOpen] = useState(false);
 
   // The badge reads the history's first page; the tab pages it when opened.
-  // Read again when a save here makes a new version.
+  // Read again when a save here makes a new version, or the agent read
+  // again holds another.
   const versionCount = useAgentVersionCount(
     agent?.metadata?.org ?? null,
     agent?.metadata?.slug ?? null,
-    agent?.status?.versionHash,
+    `${agent?.status?.versionHash ?? ""}|${savedVersion ?? ""}`,
   );
+  // How many versions there are and whether the current one is the
+  // newest, for the instructions editor's "Save as version 9"; absent
+  // while the count isn't a number.
+  const versionsKnown =
+    versionCount.count > 0 && !versionCount.isLowerBound
+      ? { count: versionCount.count, currentIsNewest: versionCount.newest === agent?.status?.versionHash }
+      : undefined;
+  // A save the count already holds is named by its number.
+  const savedLead =
+    savedVersion !== undefined && versionsKnown !== undefined && versionCount.newest === savedVersion
+      ? `Saved as version ${versionCount.count}.`
+      : "Saved.";
   // One read of the agent's channels, shared by the profile header's count
   // and the Channels tab, so an add or a delete there changes both.
   const channels = useChannelList(agent?.metadata?.id ?? "", agent?.metadata?.org ?? "");
@@ -697,7 +715,21 @@ export function AgentDetailView({
       />
     );
   } else if (effectiveActiveTab === "versions") {
-    tabContent = <AgentVersionsTab agent={agent} />;
+    // Tag it and Go back are offered to whoever the server lets edit the
+    // agent; a save here reads the agent again, as an inline edit does.
+    tabContent = (
+      <AgentVersionsTab
+        agent={agent}
+        editable={editable}
+        onSaved={(updated) => {
+          onResourceUpdated?.(updated);
+          refetch();
+        }}
+        onStale={refetch}
+        onOpenAnswers={() => effectiveOnTabChange(QUALITY_TAB.id)}
+        onOpenCases={() => effectiveOnTabChange(EVALS_TAB.id)}
+      />
+    );
   } else if (effectiveActiveTab === IN_APP_TAB.id && inApp) {
     tabContent = <InAppTab agent={agent} links={inApp} onOpenChannels={() => effectiveOnTabChange(CHANNELS_TAB.id)} />;
   } else if (landsAtStrip && makeItYours && editableProp && editCheck.isLoading) {
@@ -724,6 +756,7 @@ export function AgentDetailView({
         onPluginClick={onPluginClick}
         onAgentClick={onAgentClick}
         strip={offersMakeItYours && makeItYours ? <MakeItYoursStrip agent={agentRef} links={makeItYours} change={journeyChange} /> : undefined}
+        {...(versionsKnown !== undefined ? { versions: versionsKnown } : {})}
         journey={
           offersMakeItYours
             ? { change: journeyChange, onChange: setJourneyChange, versionCount: versionCount.isLowerBound ? undefined : versionCount.count }
@@ -759,7 +792,7 @@ export function AgentDetailView({
         notice={
           <>
             <AnatomyIndex agent={agent} parts={parts} editable={editable} onOpenGroup={openGroup} />
-            {error !== null && <DetailRereadNotice noun={AGENT_NOUN} lead="Saved." error={error} retry={refetch} />}
+            {error !== null && <DetailRereadNotice noun={AGENT_NOUN} lead={savedLead} error={error} retry={refetch} />}
           </>
         }
         tabsAriaLabel="Agent detail sections"

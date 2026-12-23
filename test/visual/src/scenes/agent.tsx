@@ -40,7 +40,12 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { ListAgentVersionsResponseSchema, type ListAgentVersionsResponse } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import {
+  ListAgentVersionsResponseSchema,
+  type AgentVersionEntry,
+  type ListAgentVersionsResponse,
+} from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
@@ -125,6 +130,23 @@ export interface AgentPage {
   readonly parts?: AgentPartReads;
   /** How a save answers; saved unless a scene says otherwise. */
   readonly save?: AgentSave;
+  /** The page's version reads beyond one page of history; `versions` alone answers every page unless set. */
+  readonly versionReads?: AgentVersionReads;
+  /** Whether the viewer holds a permission; every one an owner's, none a reader's, unless set. */
+  readonly may?: (relation: string) => boolean;
+  /** The viewer's organizations, the first active; the scene's organization alone unless set. */
+  readonly orgs?: readonly Organization[];
+}
+
+/**
+ * The version reads a Versions scene answers: the history page by page (a
+ * page that fails, or never answers), one version by its hash (a subagent's
+ * pin, named by its number), and Tag it.
+ */
+export interface AgentVersionReads {
+  readonly list?: (pageToken: string) => ListAgentVersionsResponse | Promise<ListAgentVersionsResponse>;
+  readonly get?: (versionHash: string) => AgentVersionEntry;
+  readonly tag?: (versionHash: string, tag: string) => Agent;
 }
 
 /**
@@ -158,7 +180,7 @@ export interface AgentPartReads {
 export type AgentSave =
   | { readonly kind: "saves" }
   | { readonly kind: "hangs" }
-  | { readonly kind: "stale"; readonly theirs: Agent }
+  | { readonly kind: "stale"; readonly theirs: Agent; readonly theirHistory?: ListAgentVersionsResponse }
   | { readonly kind: "conflict" };
 
 /** A save refused with `reason`, as the server says it. */
@@ -187,14 +209,18 @@ export interface AgentEvals {
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts, save = { kind: "saves" } }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts, save = { kind: "saves" }, versionReads, may, orgs }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     let current = agent;
     let history = versions;
-    router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
+    const memberOf = orgs ?? [ORGANIZATION];
+    router.service(OrganizationQueryController, {
+      listMine: () => samples.organizationList([...memberOf]),
+      get: (input) => memberOf.find((org) => org.metadata?.id === input.value) ?? ORGANIZATION,
+    });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
     router.service(GrantQueryController, {
-      checkMyPermission: () => ({ isAuthorized: viewer === "owner" }),
+      checkMyPermission: (input) => ({ isAuthorized: may !== undefined ? may(input.relation) : viewer === "owner" }),
       listResourceAccessByPrincipal: () => ({ entries: [...AGENT_ACCESS] }),
     });
     const hidden = parts?.hidden ?? [];
@@ -206,7 +232,11 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         return input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current;
       },
       get: () => current,
-      listVersions: () => history,
+      listVersions: (input) => (versionReads?.list !== undefined && history === versions ? versionReads.list(input.pageToken) : history),
+      getVersion: (input) => {
+        if (versionReads?.get === undefined) throw new ConnectError("version reads are not served here", Code.NotFound);
+        return versionReads.get(input.versionHash);
+      },
       list: () => listOf(parts?.orgAgents, parts?.listsDown),
     });
     router.service(SkillQueryController, {
@@ -222,6 +252,7 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         if (save.kind === "hangs") return new Promise<never>(() => undefined);
         if (save.kind === "stale") {
           current = save.theirs;
+          if (save.theirHistory !== undefined) history = save.theirHistory;
           throw refusedSave("ETAG_MISMATCH", "the agent changed since it was read");
         }
         if (save.kind === "conflict") throw refusedSave("WRITE_CONFLICT", "another write landed while this one was saved");
@@ -250,6 +281,10 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
             },
           }
         : {}),
+      tagVersion: (input) => {
+        if (versionReads?.tag === undefined) throw new ConnectError("tagging is not served here", Code.Unimplemented);
+        return versionReads.tag(input.versionHash, input.tag);
+      },
       listServerTools: (input) => {
         if (parts?.toolsRefusal !== undefined) throw parts.toolsRefusal;
         return { tools: [{ name: `list_${input.server}_entries`, description: `Lists ${input.server}'s entries.` }] };
@@ -284,7 +319,7 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
           return quality.scoringRule;
         },
       });
-      router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+      router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [...(evals?.evalRuns ?? [])], nextPageToken: "" }) });
       // A flagged row names its conversation, else its request's first words.
       router.service(SessionQueryController, {
         get: (input) => create(SessionSchema, { metadata: { id: input.value }, spec: { subject: LEDGER_FLAGGED_TITLES[input.value] ?? "" } }),

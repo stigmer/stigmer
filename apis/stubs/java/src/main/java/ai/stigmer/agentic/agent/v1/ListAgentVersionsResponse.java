@@ -59,7 +59,8 @@ private static final long serialVersionUID = 0L;
   private java.util.List<ai.stigmer.agentic.agent.v1.AgentVersionEntry> entries_;
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -70,7 +71,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -82,7 +84,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -93,7 +96,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -104,7 +108,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -553,7 +558,8 @@ private static final long serialVersionUID = 0L;
 
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -567,7 +573,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -581,7 +588,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -595,7 +603,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -616,7 +625,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -634,7 +644,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -654,7 +665,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -675,7 +687,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -693,7 +706,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -711,7 +725,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -730,7 +745,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -747,7 +763,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -764,7 +781,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -775,7 +793,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -789,7 +808,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -804,7 +824,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -815,7 +836,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -827,7 +849,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Ordered list of versions (newest first).
+     * Ordered list of versions (newest first). The first page's first entry
+     * is the newest version, and its number is how many versions there are.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1 [json_name = "entries"];</code>

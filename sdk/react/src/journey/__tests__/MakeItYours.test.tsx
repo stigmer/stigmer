@@ -296,7 +296,7 @@ async function saveInstructions(to: string, note = ""): Promise<void> {
       { target: { value: note } },
     );
   fireEvent.click(
-    screen.getByRole("button", { name: "Save as a new version" }),
+    screen.getByRole("button", { name: /^Save as (version \d+|a new version)$/ }),
   );
   await within(await part("Instructions")).findByText(to);
 }

@@ -342,6 +342,26 @@ private static final long serialVersionUID = 0L;
     return specSnapshot_ == null ? ai.stigmer.agentic.agent.v1.AgentSpec.getDefaultInstance() : specSnapshot_;
   }
 
+  public static final int NUMBER_FIELD_NUMBER = 8;
+  private int number_ = 0;
+  /**
+   * <pre>
+   * This version's place in the agent's history, the oldest being 1: the
+   * number a person calls the version by.
+   *
+   * The newest version's number is how many versions the agent has, since
+   * a version is never removed while the agent exists. 0 for an agent saved
+   * before versions were kept, until its next save.
+   * </pre>
+   *
+   * <code>uint32 number = 8 [json_name = "number"];</code>
+   * @return The number.
+   */
+  @java.lang.Override
+  public int getNumber() {
+    return number_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -377,6 +397,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(7, getSpecSnapshot());
     }
+    if (number_ != 0) {
+      output.writeUInt32(8, number_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -410,6 +433,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(7, getSpecSnapshot());
+    }
+    if (number_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(8, number_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -449,6 +476,8 @@ private static final long serialVersionUID = 0L;
       if (!getSpecSnapshot()
           .equals(other.getSpecSnapshot())) return false;
     }
+    if (getNumber()
+        != other.getNumber()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -481,6 +510,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SPEC_SNAPSHOT_FIELD_NUMBER;
       hash = (53 * hash) + getSpecSnapshot().hashCode();
     }
+    hash = (37 * hash) + NUMBER_FIELD_NUMBER;
+    hash = (53 * hash) + getNumber();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -643,6 +674,7 @@ private static final long serialVersionUID = 0L;
         specSnapshotBuilder_.dispose();
         specSnapshotBuilder_ = null;
       }
+      number_ = 0;
       return this;
     }
 
@@ -707,6 +739,9 @@ private static final long serialVersionUID = 0L;
             : specSnapshotBuilder_.build();
         to_bitField0_ |= 0x00000004;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.number_ = number_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -748,6 +783,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasSpecSnapshot()) {
         mergeSpecSnapshot(other.getSpecSnapshot());
+      }
+      if (other.getNumber() != 0) {
+        setNumber(other.getNumber());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -816,6 +854,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 58
+            case 64: {
+              number_ = input.readUInt32();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1665,6 +1708,65 @@ private static final long serialVersionUID = 0L;
         specSnapshot_ = null;
       }
       return specSnapshotBuilder_;
+    }
+
+    private int number_ ;
+    /**
+     * <pre>
+     * This version's place in the agent's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the agent has, since
+     * a version is never removed while the agent exists. 0 for an agent saved
+     * before versions were kept, until its next save.
+     * </pre>
+     *
+     * <code>uint32 number = 8 [json_name = "number"];</code>
+     * @return The number.
+     */
+    @java.lang.Override
+    public int getNumber() {
+      return number_;
+    }
+    /**
+     * <pre>
+     * This version's place in the agent's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the agent has, since
+     * a version is never removed while the agent exists. 0 for an agent saved
+     * before versions were kept, until its next save.
+     * </pre>
+     *
+     * <code>uint32 number = 8 [json_name = "number"];</code>
+     * @param value The number to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNumber(int value) {
+
+      number_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * This version's place in the agent's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the agent has, since
+     * a version is never removed while the agent exists. 0 for an agent saved
+     * before versions were kept, until its next save.
+     * </pre>
+     *
+     * <code>uint32 number = 8 [json_name = "number"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNumber() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      number_ = 0;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.agent.v1.AgentVersionEntry)

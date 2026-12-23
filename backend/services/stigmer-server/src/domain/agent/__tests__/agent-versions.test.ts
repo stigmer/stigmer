@@ -16,6 +16,8 @@
  *     version reports the tag it holds now;
  *   - getVersion serves the full spec of any version, NotFound for one the
  *     agent never had;
+ *   - every version carries its number, its place counted from the oldest,
+ *     page after page, and going back to a version moves no number;
  *   - tagVersion moves a tag single-holder and reconciles the head; an
  *     unchanged re-apply naming a tag moves it too;
  *   - delete drops the agent's version rows;
@@ -243,6 +245,49 @@ describe("agent versions: reading them", () => {
       Code.NotFound,
       "agent version",
     );
+  });
+
+  it("numbers each version by its place, the oldest 1, across pages, and a going back moves no number", async () => {
+    const name = uniqueName("Numbered");
+    const first = await command.apply(agentInput(name, "one"));
+    const slug = first.metadata!.slug;
+    await command.apply(agentInput(name, "two"));
+    await command.apply(agentInput(name, "three"));
+
+    const numbered = async () =>
+      (await query.listVersions({ org: ORG, slug })).entries.map((entry) => [
+        entry.number,
+        entry.specSnapshot?.instructions,
+        entry.isCurrent,
+      ]);
+    expect(await numbered()).toEqual([
+      [3, said("three"), true],
+      [2, said("two"), false],
+      [1, said("one"), false],
+    ]);
+
+    // Pages of two: the second page goes on from the first's numbers.
+    const page1 = await query.listVersions({ org: ORG, slug, pageSize: 2 });
+    const page2 = await query.listVersions({
+      org: ORG,
+      slug,
+      pageSize: 2,
+      pageToken: page1.nextPageToken,
+    });
+    expect([...page1.entries, ...page2.entries].map((entry) => entry.number)).toEqual([3, 2, 1]);
+
+    // Going back to version 1 makes it current again where it stands.
+    await command.apply(agentInput(name, "one"));
+    expect(await numbered()).toEqual([
+      [3, said("three"), false],
+      [2, said("two"), false],
+      [1, said("one"), true],
+    ]);
+    const current = await query.getVersion({
+      agentId: first.metadata!.id,
+      versionHash: first.status!.versionHash,
+    });
+    expect([current.isCurrent, current.number]).toEqual([true, 1]);
   });
 
   it("getVersion serves an archived version's full spec, and NotFound for a version the agent never had", async () => {

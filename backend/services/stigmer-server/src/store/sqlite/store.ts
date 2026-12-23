@@ -1506,6 +1506,27 @@ export class SqliteStore implements Store {
     return rows.map(auditRecordOf);
   }
 
+  async countAuditRecordsThrough(
+    kind: ApiResourceKind,
+    resourceId: string,
+    through: string,
+  ): Promise<number> {
+    const kindName = apiResourceKindName(kind);
+    // The same row-value comparison as the page's bound, inclusive; a
+    // cursor naming no row compares to NULL and counts nothing.
+    const row = this.open()
+      .prepare(
+        `SELECT count(*) AS n FROM resource_audit
+         WHERE kind = ? AND resource_id = ? AND (archived_at, id) <= (
+           SELECT archived_at, id FROM resource_audit
+           WHERE kind = ? AND resource_id = ? AND id = ?)`,
+      )
+      .get(kindName, resourceId, kindName, resourceId, BigInt(through)) as
+      | { n: number | bigint }
+      | undefined;
+    return Number(row?.n ?? 0);
+  }
+
   async getAuditRecordByHash(
     kind: ApiResourceKind,
     resourceId: string,

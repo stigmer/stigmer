@@ -116,10 +116,12 @@ function VersionDiff({ before, after }: { before: ReadonlyMap<string, string>; a
 
 ### VersionTimeline
 
-Accessible vertical timeline for version history.
+Accessible list of a resource's versions, newest first.
 
-Renders a chronologically-ordered list of version entries with a
-connecting line, selection state, and optional compare mode. Designed
+Renders one row per version in a card (`VersionTimelineEntry`): its
+number or short code, Current and its tag, when and by whom it was saved,
+its note, and the lines a page adds (`entryLines`), with selection state,
+a footer for Load more, and optional compare mode. Designed
 as a generic SDK primitive usable for any versioned resource (skills,
 plugins, agents).
 
@@ -136,12 +138,16 @@ Zero Console dependencies — safe for platform builder embedding.
 <TypeTable
   type={{
     className: { type: "string", description: "Additional CSS classes for the root container." },
+    currentLabel: { type: "string", description: "The current version's mark, such as \"Current again\"." },
     emptyMessage: { type: "string", description: "Message shown when `entries` is empty and not loading." },
     entries: { type: "readonly VersionEntry[]", description: "Ordered list of version entries (newest first).", required: true },
+    entryLines: { type: "(entry: VersionEntry) => readonly ReactNode[]", description: "Lines a row draws under its note, such as what the version changed and how it did; none when omitted." },
+    footer: { type: "ReactNode", description: "Drawn inside the list, under its last row: a Load more, or why it failed." },
     isLoading: { type: "boolean", description: "`true` while version data is being fetched." },
     onCompare: { type: "(fromId: string, toId: string) => void", description: "Called when two entries are selected for comparison. The component manages compare-mode selection internally when this callback is provided — enabling a diff viewer integration." },
     onEntrySelect: { type: "(id: string) => void", description: "Called when a single entry is selected (clicked)." },
     selectedId: { type: "string", description: "Currently selected entry ID (controlled selection)." },
+    showNotes: { type: "boolean", description: "Whether a row draws its note." },
   }}
 />
 
@@ -156,11 +162,11 @@ function SkillHistory({ slug }: { slug: string }) {
 
 ### VersionTimelineEntry
 
-A single row in a version timeline.
-
-Renders a version entry with: truncated hash badge, relative timestamp,
-actor info, tag badge, "current" indicator, and git provenance link.
-Supports keyboard activation and focus management.
+One version's row in a version list: its number ("Version 8"), or its
+short code where a history isn't numbered; Current (or the page's word
+for it, such as "Current again") and its tag; when it was saved and by
+whom (name, else email, else id); its note; and any lines the page adds,
+such as what it changed and how it did. Pressing it opens the version.
 
 All visual properties flow through `--stgm-*` design tokens.
 Zero Console dependencies — safe for platform builder embedding.
@@ -169,11 +175,14 @@ Zero Console dependencies — safe for platform builder embedding.
 
 <TypeTable
   type={{
+    currentLabel: { type: "string", description: "The current version's mark." },
     entry: { type: "VersionEntry", description: "The version entry data to render.", required: true, typeDescriptionLink: "#versionentry" },
     isCompareSource: { type: "boolean", description: "Whether this entry is the first pick in compare mode (dashed border, \"A\" badge)." },
     isLast: { type: "boolean", description: "Whether this is the last entry in the timeline (no connecting line below)." },
     isSelected: { type: "boolean", description: "Whether this entry is currently selected." },
+    lines: { type: "readonly ReactNode[]", description: "Lines drawn under the note." },
     onSelect: { type: "() => void", description: "Called when this entry is clicked." },
+    showNote: { type: "boolean", description: "Whether the note is drawn." },
     trailing: { type: "ReactNode", description: "Optional trailing content (e.g., action buttons)." },
   }}
 />
@@ -295,12 +304,13 @@ history for any resource type.
 
 <TypeTable
   type={{
-    actor: { type: "{ avatar?: string; displayName?: string; id: string }", description: "Actor who created this version." },
+    actor: { type: "{ avatar?: string; displayName?: string; email?: string; id: string }", description: "Actor who created this version. A person reads their display name, else their email, else the id (`versionAuthorName`)." },
     gitProvenance: { type: "{ commit: string; ref: string; remoteUrl: string }", description: "Git provenance for traceability." },
     id: { type: "string", description: "Unique identifier for this version (e.g., content hash).", required: true },
     isCurrent: { type: "boolean", description: "Whether this is the currently active version." },
     label: { type: "string", description: "Primary display text (e.g., truncated content hash).", required: true },
     metadata: { type: "Readonly<Record<string, string>>", description: "Extensible key-value metadata for display." },
+    number: { type: "number", description: "The version's place in its resource's history, the oldest being 1: the number a person calls it by (\"Version 8\"). Absent for a kind whose history is not numbered, and for a version recorded before numbers." },
     sublabel: { type: "string", description: "Secondary text (e.g., commit message or version description)." },
     tag: { type: "string", description: "Version tag (e.g., \"stable\", \"v1.0\")." },
     timestamp: { type: "Date", description: "When this version was created/pushed.", required: true },
