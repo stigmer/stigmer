@@ -42,7 +42,13 @@ if [ "$GENERATOR_TEST_MODE" = typedoc ] && [ "$2" = typedoc:json ]; then
   exit 17
 fi
 `, { mode: 0o755 });
-  writeFileSync(join(root, "node_modules/.bin/prettier"), "#!/bin/sh\ncat\n", { mode: 0o755 });
+  writeFileSync(join(root, "node_modules/.bin/prettier"), `#!/bin/sh
+if [ "$GENERATOR_TEST_MODE" = prettier ]; then
+  echo "Prettier fixture: formatting failed" >&2
+  exit 23
+fi
+cat
+`, { mode: 0o755 });
   writeFileSync(join(root, generator), `#!/bin/sh
 set -eu
 printf '%s\\n' "${outputDir}" > "$GENERATOR_TEST_OUTPUT_PATH"
@@ -88,6 +94,17 @@ for (const fixture of cases) {
       assert.ok(status > 0, stdout + stderr);
       assert.match(stderr, /TypeDoc fixture: generation failed/);
       assert.equal(existsSync(outputPath), false, "the renderer ran after TypeDoc failed");
+    });
+  }
+
+  if (name === "cli-docs") {
+    test(`${target} propagates a Prettier failure and cleans up`, (t) => {
+      const result = runCheck(t, fixture, "prettier");
+      const { status, stderr, stdout } = result;
+      assert.ok(status > 0, stdout + stderr);
+      assert.match(stderr, /Prettier fixture: formatting failed/);
+      assert.doesNotMatch(stdout, /are stale|are up to date/);
+      assertCleanedUp(result);
     });
   }
 
