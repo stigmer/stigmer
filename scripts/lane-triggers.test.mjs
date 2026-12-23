@@ -708,7 +708,8 @@ function readWorkflows(rootDir = root) {
 
 /** Every tracked path, for the action and setup rules. */
 function trackedFiles(rootDir = root) {
-  const listed = execFileSync("git", ["ls-files", "-z"], { cwd: rootDir, encoding: "utf8" });
+  // Every tracked path passes the default 1 MiB output buffer (#4027).
+  const listed = execFileSync("git", ["ls-files", "-z"], { cwd: rootDir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   return new Set(listed.split("\0").filter(Boolean));
 }
 

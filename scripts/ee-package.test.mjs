@@ -124,7 +124,8 @@ export function driftsFromServer(read) {
   return problems;
 }
 
-const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
+// Every tracked path passes the default 1 MiB output buffer (#4027).
+const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0")
   .filter(Boolean);
 const readTracked = (path) => readFileSync(join(root, path), "utf8");
