@@ -15,6 +15,8 @@
  *   only for an editor, each closed on Escape with nothing saved;
  * - Compare two versions: What changed from the older to the newer, and
  *   How each did;
+ * - a quality report or cases read that fails says so in Quality's words
+ *   in the rows, an opened version and Compare, never "not used";
  * - Tag it: the tag call, a tag that moves, and a refusal;
  * - Go back: one save of the version's definition by the `spec` path with
  *   the etag read; refused before it is pressed for a non-admin bringing
@@ -110,6 +112,10 @@ interface Setup {
   readonly update?: (...args: unknown[]) => Promise<unknown>;
   readonly tagVersion?: (...args: unknown[]) => Promise<unknown>;
   readonly spec?: SpecInit;
+  /** The quality report's read is refused, as past 50,000 grades. */
+  readonly qualityFails?: boolean;
+  /** The latest eval runs' read fails. */
+  readonly evalRunsFail?: boolean;
 }
 
 function agentAt(current: string, spec: SpecInit, org: string, etag = "etag-1"): Agent {
@@ -181,14 +187,21 @@ function renderTab(setup: Setup = {}) {
           }),
         },
         score: {
-          getAgentQualityReport: vi.fn(async () => report),
+          getAgentQualityReport: vi.fn(async () => {
+            if (setup.qualityFails === true) {
+              throw new ConnectError("too many grades to count", Code.FailedPrecondition);
+            }
+            return report;
+          }),
           listFlaggedByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
         },
         eval: {
           getByAgent: vi.fn(async () => ({ status: { caseCount } })),
         },
         evalrun: {
-          listByAgent: vi.fn(async () => ({
+          listByAgent: vi.fn(async () => {
+            if (setup.evalRunsFail === true) throw new ConnectError("unavailable", Code.Unavailable);
+            return {
             entries: [
               agentEvalRunWith([], {
                 version: V3,
@@ -202,7 +215,8 @@ function renderTab(setup: Setup = {}) {
               }),
             ],
             nextPageToken: "",
-          })),
+          };
+          }),
         },
         identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
@@ -357,6 +371,37 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(within(thumbs).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0 up, 0 down", "2 up, 1 down"]);
     const cases = within(dialog).getByRole("row", { name: /Cases/ });
     expect(within(cases).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["4 of 6 cases pass", "No case ran on it"]);
+  });
+
+  it("says a version's counts couldn't be read when the quality report fails, never that it wasn't used", async () => {
+    renderTab({ qualityFails: true });
+    await openTab();
+    await waitFor(() => expect(screen.getAllByText(/^Couldn't be counted just now/).length).toBe(3));
+    expect(screen.queryByText(/Not used/)).toBeNull();
+    expect(screen.queryByText(/with a problem/)).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Compare two versions" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "How each did" }));
+    expect(within(dialog).queryByRole("row", { name: /Passed the checks/ })).toBeNull();
+    expect(within(dialog).getByText("Couldn't be counted just now.")).toBeTruthy();
+    expect(within(dialog).getByRole("row", { name: /Cases/ })).toBeTruthy();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const heading = await openVersion(3);
+    const detail = heading.closest("[data-version]") as HTMLElement;
+    expect(within(detail).getByText("Couldn't be counted just now")).toBeTruthy();
+    expect(within(detail).getByText("4 of 6 cases pass")).toBeTruthy();
+  });
+
+  it("says a version's cases couldn't be read when their eval runs fail", async () => {
+    renderTab({ evalRunsFail: true });
+    await openTab();
+    await waitFor(() =>
+      expect(screen.getAllByText("12 answers, 3 with a problem · The cases couldn't be read just now").length).toBe(1),
+    );
+    expect(screen.queryByText(/No case ran on it/)).toBeNull();
   });
 
   it("tags a version, says a tag moves, and says so when refused", async () => {

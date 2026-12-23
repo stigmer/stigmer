@@ -14,13 +14,23 @@ import type { QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/i
 import { useAgentEvals } from "../../eval/useAgentEvals.js";
 import { useOrg } from "../../organization/OrgProvider.js";
 import { useAgentQualityReport } from "../../score/useAgentQualityReport.js";
-import { useLatestFinishedEvals } from "../../score/useLatestFinishedEvals.js";
+import { useLatestFinishedEvalsRead } from "../../score/useLatestFinishedEvals.js";
 import {
   NO_RESULT,
   VERSION_RESULT_DAYS,
   type ResultContext,
+  type ResultRead,
   type VersionResult,
 } from "./version-results.js";
+
+/** A read's state as the words take it: absent once it answered. */
+function readOf(read: {
+  readonly isLoading: boolean;
+  readonly error: Error | null;
+}): ResultRead | undefined {
+  if (read.error !== null) return "failed";
+  return read.isLoading ? "loading" : undefined;
+}
 
 /** Return value of {@link useVersionResults}. */
 export interface VersionResults {
@@ -46,13 +56,19 @@ export function useVersionResults(
   const { activeOrg, orgs } = useOrg();
   const guest =
     activeOrg !== null && activeOrg.metadata?.id !== agent.metadata?.org;
-  const { report } = useAgentQualityReport(agentId, VERSION_RESULT_DAYS);
+  const quality = useAgentQualityReport(agentId, VERSION_RESULT_DAYS);
+  const report = quality.report;
   // The cases are the agent's organization's: a guest reads none.
-  const { caseCount } = useAgentEvals(guest ? "" : agentId);
-  const latest = useLatestFinishedEvals(
+  const evals = useAgentEvals(guest ? "" : agentId);
+  const caseCount = evals.caseCount;
+  const latestRead = useLatestFinishedEvalsRead(
     guest || caseCount === 0 ? "" : agentId,
     versions,
   );
+  const latest = latestRead.latest;
+  // A failed or unanswered read says so; it never reads as "not used".
+  const answersRead = readOf(quality);
+  const casesRead = readOf(evals) ?? readOf(latestRead);
 
   return useMemo(() => {
     const byHash = new Map(
@@ -91,9 +107,22 @@ export function useVersionResults(
       context: {
         versions: count,
         hasCases: caseCount > 0,
+        ...(answersRead !== undefined ? { answersRead } : {}),
+        ...(casesRead !== undefined ? { casesRead } : {}),
         ...(guestOrg !== undefined ? { guestOrg } : {}),
         ...(ownerOrg !== undefined ? { ownerOrg } : {}),
       },
     };
-  }, [report, latest, guest, activeOrg, orgs, agent, caseCount, count]);
+  }, [
+    report,
+    latest,
+    guest,
+    activeOrg,
+    orgs,
+    agent,
+    caseCount,
+    count,
+    answersRead,
+    casesRead,
+  ]);
 }

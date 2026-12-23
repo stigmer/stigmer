@@ -4,7 +4,8 @@
  * own audit, so a going back (which writes no version) shows who did it.
  * Then how a version did: answers and problems, or why there are none
  * (a lone version, the last 90 days, a guest's organization); cases
- * passing, no case run, no cases; a row's short line; a guest's case words.
+ * passing, no case run, no cases; a row's short line; a guest's case words;
+ * a read still out (blank) or failed (Quality's words, never "not used").
  */
 import { describe, it, expect } from "vitest";
 import { create } from "@bufbuild/protobuf";
@@ -149,6 +150,41 @@ describe("version-results", () => {
     ).toBe("2 answers, 1 with a problem · 1 of 2 cases pass");
     expect(resultWords(NO_RESULT, { ...context, hasCases: false }, true)).toBe(
       "Not used in the last 90 days",
+    );
+  });
+
+  it("leaves a part blank while its read is out, and says so when it failed", () => {
+    const ran = { answers: 12, problems: 3, cases: { passed: 4, ran: 6 } };
+    expect(answersWords(ran, { ...context, answersRead: "loading" })).toBe("");
+    expect(answersWords(NO_RESULT, { ...context, answersRead: "failed" })).toBe(
+      "Couldn't be counted just now",
+    );
+    expect(casesWords(ran, { ...context, casesRead: "loading" }, false)).toBe(
+      "",
+    );
+    // A failed read can't say the agent has no cases, so even a row says it.
+    expect(
+      casesWords(
+        NO_RESULT,
+        { ...context, hasCases: false, casesRead: "failed" },
+        true,
+      ),
+    ).toBe("The cases couldn't be read just now");
+    expect(
+      casesWords(
+        ran,
+        { ...context, guestOrg: "Globex", casesRead: "failed" },
+        false,
+      ),
+    ).toBe("");
+    expect(
+      resultWords(
+        NO_RESULT,
+        { ...context, answersRead: "failed", casesRead: "failed" },
+        true,
+      ),
+    ).toBe(
+      "Couldn't be counted just now · The cases couldn't be read just now",
     );
   });
 

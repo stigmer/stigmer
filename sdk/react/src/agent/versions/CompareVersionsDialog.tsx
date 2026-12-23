@@ -28,6 +28,7 @@ import {
 } from "../../score/score-view.js";
 import { compareAgentSpecs, type CompareWords } from "../agent-spec-diff.js";
 import {
+  ANSWERS_UNREAD,
   casesWords,
   type ResultContext,
   type VersionResult,
@@ -221,14 +222,19 @@ function Results({
     const judge = metricTallyOf(summary, JUDGE_METRIC);
     const checked = (health?.passed ?? 0) + (health?.failed ?? 0);
     const judged = (judge?.passed ?? 0) + (judge?.failed ?? 0);
+    const cases =
+      entry !== undefined ? casesWords(resultOf(entry.id), context, false) : "";
+    // While the report is out its counts are blank, never "None".
+    if (context.answersRead !== undefined) return ["", "", "", "", cases];
     return [
       checked > 0 ? String(checked) : "None",
       of(health?.passed ?? 0, checked),
       `${thumbs?.passed ?? 0} up, ${thumbs?.failed ?? 0} down`,
       of(judge?.passed ?? 0, judged),
-      entry !== undefined ? casesWords(resultOf(entry.id), context, false) : "",
+      cases,
     ];
   };
+  const unread = context.answersRead === "failed";
   const a = counts(first);
   const b = counts(second);
   const rows = [
@@ -250,7 +256,8 @@ function Results({
         </thead>
         <tbody>
           {rows.map((label, index) =>
-            label === "Cases" && a[index] === "" && b[index] === "" ? null : (
+            (label === "Cases" && a[index] === "" && b[index] === "") ||
+            (unread && label !== "Cases") ? null : (
               <tr key={label} className="stg:border-t stg:border-border">
                 <th
                   scope="row"
@@ -266,8 +273,9 @@ function Results({
         </tbody>
       </table>
       <p className="stg:text-xs stg:text-muted-foreground">
-        A few runs can go either way by chance. The counts are here so you can
-        judge.
+        {unread
+          ? `${ANSWERS_UNREAD}.`
+          : "A few runs can go either way by chance. The counts are here so you can judge."}
       </p>
     </div>
   );

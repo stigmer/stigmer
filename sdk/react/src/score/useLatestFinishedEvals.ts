@@ -24,6 +24,16 @@ import { latestFinishedEvalByVersion, measuresVersion } from "./quality-view.js"
 
 const NONE: ReadonlyMap<string, EvalRun> = new Map();
 
+/** {@link useLatestFinishedEvalsRead}'s answer, with the read's state. */
+export interface LatestFinishedEvalsRead {
+  /** Each version's latest finished eval run; a version with none is absent. */
+  readonly latest: ReadonlyMap<string, EvalRun>;
+  /** The first read hasn't answered. */
+  readonly isLoading: boolean;
+  /** The read failed. */
+  readonly error: Error | null;
+}
+
 /**
  * @param agentId  The agent; empty asks nothing.
  * @param versions The version hashes the view shows.
@@ -32,9 +42,17 @@ export function useLatestFinishedEvals(
   agentId: string,
   versions: readonly string[],
 ): ReadonlyMap<string, EvalRun> {
+  return useLatestFinishedEvalsRead(agentId, versions).latest;
+}
+
+/** {@link useLatestFinishedEvals}, saying too whether the read is out or failed. */
+export function useLatestFinishedEvalsRead(
+  agentId: string,
+  versions: readonly string[],
+): LatestFinishedEvalsRead {
   const stigmer = useStigmer();
   const wanted = versions.join("\n");
-  const { data } = useFetch(
+  const { data, isLoading, error } = useFetch(
     agentId !== "" && versions.length > 0
       ? async () => {
           const missing = new Set(versions);
@@ -54,5 +72,5 @@ export function useLatestFinishedEvals(
     [agentId, wanted, stigmer],
     NONE,
   );
-  return data;
+  return { latest: data, isLoading, error };
 }
