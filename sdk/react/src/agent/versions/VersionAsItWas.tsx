@@ -33,7 +33,13 @@ export interface VersionAsItWasProps {
 const SAVES_NOTHING = async () => false;
 const NOTHING = () => undefined;
 
-export function VersionAsItWas({ agent, version, spec, onBack, focusRef }: VersionAsItWasProps) {
+export function VersionAsItWas({
+  agent,
+  version,
+  spec,
+  onBack,
+  focusRef,
+}: VersionAsItWasProps) {
   // The agent as this version had it: its definition in place of today's.
   const asItWas = useMemo(
     () => create(AgentSchema, { ...agent, spec }),
@@ -53,7 +59,12 @@ export function VersionAsItWas({ agent, version, spec, onBack, focusRef }: Versi
           {`Read-only. ${version.isCurrent === true ? "This is the current version." : "A conversation that ran on it was told this."}`}
         </Notice>
       </div>
-      <AnatomyIndex agent={asItWas} parts={parts} editable={false} onOpenGroup={NOTHING} />
+      <AnatomyIndex
+        agent={asItWas}
+        parts={parts}
+        editable={false}
+        onOpenGroup={NOTHING}
+      />
       <AgentAnatomy
         agent={asItWas}
         parts={parts}

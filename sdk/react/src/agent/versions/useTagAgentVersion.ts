@@ -14,7 +14,11 @@ import { useStigmer } from "@stigmer/react-core";
 /** Return value of {@link useTagAgentVersion}. */
 export interface UseTagAgentVersionReturn {
   /** Puts `tag` on the agent's version `versionHash`; resolves with the agent as tagged. */
-  readonly tag: (agentId: string, versionHash: string, tag: string) => Promise<Agent>;
+  readonly tag: (
+    agentId: string,
+    versionHash: string,
+    tag: string,
+  ) => Promise<Agent>;
   /** `true` while the call is in flight. */
   readonly isTagging: boolean;
 }
@@ -24,11 +28,19 @@ export function useTagAgentVersion(): UseTagAgentVersionReturn {
   const stigmer = useStigmer();
   const [isTagging, setIsTagging] = useState(false);
   const tag = useCallback(
-    async (agentId: string, versionHash: string, name: string): Promise<Agent> => {
+    async (
+      agentId: string,
+      versionHash: string,
+      name: string,
+    ): Promise<Agent> => {
       setIsTagging(true);
       try {
         return await stigmer.agent.tagVersion(
-          create(TagAgentVersionInputSchema, { agentId, versionHash, tag: name }),
+          create(TagAgentVersionInputSchema, {
+            agentId,
+            versionHash,
+            tag: name,
+          }),
         );
       } finally {
         setIsTagging(false);

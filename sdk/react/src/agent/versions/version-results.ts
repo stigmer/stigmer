@@ -40,7 +40,10 @@ export interface ResultContext {
 export const NO_RESULT: VersionResult = { answers: 0, problems: 0 };
 
 /** The answers' words: "12 answers, 3 with a problem", or why there are none. */
-export function answersWords(result: VersionResult, context: ResultContext): string {
+export function answersWords(
+  result: VersionResult,
+  context: ResultContext,
+): string {
   if (result.answers > 0) {
     return `${plural(result.answers, "answer")}, ${result.problems} with a problem`;
   }
@@ -68,7 +71,10 @@ export function casesWords(
 
 /** Why a guest sees no cases: "Its cases are Acme's, so they aren't shown in Globex." */
 export function guestCasesWords(context: ResultContext): string {
-  const owner = context.ownerOrg !== undefined ? `${context.ownerOrg}'s` : "its organization's";
+  const owner =
+    context.ownerOrg !== undefined
+      ? `${context.ownerOrg}'s`
+      : "its organization's";
   return `Its cases are ${owner}, so they aren't shown in ${context.guestOrg ?? "your organization"}.`;
 }
 

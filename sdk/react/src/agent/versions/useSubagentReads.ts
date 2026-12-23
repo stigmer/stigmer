@@ -43,7 +43,13 @@ export function usePinWords(
   refs: readonly ApiResourceReference[],
 ): (ref: ApiResourceReference) => string {
   const stigmer = useStigmer();
-  const pins = [...new Set(refs.filter((ref) => ref.id !== "" && HASH.test(ref.version.trim())).map(pinKey))].sort();
+  const pins = [
+    ...new Set(
+      refs
+        .filter((ref) => ref.id !== "" && HASH.test(ref.version.trim()))
+        .map(pinKey),
+    ),
+  ].sort();
   const { data: numbers } = useFetch(
     pins.length > 0
       ? async (): Promise<ReadonlyMap<string, number>> => {
@@ -81,7 +87,9 @@ const NO_ANSWERS: ReadonlyMap<string, boolean> = new Map();
  * Which of the agents `ids` the viewer may run: `false` only for a clear
  * no; an id still being asked, or whose check failed, isn't in the map.
  */
-export function useRunnableAgents(ids: readonly string[]): ReadonlyMap<string, boolean> {
+export function useRunnableAgents(
+  ids: readonly string[],
+): ReadonlyMap<string, boolean> {
   const stigmer = useStigmer();
   const asked = [...new Set(ids.filter((id) => id !== ""))].sort();
   const { data } = useFetch(
@@ -92,7 +100,10 @@ export function useRunnableAgents(ids: readonly string[]): ReadonlyMap<string, b
               try {
                 const result = await stigmer.grant.checkMyPermission(
                   create(CheckMyPermissionInputSchema, {
-                    resource: create(ApiResourceRefSchema, { kind: "agent", id }),
+                    resource: create(ApiResourceRefSchema, {
+                      kind: "agent",
+                      id,
+                    }),
                     relation: "can_execute",
                   }),
                 );

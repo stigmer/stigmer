@@ -12,6 +12,8 @@ import { Notice } from "../internal/surface/Notice.js";
 import { useIsNarrowerThan } from "../internal/useIsNarrowerThan.js";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
 import { changeSummary, compareAgentSpecs, type CompareWords } from "./agent-spec-diff.js";
+import { useModelRegistry } from "../models/useModelRegistry.js";
+import { agentHarnessOf } from "./run-defaults.js";
 import { plural } from "./overview/anatomy-words.js";
 import { CompareVersionsDialog } from "./versions/CompareVersionsDialog.js";
 import { GoBackDialog } from "./versions/GoBackDialog.js";
@@ -125,7 +127,12 @@ export function AgentVersionsTab({
     return refs;
   }, [agent.spec, versions, getSpec]);
   const pinWords = usePinWords(subagentRefs);
-  const words: CompareWords = useMemo(() => ({ pin: pinWords }), [pinWords]);
+  // A model reads as the registry names it, as the header's facts and Run defaults do.
+  const { getModel } = useModelRegistry({ harness: agentHarnessOf(agent.spec) });
+  const words: CompareWords = useMemo(
+    () => ({ pin: pinWords, model: (name: string) => getModel(name)?.displayName ?? name }),
+    [pinWords, getModel],
+  );
   const results = useVersionResults(
     agent,
     useMemo(() => versions.map((entry) => entry.id), [versions]),
@@ -184,8 +191,9 @@ export function AgentVersionsTab({
   }
 
   const head = (title: string, sub: string, compare: boolean) => (
-    <div className="stg:flex stg:items-start stg:gap-3">
-      <div className="stg:min-w-0 stg:grow">
+    <div className="stg:flex stg:flex-wrap stg:items-start stg:gap-3">
+      {/* The words take the row until they would wrap narrower than a phrase; then Compare goes under them. */}
+      <div className="stg:min-w-0 stg:grow stg:basis-64">
         <h3 className="stg:text-base stg:font-semibold">{title}</h3>
         <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>
       </div>
@@ -293,7 +301,6 @@ export function AgentVersionsTab({
         context={results.context}
         currentLabel={currentLabel}
         {...(wentBack && lastSave !== undefined ? { lastSave } : {})}
-        {...(viewerId !== undefined ? { viewerId } : {})}
         editable={editable}
         newerThanCurrent={
           current?.number !== undefined && openedEntry.number !== undefined && openedEntry.number > current.number

@@ -22,14 +22,20 @@ export function versionName(entry: VersionEntry | undefined): string {
 }
 
 /** Who saved a version: "you" for the viewer, else their name, email or id; "someone" when unknown. */
-export function savedByWords(entry: VersionEntry, viewerId: string | undefined): string {
-  if (viewerId !== undefined && viewerId !== "" && entry.actor?.id === viewerId) return "you";
+export function savedByWords(
+  entry: VersionEntry,
+  viewerId: string | undefined,
+): string {
+  if (viewerId !== undefined && viewerId !== "" && entry.actor?.id === viewerId)
+    return "you";
   return versionAuthorName(entry) ?? "someone";
 }
 
 /** "just now", or the day ("Jul 14"; with the year when not this one). */
 export function whenWords(at: Date, now: Date = new Date()): string {
-  return now.getTime() - at.getTime() < JUST_NOW_MS ? "just now" : formatDay(at, { now });
+  return now.getTime() - at.getTime() < JUST_NOW_MS
+    ? "just now"
+    : formatDay(at, { now });
 }
 
 /** The agent's last save, read from the agent itself; absent when it carries none. */
@@ -40,7 +46,10 @@ export interface LastSave {
 }
 
 /** When the agent was last saved and by whom, from its own audit. */
-export function lastSaveOf(agent: Agent, viewerId: string | undefined): LastSave | undefined {
+export function lastSaveOf(
+  agent: Agent,
+  viewerId: string | undefined,
+): LastSave | undefined {
   const audit = agent.status?.audit?.specAudit;
   if (audit?.updatedAt === undefined) return undefined;
   const actor = audit.updatedBy;

@@ -8,12 +8,16 @@
 // Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
 import { useState } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { getUserMessage } from "@stigmer/client";
+import { getUserMessage, isPermissionDenied } from "@stigmer/client";
 import type { VersionEntry } from "@stigmer/react-core";
 import { Button } from "../../button/Button.js";
-import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
+import {
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
 import { Field, TextInput } from "../../internal/form/index.js";
 import { Notice } from "../../internal/surface/Notice.js";
 import { useTagAgentVersion } from "./useTagAgentVersion.js";
@@ -35,15 +39,28 @@ export interface TagVersionDialogProps {
   readonly onTagged: (agent: Agent) => void;
 }
 
-export function TagVersionDialog({ open, onClose, agent, version, versions, onTagged }: TagVersionDialogProps) {
+export function TagVersionDialog({
+  open,
+  onClose,
+  agent,
+  version,
+  versions,
+  onTagged,
+}: TagVersionDialogProps) {
   const [name, setName] = useState(version.tag ?? "");
-  const [failure, setFailure] = useState<{ readonly refused: boolean; readonly message: string } | null>(null);
+  const [failure, setFailure] = useState<{
+    readonly refused: boolean;
+    readonly message: string;
+  } | null>(null);
   const { tag, isTagging } = useTagAgentVersion();
   const taken = versions.filter((entry) => entry.tag !== undefined);
   const trimmed = name.trim();
   const held = taken.find((entry) => entry.tag === trimmed);
   const valid = TAG.test(trimmed);
   const label = versionName(version);
+  // Who made the agent, as the page's header names its maker.
+  const made = agent.status?.audit?.specAudit?.createdBy;
+  const owner = made?.displayName || made?.email || "";
 
   const submit = async () => {
     setFailure(null);
@@ -51,13 +68,16 @@ export function TagVersionDialog({ open, onClose, agent, version, versions, onTa
       onTagged(await tag(agent.metadata?.id ?? "", version.id, trimmed));
       onClose();
     } catch (err) {
-      const refused = err instanceof ConnectError && err.code === Code.PermissionDenied;
+      const refused = isPermissionDenied(err);
       setFailure({ refused, message: getUserMessage(err).replace(/\.+$/, "") });
     }
   };
 
   return (
-    <DialogShell open={open} onOpenChange={(next) => !next && !isTagging && onClose()}>
+    <DialogShell
+      open={open}
+      onOpenChange={(next) => !next && !isTagging && onClose()}
+    >
       <DialogHeader
         title={`Tag ${label.toLowerCase().startsWith("version") ? label.toLowerCase() : label}`}
         description="A name that channels, routines and conversations can use in place of a version."
@@ -70,10 +90,14 @@ export function TagVersionDialog({ open, onClose, agent, version, versions, onTa
               role="alert"
               headline="Not tagged: you may no longer edit this agent."
             >
-              Someone changed who can edit it while this was open. Nothing changed.
+              {`Someone changed who can edit it while this was open. Nothing changed.${owner !== "" ? ` Ask its owner, ${owner}.` : ""}`}
             </Notice>
           ) : (
-            <Notice tone="failed" role="alert" headline={`Not tagged: ${failure.message}.`}>
+            <Notice
+              tone="failed"
+              role="alert"
+              headline={`Not tagged: ${failure.message}.`}
+            >
               Nothing changed.
             </Notice>
           ))}
@@ -86,17 +110,17 @@ export function TagVersionDialog({ open, onClose, agent, version, versions, onTa
           }
           hint={
             <>
-            {"Taken by this agent: "}
-            {taken.length === 0
-              ? "none yet"
-              : taken.map((entry, index) => (
-                  <span key={entry.id}>
-                    {index > 0 && ", "}
-                    <span className="stg:font-mono">{entry.tag}</span>
-                    {` (${versionName(entry).toLowerCase()})`}
-                  </span>
-                ))}
-            .
+              {"Taken by this agent: "}
+              {taken.length === 0
+                ? "none yet"
+                : taken.map((entry, index) => (
+                    <span key={entry.id}>
+                      {index > 0 && ", "}
+                      <span className="stg:font-mono">{entry.tag}</span>
+                      {` (${versionName(entry).toLowerCase()})`}
+                    </span>
+                  ))}
+              .
             </>
           }
         >
@@ -113,22 +137,34 @@ export function TagVersionDialog({ open, onClose, agent, version, versions, onTa
             <p className="stg:text-sm">
               <span className="stg:font-mono">{trimmed}</span>
               {` is on ${versionName(held).toLowerCase()}. `}
-              <span className="stg:text-muted-foreground">It moves here: a tag names one version at a time.</span>
+              <span className="stg:text-muted-foreground">
+                It moves here: a tag names one version at a time.
+              </span>
             </p>
           ) : held === undefined ? (
-            <p className="stg:text-sm stg:text-muted-foreground">A new tag. It names this version until it's moved.</p>
+            <p className="stg:text-sm stg:text-muted-foreground">
+              A new tag. It names this version until it's moved.
+            </p>
           ) : null)}
         <p className="stg:text-xs stg:text-muted-foreground">
-          Subagents never follow a tag: an agent that hands work to this one keeps the version it was saved with.
+          Subagents never follow a tag: an agent that hands work to this one
+          keeps the version it was saved with.
         </p>
-        <p className="stg:text-xs stg:text-muted-foreground">A tag can be moved to another version. It can't be removed.</p>
+        <p className="stg:text-xs stg:text-muted-foreground">
+          A tag can be moved to another version. It can't be removed.
+        </p>
       </DialogBody>
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={isTagging}>
           Cancel
         </Button>
-        <Button onClick={submit} disabled={!valid || held?.id === version.id || isTagging}>
-          {failure !== null ? "Try again" : `Tag ${label.toLowerCase().startsWith("version") ? label.toLowerCase() : label}`}
+        <Button
+          onClick={submit}
+          disabled={!valid || held?.id === version.id || isTagging}
+        >
+          {failure !== null
+            ? "Try again"
+            : `Tag ${label.toLowerCase().startsWith("version") ? label.toLowerCase() : label}`}
         </Button>
       </DialogFooter>
     </DialogShell>

@@ -24,7 +24,12 @@ import { getUserMessage, isDeletedReference } from "@stigmer/client";
 import type { VersionEntry } from "@stigmer/react-core";
 import { saveRefusalOf } from "@stigmer/react-core/internal";
 import { Button } from "../../button/Button.js";
-import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
+import {
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
 import { Notice } from "../../internal/surface/Notice.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
 import { useUpdateAgent } from "../useUpdateAgent.js";
@@ -62,14 +67,19 @@ export interface GoBackDialogProps {
 }
 
 /** "skill", "plugin", "agent": a deleted part's kind, for its note. */
-const DELETED_NOUN: Readonly<Record<"skills" | "plugins" | "subagents", string>> = {
+const DELETED_NOUN: Readonly<
+  Record<"skills" | "plugins" | "subagents", string>
+> = {
   skills: "skill",
   plugins: "plugin",
   subagents: "agent",
 };
 
 /** The overview's words for parts a version names that were deleted since. */
-export function deletedNote(part: "skills" | "plugins" | "subagents", count: number): string {
+export function deletedNote(
+  part: "skills" | "plugins" | "subagents",
+  count: number,
+): string {
   const noun = DELETED_NOUN[part];
   const names = part === "subagents" ? "hands work to" : "names";
   return count === 1
@@ -110,22 +120,28 @@ export function GoBackDialog({
   const changes = compareAgentSpecs(now, target, words);
 
   // The servers the save adds or changes, by the server's own rule.
-  const stored = new Map((now?.mcpServers ?? []).map((server) => [server.name, server]));
+  const stored = new Map(
+    (now?.mcpServers ?? []).map((server) => [server.name, server]),
+  );
   const serverChanges = target.mcpServers
     .filter((server) => {
       const was = stored.get(server.name);
       return (
         was === undefined ||
         was.url !== server.url ||
-        JSON.stringify(Object.entries(was.headers).sort()) !== JSON.stringify(Object.entries(server.headers).sort())
+        JSON.stringify(Object.entries(was.headers).sort()) !==
+          JSON.stringify(Object.entries(server.headers).sort())
       );
     })
     .map((server) => server.name)
     .sort();
-  const serversRefused = serverChanges.length > 0 && !admin.isLoading && !admin.allowed;
+  const serversRefused =
+    serverChanges.length > 0 && !admin.isLoading && !admin.allowed;
 
   // The subagents whose pin the save introduces or moves.
-  const held = new Map((now?.subagents ?? []).map((ref) => [ref.id, pinOf(ref)]));
+  const held = new Map(
+    (now?.subagents ?? []).map((ref) => [ref.id, pinOf(ref)]),
+  );
   const moved = target.subagents.filter(
     (ref) => !isDeletedReference(ref) && held.get(ref.id) !== pinOf(ref),
   );
@@ -138,8 +154,8 @@ export function GoBackDialog({
       <p className="stg:text-xs">
         <span className="stg:font-medium stg:text-destructive">{`Only an admin can bring back ${serverChanges.join(", ")}.`}</span>{" "}
         <span className="stg:text-muted-foreground">
-          You may edit this agent, but adding an MCP server, or changing one's address, is an admin's. Ask an admin to do
-          this.
+          You may edit this agent, but adding an MCP server, or changing one's
+          address, is an admin's. Ask an admin to do this.
         </span>
       </p>
     );
@@ -156,7 +172,12 @@ export function GoBackDialog({
     );
   }
   for (const { part, count } of deleted) {
-    const key: AnatomyPart = part === "skills" ? "skills" : part === "plugins" ? "plugins" : "subagents";
+    const key: AnatomyPart =
+      part === "skills"
+        ? "skills"
+        : part === "plugins"
+          ? "plugins"
+          : "subagents";
     notes[key] = (
       <>
         {notes[key]}
@@ -170,12 +191,24 @@ export function GoBackDialog({
 
   const why = [
     ...(serversRefused ? ["ask an admin: it brings back an MCP server"] : []),
-    ...(notRunnable.length > 0 ? [`you can't run ${notRunnable.map((ref) => ref.slug || ref.id).join(", ")}`] : []),
+    ...(notRunnable.length > 0
+      ? [
+          `you can't run ${notRunnable.map((ref) => ref.slug || ref.id).join(", ")}`,
+        ]
+      : []),
   ];
   const label = versionName(version);
-  const older = current?.number !== undefined && version.number !== undefined ? version.number < current.number : true;
-  const verb = older ? `Go back to ${label.toLowerCase()}` : `Make ${label.toLowerCase()} current`;
-  const act = deleted.length > 0 ? `Save ${label.toLowerCase()} without ${deleted.reduce((n, d) => n + d.count, 0) === 1 ? "it" : "them"}` : verb;
+  const older =
+    current?.number !== undefined && version.number !== undefined
+      ? version.number < current.number
+      : true;
+  const verb = older
+    ? `Go back to ${label.toLowerCase()}`
+    : `Make ${label.toLowerCase()} current`;
+  const act =
+    deleted.length > 0
+      ? `Save ${label.toLowerCase()} without ${deleted.reduce((n, d) => n + d.count, 0) === 1 ? "it" : "them"}`
+      : verb;
   const tagsNow = versions.filter((entry) => entry.tag !== undefined);
   const etag = agent.metadata?.etag ?? "";
   const redrawn = staleAt !== null && etag !== staleAt;
@@ -184,7 +217,9 @@ export function GoBackDialog({
   const save = async () => {
     setFailure(null);
     try {
-      const updated = await update({ metadata: agent.metadata, spec: target }, ["spec"]);
+      const updated = await update({ metadata: agent.metadata, spec: target }, [
+        "spec",
+      ]);
       onSaved(updated);
       onClose();
     } catch (err) {
@@ -198,73 +233,114 @@ export function GoBackDialog({
   };
 
   return (
-    <DialogShell open={open} onOpenChange={(next) => !next && !isUpdating && onClose()} width="2xl">
-      <DialogHeader title={`${verb}?`} description="It becomes the current version. Nothing is deleted." />
-      <DialogBody>
-        {staleAt !== null && (
-          <Notice
-            tone="failed"
-            role="alert"
-            headline={
-              redrawn && lastSave !== undefined
-                ? `${lastSave.by === "you" ? "You" : lastSave.by} saved ${current !== undefined ? versionName(current).toLowerCase() : "the agent"} while this was open.`
-                : "Someone saved this agent while this was open."
-            }
+    <DialogShell
+      open={open}
+      onOpenChange={(next) => !next && !isUpdating && onClose()}
+      width="2xl"
+    >
+      {/* The buttons stay in view: only the body scrolls when it is taller than the window, as the kit's long pop-ups do. */}
+      <div className="stg:flex stg:max-h-[85vh] stg:flex-col">
+        <DialogHeader
+          title={`${verb}?`}
+          description="It becomes the current version. Nothing is deleted."
+        />
+        {/* Focusable and named, so a keyboard can scroll it too. */}
+        <div
+          role="region"
+          aria-label="What going back changes"
+          tabIndex={0}
+          className="stg:min-h-0 stg:flex-1 stg:overflow-y-auto stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
+        >
+          <DialogBody>
+            {staleAt !== null && (
+              <Notice
+                tone="failed"
+                role="alert"
+                headline={
+                  redrawn && lastSave !== undefined
+                    ? `${lastSave.by === "you" ? "You" : lastSave.by} saved ${current !== undefined ? versionName(current).toLowerCase() : "the agent"} while this was open.`
+                    : "Someone saved this agent while this was open."
+                }
+              >
+                {`Nothing was changed. Below is what going back would change now${redrawn && current !== undefined ? `, against ${versionName(current).toLowerCase()}` : ""}. Go back again if you still want ${label.toLowerCase()}.`}
+              </Notice>
+            )}
+            {failure !== null && (
+              <Notice
+                tone="failed"
+                role="alert"
+                headline={`Not saved: ${failure}.`}
+              >
+                Nothing was changed.
+              </Notice>
+            )}
+            <p className="stg:text-sm stg:font-medium">
+              {`What changes, against ${current !== undefined ? versionName(current).toLowerCase() : "the current version"}${staleAt === null ? " (current)" : ""}`}
+            </p>
+            <PartChanges
+              before={now}
+              after={target}
+              changes={changes}
+              notes={notes}
+            />
+            <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
+              <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{`Moves to ${label.toLowerCase()} at once`}</p>
+              <p className="stg:text-sm">
+                New conversations, and code that asks for the current version.
+              </p>
+            </div>
+            <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
+              <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">
+                What it doesn't change
+              </p>
+              <p className="stg:text-sm">
+                Conversations already under way stay on the version they're on.
+              </p>
+              <p className="stg:text-sm">
+                {"Anything that names a tag or a version keeps it"}
+                {tagsNow.length > 0 && ": "}
+                {tagsNow.map((entry, index) => (
+                  <span key={entry.id}>
+                    {index > 0 && ", "}
+                    <span className="stg:font-mono">{entry.tag}</span>
+                    {` is on ${versionName(entry).toLowerCase()}`}
+                  </span>
+                ))}
+                .
+              </p>
+              <p className="stg:text-sm stg:text-muted-foreground">
+                {`Every version stays in this list. ${label} keeps its number and its date${version.sublabel !== undefined ? ", and its note" : ""}.`}
+              </p>
+            </div>
+            {why.length > 0 ? (
+              <p className="stg:text-sm">
+                <span className="stg:font-medium stg:text-destructive">
+                  Can't go ahead:
+                </span>{" "}
+                <span className="stg:text-muted-foreground">{`${why.join("; ")}. The parts concerned say why.`}</span>
+              </p>
+            ) : isUpdating ? (
+              <p
+                className="stg:text-sm stg:text-muted-foreground"
+                role="status"
+              >
+                {`Saving ${label.toLowerCase()}'s definition as the agent's. You can keep reading.`}
+              </p>
+            ) : null}
+          </DialogBody>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isUpdating}>
+            Cancel
+          </Button>
+          <Button
+            onClick={save}
+            disabled={why.length > 0 || isUpdating || admin.isLoading}
           >
-            {`Nothing was changed. Below is what going back would change now${redrawn && current !== undefined ? `, against ${versionName(current).toLowerCase()}` : ""}. Go back again if you still want ${label.toLowerCase()}.`}
-          </Notice>
-        )}
-        {failure !== null && (
-          <Notice tone="failed" role="alert" headline={`Not saved: ${failure}.`}>
-            Nothing was changed.
-          </Notice>
-        )}
-        <p className="stg:text-sm stg:font-medium">
-          {`What changes, against ${current !== undefined ? versionName(current).toLowerCase() : "the current version"}${staleAt === null ? " (current)" : ""}`}
-        </p>
-        <PartChanges before={now} after={target} changes={changes} notes={notes} />
-        <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
-          <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{`Moves to ${label.toLowerCase()} at once`}</p>
-          <p className="stg:text-sm">New conversations, and code that asks for the current version.</p>
-        </div>
-        <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
-          <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">What it doesn't change</p>
-          <p className="stg:text-sm">Conversations already under way stay on the version they're on.</p>
-          <p className="stg:text-sm">
-            {"Anything that names a tag or a version keeps it"}
-            {tagsNow.length > 0 && ": "}
-            {tagsNow.map((entry, index) => (
-              <span key={entry.id}>
-                {index > 0 && ", "}
-                <span className="stg:font-mono">{entry.tag}</span>
-                {` is on ${versionName(entry).toLowerCase()}`}
-              </span>
-            ))}
-            .
-          </p>
-          <p className="stg:text-sm stg:text-muted-foreground">
-            {`Every version stays in this list. ${label} keeps its number and its date${version.sublabel !== undefined ? ", and its note" : ""}.`}
-          </p>
-        </div>
-        {why.length > 0 ? (
-          <p className="stg:text-sm">
-            <span className="stg:font-medium stg:text-destructive">Can't go ahead:</span>{" "}
-            <span className="stg:text-muted-foreground">{`${why.join("; ")}. The parts concerned say why.`}</span>
-          </p>
-        ) : isUpdating ? (
-          <p className="stg:text-sm stg:text-muted-foreground" role="status">
-            {`Saving ${label.toLowerCase()}'s definition as the agent's. You can keep reading.`}
-          </p>
-        ) : null}
-      </DialogBody>
-      <DialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={isUpdating}>
-          Cancel
-        </Button>
-        <Button onClick={save} disabled={why.length > 0 || isUpdating || admin.isLoading}>
-          {isUpdating ? (older ? "Going back…" : "Making it current…") : act}
-        </Button>
-      </DialogFooter>
+            {isUpdating ? (older ? "Going back…" : "Making it current…") : act}
+          </Button>
+        </DialogFooter>
+      </div>
     </DialogShell>
   );
 }

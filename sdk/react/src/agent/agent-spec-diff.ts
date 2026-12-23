@@ -115,7 +115,9 @@ export function changeSummary(
 }
 
 /** The parts that didn't change, named for one line: "skills, plugins, MCP servers". */
-export function unchangedParts(changes: readonly PartChange[]): readonly string[] {
+export function unchangedParts(
+  changes: readonly PartChange[],
+): readonly string[] {
   return PART_ORDER.filter(
     (part) => !changes.some((change) => change.part === part),
   ).map((part) =>
@@ -142,7 +144,10 @@ export function instructionsDiff(
 /** The parts a definition names whose target was deleted since, and how many of each. */
 export function deletedParts(
   spec: AgentSpec | undefined,
-): readonly { readonly part: "skills" | "plugins" | "subagents"; readonly count: number }[] {
+): readonly {
+  readonly part: "skills" | "plugins" | "subagents";
+  readonly count: number;
+}[] {
   return (
     [
       ["skills", spec?.skillRefs],
@@ -271,15 +276,21 @@ function referencesChange(
 }
 
 function headersKey(headers: Readonly<Record<string, string>>): string {
-  return JSON.stringify(Object.entries(headers).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return JSON.stringify(
+    Object.entries(headers).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
 }
 
 function serversChange(
   before: AgentSpec | undefined,
   after: AgentSpec | undefined,
 ): PartChange | null {
-  const was = new Map((before?.mcpServers ?? []).map((server) => [server.name, server]));
-  const now = new Map((after?.mcpServers ?? []).map((server) => [server.name, server]));
+  const was = new Map(
+    (before?.mcpServers ?? []).map((server) => [server.name, server]),
+  );
+  const now = new Map(
+    (after?.mcpServers ?? []).map((server) => [server.name, server]),
+  );
   const lines: ChangeLine[] = [];
   const added: string[] = [];
   const removed: string[] = [];
@@ -289,12 +300,18 @@ function serversChange(
     if (old === undefined) {
       added.push(name);
       lines.push({ mark: "add", text: name, detail: server.url, code: true });
-    } else if (old.url !== server.url || headersKey(old.headers) !== headersKey(server.headers)) {
+    } else if (
+      old.url !== server.url ||
+      headersKey(old.headers) !== headersKey(server.headers)
+    ) {
       changed.push(name);
       lines.push({
         mark: "chg",
         text: name,
-        detail: old.url !== server.url ? `${old.url} → ${server.url}` : "its headers changed",
+        detail:
+          old.url !== server.url
+            ? `${old.url} → ${server.url}`
+            : "its headers changed",
         code: old.url !== server.url,
       });
     }
@@ -329,24 +346,32 @@ function subagentsChange(
   words: CompareWords,
 ): PartChange | null {
   const [added, removed] = referenceSets(before?.subagents, after?.subagents);
-  const was = new Map((before?.subagents ?? []).map((ref) => [keyOf(ref), ref]));
+  const was = new Map(
+    (before?.subagents ?? []).map((ref) => [keyOf(ref), ref]),
+  );
   const moved = (after?.subagents ?? []).filter((ref) => {
     const old = was.get(keyOf(ref));
     return old !== undefined && old.version.trim() !== ref.version.trim();
   });
   if (added.length + removed.length + moved.length === 0) return null;
   const lines: ChangeLine[] = [
-    ...added.map((ref): ChangeLine => ({
-      mark: "add",
-      text: nameOf(ref, "agent"),
-      detail: `runs ${pinOf(ref, words)}`,
-    })),
-    ...removed.map((ref): ChangeLine => ({ mark: "del", text: nameOf(ref, "agent") })),
-    ...moved.map((ref): ChangeLine => ({
-      mark: "chg",
-      text: nameOf(ref, "agent"),
-      detail: `runs ${pinOf(was.get(keyOf(ref))!, words)} → ${pinOf(ref, words)}`,
-    })),
+    ...added.map(
+      (ref): ChangeLine => ({
+        mark: "add",
+        text: nameOf(ref, "agent"),
+        detail: `runs ${pinOf(ref, words)}`,
+      }),
+    ),
+    ...removed.map(
+      (ref): ChangeLine => ({ mark: "del", text: nameOf(ref, "agent") }),
+    ),
+    ...moved.map(
+      (ref): ChangeLine => ({
+        mark: "chg",
+        text: nameOf(ref, "agent"),
+        detail: `runs ${pinOf(was.get(keyOf(ref))!, words)} → ${pinOf(ref, words)}`,
+      }),
+    ),
   ];
   const short =
     moved.length === 0
@@ -370,7 +395,10 @@ function toolsChange(
     b.filter((tool) => !a.includes(tool)),
     a.filter((tool) => !b.includes(tool)),
   ];
-  const [allowAdded = [], allowRemoved = []] = diff(before?.tools ?? [], after?.tools ?? []);
+  const [allowAdded = [], allowRemoved = []] = diff(
+    before?.tools ?? [],
+    after?.tools ?? [],
+  );
   const [blockAdded = [], blockRemoved = []] = diff(
     before?.disallowedTools ?? [],
     after?.disallowedTools ?? [],
@@ -421,7 +449,9 @@ function environmentChange(
 ): PartChange | null {
   const was = before?.environmentRef;
   const now = after?.environmentRef;
-  const set = (ref: ApiResourceReference | undefined): ref is ApiResourceReference =>
+  const set = (
+    ref: ApiResourceReference | undefined,
+  ): ref is ApiResourceReference =>
     ref !== undefined && (ref.id !== "" || ref.slug !== "");
   if (!set(was) && !set(now)) return null;
   if (set(was) && set(now) && keyOf(was) === keyOf(now)) return null;
@@ -436,7 +466,13 @@ function environmentChange(
     part: "environment",
     short: `Environment: ${nameOf(now, "environment")}`,
     lines: set(was)
-      ? [{ mark: "chg", text: nameOf(now, "environment"), detail: `was ${nameOf(was, "environment")}` }]
+      ? [
+          {
+            mark: "chg",
+            text: nameOf(now, "environment"),
+            detail: `was ${nameOf(was, "environment")}`,
+          },
+        ]
       : [{ mark: "add", text: nameOf(now, "environment") }],
   };
 }
@@ -453,8 +489,14 @@ function runWords(
   const model = config?.modelName.trim() ?? "";
   if (model !== "") {
     out.set("Model", words.model?.(model) ?? model);
-    out.set("Speed", config?.serviceTier === ServiceTier.FAST ? "Fast" : "Standard");
-    out.set("Thinking", config?.thinkingMode === ThinkingMode.ENABLED ? "On" : "Off");
+    out.set(
+      "Speed",
+      config?.serviceTier === ServiceTier.FAST ? "Fast" : "Standard",
+    );
+    out.set(
+      "Thinking",
+      config?.thinkingMode === ThinkingMode.ENABLED ? "On" : "Off",
+    );
   }
   if (config !== undefined && config.maxCostUsd > 0)
     out.set("Cost cap", `$${config.maxCostUsd.toFixed(2)} a message`);
@@ -463,7 +505,14 @@ function runWords(
   return out;
 }
 
-const RUN_LABELS = ["Engine", "Model", "Speed", "Thinking", "Cost cap", "Tool rounds"];
+const RUN_LABELS = [
+  "Engine",
+  "Model",
+  "Speed",
+  "Thinking",
+  "Cost cap",
+  "Tool rounds",
+];
 
 function runChange(
   before: AgentSpec | undefined,
@@ -477,7 +526,9 @@ function runChange(
   const value = (key: string): string => {
     const a = was.get(key);
     const b = now.get(key);
-    return a !== undefined && b !== undefined ? `${a} → ${b}` : (b ?? `${a!}, unset`);
+    return a !== undefined && b !== undefined
+      ? `${a} → ${b}`
+      : (b ?? `${a!}, unset`);
   };
   const short =
     keys.length === 1
@@ -488,11 +539,14 @@ function runChange(
   return {
     part: "run",
     short,
-    lines: keys.map((key): ChangeLine => ({
-      mark: was.has(key) && now.has(key) ? "chg" : now.has(key) ? "add" : "del",
-      text: key,
-      detail: value(key),
-    })),
+    lines: keys.map(
+      (key): ChangeLine => ({
+        mark:
+          was.has(key) && now.has(key) ? "chg" : now.has(key) ? "add" : "del",
+        text: key,
+        detail: value(key),
+      }),
+    ),
   };
 }
 

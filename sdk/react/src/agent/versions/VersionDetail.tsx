@@ -16,12 +16,29 @@ import type { VersionEntry } from "@stigmer/react-core";
 import { ArrowLeftRight, ChevronLeft, Eye, X } from "lucide-react";
 import { Button } from "../../button/Button.js";
 import { Tag } from "../../internal/surface/Tag.js";
-import { compareAgentSpecs, deletedParts, type CompareWords } from "../agent-spec-diff.js";
+import {
+  compareAgentSpecs,
+  deletedParts,
+  type CompareWords,
+} from "../agent-spec-diff.js";
 import type { AnatomyPart } from "../overview/anatomy-words.js";
 import { deletedNote } from "./GoBackDialog.js";
 import { PartChanges } from "./PartChanges.js";
-import { answersWords, casesWords, guestCasesWords, VERSION_RESULT_DAYS, type ResultContext, type VersionResult } from "./version-results.js";
-import { lastSaveWords, savedByWords, versionName, whenWords, type LastSave } from "./version-words.js";
+import {
+  answersWords,
+  casesWords,
+  guestCasesWords,
+  VERSION_RESULT_DAYS,
+  type ResultContext,
+  type VersionResult,
+} from "./version-results.js";
+import {
+  lastSaveWords,
+  savedByWords,
+  versionName,
+  whenWords,
+  type LastSave,
+} from "./version-words.js";
 
 /** Props for {@link VersionDetail}. */
 export interface VersionDetailProps {
@@ -38,7 +55,6 @@ export interface VersionDetailProps {
   readonly currentLabel: string;
   /** The agent's last save, shown on the current version after a going back. */
   readonly lastSave?: LastSave;
-  readonly viewerId?: string;
   /** The viewer may edit the agent: Tag it and Go back are offered. */
   readonly editable: boolean;
   /** The current version is older than this one. */
@@ -57,7 +73,13 @@ export interface VersionDetailProps {
   readonly headingRef?: RefObject<HTMLHeadingElement | null>;
 }
 
-function LinkWords({ words, onClick }: { readonly words: string; readonly onClick?: () => void }) {
+function LinkWords({
+  words,
+  onClick,
+}: {
+  readonly words: string;
+  readonly onClick?: () => void;
+}) {
   if (onClick === undefined) return <span>{words}</span>;
   return (
     <button
@@ -80,7 +102,6 @@ export function VersionDetail({
   context,
   currentLabel,
   lastSave,
-  viewerId,
   editable,
   newerThanCurrent,
   narrow,
@@ -96,11 +117,18 @@ export function VersionDetail({
   const first = version.number === 1 || (previous === undefined && !hasOlder);
   const oldestLoaded = previous === undefined && !first;
   const spec = getSpec(version.id) ?? undefined;
-  const before = previous !== undefined ? (getSpec(previous.id) ?? undefined) : undefined;
+  const before =
+    previous !== undefined ? (getSpec(previous.id) ?? undefined) : undefined;
   const notes: Partial<Record<AnatomyPart, string>> = {};
-  for (const { part, count } of deletedParts(spec)) notes[part] = deletedNote(part, count);
+  for (const { part, count } of deletedParts(spec))
+    notes[part] = deletedNote(part, count);
   const noteNodes = Object.fromEntries(
-    Object.entries(notes).map(([part, note]) => [part, <p key={part} className="stg:text-xs stg:text-muted-foreground">{note}</p>]),
+    Object.entries(notes).map(([part, note]) => [
+      part,
+      <p key={part} className="stg:text-xs stg:text-muted-foreground">
+        {note}
+      </p>,
+    ]),
   );
   const answers = answersWords(result, context);
   const cases =
@@ -123,13 +151,17 @@ export function VersionDetail({
       )}
       <div className="stg:flex stg:items-start stg:gap-2">
         <div className="stg:min-w-0 stg:grow">
-          <h3 ref={headingRef} tabIndex={-1} className="stg:flex stg:flex-wrap stg:items-center stg:gap-1.5 stg:text-base stg:font-semibold stg:outline-none">
+          <h3
+            ref={headingRef}
+            tabIndex={-1}
+            className="stg:flex stg:flex-wrap stg:items-center stg:gap-1.5 stg:text-base stg:font-semibold stg:outline-none"
+          >
             {name}
             {version.isCurrent === true && <Tag>{currentLabel}</Tag>}
             {version.tag !== undefined && <Tag mono>{version.tag}</Tag>}
           </h3>
           <p className="stg:text-xs stg:text-muted-foreground">
-            {`Saved ${whenWords(version.timestamp)} by ${savedByWords(version, viewerId)} · `}
+            {`Saved ${whenWords(version.timestamp)} by ${savedByWords(version, undefined)} · `}
             <span className="stg:font-mono">{version.id.slice(0, 12)}</span>
           </p>
         </div>
@@ -144,12 +176,21 @@ export function VersionDetail({
           </button>
         )}
       </div>
-      {version.sublabel !== undefined && <p className="stg:text-sm stg:whitespace-pre-wrap">{version.sublabel}</p>}
+      {version.sublabel !== undefined && (
+        <p className="stg:text-sm stg:whitespace-pre-wrap">
+          {version.sublabel}
+        </p>
+      )}
       {version.isCurrent === true && lastSave !== undefined && (
         <p className="stg:text-xs stg:text-muted-foreground">{`The agent was last saved ${lastSaveWords(lastSave)}.`}</p>
       )}
       <div className="stg:flex stg:flex-wrap stg:gap-2">
-        <Button variant="outline" size="sm" icon={<ArrowLeftRight aria-hidden="true" />} onClick={onCompare}>
+        <Button
+          variant="outline"
+          size="sm"
+          icon={<ArrowLeftRight aria-hidden="true" />}
+          onClick={onCompare}
+        >
           Compare with…
         </Button>
         {editable && (
@@ -159,7 +200,9 @@ export function VersionDetail({
         )}
         {editable && version.isCurrent !== true && (
           <Button size="sm" onClick={onGoBack}>
-            {newerThanCurrent ? "Make this version current" : "Go back to this version"}
+            {newerThanCurrent
+              ? "Make this version current"
+              : "Go back to this version"}
           </Button>
         )}
       </div>
@@ -168,19 +211,35 @@ export function VersionDetail({
           {`How it did${context.guestOrg !== undefined ? ` in ${context.guestOrg}` : ""}, the last ${VERSION_RESULT_DAYS} days`}
         </p>
         <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1 stg:text-sm">
-          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">Real answers</dt>
+          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">
+            Real answers
+          </dt>
           <dd className={result.answers > 0 ? "" : "stg:text-muted-foreground"}>
             <LinkWords
               words={answers}
-              onClick={result.answers > 0 && onOpenAnswers !== undefined ? () => onOpenAnswers(version.id) : undefined}
+              onClick={
+                result.answers > 0 && onOpenAnswers !== undefined
+                  ? () => onOpenAnswers(version.id)
+                  : undefined
+              }
             />
           </dd>
-          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">Cases</dt>
-          <dd className={result.cases !== undefined && context.guestOrg === undefined ? "" : "stg:text-muted-foreground"}>
+          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">
+            Cases
+          </dt>
+          <dd
+            className={
+              result.cases !== undefined && context.guestOrg === undefined
+                ? ""
+                : "stg:text-muted-foreground"
+            }
+          >
             <LinkWords
               words={cases}
               onClick={
-                result.cases !== undefined && context.guestOrg === undefined && onOpenCases !== undefined
+                result.cases !== undefined &&
+                context.guestOrg === undefined &&
+                onOpenCases !== undefined
                   ? () => onOpenCases(version.id)
                   : undefined
               }
@@ -197,17 +256,30 @@ export function VersionDetail({
               : `What it changed, against ${versionName(previous).toLowerCase()}`}
         </p>
         {first ? (
-          <p className="stg:text-sm stg:text-muted-foreground">Nothing came before it.</p>
+          <p className="stg:text-sm stg:text-muted-foreground">
+            Nothing came before it.
+          </p>
         ) : oldestLoaded ? (
           <p className="stg:text-sm stg:text-muted-foreground">
-            Load more to see what it changed: the version before it is on the next page.
+            Load more to see what it changed: the version before it is on the
+            next page.
           </p>
         ) : (
-          <PartChanges before={before} after={spec} changes={compareAgentSpecs(before, spec, words)} notes={noteNodes} />
+          <PartChanges
+            before={before}
+            after={spec}
+            changes={compareAgentSpecs(before, spec, words)}
+            notes={noteNodes}
+          />
         )}
       </section>
       <div>
-        <Button variant="outline" size="sm" icon={<Eye aria-hidden="true" />} onClick={onSeeAsItWas}>
+        <Button
+          variant="outline"
+          size="sm"
+          icon={<Eye aria-hidden="true" />}
+          onClick={onSeeAsItWas}
+        >
           See it as it was
         </Button>
       </div>

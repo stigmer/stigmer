@@ -13,19 +13,34 @@ import { usePluginVersions } from "../../plugin/usePluginVersions";
 
 function wrapperOf(client: unknown) {
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <StigmerContext.Provider value={client as never}>{children}</StigmerContext.Provider>;
+    return (
+      <StigmerContext.Provider value={client as never}>
+        {children}
+      </StigmerContext.Provider>
+    );
   };
 }
 
 const PUSHERS = [
-  { id: "ida_grace", avatar: "", displayName: "Grace Hopper", email: "grace@example.com" },
+  {
+    id: "ida_grace",
+    avatar: "",
+    displayName: "Grace Hopper",
+    email: "grace@example.com",
+  },
   { id: "ida_ada", avatar: "", displayName: "", email: "" },
 ];
 
 describe("version histories name who pushed each version", () => {
   it("maps a skill version's pusher's name and email", async () => {
     const listVersions = vi.fn(async () => ({
-      entries: PUSHERS.map((pushedBy, i) => ({ versionHash: `${i}`.repeat(64), pushedBy, message: "", tag: "", isCurrent: i === 0 })),
+      entries: PUSHERS.map((pushedBy, i) => ({
+        versionHash: `${i}`.repeat(64),
+        pushedBy,
+        message: "",
+        tag: "",
+        isCurrent: i === 0,
+      })),
       nextPageToken: "",
     }));
     const { result } = renderHook(() => useSkillVersions("acme", "style"), {
@@ -48,7 +63,13 @@ describe("version histories name who pushed each version", () => {
 
   it("maps a plugin version's pusher's name and email", async () => {
     const listVersions = vi.fn(async () => ({
-      entries: PUSHERS.map((pushedBy, i) => ({ digest: `${i}`.repeat(64), pushedBy, message: "", tag: "", isCurrent: i === 0 })),
+      entries: PUSHERS.map((pushedBy, i) => ({
+        digest: `${i}`.repeat(64),
+        pushedBy,
+        message: "",
+        tag: "",
+        isCurrent: i === 0,
+      })),
       nextPageToken: "",
     }));
     const { result } = renderHook(() => usePluginVersions("acme", "support"), {

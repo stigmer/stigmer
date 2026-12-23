@@ -13,12 +13,25 @@ import type { QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/i
 import type { VersionEntry } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
 import { Button } from "../../button/Button.js";
-import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
+import {
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
 import { Select } from "../../internal/form/index.js";
 import { metricTallyOf } from "../../score/quality-view.js";
-import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC } from "../../score/score-view.js";
+import {
+  FEEDBACK_METRIC,
+  JUDGE_METRIC,
+  RUN_HEALTH_METRIC,
+} from "../../score/score-view.js";
 import { compareAgentSpecs, type CompareWords } from "../agent-spec-diff.js";
-import { casesWords, type ResultContext, type VersionResult } from "./version-results.js";
+import {
+  casesWords,
+  type ResultContext,
+  type VersionResult,
+} from "./version-results.js";
 import { PartChanges } from "./PartChanges.js";
 
 /** Which half the pop-up shows. */
@@ -43,7 +56,9 @@ export interface CompareVersionsDialogProps {
 
 /** A version's name in a picker and a heading. */
 function nameOf(entry: VersionEntry | undefined): string {
-  return entry?.number !== undefined ? `Version ${entry.number}` : (entry?.label ?? "");
+  return entry?.number !== undefined
+    ? `Version ${entry.number}`
+    : (entry?.label ?? "");
 }
 
 /** "3 of 4", or "None" when nothing counted. */
@@ -63,12 +78,18 @@ export function CompareVersionsDialog({
   context,
   words,
 }: CompareVersionsDialogProps) {
-  const fallback: [string, string] = [versions[0]?.id ?? "", versions[1]?.id ?? versions[0]?.id ?? ""];
-  const [picked, setPicked] = useState<readonly [string, string]>(initial ?? fallback);
+  const fallback: [string, string] = [
+    versions[0]?.id ?? "",
+    versions[1]?.id ?? versions[0]?.id ?? "",
+  ];
+  const [picked, setPicked] = useState<readonly [string, string]>(
+    initial ?? fallback,
+  );
   const [shown, setShown] = useState<CompareView>(view);
   const at = (hash: string) => versions.findIndex((entry) => entry.id === hash);
   // From the older to the newer, whichever order they were picked in.
-  const [newer, older] = at(picked[0]) <= at(picked[1]) ? picked : [picked[1], picked[0]];
+  const [newer, older] =
+    at(picked[0]) <= at(picked[1]) ? picked : [picked[1], picked[0]];
   const entryOf = (hash: string) => versions.find((entry) => entry.id === hash);
 
   const picker = (index: 0 | 1) => (
@@ -91,66 +112,91 @@ export function CompareVersionsDialog({
   );
 
   return (
-    <DialogShell open={open} onOpenChange={(next) => !next && onClose()} width="2xl">
-      <DialogHeader title="Compare two versions" />
-      <DialogBody>
-        <div className="stg:flex stg:gap-2">
-          {picker(0)}
-          {picker(1)}
-        </div>
-        <div role="group" aria-label="Show" className="stg:flex stg:gap-1.5">
-          {(
-            [
-              ["changes", "What changed"],
-              ["results", "How each did"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={shown === key}
-              onClick={() => setShown(key)}
-              className={cn(
-                "stg:rounded-md stg:px-2.5 stg:py-1 stg:text-xs stg:font-medium stg:transition-colors",
-                shown === key
-                  ? "stg:bg-primary stg:text-primary-foreground"
-                  : "stg:bg-muted stg:text-muted-foreground stg:hover:bg-accent stg:hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {shown === "changes" ? (
-          newer === older ? (
-            <p className="stg:text-sm stg:text-muted-foreground">Pick two different versions.</p>
-          ) : (
-            <div className="stg:flex stg:flex-col stg:gap-3">
-              <p className="stg:text-sm stg:font-medium stg:text-foreground">
-                {`From ${nameOf(entryOf(older)).toLowerCase()} to ${nameOf(entryOf(newer)).toLowerCase()}`}
-              </p>
-              <PartChanges
-                before={getSpec(older) ?? undefined}
-                after={getSpec(newer) ?? undefined}
-                changes={compareAgentSpecs(getSpec(older) ?? undefined, getSpec(newer) ?? undefined, words)}
-              />
+    <DialogShell
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      width="2xl"
+    >
+      {/* The buttons stay in view: only the body scrolls when it is taller than the window, as the kit's long pop-ups do. */}
+      <div className="stg:flex stg:max-h-[85vh] stg:flex-col">
+        <DialogHeader title="Compare two versions" />
+        {/* Focusable and named, so a keyboard can scroll it too. */}
+        <div
+          role="region"
+          aria-label="The two versions compared"
+          tabIndex={0}
+          className="stg:min-h-0 stg:flex-1 stg:overflow-y-auto stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
+        >
+          <DialogBody>
+            <div className="stg:flex stg:gap-2">
+              {picker(0)}
+              {picker(1)}
             </div>
-          )
-        ) : (
-          <Results
-            first={entryOf(picked[0])}
-            second={entryOf(picked[1])}
-            summaryOf={summaryOf}
-            resultOf={resultOf}
-            context={context}
-          />
-        )}
-      </DialogBody>
-      <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
-          Close
-        </Button>
-      </DialogFooter>
+            <div
+              role="group"
+              aria-label="Show"
+              className="stg:flex stg:gap-1.5"
+            >
+              {(
+                [
+                  ["changes", "What changed"],
+                  ["results", "How each did"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={shown === key}
+                  onClick={() => setShown(key)}
+                  className={cn(
+                    "stg:rounded-md stg:px-2.5 stg:py-1 stg:text-xs stg:font-medium stg:transition-colors",
+                    shown === key
+                      ? "stg:bg-primary stg:text-primary-foreground"
+                      : "stg:bg-muted stg:text-muted-foreground stg:hover:bg-accent stg:hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {shown === "changes" ? (
+              newer === older ? (
+                <p className="stg:text-sm stg:text-muted-foreground">
+                  Pick two different versions.
+                </p>
+              ) : (
+                <div className="stg:flex stg:flex-col stg:gap-3">
+                  <p className="stg:text-sm stg:font-medium stg:text-foreground">
+                    {`From ${nameOf(entryOf(older)).toLowerCase()} to ${nameOf(entryOf(newer)).toLowerCase()}`}
+                  </p>
+                  <PartChanges
+                    before={getSpec(older) ?? undefined}
+                    after={getSpec(newer) ?? undefined}
+                    changes={compareAgentSpecs(
+                      getSpec(older) ?? undefined,
+                      getSpec(newer) ?? undefined,
+                      words,
+                    )}
+                  />
+                </div>
+              )
+            ) : (
+              <Results
+                first={entryOf(picked[0])}
+                second={entryOf(picked[1])}
+                summaryOf={summaryOf}
+                resultOf={resultOf}
+                context={context}
+              />
+            )}
+          </DialogBody>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </div>
     </DialogShell>
   );
 }
@@ -185,7 +231,13 @@ function Results({
   };
   const a = counts(first);
   const b = counts(second);
-  const rows = ["Runs checked", "Passed the checks", "Thumbs", "Passed the judge", "Cases"];
+  const rows = [
+    "Runs checked",
+    "Passed the checks",
+    "Thumbs",
+    "Passed the judge",
+    "Cases",
+  ];
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
       <table className="stg:w-full stg:text-sm">
@@ -200,7 +252,10 @@ function Results({
           {rows.map((label, index) =>
             label === "Cases" && a[index] === "" && b[index] === "" ? null : (
               <tr key={label} className="stg:border-t stg:border-border">
-                <th scope="row" className="stg:py-1.5 stg:text-left stg:font-normal stg:text-muted-foreground">
+                <th
+                  scope="row"
+                  className="stg:py-1.5 stg:text-left stg:font-normal stg:text-muted-foreground"
+                >
                   {label}
                 </th>
                 <td className="stg:py-1.5 stg:tabular-nums">{a[index]}</td>
@@ -211,7 +266,8 @@ function Results({
         </tbody>
       </table>
       <p className="stg:text-xs stg:text-muted-foreground">
-        A few runs can go either way by chance. The counts are here so you can judge.
+        A few runs can go either way by chance. The counts are here so you can
+        judge.
       </p>
     </div>
   );

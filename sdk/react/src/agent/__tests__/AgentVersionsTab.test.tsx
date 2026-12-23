@@ -25,6 +25,7 @@ import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-li
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { StigmerError } from "@stigmer/client";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { AgentSpec, AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
@@ -319,7 +320,7 @@ describe("AgentDetailView — the Versions tab", () => {
     const { tagVersion } = renderTab({
       tagVersion: vi
         .fn()
-        .mockRejectedValueOnce(new ConnectError("no", Code.PermissionDenied))
+        .mockRejectedValueOnce(new StigmerError("permission-denied", "no", Code.PermissionDenied))
         .mockResolvedValue({}),
     });
     await openTab();
@@ -333,6 +334,7 @@ describe("AgentDetailView — the Versions tab", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Tag version 3" }));
     expect(await within(dialog).findByText("Not tagged: you may no longer edit this agent.")).toBeTruthy();
+    expect(dialog.textContent).toContain("Someone changed who can edit it while this was open. Nothing changed.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(tagVersion).toHaveBeenLastCalledWith(expect.objectContaining({ versionHash: V3, tag: "stable" }));

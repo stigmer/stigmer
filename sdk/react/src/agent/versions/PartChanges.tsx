@@ -44,22 +44,37 @@ export interface PartChangesProps {
 }
 
 /** The parts that changed, group by group, then the ones that didn't. */
-export function PartChanges({ before, after, changes, notes = {} }: PartChangesProps) {
+export function PartChanges({
+  before,
+  after,
+  changes,
+  notes = {},
+}: PartChangesProps) {
   const noted = (Object.keys(notes) as AnatomyPart[]).filter(
-    (part) => notes[part] !== undefined && !changes.some((change) => change.part === part),
+    (part) =>
+      notes[part] !== undefined &&
+      !changes.some((change) => change.part === part),
   );
   if (changes.length === 0 && noted.length === 0) {
-    return <p className="stg:text-sm stg:text-muted-foreground">Nothing in its definition changed.</p>;
+    return (
+      <p className="stg:text-sm stg:text-muted-foreground">
+        Nothing in its definition changed.
+      </p>
+    );
   }
   const unchanged = unchangedParts(changes);
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
       {ANATOMY_GROUPS.map((group) => {
-        const inGroup = changes.filter((change) => group.parts.includes(change.part));
+        const inGroup = changes.filter((change) =>
+          group.parts.includes(change.part),
+        );
         if (inGroup.length === 0) return null;
         return (
           <div key={group.id} className="stg:flex stg:flex-col stg:gap-2">
-            <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{group.name}</p>
+            <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">
+              {group.name}
+            </p>
             {inGroup.map((change) => (
               <ChangedPart
                 key={change.part}
@@ -77,7 +92,9 @@ export function PartChanges({ before, after, changes, notes = {} }: PartChangesP
       )}
       {noted.map((part) => (
         <div key={part} className="stg:flex stg:flex-col stg:gap-1">
-          <p className="stg:text-sm stg:font-medium stg:text-foreground">{PART_LABELS[part]}</p>
+          <p className="stg:text-sm stg:font-medium stg:text-foreground">
+            {PART_LABELS[part]}
+          </p>
           {notes[part]}
         </div>
       ))}
@@ -98,7 +115,9 @@ function ChangedPart({
 }) {
   return (
     <div className="stg:flex stg:flex-col stg:gap-1" data-part={change.part}>
-      <p className="stg:text-sm stg:font-medium stg:text-foreground">{PART_LABELS[change.part]}</p>
+      <p className="stg:text-sm stg:font-medium stg:text-foreground">
+        {PART_LABELS[change.part]}
+      </p>
       <div className="stg:flex stg:flex-col stg:gap-1 stg:border-l stg:border-border stg:pl-3">
         {change.part === "instructions" ? (
           <>
@@ -113,12 +132,23 @@ function ChangedPart({
               <span className="stg:w-16 stg:shrink-0 stg:text-xs stg:leading-5 stg:text-muted-foreground">
                 {MARK_WORDS[line.mark]}
               </span>
-              <span className="stg:min-w-0 stg:grow">
-                <span className={line.mark === "del" ? "stg:text-muted-foreground" : "stg:text-foreground"}>
+              <span className="stg:min-w-0 stg:grow stg:break-words">
+                <span
+                  className={
+                    line.mark === "del"
+                      ? "stg:text-muted-foreground"
+                      : "stg:text-foreground"
+                  }
+                >
                   {line.text}
                 </span>
                 {line.detail !== undefined && (
-                  <span className={cn("stg:ml-1.5 stg:text-xs stg:text-muted-foreground", line.code && "stg:font-mono")}>
+                  <span
+                    className={cn(
+                      "stg:ml-1.5 stg:text-xs stg:text-muted-foreground",
+                      line.code && "stg:font-mono stg:break-all",
+                    )}
+                  >
                     {line.detail}
                   </span>
                 )}
@@ -142,17 +172,24 @@ function InstructionLines({
 }) {
   const [all, setAll] = useState(false);
   const hunks = instructionsDiff(before, after, 1);
-  const rows: { readonly kind: "added" | "removed" | "context" | "gap"; readonly text: string }[] = [];
+  const rows: {
+    readonly kind: "added" | "removed" | "context" | "gap";
+    readonly text: string;
+  }[] = [];
   hunks.forEach((hunk, index) => {
     if (index > 0) rows.push({ kind: "gap", text: "⋯" });
-    for (const line of hunk.lines) rows.push({ kind: line.type, text: line.content });
+    for (const line of hunk.lines)
+      rows.push({ kind: line.type, text: line.content });
   });
-  const changed = rows.filter((row) => row.kind === "added" || row.kind === "removed").length;
+  const changed = rows.filter(
+    (row) => row.kind === "added" || row.kind === "removed",
+  ).length;
   let shownChanged = 0;
   const shown = all
     ? rows
     : rows.filter((row) => {
-        if (row.kind !== "added" && row.kind !== "removed") return shownChanged < LINES_SHOWN;
+        if (row.kind !== "added" && row.kind !== "removed")
+          return shownChanged < LINES_SHOWN;
         shownChanged += 1;
         return shownChanged <= LINES_SHOWN;
       });
@@ -166,15 +203,23 @@ function InstructionLines({
             "stg:flex stg:gap-2 stg:px-2 stg:py-0.5",
             row.kind === "added" && "stg:bg-diff-added-bg",
             row.kind === "removed" && "stg:bg-diff-removed-bg",
-            (row.kind === "context" || row.kind === "gap") && "stg:text-muted-foreground",
+            (row.kind === "context" || row.kind === "gap") &&
+              "stg:text-muted-foreground",
           )}
         >
-          <span aria-hidden="true" className="stg:w-3 stg:shrink-0 stg:select-none">
+          <span
+            aria-hidden="true"
+            className="stg:w-3 stg:shrink-0 stg:select-none"
+          >
             {row.kind === "added" ? "+" : row.kind === "removed" ? "−" : ""}
           </span>
           <span className="stg:min-w-0 stg:whitespace-pre-wrap stg:break-words">
-            {row.kind === "added" ? <span className="stg:sr-only">Added: </span> : null}
-            {row.kind === "removed" ? <span className="stg:sr-only">Removed: </span> : null}
+            {row.kind === "added" ? (
+              <span className="stg:sr-only">Added: </span>
+            ) : null}
+            {row.kind === "removed" ? (
+              <span className="stg:sr-only">Removed: </span>
+            ) : null}
             {row.text === "" ? " " : row.text}
           </span>
         </div>

@@ -6,7 +6,14 @@
  * code; a run check that fails leaves the agent out, so the save judges it.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
@@ -19,7 +26,11 @@ afterEach(cleanup);
 
 function wrapperOf(client: unknown) {
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <StigmerContext.Provider value={client as never}>{children}</StigmerContext.Provider>;
+    return (
+      <StigmerContext.Provider value={client as never}>
+        {children}
+      </StigmerContext.Provider>
+    );
   };
 }
 
@@ -33,9 +44,17 @@ describe("PartChanges", () => {
   it("shows the first 14 changed lines of the instructions, then all of them on Show all", () => {
     const before = create(AgentSpecSchema, { instructions: "" });
     const after = create(AgentSpecSchema, {
-      instructions: Array.from({ length: 20 }, (_, i) => `Rule ${i + 1}.`).join("\n"),
+      instructions: Array.from({ length: 20 }, (_, i) => `Rule ${i + 1}.`).join(
+        "\n",
+      ),
     });
-    render(<PartChanges before={before} after={after} changes={compareAgentSpecs(before, after)} />);
+    render(
+      <PartChanges
+        before={before}
+        after={after}
+        changes={compareAgentSpecs(before, after)}
+      />,
+    );
     expect(screen.getByText("Rule 14.")).toBeTruthy();
     expect(screen.queryByText("Rule 15.")).toBeNull();
     expect(screen.getByText(/And 6 more changed lines\./)).toBeTruthy();
@@ -46,7 +65,14 @@ describe("PartChanges", () => {
 
   it("draws a part that didn't change for its note", () => {
     const spec = create(AgentSpecSchema, { instructions: "Same." });
-    render(<PartChanges before={spec} after={spec} changes={[]} notes={{ skills: <p>A note on skills.</p> }} />);
+    render(
+      <PartChanges
+        before={spec}
+        after={spec}
+        changes={[]}
+        notes={{ skills: <p>A note on skills.</p> }}
+      />,
+    );
     expect(screen.getByText("Skills")).toBeTruthy();
     expect(screen.getByText("A note on skills.")).toBeTruthy();
     expect(screen.queryByText("Nothing in its definition changed.")).toBeNull();
@@ -54,8 +80,18 @@ describe("PartChanges", () => {
 });
 
 describe("the subagent reads", () => {
-  const PINNED = { id: "agt_helper", slug: "helper", org: "acme", version: "c".repeat(64) } as never;
-  const OTHER = { id: "agt_other", slug: "other", org: "acme", version: "d".repeat(64) } as never;
+  const PINNED = {
+    id: "agt_helper",
+    slug: "helper",
+    org: "acme",
+    version: "c".repeat(64),
+  } as never;
+  const OTHER = {
+    id: "agt_other",
+    slug: "other",
+    org: "acme",
+    version: "d".repeat(64),
+  } as never;
 
   it("reads a pinned version by its number, else its short code", async () => {
     const getVersion = vi.fn(async (input: { agentId: string }) => {
@@ -71,13 +107,18 @@ describe("the subagent reads", () => {
   });
 
   it("knows which agents the viewer may run, leaving out a check that failed", async () => {
-    const checkMyPermission = vi.fn(async (input: { resource: { id: string } }) => {
-      if (input.resource.id === "agt_other") throw new Error("unavailable");
-      return { isAuthorized: false };
-    });
-    const { result } = renderHook(() => useRunnableAgents(["agt_helper", "agt_other", ""]), {
-      wrapper: wrapperOf({ grant: { checkMyPermission } }),
-    });
+    const checkMyPermission = vi.fn(
+      async (input: { resource: { id: string } }) => {
+        if (input.resource.id === "agt_other") throw new Error("unavailable");
+        return { isAuthorized: false };
+      },
+    );
+    const { result } = renderHook(
+      () => useRunnableAgents(["agt_helper", "agt_other", ""]),
+      {
+        wrapper: wrapperOf({ grant: { checkMyPermission } }),
+      },
+    );
     await waitFor(() => expect(result.current.get("agt_helper")).toBe(false));
     expect(result.current.has("agt_other")).toBe(false);
     expect(checkMyPermission).toHaveBeenCalledTimes(2);

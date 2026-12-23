@@ -49,17 +49,28 @@ export function useVersionResults(
   const { report } = useAgentQualityReport(agentId, VERSION_RESULT_DAYS);
   // The cases are the agent's organization's: a guest reads none.
   const { caseCount } = useAgentEvals(guest ? "" : agentId);
-  const latest = useLatestFinishedEvals(guest || caseCount === 0 ? "" : agentId, versions);
+  const latest = useLatestFinishedEvals(
+    guest || caseCount === 0 ? "" : agentId,
+    versions,
+  );
 
   return useMemo(() => {
     const byHash = new Map(
-      (report?.versions ?? []).map((version) => [version.agentVersionHash, version.summary]),
+      (report?.versions ?? []).map((version) => [
+        version.agentVersionHash,
+        version.summary,
+      ]),
     );
     const guestOrg = guest
-      ? activeOrg?.metadata?.name || activeOrg?.metadata?.slug || "your organization"
+      ? activeOrg?.metadata?.name ||
+        activeOrg?.metadata?.slug ||
+        "your organization"
       : undefined;
-    const owner = guest ? orgs.find((org) => org.metadata?.id === agent.metadata?.org) : undefined;
-    const ownerOrg = owner?.metadata?.name || owner?.metadata?.slug || undefined;
+    const owner = guest
+      ? orgs.find((org) => org.metadata?.id === agent.metadata?.org)
+      : undefined;
+    const ownerOrg =
+      owner?.metadata?.name || owner?.metadata?.slug || undefined;
     return {
       of: (hash: string): VersionResult => {
         const summary = byHash.get(hash);
