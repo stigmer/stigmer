@@ -39,6 +39,13 @@
 // through the app's own form reads a long answer to its end and back with the
 // mouse wheel, the message box in view throughout.
 //
+// In that app a reload shows the same conversation; New conversation gives an
+// empty box, and the next conversation is the one a reload shows then. When
+// another person signs in on the same tab they get a new chat, never the last
+// person's. And with the agent moved to a Gemini model nothing here can run,
+// they read one plain sentence, while the browser console tells the developer
+// it is Google's key that is missing (stigmer/stigmer#4011, #4012).
+//
 // The agent is applied over the API, as the embedding tutorial applies it:
 // the console's own way of making one is the first question's, proven
 // elsewhere. Stack shape: STIGMER_E2E_OIDC=1 and STIGMER_E2E_MOCK_LLM=1
@@ -49,7 +56,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { create } from "@bufbuild/protobuf";
 import { createNodeClient } from "@stigmer/client/node";
 import { parseManifest } from "@stigmer/client";
@@ -67,7 +74,14 @@ import {
   runHandedOverNextApp,
   type TutorialRun,
 } from "../../helpers/embed-tutorial";
-import { EXISTING_APP, EXISTING_APP_COOKIE, EXISTING_APP_PAGE, EXISTING_APP_PERSON, wireChat } from "../../helpers/existing-app";
+import {
+  EXISTING_APP,
+  EXISTING_APP_COOKIE,
+  EXISTING_APP_NEXT_PERSON,
+  EXISTING_APP_PAGE,
+  EXISTING_APP_PERSON,
+  wireChat,
+} from "../../helpers/existing-app";
 
 const API_PORT = process.env.STIGMER_E2E_API_PORT ?? "7234";
 const API_URL = `http://localhost:${API_PORT}`;
@@ -95,6 +109,23 @@ async function ownerBearer(page: Page): Promise<string> {
 const NEXT_ANSWER = "Fourteen invoices were a cent off.";
 const NEXT_ANSWER_END = "That was the last invoice.";
 const LONG_NEXT_ANSWER = [NEXT_ANSWER, ...Array.from({ length: 150 }, (_, at) => `${at + 1}: invoice INV-${1000 + at} adds up.`), NEXT_ANSWER_END].join("\n\n");
+
+const EXISTING_APP_URL = `http://localhost:${NEXT_APP_PORT}`;
+
+/** Signs `person` in through the app's own form, by its address, as a full page load; lands on the page with the chat. */
+async function signInToExistingApp(app: Page, person: { readonly email: string; readonly password: string; readonly name: string }): Promise<void> {
+  await app.goto(`${EXISTING_APP_URL}/login`);
+  await app.getByLabel("Email").fill(person.email);
+  await app.getByLabel("Password").fill(person.password);
+  await app.getByRole("button", { name: "Sign in" }).click();
+  await expect(app.getByRole("banner")).toContainText(person.name);
+}
+
+/** The chat shows a new conversation: its heading, and a message box with nothing in it. */
+async function expectNewChat(app: Page): Promise<void> {
+  await expect(app.getByRole("heading", { name: "What would you like to work on?" })).toBeVisible({ timeout: 60_000 });
+  await expect(app.getByRole("textbox").first()).toHaveValue("");
+}
 
 /** The chat is exactly as tall as the app's `<main>`, the box it was put in. */
 async function expectChatFillsMain(app: Page): Promise<void> {
@@ -295,9 +326,8 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
     nextApp?.stop();
     existingApp = await runHandedOverNextApp(folder, nextHandover.tarballs, nextHandover.install, wireChat(nextHandover.files), EXISTING_APP);
 
-    const appUrl = `http://localhost:${NEXT_APP_PORT}`;
     const tokenRouteStatus = async (cookie?: string) =>
-      (await fetch(`${appUrl}/api/stigmer-token`, cookie === undefined ? {} : { headers: { cookie: `${EXISTING_APP_COOKIE}=${cookie}` } })).status;
+      (await fetch(`${EXISTING_APP_URL}/api/stigmer-token`, cookie === undefined ? {} : { headers: { cookie: `${EXISTING_APP_COOKIE}=${cookie}` } })).status;
     expect(await tokenRouteStatus(), "nobody is signed in").toBe(401);
 
     const control = new MockControl(mockUrl!);
@@ -308,11 +338,9 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
     try {
       // The app's own sign-in, then its own page.
       const app = await context.newPage();
-      await app.goto(`${appUrl}${EXISTING_APP_PAGE}`);
-      await app.getByLabel("Email").fill(EXISTING_APP_PERSON.email);
-      await app.getByLabel("Password").fill(EXISTING_APP_PERSON.password);
-      await app.getByRole("button", { name: "Sign in" }).click();
-      await expect(app.getByRole("banner")).toContainText(EXISTING_APP_PERSON.name);
+      await app.goto(`${EXISTING_APP_URL}${EXISTING_APP_PAGE}`);
+      await expect(app, "the app sends a stranger to its own sign-in").toHaveURL(/\/login$/);
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
 
       const [session] = (await context.cookies()).filter((cookie) => cookie.name === EXISTING_APP_COOKIE);
       const [value = "", signature = ""] = (session?.value ?? "").split(".");
@@ -349,6 +377,78 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       await wheelTo(end, 2_000);
     } finally {
       await context.close();
+    }
+  });
+
+  test("in that app a reload keeps the conversation, New conversation starts another, and the next person to sign in on the tab gets a new chat", async ({ browser }) => {
+    if (existingApp === null) throw new Error("the test before this one builds the app, and it did not");
+    const control = new MockControl(mockUrl!);
+    await control.reset();
+
+    const context: BrowserContext = await browser.newContext();
+    try {
+      const app = await context.newPage();
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
+      const ask = async (question: string, answer: string) => {
+        await control.enqueue(anthropicText(answer));
+        const message = app.getByRole("textbox").first();
+        await message.fill(question);
+        await message.press("Enter");
+        await expect(app.getByText(answer)).toBeVisible({ timeout: 120_000 });
+      };
+
+      const first = "October closed two euros over budget.";
+      await expectNewChat(app);
+      await ask("How did October close?", first);
+      await app.reload();
+      await expect(app.getByText(first), "a reload shows the same conversation").toBeVisible({ timeout: 60_000 });
+
+      await app.getByRole("button", { name: "New conversation" }).click();
+      await expectNewChat(app);
+      await expect(app.getByText(first)).toHaveCount(0);
+
+      const second = "November closed on budget.";
+      await ask("And November?", second);
+      await app.reload();
+      await expect(app.getByText(second), "a reload shows the newer conversation").toBeVisible({ timeout: 60_000 });
+      await expect(app.getByText(first)).toHaveCount(0);
+
+      // Someone else signs in on the same tab.
+      await signInToExistingApp(app, EXISTING_APP_NEXT_PERSON);
+      await expectNewChat(app);
+      await expect(app.getByText(second)).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("in that app a Gemini agent with no Google key says one plain sentence, and the browser console names Google", async ({ page, browser }) => {
+    if (existingApp === null) throw new Error("the test before these builds the app, and it did not");
+    const bearer = await ownerBearer(page);
+    const owner = createNodeClient({ baseUrl: API_URL, getAccessToken: () => bearer });
+    const [org] = (await owner.organization.listMine(create(ListMyOrganizationsInputSchema, {}))).entries;
+    const asWritten = quickstartFile("variance-reporter.yaml").replace("metadata:\n", `metadata:\n  org: ${org?.metadata?.slug ?? ""}\n`);
+    const applyAgent = async (manifest: string) => {
+      for (const document of parseManifest(manifest)) await owner.manifest.apply(document);
+    };
+
+    // A model belongs to the engine beside it: the agent names both, or the model is ignored.
+    await applyAgent(asWritten.replace("spec:\n", "spec:\n  harness: HARNESS_STIGMER\n  run_config:\n    model_name: gemini-4-hydrogen\n"));
+    const context = await browser.newContext();
+    try {
+      const app = await context.newPage();
+      const consoleLines: string[] = [];
+      app.on("console", (line) => consoleLines.push(line.text()));
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
+
+      await expect(app.getByRole("main")).toContainText("This assistant can't answer yet: whoever runs it needs to add a model key.", { timeout: 60_000 });
+      await expect(app.getByRole("main")).not.toContainText(/Google|Connect/);
+      await expect(app.getByRole("link")).toHaveCount(0);
+      await expect.poll(() => consoleLines.filter((line) => line.startsWith("Stigmer: ") && line.includes("Google key"))).toHaveLength(1);
+    } finally {
+      await context.close();
+      // The embedding tutorial reads the same agent next.
+      await applyAgent(asWritten);
     }
   });
 });
