@@ -18,8 +18,10 @@ import { CodeBlock } from "../internal/CodeBlock.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { cn } from "@stigmer/design-tokens";
 import { Section } from "../resource-detail/Section.js";
-import { hookRuleInWords, plural } from "./overview/anatomy-words.js";
-import { DECISION_WORDS, readyAnswerOf } from "./editors/hook-model.js";
+import { plural } from "./overview/anatomy-words.js";
+import { agentHookRules, hookRuleSentence, readyAnswerOf } from "./editors/hook-model.js";
+
+export { agentHookRules };
 
 /** The hooks one plugin brings: its name and how many commands it runs. */
 export interface PluginHooks {
@@ -39,30 +41,6 @@ export interface AgentHooksSectionProps {
   readonly editor?: ReactNode;
 }
 
-/** One rule: one command of one hook group, as the page reads it. */
-interface Rule {
-  readonly event: string;
-  readonly matcher: string;
-  readonly condition: string;
-  readonly command: string;
-}
-
-/** Every command the agent's own hooks run, one rule each, in order. */
-export function agentHookRules(hooks: readonly HookSource[]): readonly Rule[] {
-  return hooks.flatMap((source) =>
-    source.source.case === "inline"
-      ? source.source.value.groups.flatMap((group) =>
-          group.handlers.map((handler) => ({
-            event: group.event,
-            matcher: group.matcher,
-            condition: handler.condition,
-            command: [handler.command, ...handler.args].join(" "),
-          })),
-        )
-      : [],
-  );
-}
-
 /** Lists the rules written in an agent and names the hooks its plugins bring. */
 export function AgentHooksSection({ hooks, pluginHooks = [], onEdit, editor }: AgentHooksSectionProps) {
   const rules = agentHookRules(hooks);
@@ -79,7 +57,7 @@ export function AgentHooksSection({ hooks, pluginHooks = [], onEdit, editor }: A
               <li key={`${rule.event}:${index}`} className="stg:flex stg:items-start stg:gap-2">
                 <ShieldCheck aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
                 <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1">
-                  <span className="stg:text-sm stg:font-medium stg:text-foreground">{`${hookRuleInWords(rule)}: ${ready ? DECISION_WORDS[ready.decision] : "runs your command"}`}</span>
+                  <span className="stg:text-sm stg:font-medium stg:text-foreground">{hookRuleSentence(rule)}</span>
                   {!ready && (
                     <CodeBlock box wrap>
                       {rule.command}

@@ -16,12 +16,22 @@ export interface VersionEntry {
   readonly id: string;
   /** When this version was created/pushed. */
   readonly timestamp: Date;
-  /** Actor who created this version. */
+  /**
+   * Actor who created this version. A person reads their display name,
+   * else their email, else the id (`versionAuthorName`).
+   */
   readonly actor?: {
     readonly id: string;
     readonly avatar?: string;
     readonly displayName?: string;
+    readonly email?: string;
   };
+  /**
+   * The version's place in its resource's history, the oldest being 1:
+   * the number a person calls it by ("Version 8"). Absent for a kind whose
+   * history is not numbered, and for a version recorded before numbers.
+   */
+  readonly number?: number;
   /** Primary display text (e.g., truncated content hash). */
   readonly label: string;
   /** Secondary text (e.g., commit message or version description). */
@@ -38,4 +48,15 @@ export interface VersionEntry {
   };
   /** Extensible key-value metadata for display. */
   readonly metadata?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Who saved a version, as a person reads it: their display name, else
+ * their email, else the account id, the last resort. `undefined` when the
+ * version records no actor.
+ */
+export function versionAuthorName(entry: VersionEntry): string | undefined {
+  const actor = entry.actor;
+  if (actor === undefined) return undefined;
+  return actor.displayName || actor.email || actor.id || undefined;
 }

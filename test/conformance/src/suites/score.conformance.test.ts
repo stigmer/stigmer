@@ -163,6 +163,7 @@ describe("Score conformance (no finished run)", () => {
       expect(report.fromDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(report.toDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(report.total?.runs ?? 0).toBe(0);
+      expect(report.total?.flaggedRuns ?? 0).toBe(0);
       expect(report.total?.metrics ?? []).toEqual([]);
       expect(report.days).toEqual([]);
       expect(report.versions).toEqual([]);

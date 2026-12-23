@@ -146,6 +146,7 @@ export type { UseUpdateSessionReturn } from "./session/useUpdateSession.js";
 export { computeDiff } from "./version-history/computeDiff.js";
 export type { DiffHunk, DiffLine } from "./version-history/diff-types.js";
 export type { VersionEntry } from "./version-history/version-entry.js";
+export { versionAuthorName } from "./version-history/version-entry.js";
 
 // Types the public hooks' signatures name: exported so a host can type what
 // it passes and receives.

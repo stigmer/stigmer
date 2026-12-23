@@ -11,6 +11,7 @@ import type { Stigmer } from "@stigmer/client";
 import { StigmerContext } from "../../context";
 import { agentVersionLabel, useAgentVersions } from "../useAgentVersions";
 import type { VersionEntry } from "../../version-history/version-entry";
+import { versionAuthorName } from "../../version-history/version-entry";
 
 // ---------------------------------------------------------------------------
 // An agent's version history and how a version reads, as a host drawing its
@@ -28,9 +29,10 @@ const HASH_V2 = "3f2a9c1e0b7d44aa";
 const HASH_V1 = "aa11bb22cc33dd44";
 const HASH_V0 = "0f0f0f0f0f0f0f0f";
 
-function entry(hash: string, tag: string, instructions: string, isCurrent = false): AgentVersionEntry {
+function entry(hash: string, tag: string, instructions: string, isCurrent = false, number = 0): AgentVersionEntry {
   return create(AgentVersionEntrySchema, {
     versionHash: hash,
+    number,
     tag,
     isCurrent,
     message: tag ? `release ${tag}` : "",
@@ -57,7 +59,7 @@ describe("useAgentVersions", () => {
     const listVersions = vi
       .fn()
       .mockResolvedValueOnce({
-        entries: [entry(HASH_V2, "v2", "second", true), entry(HASH_V1, "v1", "first")],
+        entries: [entry(HASH_V2, "v2", "second", true, 3), entry(HASH_V1, "v1", "first", false, 2)],
         nextPageToken: "page-2",
       })
       .mockResolvedValueOnce({ entries: [entry(HASH_V0, "", "zeroth")], nextPageToken: "" });
@@ -76,6 +78,7 @@ describe("useAgentVersions", () => {
       tag: "v2",
       sublabel: "release v2",
       isCurrent: true,
+      number: 3,
       actor: { id: "usr_1", avatar: undefined },
     });
     expect(newest?.timestamp.toISOString()).toBe("2026-11-20T10:00:00.000Z");
@@ -89,6 +92,19 @@ describe("useAgentVersions", () => {
     );
     expect(hook.result.current.versions[2]).toMatchObject({ id: HASH_V0, tag: undefined });
     expect(hook.result.current.hasMore).toBe(false);
+  });
+
+  it("carries who saved a version by name and email, and no number for a version recorded before numbers", async () => {
+    const named = create(AgentVersionEntrySchema, {
+      versionHash: HASH_V1,
+      appliedBy: { id: "acc_1", displayName: "Grace Hopper", email: "grace@acme.test" },
+    });
+    const listVersions = vi.fn().mockResolvedValue({ entries: [named], nextPageToken: "" });
+    const hook = render(listVersions, "acme", "reviewer");
+    await waitFor(() => expect(hook.result.current.versions).toHaveLength(1));
+    const [only] = hook.result.current.versions;
+    expect(only?.actor).toEqual({ id: "acc_1", avatar: undefined, displayName: "Grace Hopper", email: "grace@acme.test" });
+    expect(only).not.toHaveProperty("number");
   });
 
   it("answers a loaded version's spec by its hash, and null for one not loaded", async () => {
@@ -133,5 +149,16 @@ describe("agentVersionLabel", () => {
   it("words a hash the history does not hold by its short hash", () => {
     expect(agentVersionLabel(history, HASH_V0)).toBe("0f0f0f0f0f0f");
     expect(agentVersionLabel([], HASH_V2)).toBe("3f2a9c1e0b7d");
+  });
+});
+
+describe("versionAuthorName", () => {
+  const at = new Date("2026-11-20T10:00:00Z");
+  it("reads the display name, else the email, else the id, and nothing with no actor", () => {
+    const named = (actor: VersionEntry["actor"]): VersionEntry => ({ id: "h", timestamp: at, label: "h", actor });
+    expect(versionAuthorName(named({ id: "acc_1", displayName: "Grace Hopper", email: "g@acme.test" }))).toBe("Grace Hopper");
+    expect(versionAuthorName(named({ id: "acc_1", email: "g@acme.test" }))).toBe("g@acme.test");
+    expect(versionAuthorName(named({ id: "acc_1" }))).toBe("acc_1");
+    expect(versionAuthorName(named(undefined))).toBeUndefined();
   });
 });

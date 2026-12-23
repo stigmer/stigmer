@@ -14,6 +14,8 @@
 //   older one);
 // - getByReference resolves the head, a hash and a tag;
 // - listVersions marks exactly the head's version current;
+// - listVersions and getVersion number each version by its place in the
+//   history, the oldest 1, across pages, and a repoint moves no number;
 // - getVersion serves any version's full spec, NotFound for one the agent
 //   never had;
 // - tagVersion moves a tag and clears its prior holder (behind the
@@ -117,6 +119,36 @@ describe("Agent versions — what a write records", () => {
 });
 
 describe("Agent versions — reading them", () => {
+  it("[rpc:AgentQueryController.listVersions] [rpc:AgentQueryController.getVersion] numbers each version by its place, the oldest 1, page after page, and a repoint moves no number", async () => {
+    const { org } = await target.provisionTenancy();
+    const name = uniqueName("agent");
+    const v1 = await applyAgent(org, name, "v1");
+    const slug = v1.metadata!.slug;
+    await applyAgent(org, name, "v2");
+    await applyAgent(org, name, "v3");
+
+    const first = await clients.agentQuery.listVersions({ org, slug, pageSize: 2 });
+    const rest = await clients.agentQuery.listVersions({ org, slug, pageSize: 2, pageToken: first.nextPageToken });
+    expect(
+      [...first.entries, ...rest.entries].map((entry) => [entry.number, entry.specSnapshot?.instructions]),
+      "the newest's number is how many versions there are",
+    ).toEqual([
+      [3, said("v3")],
+      [2, said("v2")],
+      [1, said("v1")],
+    ]);
+
+    await applyAgent(org, name, "v1");
+    const history = await clients.agentQuery.listVersions({ org, slug });
+    expect(history.entries.map((entry) => [entry.number, entry.isCurrent]), "going back moves no number").toEqual([
+      [3, false],
+      [2, false],
+      [1, true],
+    ]);
+    const current = await clients.agentQuery.getVersion({ agentId: v1.metadata!.id, versionHash: v1.status!.versionHash });
+    expect([current.isCurrent, current.number]).toEqual([true, 1]);
+  });
+
   it("[rpc:AgentQueryController.getByReference] resolves the head, a hash and a tag", async () => {
     const { org } = await target.provisionTenancy();
     const name = uniqueName("agent");

@@ -95,6 +95,7 @@ import {
   ANATOMY_GROUPS,
   emptyPartWords,
   foldLine,
+  PART_LABELS,
   plural,
   toolInPlainWords,
   type AnatomyGroup,
@@ -393,19 +394,6 @@ function GroupCard({
 }
 
 /** The labels each part's row is titled by. */
-const PART_LABELS: Readonly<Record<AnatomyGroup["parts"][number], string>> = {
-  instructions: "Instructions",
-  skills: "Skills",
-  plugins: "Plugins",
-  servers: "MCP servers",
-  subagents: "Subagents",
-  tools: "Tools",
-  computer: "Computer",
-  environment: "Environment",
-  run: "Run defaults",
-  vars: "Variables",
-  hooks: "Hooks",
-};
 
 /** Parts whose editor exists today: their empty state offers Add. */
 const ADDABLE: ReadonlySet<EmptiablePart> = new Set([

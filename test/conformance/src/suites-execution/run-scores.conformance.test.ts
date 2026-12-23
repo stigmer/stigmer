@@ -432,6 +432,10 @@ describe("Run scores", () => {
 
     const founders = await lane.clients.scoreQuery.listFlaggedByAgent({ org: tenancy.org, agentId });
     expect(founders.entries.map((s) => s.spec?.runId)).not.toContain(membersRun.metadata!.id);
+    // The member's thumbs down flags their run once, whatever else failed
+    // on it; the founder's run counts when the founder's own list holds it.
+    const foundersFlagged = founders.entries.some((s) => s.spec?.runId === foundersRun.metadata!.id);
+    expect(report.total?.flaggedRuns).toBe(foundersFlagged ? 2 : 1);
     const members = await member.scoreQuery.listFlaggedByAgent({ org: tenancy.org, agentId });
     expect(members.entries.map((s) => s.spec?.runId)).toContain(membersRun.metadata!.id);
     expect(members.entries.map((s) => s.spec?.runId)).not.toContain(foundersRun.metadata!.id);

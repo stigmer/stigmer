@@ -88,6 +88,21 @@ export const ANATOMY_GROUPS: readonly AnatomyGroup[] = [
   },
 ];
 
+/** Each part's label, as its row and every comparison of two versions name it. */
+export const PART_LABELS: Readonly<Record<AnatomyPart, string>> = {
+  instructions: "Instructions",
+  skills: "Skills",
+  plugins: "Plugins",
+  servers: "MCP servers",
+  subagents: "Subagents",
+  tools: "Tools",
+  computer: "Computer",
+  environment: "Environment",
+  run: "Run defaults",
+  vars: "Variables",
+  hooks: "Hooks",
+};
+
 /** What an empty part says, and the word a reader's fold names it by. */
 export interface EmptyPartWords {
   /** To its owner, beside the part's Add. */
