@@ -147,6 +147,33 @@ export type SceneId =
   | "agent-trouble-conflict"
   | "agent-bare-trouble-conflict"
   | "agent-make-it-yours-changed"
+  | "agent-versions-reader"
+  | "agent-versions-guest"
+  | "agent-versions-open"
+  | "agent-versions-open-reader"
+  | "agent-versions-as-it-was"
+  | "agent-versions-compare"
+  | "agent-versions-compare-results"
+  | "agent-versions-tag"
+  | "agent-versions-tag-refused"
+  | "agent-versions-back"
+  | "agent-versions-going"
+  | "agent-versions-done"
+  | "agent-versions-current-again"
+  | "agent-versions-refused-admin"
+  | "agent-versions-refused-subagent"
+  | "agent-versions-conflict"
+  | "agent-versions-gone"
+  | "agent-versions-gone-back"
+  | "agent-versions-seven"
+  | "agent-versions-fixed"
+  | "agent-versions-one"
+  | "agent-versions-none"
+  | "agent-versions-twelve"
+  | "agent-versions-sixty"
+  | "agent-versions-sixty-failed"
+  | "agent-versions-loading"
+  | "agent-versions-failed"
   | "plugin-detail"
   | "plugin-detail-tools"
   | "plugin-detail-linear"
@@ -2002,7 +2029,169 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-profile-versions",
-    title: "Agent page, Versions: the ledger agent's three versions",
+    title: "Agent page, Versions: the ledger reviewer's eight versions, newest first, each numbered with who saved it, its note, what it changed and how it did",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-reader",
+    title: "Agent page, Versions, for a person who may only read the agent: the same eight versions, with no Go back or Tag it",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-guest",
+    title: "Agent page, Versions, for a guest from Globex the agent is shared with: version 8 opened, its cases said to be Acme's and not shown",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }],
+  },
+  {
+    id: "agent-versions-open",
+    title: "Agent page, Versions: version 8 opened beside the list, how it did in 90 days and what it changed against version 7",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }],
+  },
+  {
+    id: "agent-versions-open-reader",
+    title: "Agent page, Versions, for a reader: version 8 opened with Compare with only",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }],
+  },
+  {
+    id: "agent-versions-as-it-was",
+    title: "Agent page, Versions: version 7 seen as it was saved, read-only, the agent's anatomy at that version",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "See it as it was", role: "button" }],
+  },
+  {
+    id: "agent-versions-compare",
+    title: "Agent page, Versions: Compare two versions, what changed from version 7 to version 8 part by part",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Compare two versions", role: "button" }],
+  },
+  {
+    id: "agent-versions-compare-results",
+    title: "Agent page, Versions: Compare two versions, how each did: runs checked, passed the checks, thumbs, passed the judge and cases, side by side",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Compare two versions", role: "button" }, { press: "How each did", role: "button" }],
+  },
+  {
+    id: "agent-versions-tag",
+    title: "Agent page, Versions: Tag version 8, the tags this agent holds named with their versions",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }],
+  },
+  {
+    id: "agent-versions-tag-refused",
+    title: "Agent page, Versions: Tag it refused, the viewer no longer allowed to edit the agent, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }, { fill: "Tag", with: "month-end", exact: true }, { press: "Tag version 8", role: "button" }],
+  },
+  {
+    id: "agent-versions-back",
+    title: "Agent page, Versions: Go back to version 7, what changes against version 8, what moves at once and what it doesn't change",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "Go back to this version", role: "button" }],
+  },
+  {
+    id: "agent-versions-going",
+    title: "Agent page, Versions: going back to version 7, the save in flight",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "Go back to this version", role: "button" }, { press: "Go back to version 7", role: "button" }],
+  },
+  {
+    id: "agent-versions-done",
+    title: "Agent page, Versions: right after going back, version 7 current again and the agent's last save now",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-current-again",
+    title: "Agent page, Versions: version 5 current again after a going back, the list in its order and versions 6 to 8 still there",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-refused-admin",
+    title: "Agent page, Versions: making version 7 current refused, bringing back the banking MCP server needs an admin",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "Make this version current", role: "button" }],
+  },
+  {
+    id: "agent-versions-refused-subagent",
+    title: "Agent page, Versions: going back to version 6 refused, it pins receipt-matcher, which the viewer can't run",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 6", role: "button" }, { press: "Go back to this version", role: "button" }],
+  },
+  {
+    id: "agent-versions-conflict",
+    title: "Agent page, Versions: Grace Hopper saved version 9 while Go back was open; nothing changed, the comparison redrawn against version 9",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "Go back to this version", role: "button" }, { press: "Go back to version 7", role: "button" }],
+  },
+  {
+    id: "agent-versions-gone",
+    title: "Agent page, Versions: version 7 opened, the expense-policy skill it names deleted since, and said so",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }],
+  },
+  {
+    id: "agent-versions-gone-back",
+    title: "Agent page, Versions: going back to version 7 with a skill deleted since, offered as Save version 7 without it",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "Go back to this version", role: "button" }],
+  },
+  {
+    id: "agent-versions-seven",
+    title: "Agent page, Versions: the same agent a week earlier, seven versions, the newest current",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-fixed",
+    title: "Agent page, Versions: version 8 fixed the case that failed, its one changed line and its cases passing",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }],
+  },
+  {
+    id: "agent-versions-one",
+    title: "Agent page, Versions: a new agent's first version",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-none",
+    title: "Agent page, Versions: an agent from before Stigmer kept versions, its history starting at its next save",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-twelve",
+    title: "Agent page, Versions: twelve versions, all used in the last 90 days",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-sixty",
+    title: "Agent page, Versions: sixty versions saved from git, fifty shown and Load 10 more",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-sixty-failed",
+    title: "Agent page, Versions: the next ten couldn't be read, the fifty shown stay, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Load 10 more", role: "button" }],
+  },
+  {
+    id: "agent-versions-loading",
+    title: "Agent page, Versions, while it loads: the list's own shape with grey lines where the rows will be",
+    widths: ["desktop"],
+    opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-versions-failed",
+    title: "Agent page, Versions: the versions couldn't be read, the agent's header staying",
     widths: ["desktop"],
     opens: [{ press: "Versions", role: "tab" }],
   },
