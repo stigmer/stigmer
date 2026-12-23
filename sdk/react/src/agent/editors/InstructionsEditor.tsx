@@ -56,6 +56,12 @@ export interface InstructionsEditorProps {
   readonly stored: string;
   /** Who saved the version the agent holds now, for the stale notice. */
   readonly savedBy: string;
+  /**
+   * How many versions the agent has, and whether the current one is the
+   * newest: the save then reads "Save as version 9", and the review "from
+   * version 8 to 9". Absent, it reads "a new version".
+   */
+  readonly versions?: { readonly count: number; readonly currentIsNewest: boolean };
   readonly busy: boolean;
   readonly trouble?: SaveTrouble | null;
   /** Saves the draft with its note (empty when none was written); resolves `true` when it saved. */
@@ -104,6 +110,7 @@ export function InstructionsEditor({
   agentName,
   stored,
   savedBy,
+  versions,
   busy,
   trouble,
   onSave,
@@ -181,7 +188,9 @@ export function InstructionsEditor({
                   >
                     {trouble?.kind === "conflict"
                       ? "Try again"
-                      : "Save as a new version"}
+                      : versions !== undefined
+                        ? `Save as version ${versions.count + 1}`
+                        : "Save as a new version"}
                   </Button>
                 </>
               ) : (
@@ -215,6 +224,7 @@ export function InstructionsEditor({
                 onNote={setNote}
                 stale={stale}
                 savedBy={savedBy}
+                {...(versions !== undefined ? { versions } : {})}
                 busy={busy}
                 trouble={trouble}
               />
@@ -322,6 +332,7 @@ function Review({
   onNote,
   stale,
   savedBy,
+  versions,
   busy,
   trouble,
 }: {
@@ -331,6 +342,7 @@ function Review({
   readonly onNote: (note: string) => void;
   readonly stale: boolean;
   readonly savedBy: string;
+  readonly versions?: { readonly count: number; readonly currentIsNewest: boolean };
   readonly busy: boolean;
   readonly trouble?: SaveTrouble | null;
 }) {
@@ -338,6 +350,9 @@ function Review({
     () => changeLines(stored, draft),
     [stored, draft],
   );
+  // The current version's number, when it is the newest; the count alone
+  // doesn't say which an older current version is.
+  const numbered = versions !== undefined && versions.currentIsNewest ? versions.count : undefined;
   const who = savedBy !== "" ? savedBy : "Someone";
   const theirs = savedBy !== "" ? `${savedBy}'s` : "their";
   return (
@@ -364,9 +379,11 @@ function Review({
       )}
       <p className="stg:m-0 stg:text-sm">
         <span className="stg:font-medium stg:text-foreground">
-          What changes:
+          {numbered !== undefined
+            ? `What changes from version ${numbered} to ${numbered + 1}:`
+            : "What changes:"}
         </span>{" "}
-        <span className="stg:text-muted-foreground">{`${plural(added, "line")} added, ${plural(removed, "line")} removed. The current version stays under Versions.`}</span>
+        <span className="stg:text-muted-foreground">{`${plural(added, "line")} added, ${plural(removed, "line")} removed. ${numbered !== undefined ? `Version ${numbered}` : "The current version"} stays under Versions.`}</span>
       </p>
       <Field label="What did you change?" optional>
         <TextInput

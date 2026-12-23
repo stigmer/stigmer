@@ -2,7 +2,8 @@
 // resolved by slug or id and its report read in the active organization
 // for the days asked; the table prints the window's totals (the health and
 // judge rates with their counts, each rubric's, the thumbs) and one row per
-// version named by its tag, else its short hash, else "unversioned"; a
+// version named by its number, else (unnumbered) its tag, else its short
+// hash, else "unversioned"; a
 // metric graded by two evaluator versions shows the current one and says
 // older ones exist; `-o json` prints the report undecorated with no history
 // read; `--flagged` follows a short page that carries a token up to the
@@ -137,7 +138,7 @@ function flagged(runId: string, metric: string, minute: number, failed: string[]
 }
 
 /** A server whose flagged list answers each of `pages` in turn. */
-function fakeServer(opts: { pages?: ScoreList[]; historyError?: Error; singleOrg?: boolean } = {}) {
+function fakeServer(opts: { pages?: ScoreList[]; historyError?: Error; singleOrg?: boolean; numbered?: boolean } = {}) {
   const calls: string[] = [];
   const reportRequests: GetAgentQualityReportRequest[] = [];
   const flaggedRequests: ListFlaggedScoresByAgentRequest[] = [];
@@ -156,7 +157,9 @@ function fakeServer(opts: { pages?: ScoreList[]; historyError?: Error; singleOrg
       listVersions: async (input: { org: string; slug: string }) => {
         calls.push(`versions ${input.org}/${input.slug}`);
         if (opts.historyError !== undefined) throw opts.historyError;
-        return { entries: [{ versionHash: HASH_V3, tag: "v3" }, { versionHash: HASH_OLD, tag: "" }], nextPageToken: "" };
+        return opts.numbered === true
+          ? { entries: [{ versionHash: HASH_V3, tag: "v3", number: 8 }, { versionHash: HASH_OLD, tag: "", number: 7 }], nextPageToken: "" }
+          : { entries: [{ versionHash: HASH_V3, tag: "v3" }, { versionHash: HASH_OLD, tag: "" }], nextPageToken: "" };
       },
     },
     score: {
@@ -218,6 +221,15 @@ describe("showAgentQuality, the report", () => {
     expect(rows.find((line) => line.startsWith("unversioned"))).toMatch(/^unversioned\s+2026-09-14\s+7\s+7\/7 \(100%\)\s+-\s+-$/);
     expect(out).toContain("* older checks or rubrics also graded this version's runs");
     expect(server.calls).toContain("versions org_acme/support-desk");
+  });
+
+  it("names every version by its number, as the Versions tab does, where the history numbers them", async () => {
+    const server = fakeServer({ numbered: true });
+    const out = await showAgentQuality(server.client, "acme", "support-desk", options());
+    const rows = out.split("\n");
+    expect(rows.find((line) => line.startsWith("version 8 "))).toMatch(/^version 8\s+2026-10-01 to 2026-10-12\s+20\s/);
+    expect(rows.find((line) => line.startsWith("version 7 *"))).toBeTruthy();
+    expect(out).not.toContain(HASH_OLD.slice(0, 12));
   });
 
   it("names every version by its short hash when the history cannot be read", async () => {

@@ -193,6 +193,24 @@ describe("InstructionsEditor", () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("names the version the save makes, and the one it changes when that is the newest", () => {
+    renderEditor({ versions: { count: 8, currentIsNewest: true } });
+    fireEvent.change(draftBox(), { target: { value: `${STORED}\nNever pay a vendor twice.` } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    expect(screen.getByText("What changes from version 8 to 9:")).toBeTruthy();
+    expect(screen.getByText("1 line added, 0 lines removed. Version 8 stays under Versions.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save as version 9" })).toBeTruthy();
+  });
+
+  it("names only the version the save makes when the current one isn't the newest", () => {
+    renderEditor({ versions: { count: 8, currentIsNewest: false } });
+    fireEvent.change(draftBox(), { target: { value: `${STORED}\nNever pay a vendor twice.` } });
+    fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+    expect(screen.getByText("What changes:")).toBeTruthy();
+    expect(screen.getByText("1 line added, 0 lines removed. The current version stays under Versions.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save as version 9" })).toBeTruthy();
+  });
+
   it("sends the note of what changed with the save, trimmed, and starts the next opening without it", async () => {
     const { onSave, onClose, view } = renderEditor();
     fireEvent.change(draftBox(), { target: { value: "Changed." } });

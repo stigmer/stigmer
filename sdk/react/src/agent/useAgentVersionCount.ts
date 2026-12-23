@@ -25,9 +25,16 @@ export interface AgentVersionCount {
    * cannot know.
    */
   readonly isLowerBound: boolean;
+  /**
+   * The newest version's hash; empty while loading and before the first.
+   * A caller compares it with a hash it holds: the agent's current version
+   * (is the current one the newest?) or a save's answer (does the count
+   * already hold that save?).
+   */
+  readonly newest: string;
 }
 
-const NO_VERSION_COUNT: AgentVersionCount = { count: 0, isLowerBound: false };
+const NO_VERSION_COUNT: AgentVersionCount = { count: 0, isLowerBound: false, newest: "" };
 
 /**
  * How many versions an agent has, for a count (a tab badge): the newest
@@ -50,12 +57,15 @@ export function useAgentVersionCount(
           const response = await stigmer.agent.listVersions(
             create(ListAgentVersionsInputSchema, { org, slug }),
           );
-          const newest = response.entries[0]?.number ?? 0;
-          return newest > 0
-            ? { count: newest, isLowerBound: false }
+          const first = response.entries[0];
+          const newest = first?.versionHash ?? "";
+          const number = first?.number ?? 0;
+          return number > 0
+            ? { count: number, isLowerBound: false, newest }
             : {
                 count: response.entries.length,
                 isLowerBound: response.nextPageToken !== "",
+                newest,
               };
         }
       : null,

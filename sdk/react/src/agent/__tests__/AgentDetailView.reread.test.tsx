@@ -67,4 +67,51 @@ describe("AgentDetailView when the read after a save fails", () => {
     await waitFor(() => expect(screen.queryByText("What you see is the agent before your edit.")).toBeNull());
     expect(getByReference).toHaveBeenCalledTimes(3);
   });
+
+  it("names the save by its number once the history holds it, though the agent couldn't be read again", async () => {
+    const OLD = "a".repeat(64);
+    const SAVED = "b".repeat(64);
+    const agent = samples.agent({ name: "Support desk", org: ACME_ID });
+    agent.spec = create(AgentSpecSchema, { computer: Computer.REQUIRED });
+    agent.status = { ...agent.status!, versionHash: OLD } as Agent["status"];
+    let failNext = false;
+    let saved = false;
+    const getByReference = vi.fn(async () => {
+      if (failNext) {
+        failNext = false;
+        throw new ConnectError("the agent store did not answer", Code.Unavailable);
+      }
+      return agent;
+    });
+    const update = vi.fn(async (resource: Agent) => {
+      failNext = true;
+      saved = true;
+      return { ...resource, status: { ...resource.status, versionHash: SAVED } } as Agent;
+    });
+    const listVersions = vi.fn(async () => ({
+      entries: saved
+        ? [{ versionHash: SAVED, number: 4, isCurrent: true }, { versionHash: OLD, number: 3 }]
+        : [{ versionHash: OLD, number: 3, isCurrent: true }],
+      nextPageToken: "",
+    }));
+    render(<AgentDetailView org="acme" slug="support-desk" editable />, {
+      wrapper: orgWrapper(
+        {
+          agent: { getByReference, update, listVersions },
+          platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
+          environment: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
+          organization: { get: vi.fn(async () => ({ metadata: { id: ACME_ID }, spec: { preferences: {} } })) },
+        },
+        undefined,
+        true,
+      ),
+    });
+
+    const control = await screen.findByRole("switch", { name: COMPUTER_COPY.label });
+    await waitFor(() => expect(control.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(control);
+    expect(await screen.findByText("Saved as version 4.")).toBeTruthy();
+    expect(screen.getByText("Couldn't show the latest version: Stigmer didn't answer.")).toBeTruthy();
+  });
 });

@@ -153,6 +153,12 @@ export interface AgentAnatomyProps {
   readonly renderLink?: RenderLink;
   /** The journey's strip, drawn above the groups for the owner of an agent the journey made. */
   readonly strip?: ReactNode;
+  /**
+   * How many versions the agent has, and whether the current one is the
+   * newest, for the instructions editor's "Save as version 9"; absent
+   * when the count isn't known.
+   */
+  readonly versions?: { readonly count: number; readonly currentIsNewest: boolean };
   /** For the owner of a journey agent: the change made on this visit, and its setter. */
   readonly journey?: {
     readonly change: JourneyChange;
@@ -739,6 +745,7 @@ function InstructionsPart(props: PartProps) {
         agentName={agent.metadata?.name ?? ""}
         stored={text}
         savedBy={savedBy}
+        {...(props.versions !== undefined ? { versions: props.versions } : {})}
         busy={props.isSaving}
         trouble={troubleFor(props, "instructions")}
         onSave={save}

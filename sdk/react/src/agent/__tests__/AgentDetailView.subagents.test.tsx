@@ -87,7 +87,7 @@ function parentWith(spec: MessageInitShape<typeof AgentSpecSchema>): Agent {
 function renderView(
   parent: Agent,
   others: readonly Agent[],
-  props: { editable?: boolean; defaultTab?: string; mayCreateSkill?: boolean } = {},
+  props: { editable?: boolean; defaultTab?: string; mayCreateSkill?: boolean; getVersion?: (input: { agentId: string; versionHash: string }) => Promise<unknown> } = {},
 ) {
   const update = vi.fn(async (resource: Agent, paths: string[]) => {
     void resource;
@@ -113,7 +113,7 @@ function renderView(
     {
       wrapper: orgWrapper(
         {
-          agent: { getByReference, update },
+          agent: { getByReference, update, ...(props.getVersion !== undefined ? { getVersion: props.getVersion } : {}) },
           skill: { list: vi.fn(async () => ({ entries: ORG_SKILLS, nextPageToken: "" })) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
           grant: {
@@ -139,10 +139,23 @@ describe("AgentDetailView subagents", () => {
 
     const list = await screen.findByRole("list", { name: "Subagents" });
     expect(within(list).getByText("release-notes")).toBeTruthy();
-    expect(within(list).getByText(PIN_NOTES.slice(0, 8))).toBeTruthy();
+    // A pin the history can't number reads as its code.
+    expect(within(list).getByText(PIN_NOTES.slice(0, 12))).toBeTruthy();
     // The listed agent is read, and its head is the pin: nothing to update.
     await waitFor(() => expect(within(list).queryByText("This agent was not found, or you cannot see it.")).toBeNull());
     expect(within(list).queryByText("A newer version exists")).toBeNull();
+  });
+
+  it("names a pin by its version's number where the listed agent's history answers one", async () => {
+    const getVersion = vi.fn(async () => ({ number: 6 }));
+    renderView(
+      parentWith({ subagents: [{ id: "agt_notes", org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }),
+      [listed("release-notes", PIN_NOTES)],
+      { getVersion },
+    );
+    const list = await screen.findByRole("list", { name: "Subagents" });
+    expect(await within(list).findByText("version 6")).toBeTruthy();
+    expect(getVersion).toHaveBeenCalledWith(expect.objectContaining({ agentId: "agt_notes", versionHash: PIN_NOTES }));
   });
 
   it("says a newer version exists when the listed agent's head differs from the pin", async () => {

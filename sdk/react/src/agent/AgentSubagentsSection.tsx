@@ -31,11 +31,10 @@ import { PartStandingRow, readOf, standingOf } from "./overview/part-rows.js";
 import { keptReference } from "../internal/kept-reference.js";
 import { Button } from "../button/Button.js";
 import { countedReferences } from "./overview/references.js";
+import { usePinWords } from "./versions/useSubagentReads.js";
 
 export { MAX_SUBAGENTS } from "./subagent-limit.js";
 
-/** Characters of a version hash a row shows, as the Versions tab does. */
-const SHORT_HASH = 8;
 
 /** Props for {@link AgentSubagentsSection}. */
 export interface AgentSubagentsSectionProps {
@@ -98,6 +97,9 @@ export function AgentSubagentsSection({
   onClose,
 }: AgentSubagentsSectionProps) {
   const [isEditing, setIsEditing] = useState(startOpen);
+  // Each pin by its version's number ("version 6"), as the Versions tab
+  // names it; a pin the history can't number keeps its tag or code.
+  const pinWords = usePinWords(refs);
 
   const toggleEditing = useCallback(() => {
     if (isEditing) onClose?.();
@@ -155,6 +157,7 @@ export function AgentSubagentsSection({
                 onUpdate={() => handleUpdate(index)}
                 onRemove={() => handleRemove(index)}
                 onAgentClick={onAgentClick}
+                pinWords={pinWords(ref)}
               />
             ))}
           </ul>
@@ -190,7 +193,9 @@ function SubagentRow({
   onUpdate,
   onRemove,
   onAgentClick,
+  pinWords,
 }: {
+  readonly pinWords: string;
   readonly reference: ApiResourceReference;
   readonly read: PartRead<Agent> | undefined;
   readonly agentVisibility?: ApiResourceVisibility;
@@ -258,9 +263,9 @@ function SubagentRow({
           name
         )}
         {pin && (
-          <Tag mono>
-            <span className="stg:sr-only">Pinned version </span>
-            {pin.slice(0, SHORT_HASH)}
+          <Tag mono={!pinWords.startsWith("version ")}>
+            <span className="stg:sr-only">Pinned to </span>
+            {pinWords}
           </Tag>
         )}
         <span className="stg:ml-auto stg:flex stg:shrink-0 stg:items-center stg:gap-2">

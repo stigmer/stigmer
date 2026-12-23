@@ -5,8 +5,9 @@
 // The report counts three metrics: the platform's run-health checks, the AI
 // judge's rubrics and people's thumbs (up counts as passed, down as
 // failed). The table shows the window's totals, then one row per agent
-// version, most recently seen first, named by its tag when the agent's
-// history has one, else by the short hash the Versions tab shows. A rate is
+// version, most recently seen first, named as the Versions tab names it:
+// by its number ("version 8"); from a server that doesn't number versions,
+// by its tag when it has one, else by its short hash. A rate is
 // never printed without the counts it divides, and a metric graded by two
 // versions of its checks or rubrics shows the current one (the first the
 // server lists) and says that older ones exist, since two versions' grades
@@ -178,7 +179,7 @@ export async function showAgentQuality(
   if (options.format !== "table") {
     return renderQualityReport(report, agentLabel(agent, ref), new Map(), options.format);
   }
-  return renderQualityReport(report, agentLabel(agent, ref), await versionTags(client, agent, report), "table");
+  return renderQualityReport(report, agentLabel(agent, ref), await versionNames(client, agent, report), "table");
 }
 
 function agentLabel(agent: Agent, ref: string): string {
@@ -186,11 +187,12 @@ function agentLabel(agent: Agent, ref: string): string {
 }
 
 /**
- * The tags of the versions the report names, from one read of the agent's
- * history. A history that cannot be read names every version by its hash,
- * as the console does while its history loads.
+ * The names of the versions the report names, from one read of the
+ * agent's history: "version 8", or a tag where the history isn't numbered.
+ * A history that cannot be read names every version by its hash, as the
+ * console does while its history loads.
  */
-async function versionTags(client: Stigmer, agent: Agent, report: AgentQualityReport): Promise<ReadonlyMap<string, string>> {
+async function versionNames(client: Stigmer, agent: Agent, report: AgentQualityReport): Promise<ReadonlyMap<string, string>> {
   const slug = agent.metadata?.slug ?? "";
   if (slug === "" || !report.versions.some((version) => version.agentVersionHash !== "")) {
     return new Map();
@@ -199,7 +201,11 @@ async function versionTags(client: Stigmer, agent: Agent, report: AgentQualityRe
     const history = await client.agent.listVersions(
       create(ListAgentVersionsInputSchema, { org: agent.metadata?.org ?? "", slug, pageSize: VERSION_HISTORY_PAGE_SIZE }),
     );
-    return new Map(history.entries.filter((entry) => entry.tag !== "").map((entry) => [entry.versionHash, entry.tag]));
+    return new Map(
+      history.entries
+        .map((entry): [string, string] => [entry.versionHash, entry.number > 0 ? `version ${entry.number}` : entry.tag])
+        .filter(([, name]) => name !== ""),
+    );
   } catch {
     return new Map();
   }
@@ -211,7 +217,7 @@ async function versionTags(client: Stigmer, agent: Agent, report: AgentQualityRe
 export function renderQualityReport(
   report: AgentQualityReport,
   agent: string,
-  tags: ReadonlyMap<string, string>,
+  names: ReadonlyMap<string, string>,
   format: OutputFormat,
 ): string {
   if (format === "json") return renderProtoJson(AgentQualityReportSchema, report);
@@ -242,7 +248,7 @@ export function renderQualityReport(
       const mark = summary !== undefined && hasOlderVersions(summary) ? " *" : "";
       if (mark !== "") marked = true;
       return [
-        versionLabel(version.agentVersionHash, tags) + mark,
+        versionLabel(version.agentVersionHash, names) + mark,
         version.firstDate === version.lastDate ? version.firstDate : `${version.firstDate} to ${version.lastDate}`,
         String(summary?.runs ?? 0),
         rateCell(current(summary, RUN_HEALTH)),
@@ -345,10 +351,10 @@ function olderVersionsNote(total: QualitySummary): string {
   return `Older checks or rubrics also graded runs in this window and are not counted above: ${named.join(", ")}. -o json shows every one.`;
 }
 
-/** A version's tag, else its short hash; "unversioned" for runs of an agent with no recorded version. */
-function versionLabel(hash: string, tags: ReadonlyMap<string, string>): string {
+/** A version's name, else its short hash; "unversioned" for runs of an agent with no recorded version. */
+function versionLabel(hash: string, names: ReadonlyMap<string, string>): string {
   if (hash === "") return "unversioned";
-  return oneLine(tags.get(hash) ?? hash.slice(0, SHORT_HASH_LENGTH));
+  return oneLine(names.get(hash) ?? hash.slice(0, SHORT_HASH_LENGTH));
 }
 
 // --- Render: the agreement ---
