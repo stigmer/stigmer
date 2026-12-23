@@ -354,10 +354,11 @@ From the boot that read the issuer, every request needs a credential:
 
 ### What the roles mean day to day
 
-- A member cannot create an Agent or Skill until an owner or admin promotes them
-  under **Settings → Members**. New arrivals are members.
-- The server does not stop a signed-in person from creating another
-  Organization; whoever creates one owns it.
+- New arrivals are members. A member can create Agents while the Organization's
+  **Members can create agents** policy is on, which it is by default; an admin
+  turns it off under **Settings > Organization preferences**. Skills and Plugins
+  are installed for the whole Organization by its owners and admins.
+- An open source server holds one Organization and refuses to create a second.
 - A script that presents an access token but has never signed in through the
   console or run `stigmer auth whoami` has no Identity Account yet, and cannot
   create anything until it does.
