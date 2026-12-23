@@ -4,7 +4,7 @@
 // TypeScript, Go, Python and Java examples, and reads no shell.
 //
 // What is held: the words up to the first argument name commands, each flag is
-// declared by the command or one above it, and a verb's first argument named
+// declared by the command it follows, and a verb's first argument named
 // `type` is a kind the registry knows and the verb supports. Names, ids, paths
 // and flag values are the reader's own and are not checked, and nor is a
 // placeholder (`<agent>`, `[flags]`) or a shell variable.
@@ -71,7 +71,7 @@ function closes(line: string, marker: string): boolean {
 }
 
 /** One piece of a word: a quoted string, a `$(…)`, an escaped character, a `<placeholder>`, or a plain character. */
-const PIECE = /"(?:\\.|[^"\\])*"|'[^']*'|\$\([^)]*\)|\\.|<[A-Za-z](?:[^<>]*[^<>\s])?>|[^\s|&;<>]/y;
+const PIECE = /"(?:\\.|[^"\\])*"|'[^']*'|\$\([^)]*\)|\\.|<[A-Za-z][^<>]*>|[^\s|&;<>]/y;
 
 /** The words of a command, quotes dropped, up to its first shell operator or comment. */
 function shellWords(text: string): string[] {
@@ -105,13 +105,14 @@ function isPlaceholder(word: string): boolean {
   return /^[<[$]/.test(word);
 }
 
-/** The option a flag names on `cmd` or on a command above it. */
+/**
+ * The option a flag names on `cmd` itself. A command above it is not asked:
+ * the root takes positional options (global-options.ts), so a flag is read by
+ * the command it follows, and the globals that may follow any command are
+ * declared on each.
+ */
 function findOption(cmd: Command, flag: string): Option | undefined {
-  for (let current: Command | null = cmd; current !== null; current = current.parent) {
-    const option = current.options.find((candidate) => candidate.long === flag || candidate.short === flag);
-    if (option !== undefined) return option;
-  }
-  return undefined;
+  return cmd.options.find((option) => option.long === flag || option.short === flag);
 }
 
 /** Why `cmd` does not take the kind `word`; undefined when it does. */
@@ -152,6 +153,8 @@ function problemIn(program: Command, text: string): string | undefined {
         cmd = sub;
         continue;
       }
+      // Commander's own command, which it keeps out of `commands` (commands/help.ts).
+      if (word === "help" && cmd.commands.length > 0) return undefined;
     }
     // Not a command, so the first argument, if this command takes one.
     const [first] = registeredArguments(cmd);
@@ -203,6 +206,8 @@ describe("the docs' stigmer commands", () => {
     ["stigmer push run ./folder", "unknown kind 'run' for 'stigmer push'"],
     ["stigmer run my-agent --eval x", "unknown flag --eval on 'stigmer run'"],
     ["stigmer run my-agent --eval=x", "unknown flag --eval on 'stigmer run'"],
+    ["stigmer run my-agent --api-key x", "unknown flag --api-key on 'stigmer run'"],
+    ["stigmer config --debug context", "unknown flag --debug on 'stigmer config'"],
     ["stigmer --org acme get agent my-agent -Z", "unknown flag -Z on 'stigmer get'"],
   ])("refuses %s", (text, reason) => {
     expect(problemIn(buildProgram(), text)).toBe(reason);
@@ -217,6 +222,8 @@ describe("the docs' stigmer commands", () => {
     "stigmer eval run --agent my-agent --allow-tools Skill Agent --no-wait",
     "stigmer up [flags]",
     "stigmer up --help",
+    "stigmer help get",
+    "stigmer --api-key x run my-agent --org acme",
     "stigmer get <type> <name>",
     "stigmer get $KIND my-agent",
     'stigmer run my-agent -m "a | b --eval # c"',
