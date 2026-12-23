@@ -117,6 +117,7 @@ describe("upForeground", () => {
       },
       shutdown: stop.signal,
       serverPort,
+      temporalPort: await freePort(),
     });
 
     expect(code).toBe(0);
@@ -153,6 +154,7 @@ describe("upForeground", () => {
       onReady,
       shutdown: new AbortController().signal,
       serverPort: await freePort(),
+      temporalPort: await freePort(),
     });
 
     expect(code).toBe(1);
@@ -176,6 +178,7 @@ describe("upForeground", () => {
       onReady,
       shutdown: stop.signal,
       serverPort: await freePort(),
+      temporalPort: await freePort(),
     });
 
     const deps = captured as unknown as InternalDaemonDeps;
@@ -407,6 +410,65 @@ describe("upForeground (a held server port)", () => {
   });
 });
 
+// stigmer#4017: 7233 is Temporal's own default port, so what holds it may be a
+// server for another project. It is refused like a held server port.
+describe("upForeground (a held Temporal port)", () => {
+  async function withHeldPort(run: (port: number) => Promise<void>): Promise<void> {
+    const holder = await listen(0);
+    try {
+      await run((holder.address() as AddressInfo).port);
+    } finally {
+      await new Promise<void>((resolve) => holder.close(() => resolve()));
+    }
+  }
+
+  it("refuses before starting anything, naming the holder", async () => {
+    const home = tempDir("stigmer-fg-home-");
+    const runDaemon = vi.fn(async () => 0);
+    await withHeldPort(async (temporalPort) => {
+      const started = upForeground({}, home, { runDaemon, serverPort: await freePort(), temporalPort, shutdown: new AbortController().signal });
+      await expect(started).rejects.toMatchObject({
+        message: expect.stringMatching(new RegExp(`^port ${temporalPort} is already in use by pid ${process.pid} \\(.+\\)$`)),
+        exitCode: 1,
+        hints: ["Stigmer didn't start it, so it was left running. Stop it, then run stigmer up again."],
+      });
+    });
+    expect(runDaemon).not.toHaveBeenCalled();
+    expect(existsSync(join(home, ".stigmer"))).toBe(false);
+  });
+
+  it("starts beside the holder when the configuration names a Temporal of your own", async () => {
+    const home = tempDir("stigmer-fg-home-");
+    mkdirSync(join(home, ".stigmer"));
+    writeFileSync(join(home, ".stigmer", "config.yaml"), "backend:\n  type: local\n  local:\n    temporal:\n      managed: false\n");
+    const runDaemon = vi.fn(async () => 0);
+    vi.stubEnv("HOME", home);
+    try {
+      await withHeldPort(async (temporalPort) => {
+        await upForeground({}, home, { runDaemon, serverPort: await freePort(), temporalPort, shutdown: new AbortController().signal });
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(runDaemon).toHaveBeenCalledOnce();
+  });
+
+  it("refuses without naming the holder when lsof is missing", async () => {
+    const runDaemon = vi.fn(async () => 0);
+    const path = process.env.PATH;
+    await withHeldPort(async (temporalPort) => {
+      process.env.PATH = "";
+      try {
+        const started = upForeground({}, tempDir("stigmer-fg-home-"), { runDaemon, serverPort: await freePort(), temporalPort, shutdown: new AbortController().signal });
+        await expect(started).rejects.toThrow(new RegExp(`^port ${temporalPort} is already in use$`));
+      } finally {
+        process.env.PATH = path;
+      }
+    });
+    expect(runDaemon).not.toHaveBeenCalled();
+  });
+});
+
 // ---- stigmer#1175: nothing outlives a stopped stack, and `up` never touches a
 // running one. ----
 
@@ -517,7 +579,7 @@ describe("upForeground (a stack already on record)", () => {
     const { home, data } = homeWithRecords({ daemon });
     const runDaemon = vi.fn(async () => 0);
 
-    const started = upForeground({}, home, { runDaemon, serverPort: await freePort(), shutdown: new AbortController().signal });
+    const started = upForeground({}, home, { runDaemon, serverPort: await freePort(), temporalPort: await freePort(), shutdown: new AbortController().signal });
 
     await expect(started).rejects.toMatchObject({
       message: `the local Stigmer stack is already running (daemon pid ${daemon})`,
@@ -541,6 +603,7 @@ describe("upForeground (a stack already on record)", () => {
         return 0;
       },
       serverPort: await freePort(),
+      temporalPort: await freePort(),
       shutdown: new AbortController().signal,
     });
 
@@ -736,7 +799,7 @@ describe("upForeground (a daemon record naming another program now)", () => {
     recordAsAnotherLife(join(data, "daemon.pid"), stranger);
     const runDaemon = vi.fn(async () => 0);
 
-    const code = await upForeground({}, home, { runDaemon, serverPort: await freePort(), shutdown: new AbortController().signal });
+    const code = await upForeground({}, home, { runDaemon, serverPort: await freePort(), temporalPort: await freePort(), shutdown: new AbortController().signal });
 
     expect(code).toBe(0);
     expect(runDaemon).toHaveBeenCalledOnce();

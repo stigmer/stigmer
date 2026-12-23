@@ -9,6 +9,6 @@ export {
   temporalArchiveName,
   temporalReleaseAssetUrl,
 } from "./download.js";
-export { isLikelyTemporal, processCommandLine, type ProcessInspectOptions } from "./inspect.js";
+export { isLikelyTemporal, isOwnTemporal, processCommandLine, type ProcessInspectOptions } from "./inspect.js";
 export { TEMPORAL_BIN_ENV, TemporalManager, type TemporalManagerOptions } from "./manager.js";
 export { type SupervisedTarget, type SupervisorOptions, TemporalSupervisor } from "./supervisor.js";

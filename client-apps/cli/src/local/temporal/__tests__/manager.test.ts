@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { freePort } from "../../../__test-utils__/ports.js";
+import { waitForTcp } from "../../net/tcp.js";
 import { temporalPidFile } from "../../paths.js";
 import { readPidFile, writePidFile } from "../../state/pidfile.js";
 import { isProcessAlive, processStartTime } from "../../state/proc.js";
@@ -155,6 +156,60 @@ describe("TemporalManager", () => {
           // already gone
         }
       }
+    });
+
+    // stigmer#4017: 7233 is Temporal's own default port, so a server there may
+    // be another project's. Only the database on its command line tells.
+    describe("with a Temporal already on the port", () => {
+      async function startBesideHolder(dbFile: (home: string) => string[]) {
+        const home = tempHome();
+        const port = await freePort();
+        const binPath = fakeTemporal(home);
+        const holder = spawn(binPath, ["server", "start-dev", "--port", String(port), ...dbFile(home)], { detached: true, stdio: "ignore" });
+        await waitForTcp({ port, timeoutMs: 5_000, label: "stand-in Temporal" });
+        const manager = new TemporalManager({
+          binPath,
+          dataDir: join(home, "temporal-data"),
+          logFile: join(home, "logs", "temporal.log"),
+          pidFile: join(home, "temporal.pid"),
+          lockFile: join(home, "temporal.lock"),
+          port,
+          uiPort: await freePort(),
+        });
+        const cleanUp = async () => {
+          await manager.stop();
+          try {
+            process.kill(-holder.pid!, "SIGKILL");
+          } catch {
+            // already gone
+          }
+        };
+        return { manager, port, holder: holder.pid!, cleanUp };
+      }
+
+      it("refuses, leaving a server Stigmer didn't start running", async () => {
+        // The very binary Stigmer runs, started for a project of the user's own.
+        const { manager, port, holder, cleanUp } = await startBesideHolder(() => []);
+        try {
+          await expect(manager.start()).rejects.toThrow(`port ${port} is already in use by pid ${holder} (`);
+          expect(isProcessAlive(holder)).toBe(true);
+          expect(manager.getPid()).toBeNull();
+        } finally {
+          await cleanUp();
+        }
+      });
+
+      it("replaces a server left by an earlier stigmer up", async () => {
+        const { manager, holder, cleanUp } = await startBesideHolder((home) => ["--db-filename", join(home, "temporal-data", "temporal.db")]);
+        try {
+          await manager.start();
+          await expect.poll(() => isProcessAlive(holder)).toBe(false);
+          expect(manager.getPid()).not.toBe(holder);
+          expect(await manager.isRunning()).toBe(true);
+        } finally {
+          await cleanUp();
+        }
+      });
     });
 
     // stigmer#2900: the lock names the daemon that held it; after a reboot or

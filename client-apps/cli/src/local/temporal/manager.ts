@@ -6,7 +6,8 @@
 // and answers "is it really running?" with a layered check (the process recorded, by PID and start
 // time, still alive -> actually Temporal -> port listening); stop signals the group only after the same
 // check, so a PID the OS has handed to another program is never signalled (stigmer#2750). Start is
-// idempotent: a healthy instance — ours or another process's — is reused.
+// idempotent: a healthy instance that Stigmer started is reused. A program Stigmer didn't start
+// is never signalled or used: while one holds the port, start refuses.
 // Stop returns only once the process itself has exited, not when its port
 // closes: the dev server goes on writing its database for a moment after it
 // stops listening, and a new one started meanwhile would open the same file
@@ -24,7 +25,7 @@ import { binDir, logDir, temporalDataDir, temporalLockFile, temporalPidFile } fr
 import { TEMPORAL_PORT, TEMPORAL_UI_PORT } from "../constants.js";
 import { type FileLock, acquireLock } from "../state/lock.js";
 import { readPidFile, recordedLiveProcess, removePidFile, writePidFile } from "../state/pidfile.js";
-import { findProcessByPort, isOtherLiveProcess, killProcessGroup } from "../state/proc.js";
+import { findProcessByPort, heldPortMessage, isOtherLiveProcess, killProcessGroup } from "../state/proc.js";
 import {
   DEFAULT_TEMPORAL_VERSION,
   downloadTemporalCli,
@@ -32,7 +33,7 @@ import {
   type TarballInstall,
   type TemporalDownloadTarget,
 } from "./download.js";
-import { isLikelyTemporal } from "./inspect.js";
+import { isLikelyTemporal, isOwnTemporal, processCommandLine } from "./inspect.js";
 
 const READY_TIMEOUT_MS = 10_000;
 const STOP_POLL_MS = 500;
@@ -102,12 +103,12 @@ export class TemporalManager {
    * Build a manager from the standard ~/.stigmer layout. The binary alone may
    * be relocated through STIGMER_TEMPORAL_BIN; the dev server's data, log,
    * PID and lock stay under the home, because they are state, not software.
-   * `seams` carries the installer tests inject.
+   * `seams` carries the installer and the port tests inject.
    */
   static forHome(
     home: string = homedir(),
     env: NodeJS.ProcessEnv = process.env,
-    seams: Pick<TemporalManagerOptions, "install"> = {},
+    seams: Pick<TemporalManagerOptions, "install" | "port"> = {},
   ): TemporalManager {
     const binOverride = env[TEMPORAL_BIN_ENV];
     const overridden = binOverride !== undefined && binOverride !== "";
@@ -125,6 +126,12 @@ export class TemporalManager {
   /** host:port of the Temporal frontend. */
   get address(): string {
     return `127.0.0.1:${this.port}`;
+  }
+
+  // The dev server's database. Its path on a process's command line marks that
+  // process as a server this home's stack started.
+  private get dbFile(): string {
+    return join(this.dataDir, "temporal.db");
   }
 
   /** PID of the running dev server, or null. */
@@ -161,15 +168,33 @@ export class TemporalManager {
   }
 
   /**
+   * Refuse when something Stigmer didn't start holds the port, naming the
+   * holder where it can be named. A server left by an earlier `stigmer up`
+   * passes: start() replaces it.
+   */
+  async refuseForeignHolder(): Promise<void> {
+    if (!(await tcpConnects(this.port, "127.0.0.1", 1000))) return;
+    const holder = findProcessByPort(this.port);
+    if (holder !== null && isOwnTemporal(holder, this.dbFile)) return;
+    const command = holder === null ? null : processCommandLine(holder);
+    throw new CliExitError(heldPortMessage(this.port, holder, command), ExitCode.General, [
+      "Stigmer didn't start it, so it was left running. Stop it, then run stigmer up again.",
+    ]);
+  }
+
+  /**
    * Start the dev server. Idempotent: reuses a healthy instance, reclaims a lock
-   * left by a dead daemon, and refuses to start only when another live process
-   * holds the lock without a responding server.
+   * left by a dead daemon, and refuses to start when something Stigmer didn't
+   * start holds the port, or when another live process holds the lock without a
+   * responding server.
    */
   async start(): Promise<void> {
     if (await this.isRunning()) {
       log.info("Temporal already running and healthy — reusing", { address: this.address });
       return;
     }
+
+    await this.refuseForeignHolder();
 
     // A lock we still hold means Temporal died under us; drop it so we can
     // re-acquire cleanly.
@@ -287,7 +312,7 @@ export class TemporalManager {
         "--port",
         String(this.port),
         "--db-filename",
-        join(this.dataDir, "temporal.db"),
+        this.dbFile,
         "--ui-port",
         String(this.uiPort),
         "--log-format",
@@ -302,14 +327,15 @@ export class TemporalManager {
     return child.pid;
   }
 
-  // Remove a stale PID file, or kill an orphaned Temporal occupying our port.
+  // Remove a stale PID file, or kill a Temporal that an earlier `stigmer up`
+  // left on our port.
   private cleanupStaleProcesses(): void {
     if (this.getPid() !== null) {
       if (this.recordedTemporal() === null) removePidFile(this.pidFile);
       return;
     }
     const orphan = findProcessByPort(this.port);
-    if (orphan !== null && isLikelyTemporal(orphan, this.binPath)) {
+    if (orphan !== null && isOwnTemporal(orphan, this.dbFile)) {
       log.warn("killing orphaned Temporal found via port", { pid: orphan, port: this.port });
       killProcessGroup(orphan, "SIGKILL");
     }

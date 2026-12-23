@@ -33,12 +33,20 @@ import { type Config, load as loadConfig } from "../../config/config.js";
 import { log } from "../../logger.js";
 import { CliExitError } from "../../errors/cli-exit-error.js";
 import { ExitCode } from "@stigmer/client/exit-codes";
-import { DAEMON_PID_FILE, HEALTH_STATE_FILE, SERVER_PORT } from "../constants.js";
+import { DAEMON_PID_FILE, HEALTH_STATE_FILE, SERVER_PORT, TEMPORAL_PORT } from "../constants.js";
 import { tcpConnects, waitForTcp } from "../net/tcp.js";
 import { dataDir, logDir } from "../paths.js";
 import { componentLogsHint, loadHealthState } from "../state/health-state.js";
 import { readPidRecord, recordedLiveProcess, removePidFile } from "../state/pidfile.js";
-import { findProcessByPort, isOtherLiveProcess, isProcessAlive, killProcess, processCommand } from "../state/proc.js";
+import {
+  findProcessByPort,
+  heldPortMessage,
+  isOtherLiveProcess,
+  isProcessAlive,
+  killProcess,
+  processCommand,
+  shorten,
+} from "../state/proc.js";
 import { type StartupConfig, removeStartupConfig, saveStartupConfig } from "../state/startup-config.js";
 import { rotateLogs } from "../state/log-rotation.js";
 import { resolveApiKey, resolveProvider } from "../llm-config.js";
@@ -216,6 +224,8 @@ export interface UpForegroundDeps {
   onReady?: (report: UpReport) => void | Promise<void>;
   /** The port the stack's server listens on, refused when already held (default SERVER_PORT). */
   serverPort?: number;
+  /** The port checked for a Temporal Stigmer didn't start (default TEMPORAL_PORT). */
+  temporalPort?: number;
 }
 
 /**
@@ -236,7 +246,7 @@ export async function upForeground(
   home: string = homedir(),
   deps: UpForegroundDeps = {},
 ): Promise<number> {
-  const { data, logs, temporalAddress, env } = await prepareLaunch(options, home, deps.serverPort);
+  const { data, logs, temporalAddress, env } = await prepareLaunch(options, home, deps.serverPort, deps.temporalPort);
   const runDaemon = deps.runDaemon ?? runInternalDaemon;
 
   return runDaemon({
@@ -262,7 +272,12 @@ const mirrorToStdout: OutputMirror = (component, line) => {
 // The part of `up` that is the same whether the daemon then runs detached or
 // right here: refuse a second stack, prepare the state dirs, resolve every
 // heavy dependency, and encode the launcher→daemon contract.
-async function prepareLaunch(options: UpOptions, home: string, serverPort: number = SERVER_PORT): Promise<PreparedLaunch> {
+async function prepareLaunch(
+  options: UpOptions,
+  home: string,
+  serverPort: number = SERVER_PORT,
+  temporalPort: number = TEMPORAL_PORT,
+): Promise<PreparedLaunch> {
   const data = dataDir(home);
   const logs = logDir(home);
 
@@ -270,13 +285,14 @@ async function prepareLaunch(options: UpOptions, home: string, serverPort: numbe
   await cleanupOrphans(data);
   await refuseHeldPort(serverPort);
 
+  const config = loadConfig();
+  const temporalManaged = isTemporalManaged(config);
+  const temporal = TemporalManager.forHome(home, process.env, { port: temporalPort });
+  if (temporalManaged) await temporal.refuseForeignHolder();
+
   mkdirSync(data, { recursive: true });
   mkdirSync(logs, { recursive: true });
   rotateLogs(logs);
-
-  const config = loadConfig();
-  const temporalManaged = isTemporalManaged(config);
-  const temporal = TemporalManager.forHome(home);
 
   if (temporalManaged) {
     log.info("ensuring Temporal is installed");
@@ -429,16 +445,11 @@ async function refuseHeldPort(port: number): Promise<void> {
   if (!(await tcpConnects(port, "127.0.0.1", 1000))) return;
   const holder = findProcessByPort(port);
   const command = holder === null ? null : processCommand(holder);
-  const named = holder === null ? "" : ` by pid ${holder}${command === null ? "" : ` (${shorten(command)})`}`;
   const hint =
     command !== null && command.includes("stigmer")
       ? "It looks like an earlier Stigmer stack; stop it with: stigmer down"
       : "Stop the program holding it, then run stigmer up again.";
-  throw new CliExitError(`port ${port} is already in use${named}`, ExitCode.General, [hint]);
-}
-
-function shorten(command: string): string {
-  return command.length > 120 ? `${command.slice(0, 119)}…` : command;
+  throw new CliExitError(heldPortMessage(port, holder, command), ExitCode.General, [hint]);
 }
 
 // Re-exec this CLI as the detached internal-daemon, returning its PID. Replaying
