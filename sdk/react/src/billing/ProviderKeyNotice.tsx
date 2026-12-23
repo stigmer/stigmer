@@ -6,6 +6,8 @@ import { DEFAULT_MODELS_HUB_HREF, providerKeyRequired, type ProviderKeyRequired 
 import { ALERT_ICON, Notice } from "../internal/surface/Notice.js";
 import { providerName } from "../models/provider-name.js";
 import { asksForProviderKey, type SessionAudience } from "../session/audience.js";
+import { CANNOT_ANSWER_YET, PICK_ANOTHER_MODEL, type KeyHolder } from "../session/missing-key.js";
+import { reportToDeveloper } from "./developer-report.js";
 
 export {
   DEFAULT_MODELS_HUB_HREF,
@@ -58,13 +60,9 @@ export function ProviderKeyNotice({
   const required = providerKeyRequired(error);
   const asks = asksForProviderKey(audience);
   useEffect(() => {
-    if (!asks) reportMissingKey(providerKeyRequired(error), error);
+    if (!asks) reportToDeveloper(refusalCause(providerKeyRequired(error), error));
   }, [asks, error]);
-  if (!asks) {
-    return (
-      <Notice tone="paused" role="alert" icon={ALERT_ICON} headline={END_USER_LINE} className={className} />
-    );
-  }
+  if (!asks) return <EndUserLine className={className} />;
   const provider = required !== null && required.provider !== "" ? providerName(required.provider) : "";
   const ofOrganization = required !== null && required.org !== "";
   return (
@@ -82,24 +80,62 @@ export function ProviderKeyNotice({
   );
 }
 
-/** What a reader who cannot add a key reads: the drawn sentence, the same for an app's user and a chat link's guest. */
-const END_USER_LINE = "This assistant can't answer yet: whoever runs it needs to add a model key.";
-
-const reported = new Set<string>();
+/** Props for {@link MissingKeyNotice}. */
+export interface MissingKeyNoticeProps {
+  /** Who lacks the key, for the developer's words: the organization, by its id, or the server's runners. */
+  readonly holder: KeyHolder;
+  /**
+   * The provider the agent needs; empty when it cannot be told, and
+   * `undefined` while the agent is still being read, which reports nothing yet.
+   */
+  readonly provider: string | undefined;
+  /**
+   * Whether the reader can pick another model instead, which the sentence
+   * then asks for.
+   *
+   * @default false
+   */
+  readonly canPickAnother?: boolean;
+}
 
 /**
- * Write the developer's words to the browser's console once per cause in a
- * page, as the kit reports a chat that could not start (`reportSetupFailure`):
- * the reader's notice says only that the assistant can't answer, so the
- * developer hears which organization lacks which key here.
+ * The same sentence before anything is sent, for a launcher that already
+ * knows the model cannot run: an app's user reads it in the message box's
+ * place, or above it when another model could run, and the developer reads the missing provider once in the browser console
+ * (stigmer/stigmer#4012).
  */
-function reportMissingKey(required: ProviderKeyRequired | null, error: Error): void {
-  const provider = required !== null && required.provider !== "" ? providerName(required.provider) : "model";
-  const message =
-    required !== null && required.org !== ""
-      ? `the organization ${required.org} has no ${provider} key, so its agents cannot answer; an admin adds one in the console's Models & providers`
-      : `a run was refused for a missing model key: ${getUserMessage(error)}`;
-  if (reported.has(message)) return;
-  reported.add(message);
-  console.error(`Stigmer: ${message}`);
+export function MissingKeyNotice({ holder, provider, canPickAnother = false }: MissingKeyNoticeProps) {
+  const cause = provider === undefined ? null : missingKeyCause(holder, provider);
+  useEffect(() => {
+    if (cause !== null) reportToDeveloper(cause);
+  }, [cause]);
+  return <EndUserLine headline={canPickAnother ? PICK_ANOTHER_MODEL : CANNOT_ANSWER_YET} />;
+}
+
+/** What a reader who cannot add a key reads: the drawn sentence, the same for an app's user and a chat link's guest. */
+function EndUserLine({ headline = CANNOT_ANSWER_YET, className }: { readonly headline?: string; readonly className?: string }) {
+  return (
+    <Notice
+      tone="paused"
+      role="alert"
+      icon={ALERT_ICON}
+      headline={headline}
+      className={className}
+    />
+  );
+}
+
+/** The developer's words for a refused run: the missing key where the refusal names its organization, else the server's own copy. */
+function refusalCause(required: ProviderKeyRequired | null, error: Error): string {
+  return required !== null && required.org !== ""
+    ? missingKeyCause({ org: required.org }, required.provider)
+    : `a run was refused for a missing model key: ${getUserMessage(error)}`;
+}
+
+/** The developer's words for a missing key: who lacks it, for which provider, and who adds it. */
+function missingKeyCause(holder: MissingKeyNoticeProps["holder"], provider: string): string {
+  const key = `${provider === "" ? "model" : providerName(provider)} key`;
+  return holder === "runners"
+    ? `this server's runners have no ${key}, so its agents cannot answer; whoever runs them configures one`
+    : `the organization ${holder.org} has no ${key}, so its agents cannot answer; an admin adds one in the console's Models & providers`;
 }

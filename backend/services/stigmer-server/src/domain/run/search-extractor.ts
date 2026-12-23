@@ -4,7 +4,8 @@
  * getSearchSummary returns metadata.name, but BOTH projections
  * deliberately ignore it: toSearchResult pins the description "" and
  * getSearchIndexEntry leaves the FTS description empty — the name is
- * already the top-weighted indexed column.
+ * already the top-weighted indexed column. An eval run's tries, and the
+ * runs that grade them, are not indexed.
  */
 import type { Message } from "@bufbuild/protobuf";
 
@@ -17,6 +18,7 @@ import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { SearchIndexEntry } from "../../store/interface.js";
 import { buildSearchResult } from "../../query/search/extractor.js";
 import type { SearchableExtractor } from "../../query/search/extractor.js";
+import { isEvalRun } from "../eval-run/run-label.js";
 
 export const agentExecutionSearchExtractor: SearchableExtractor = {
   kind: ApiResourceKind.run,
@@ -45,7 +47,7 @@ export const agentExecutionSearchExtractor: SearchableExtractor = {
   getSearchIndexEntry(resource: Message): SearchIndexEntry | undefined {
     const execution = resource as unknown as Run;
     const metadata = execution.metadata;
-    if (metadata === undefined) {
+    if (metadata === undefined || isEvalRun(execution)) {
       return undefined;
     }
     return {

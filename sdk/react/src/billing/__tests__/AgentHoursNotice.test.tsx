@@ -2,9 +2,11 @@
 // with what it names (a child organization's names no plan); rendered as
 // the console's notice (the server's own words for a child organization,
 // whose hours are its parent's) and, only where the organization can change
-// its plan, a link to the plans, the host's or the default.
+// its plan, a link to the plans, the host's or the default. An app's own
+// users read that the assistant has reached its limit, and the developer the
+// cause in the browser console (stigmer/stigmer#3638).
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { StigmerError } from "@stigmer/client";
 import { AgentHoursNotice, agentHoursUsedUp } from "../AgentHoursNotice";
@@ -63,5 +65,17 @@ describe("AgentHoursNotice", () => {
     render(<AgentHoursNotice error={CHILD_REFUSAL} />);
     expect(screen.getByRole("alert").textContent).toContain("parent has used");
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("tells everyone else only that the assistant reached its limit, and the developer why, once", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const audience of ["endUser", "guest"] as const) {
+      render(<AgentHoursNotice error={REFUSAL} audience={audience} />);
+      expect(screen.getByRole("alert").textContent).toBe("This assistant has reached its limit for now. Try again later.");
+      expect(screen.queryByRole("link")).toBeNull();
+      cleanup();
+    }
+    expect(log.mock.calls).toEqual([[`Stigmer: a run was refused for the organization's agent hours: ${COPY}`]]);
+    log.mockRestore();
   });
 });

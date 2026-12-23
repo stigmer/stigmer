@@ -115,6 +115,10 @@ async function globalSetup() {
         STIGMER_OIDC_NATIVE_CLIENT_ID: OIDC_NATIVE_CLIENT_ID,
         STIGMER_HELP_URL: OIDC_HELP.url,
         STIGMER_HELP_LABEL: OIDC_HELP.label,
+        // What this stack's runner reaches, said to its server: the mock
+        // model answers as Anthropic's and nothing answers as Google's, so an
+        // agent on a Gemini model is one nobody here can run (tests/in-your-app).
+        ...(mock === null ? {} : { STIGMER_RUNNER_PROVIDERS: "anthropic" }),
         STIGMER_OAUTH_REDIRECT_URI: `${baseURL}/auth/oauth/callback`,
         ...(runnerKey === undefined ? {} : { STIGMER_RUNNER_API_KEY: runnerKey }),
       },

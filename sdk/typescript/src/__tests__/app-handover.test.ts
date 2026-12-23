@@ -35,6 +35,8 @@ const STACKS: readonly AppHandoverStack[] = APP_HANDOVER_STACKS.map((s) => s.id)
 /** The chat as the handover writes it: the agent, then the conversation, a message box and Send for the app's users. */
 const BARE_CHAT = `      <AgentChat
         agent={"acme/variance-reporter"}
+        // A reload shows the same conversation, in this browser tab. Delete to always start new.
+        rememberSession
         // Your users get the conversation, a message box and Send. Each line below
         // hides one part of the chat from them; delete a line to offer it.
         showInteractionModePicker={false}
@@ -190,6 +192,10 @@ describe("buildAppHandover, sign-in", () => {
       ]) {
         expect(lines.filter((line) => line === prop)).toHaveLength(1);
       }
+      // A reload keeps the conversation (stigmer/stigmer#4011), said above the
+      // lines that hide a part, which this one does not.
+      expect(lines.filter((line) => line === "rememberSession")).toHaveLength(1);
+      expect(lines.indexOf("rememberSession")).toBeLessThan(lines.findIndex((line) => line.startsWith("// Your users get")));
       // "How it got there" stays: it shows the app's own tools at work (stigmer/stigmer#3628).
       expect(chat.code).not.toContain("showWorkingSteps");
       expect(chat.code).toContain("// Your users get the conversation, a message box and Send. Each line below\n");

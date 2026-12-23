@@ -95,12 +95,19 @@ and is not under `[data-stgm-portal]`.
 
 ## Sizing and fixed-height embedding
 
-The in-tree scope ships with **no layout styling** — it sizes to its
-content, so mounting the provider in a normally-scrolling page needs
-nothing.
+A provider that holds only an `AgentChat`, as a page or an open panel, fills
+the box you put it in. Give that box a height and a long answer scrolls inside
+it, with the message box in view. Under a top bar, that box is the space your
+layout leaves, not the whole window's height. Keep the box for the chat alone: a
+footer in the same box lands below it. In a column that a taller neighbor
+stretches, give the box a height of its own, or the chat grows as tall as the
+column.
 
-Fixed-height embeddings (a docked conversation pane, a split layout, an
-IDE-style panel) are different: height-filling components like
+Every other provider **sizes to its content**, so mounting one in a
+normally-scrolling page needs nothing.
+
+Fixed-height screens you compose yourself (a docked conversation pane, a split
+layout, an IDE-style panel) are different: height-filling components like
 `SessionViewer` root at `height: 100%` and need an unbroken
 percentage-height chain from your definite-height region down to them.
 The scope element sits in that chain, so opt it in from your CSS via the
@@ -133,7 +140,7 @@ internal scrolling never engages.
 
 Two things to know:
 
-- **This is opt-in by design, not an SDK default.** `height: 100%` is
+- **This is opt-in by design, not the default for every provider.** `height: 100%` is
   not benign in arbitrary layouts — under a flex-item parent (a `flex-1`
   content column, for instance) the browser resolves percentages against
   the flexed size and the scope balloons to it, even in a content-sized

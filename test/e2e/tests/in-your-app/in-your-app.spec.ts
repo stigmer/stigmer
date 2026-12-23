@@ -29,7 +29,22 @@
 // as bare and stays light, the look the handover writes (stigmer/stigmer#3627:
 // it cannot see the app, and the setup guide sets an app's own mode), and its
 // first-message heading and the agent's answer read at 4.5:1 or better
-// against what is painted behind them.
+// against what is painted behind them. The answer is longer than the page:
+// the chat stays as tall as the page's box and the answer scrolls inside it.
+//
+// Then the same files in an app that already exists (helpers/existing-app.ts:
+// Tailwind 3, its own sign-in, a top bar over an area that clips), with the
+// two edits the setup guide has a developer make. It builds; its token route
+// answers nobody without a session the app signed; and a person who signs in
+// through the app's own form reads a long answer to its end and back with the
+// mouse wheel, the message box in view throughout.
+//
+// In that app a reload shows the same conversation; New conversation gives an
+// empty box, and the next conversation is the one a reload shows then. When
+// another person signs in on the same tab they get a new chat, never the last
+// person's. And with the agent moved to a Gemini model nothing here can run,
+// they read one plain sentence, while the browser console tells the developer
+// it is Google's key that is missing (stigmer/stigmer#4011, #4012).
 //
 // The agent is applied over the API, as the embedding tutorial applies it:
 // the console's own way of making one is the first question's, proven
@@ -41,7 +56,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { create } from "@bufbuild/protobuf";
 import { createNodeClient } from "@stigmer/client/node";
 import { parseManifest } from "@stigmer/client";
@@ -59,6 +74,14 @@ import {
   runHandedOverNextApp,
   type TutorialRun,
 } from "../../helpers/embed-tutorial";
+import {
+  EXISTING_APP,
+  EXISTING_APP_COOKIE,
+  EXISTING_APP_NEXT_PERSON,
+  EXISTING_APP_PAGE,
+  EXISTING_APP_PERSON,
+  wireChat,
+} from "../../helpers/existing-app";
 
 const API_PORT = process.env.STIGMER_E2E_API_PORT ?? "7234";
 const API_URL = `http://localhost:${API_PORT}`;
@@ -82,8 +105,35 @@ async function ownerBearer(page: Page): Promise<string> {
   return bearer!;
 }
 
-/** The agent's answer in the Next.js app. */
+/** How the agent's answer in the Next.js apps opens and ends; between the two it is longer than any page. */
 const NEXT_ANSWER = "Fourteen invoices were a cent off.";
+const NEXT_ANSWER_END = "That was the last invoice.";
+const LONG_NEXT_ANSWER = [NEXT_ANSWER, ...Array.from({ length: 150 }, (_, at) => `${at + 1}: invoice INV-${1000 + at} adds up.`), NEXT_ANSWER_END].join("\n\n");
+
+const EXISTING_APP_URL = `http://localhost:${NEXT_APP_PORT}`;
+
+/** Signs `person` in through the app's own form, by its address, as a full page load; lands on the page with the chat. */
+async function signInToExistingApp(app: Page, person: { readonly email: string; readonly password: string; readonly name: string }): Promise<void> {
+  await app.goto(`${EXISTING_APP_URL}/login`);
+  await app.getByLabel("Email").fill(person.email);
+  await app.getByLabel("Password").fill(person.password);
+  await app.getByRole("button", { name: "Sign in" }).click();
+  await expect(app.getByRole("banner")).toContainText(person.name);
+}
+
+/** The chat shows a new conversation: its heading, and a message box with nothing in it. */
+async function expectNewChat(app: Page): Promise<void> {
+  await expect(app.getByRole("heading", { name: "What would you like to work on?" })).toBeVisible({ timeout: 60_000 });
+  await expect(app.getByRole("textbox").first()).toHaveValue("");
+}
+
+/** The chat is exactly as tall as the app's `<main>`, the box it was put in. */
+async function expectChatFillsMain(app: Page): Promise<void> {
+  const main = await app.locator("main").boundingBox();
+  const chat = await app.locator("[data-stgm-root] > *").first().boundingBox();
+  expect(chat?.y).toBeCloseTo(main?.y ?? Number.NaN, 0);
+  expect(chat?.height).toBeCloseTo(main?.height ?? Number.NaN, 0);
+}
 
 /** The key in a settings file the tab handed over. */
 function keyIn(settings: string): string {
@@ -112,11 +162,15 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
 
   let app: TutorialRun | null = null;
   let nextApp: TutorialRun | null = null;
+  let existingApp: TutorialRun | null = null;
+  /** What the tab handed a Next.js app, read once: its key is on screen once. */
+  let nextHandover: { readonly tarballs: readonly string[]; readonly install: string; readonly files: Readonly<Record<string, string>> } | null = null;
   let folder = "";
 
   test.afterAll(() => {
     app?.stop();
     nextApp?.stop();
+    existingApp?.stop();
     if (folder !== "") rmSync(folder, { recursive: true, force: true });
   });
 
@@ -232,11 +286,12 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
     }
     expect(files["components/StigmerAgentChat.tsx"]).toContain('colorMode="light"');
 
-    nextApp = await runHandedOverNextApp(folder, packKit(join(folder, "next-tarballs")), install, files);
+    nextHandover = { tarballs: packKit(join(folder, "next-tarballs")), install, files };
+    nextApp = await runHandedOverNextApp(folder, nextHandover.tarballs, install, files);
 
     const control = new MockControl(mockUrl!);
     await control.reset();
-    await control.enqueue(anthropicText(NEXT_ANSWER));
+    await control.enqueue(anthropicText(LONG_NEXT_ANSWER));
 
     // A person on the app's page, on a computer whose system is dark.
     const dark = await browser.newContext({ colorScheme: "dark" });
@@ -254,12 +309,146 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       await message.press("Enter");
       await expect(chat.getByText(NEXT_ANSWER)).toBeVisible({ timeout: 120_000 });
       expect(await contrastOf(chat, NEXT_ANSWER)).toBeGreaterThanOrEqual(4.5);
+      // The answer is longer than the page, and the chat is not.
+      await expect(chat.getByText(NEXT_ANSWER_END)).toBeInViewport({ timeout: 30_000 });
+      await expectChatFillsMain(chat);
       // A conversation, not a run screen: no made-up title, status pill or
       // download above it (stigmer/stigmer#3628).
       await expect(chat.getByRole("heading", { level: 1 })).toHaveCount(0);
       await expect(chat.getByRole("button", { name: "Export transcript" })).toHaveCount(0);
     } finally {
       await dark.close();
+    }
+  });
+
+  test("an app that already exists, with Tailwind 3, its own sign-in and a top bar, builds with the same files, and a long answer scrolls inside its page", async ({ browser }) => {
+    if (nextHandover === null) throw new Error("the test before this one reads the files from the tab, and it did not");
+    nextApp?.stop();
+    existingApp = await runHandedOverNextApp(folder, nextHandover.tarballs, nextHandover.install, wireChat(nextHandover.files), EXISTING_APP);
+
+    const tokenRouteStatus = async (cookie?: string) =>
+      (await fetch(`${EXISTING_APP_URL}/api/stigmer-token`, cookie === undefined ? {} : { headers: { cookie: `${EXISTING_APP_COOKIE}=${cookie}` } })).status;
+    expect(await tokenRouteStatus(), "nobody is signed in").toBe(401);
+
+    const control = new MockControl(mockUrl!);
+    await control.reset();
+    await control.enqueue(anthropicText(LONG_NEXT_ANSWER));
+
+    const context = await browser.newContext();
+    try {
+      // The app's own sign-in, then its own page.
+      const app = await context.newPage();
+      await app.goto(`${EXISTING_APP_URL}${EXISTING_APP_PAGE}`);
+      await expect(app, "the app sends a stranger to its own sign-in").toHaveURL(/\/login$/);
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
+
+      const [session] = (await context.cookies()).filter((cookie) => cookie.name === EXISTING_APP_COOKIE);
+      const [value = "", signature = ""] = (session?.value ?? "").split(".");
+      expect(await tokenRouteStatus(`${value}.${signature}`), "the session the app signed").toBe(200);
+      const forged = `${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+      expect(await tokenRouteStatus(`${value}.${forged}`), "a session the app did not sign").toBe(401);
+
+      const message = app.getByRole("textbox").first();
+      await expect(message).toBeVisible({ timeout: 60_000 });
+      await expectBareChat(app);
+      await expectChatFillsMain(app);
+      await message.fill("Audit last month's invoices.");
+      await message.press("Enter");
+
+      // The end of the answer is on screen, and so is the message box.
+      const start = app.getByText(NEXT_ANSWER);
+      const end = app.getByText(NEXT_ANSWER_END);
+      await expect(end).toBeInViewport({ timeout: 120_000 });
+      const reply = app.getByRole("textbox").first();
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await expectChatFillsMain(app);
+
+      // The wheel, as a person scrolls: a script can move a clipped area that they can't.
+      await app.getByRole("log").hover();
+      const wheelTo = async (target: typeof end, deltaY: number) => {
+        await expect(async () => {
+          await app.mouse.wheel(0, deltaY);
+          await expect(target).toBeInViewport({ timeout: 500 });
+        }).toPass({ timeout: 30_000 });
+        await expect(reply).toBeInViewport({ ratio: 1 });
+      };
+      await wheelTo(start, -2_000);
+      await expect(end).not.toBeInViewport();
+      await wheelTo(end, 2_000);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("in that app a reload keeps the conversation, New conversation starts another, and the next person to sign in on the tab gets a new chat", async ({ browser }) => {
+    if (existingApp === null) throw new Error("the test before this one builds the app, and it did not");
+    const control = new MockControl(mockUrl!);
+    await control.reset();
+
+    const context: BrowserContext = await browser.newContext();
+    try {
+      const app = await context.newPage();
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
+      const ask = async (question: string, answer: string) => {
+        await control.enqueue(anthropicText(answer));
+        const message = app.getByRole("textbox").first();
+        await message.fill(question);
+        await message.press("Enter");
+        await expect(app.getByText(answer)).toBeVisible({ timeout: 120_000 });
+      };
+
+      const first = "October closed two euros over budget.";
+      await expectNewChat(app);
+      await ask("How did October close?", first);
+      await app.reload();
+      await expect(app.getByText(first), "a reload shows the same conversation").toBeVisible({ timeout: 60_000 });
+
+      await app.getByRole("button", { name: "New conversation" }).click();
+      await expectNewChat(app);
+      await expect(app.getByText(first)).toHaveCount(0);
+
+      const second = "November closed on budget.";
+      await ask("And November?", second);
+      await app.reload();
+      await expect(app.getByText(second), "a reload shows the newer conversation").toBeVisible({ timeout: 60_000 });
+      await expect(app.getByText(first)).toHaveCount(0);
+
+      // Someone else signs in on the same tab.
+      await signInToExistingApp(app, EXISTING_APP_NEXT_PERSON);
+      await expectNewChat(app);
+      await expect(app.getByText(second)).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("in that app a Gemini agent with no Google key says one plain sentence, and the browser console names Google", async ({ page, browser }) => {
+    if (existingApp === null) throw new Error("the test before these builds the app, and it did not");
+    const bearer = await ownerBearer(page);
+    const owner = createNodeClient({ baseUrl: API_URL, getAccessToken: () => bearer });
+    const [org] = (await owner.organization.listMine(create(ListMyOrganizationsInputSchema, {}))).entries;
+    const asWritten = quickstartFile("variance-reporter.yaml").replace("metadata:\n", `metadata:\n  org: ${org?.metadata?.slug ?? ""}\n`);
+    const applyAgent = async (manifest: string) => {
+      for (const document of parseManifest(manifest)) await owner.manifest.apply(document);
+    };
+
+    // A model belongs to the engine beside it: the agent names both, or the model is ignored.
+    await applyAgent(asWritten.replace("spec:\n", "spec:\n  harness: HARNESS_STIGMER\n  run_config:\n    model_name: gemini-4-hydrogen\n"));
+    const context = await browser.newContext();
+    try {
+      const app = await context.newPage();
+      const consoleLines: string[] = [];
+      app.on("console", (line) => consoleLines.push(line.text()));
+      await signInToExistingApp(app, EXISTING_APP_PERSON);
+
+      await expect(app.getByRole("main")).toContainText("This assistant can't answer yet: whoever runs it needs to add a model key.", { timeout: 60_000 });
+      await expect(app.getByRole("main")).not.toContainText(/Google|Connect/);
+      await expect(app.getByRole("link")).toHaveCount(0);
+      await expect.poll(() => consoleLines.filter((line) => line.startsWith("Stigmer: ") && line.includes("Google key"))).toHaveLength(1);
+    } finally {
+      await context.close();
+      // The embedding tutorial reads the same agent next.
+      await applyAgent(asWritten);
     }
   });
 });

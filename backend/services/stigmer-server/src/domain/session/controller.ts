@@ -699,8 +699,8 @@ async function updateSubject(
 
 /**
  * Refreshes the search index for a session. Best-effort: logs on
- * failure but does not propagate (an undefined entry returns silently,
- * without the shared step's warn).
+ * failure but does not propagate. A session that search leaves out (an
+ * eval run's try) has no entry, and nothing is written.
  */
 async function indexSessionSearch(
   deps: SessionControllerDeps,

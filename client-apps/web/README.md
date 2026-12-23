@@ -10,11 +10,15 @@ Prerequisites: Node.js 22+ and npm.
 # From the repo root — install all workspace dependencies
 npm install
 
+# Build the libraries the console imports. Needed the first time,
+# and again after a library changes.
+npm run build:libs
+
 # Start the dev server (port 3000)
 npm run dev -w client-apps/web
 ```
 
-The dev server connects to stigmer-server at `http://localhost:7234` by default (configurable via `NEXT_PUBLIC_API_URL`). Run `stigmer server` in a separate terminal to start the API.
+The dev server connects to stigmer-server at `http://localhost:7234` by default (configurable via `NEXT_PUBLIC_API_URL`). Run `stigmer up` in a separate terminal to start the API.
 
 ## Build modes
 
@@ -34,14 +38,20 @@ Builds a lightweight nginx container serving the static export:
 docker build -f client-apps/web/Dockerfile -t stigmer-web .
 ```
 
-Pass build args to configure the target environment:
+The image has no build arguments. The container reads its settings from the
+environment when it starts, so pass them to `docker run`:
 
 ```bash
-docker build \
-  --build-arg NEXT_PUBLIC_AUTH_MODE=oidc \
-  --build-arg NEXT_PUBLIC_API_URL=https://api.example.com \
-  -f client-apps/web/Dockerfile -t stigmer-web .
+docker run -p 3000:3000 \
+  -e NEXT_PUBLIC_API_URL=https://api.example.com \
+  -e NEXT_PUBLIC_AUTH_MODE=oidc \
+  -e NEXT_PUBLIC_OIDC_ISSUER=https://your-tenant.example.com/ \
+  -e NEXT_PUBLIC_OIDC_CLIENT_ID=your-client-id \
+  -e NEXT_PUBLIC_OIDC_AUDIENCE=https://your-api.example.com/ \
+  stigmer-web
 ```
+
+[`.env.example`](.env.example) lists every setting and explains each one.
 
 ## Stack
 
@@ -56,17 +66,15 @@ docker build \
 src/
 ├── app/            # Next.js routes (pages, layouts, error boundaries)
 ├── auth/           # Auth module (configurable: disabled or OIDC)
-├── components/     # UI components organized by domain
-│   ├── catalog/    # Resource catalog (agents, skills, MCP servers)
-│   ├── execution/  # Run streaming and controls
-│   ├── layout/     # App shell, sidebar, top bar
-│   └── ui/         # Shared primitives (shadcn-ui)
-├── config/         # App configuration (env, navigation, draft)
-├── contexts/       # React contexts (organization)
-├── hooks/          # Data-fetching and state hooks
-├── lib/            # Utilities (time, classnames)
-└── services/       # Connect-RPC service clients
+├── config/         # Runtime configuration and external links
+├── domain/         # Console code by product area
+├── lib/            # Desktop app download helper and its browser-storage keys
+├── providers/      # Root providers (theme, API transport)
+└── __tests__/      # Tests that cover the app as a whole
 ```
+
+[`src/domain/README.md`](src/domain/README.md) says what is inside `domain/` and
+where new code goes.
 
 ## Workspace dependency
 

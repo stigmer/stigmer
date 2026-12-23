@@ -205,6 +205,8 @@ describe("VisitorChat", () => {
       audience: "guest",
       enableGitHub: false,
     });
+    // A chat link has no New conversation button.
+    expect(sessionViewerProps[0]!.headerActions).toBeUndefined();
   });
 
   it("surfaces launcher errors through the composer footer", () => {

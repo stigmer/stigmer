@@ -336,10 +336,19 @@ function SessionViewBody({
 
   const ringForTurn = useBell(sessionId, bell && !finalizing, liveProp, conv.isLoading, conv.activeTurn, asks);
 
-  // Each turn's end is heard once, the turns the load found ended marked so;
-  // a watching run (runInTerminal) sees every change.
   useEffect(() => {
-    watch?.onTurns(conv.turns);
+    if (conv.loadError) watch?.onLoadError(conv.loadError);
+  }, [conv.loadError, watch]);
+
+  const newestRunId = conv.runs.at(-1)?.metadata?.id;
+  const turnsArriving =
+    !conv.streamError && conv.turns.length > 0 && newestRunId !== undefined && !conv.turns.some((turn) => turn.runId === newestRunId);
+
+  // Each turn's end is heard once, the turns the load found ended marked so;
+  // a watching run (runInTerminal) sees every change. A failed load is told
+  // first, above: it ends the wait, and nothing told after that counts.
+  useEffect(() => {
+    watch?.onTurns(conv.turns, conv.isLoading || turnsArriving);
     if (conv.isLoading) return;
     const atLoad = !loaded.current;
     loaded.current = true;
@@ -349,11 +358,7 @@ function SessionViewBody({
       ringForTurn(turn);
       onTurnEnd?.(turn, { note, atLoad });
     }
-  }, [conv.turns, conv.isLoading, onTurnEnd, note, watch, ringForTurn]);
-
-  useEffect(() => {
-    if (conv.loadError) watch?.onLoadError(conv.loadError);
-  }, [conv.loadError, watch]);
+  }, [conv.turns, conv.isLoading, turnsArriving, onTurnEnd, note, watch, ringForTurn]);
 
   if (conv.isLoading) {
     if (finalizing) return null;

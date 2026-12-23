@@ -286,12 +286,26 @@ export interface SessionComposerProps {
    */
   readonly sendBlockedReason?: string;
   /**
+   * Whether the host already shows {@link sendBlockedReason} beside the box,
+   * as a notice above it: the line under the box is then kept for screen
+   * readers alone, which hear it on Send, so nobody reads it twice.
+   *
+   * @default false
+   */
+  readonly sendBlockedReasonShown?: boolean;
+  /**
    * Each model's readiness for this organization, from `useModelReadiness`:
    * the model picker marks a model that cannot run here ("Needs an
    * Anthropic key") and lists it after the ready ones. Omitted, nothing is
    * marked.
    */
   readonly modelReadinessOf?: ModelReadinessLookup;
+  /**
+   * The mark on a model that cannot run here, in place of the key it needs
+   * ("Needs an Anthropic key"): for people who cannot add one, such as an
+   * app's own users.
+   */
+  readonly modelNotReadyLabel?: string;
 
   /**
    * When provided, the Send button becomes a Stop control while a run
@@ -793,7 +807,9 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   isSubmitting = false,
   disabled = false,
   sendBlockedReason,
+  sendBlockedReasonShown = false,
   modelReadinessOf,
+  modelNotReadyLabel,
   onStop,
   isStopping = false,
   isEditing = false,
@@ -2264,6 +2280,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           // submit payload carries (#663), never a fallback of its own.
           modelId={effective.modelId}
           modelReadinessOf={modelReadinessOf}
+          modelNotReadyLabel={modelNotReadyLabel}
           inheritedModel={
             agentRunDefaults
               ? { modelId: agentRunDefaults.modelName, source: "Agent default" }
@@ -2281,7 +2298,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           element Send names as its description, so a sighted person and a
           screen reader get the same words, printed once. */}
       {heldReason !== undefined && (
-        <div className="stg:mt-2 stg:flex stg:items-center stg:gap-2 stg:px-1">
+        <div className={sendBlockedReasonShown ? "stg:sr-only" : "stg:mt-2 stg:flex stg:items-center stg:gap-2 stg:px-1"}>
           <p id={heldReasonId} role="status" className="stg:text-xs stg:text-muted-foreground">
             {heldReason}
           </p>

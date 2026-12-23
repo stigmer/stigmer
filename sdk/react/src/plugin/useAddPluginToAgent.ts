@@ -8,7 +8,8 @@
  * The agent is fetched on the pick, because the update names the agent's
  * `plugins` on the agent as read (its id and the etag it was read at),
  * which a search result does not carry. A refusal the server does make
- * (no edit access, say) comes back as the flow's `error`. The read also
+ * (no edit access, say) comes back as the flow's `error`; for an agent
+ * changed since it was read, the error says to reload it. The read also
  * says whether the agent lists the plugin already, and whether the
  * agent's own tool list leaves the plugin's servers out: an agent that
  * names the tools it may use reaches a plugin's server only when the list
@@ -21,7 +22,7 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { toolServerSegment } from "@stigmer/plugin-package";
 import { type AgentInput, type ResourceRef, buildAgentProto } from "@stigmer/client";
 import { useStigmer } from "@stigmer/react-core";
-import { toError } from "@stigmer/react-core/internal";
+import { saveErrorMessage, saveRefusalOf, toError } from "@stigmer/react-core/internal";
 import { keptReference } from "../internal/kept-reference.js";
 import { maskedEdit } from "@stigmer/react-core/internal";
 import { useUpdateAgent } from "../agent/useUpdateAgent.js";
@@ -150,7 +151,10 @@ export function useAddPluginToAgent(offer: PluginOffer): UseAddPluginToAgentRetu
       setPhase({ status: "added", agent: updated, outcome });
       return outcome;
     } catch (err) {
-      const wrapped = toError(err);
+      // Only a stale or conflicting save gets its own wording: any other
+      // refusal keeps its error, so the dialog can still tell what kind it is.
+      const wrapped =
+        saveRefusalOf(err) === "refused" ? toError(err) : new Error(saveErrorMessage(err, "agent"), { cause: err });
       setError(wrapped);
       setPhase(phase);
       throw wrapped;

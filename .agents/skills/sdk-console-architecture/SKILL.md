@@ -184,7 +184,11 @@ Turbopack by `client-apps/web/turbopack-js-to-ts-loader.js`, which must cover
 enforces the invariant before publish.
 
 **The scoping container's layout contract.** `StigmerProvider`'s in-tree
-container ships with no sizing and must never gain a default. A default
+container sizes to its content, with one exception: when all it holds is an
+`AgentChat` page or open panel (`data-stgm-fills`, the kit's own mark), it fills
+its box (stigmer/stigmer#3610), because that chat's one job is to fill and its
+height has nothing else to measure. The exception must never widen to a provider
+that holds anything else, and no other default may be added. A blanket
 `height: 100%` looks harmless under auto-height parents and balloons under a
 flex-item parent, because flexbox treats a flexed size as definite for
 percentage resolution; a `flex-1` prose column would grow the container to the
@@ -200,7 +204,9 @@ unmarked target, since the top layer would cover the body container. The
 must never become a layout channel.
 `sdk/react/src/__tests__/provider-theme-scope.test.tsx` pins the markers and
 `sdk/react/src/__tests__/provider-container.layout.browser.test.tsx` pins the
-layout in a real browser.
+layout in a real browser, and
+`sdk/react/src/agent-chat/__tests__/agent-chat-fills-its-box.layout.browser.test.tsx`
+pins the exception.
 
 **Console chrome is SDK-owned.** `WorkspaceSidebar` and `SettingsSidebar` are
 public `@stigmer/react-sdk/console` surfaces rendered by the web console and the

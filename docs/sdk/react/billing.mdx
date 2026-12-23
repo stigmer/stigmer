@@ -477,6 +477,7 @@ its hours are its parent's.
 
 <TypeTable
   type={{
+    audience: { type: "SessionAudience", description: "Who reads the notice. The Console's people (`\"integrator\"`, the default) read whose hours are used, with View plans. Anyone else (an app's user, a chat link's guest, a reviewer) reads that the assistant has reached its limit, with no link, and the developer reads the cause once in the browser console (stigmer/stigmer#3638).", typeDescriptionLink: "/docs/sdk/react/session#sessionaudience" },
     billingHref: { type: "string", description: "Where the plans are, in the host's routing. Defaults to DEFAULT_BILLING_HREF." },
     className: { type: "string", description: "Additional CSS class names." },
     error: { type: "Error", description: "The refusal: its message is the server's own copy, which names the plan, the hours it includes and the day they reset, worded for the person refused.", required: true },

@@ -19,6 +19,7 @@ import type { Stigmer, Turn } from "@stigmer/client";
 import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { runInTerminal, TerminalRunError } from "../run/run-in-terminal.js";
+import { screenOf } from "./fake-terminal.js";
 import { reviewSet } from "./session-events.js";
 
 const RUN = "run_terminal";
@@ -152,26 +153,7 @@ const startsRun = () =>
 
 const INPUT = { org: "acme", sessionSpec: { agentRef: { org: "acme", slug: "reviewer" } }, message: "Review this diff" };
 
-function screenOf(stdout: NodeJS.WriteStream): string {
-  const lines = [""];
-  let row = 0;
-  let column = 0;
-  for (const [token, count, move] of (stdout as unknown as FakeStdout).frames.join("").matchAll(/\u001b\[\??([\d;]*)([A-Za-z])|\n|[^\u001b\n]+/g)) {
-    if (token === "\n") {
-      row += 1;
-      column = 0;
-      lines[row] ??= "";
-    } else if (move === undefined) {
-      lines[row] = lines[row]!.slice(0, column).padEnd(column) + token + lines[row]!.slice(column + token.length);
-      column += token.length;
-    } else if (move === "A") row -= Number(count || 1);
-    else if (move === "B") row = Math.min(row + Number(count || 1), lines.length - 1);
-    else if (move === "G") column = Number(count || 1) - 1;
-    else if (move === "K") lines[row] = "";
-    else if (!"mhlu".includes(move)) throw new Error(`screenOf does not know ${JSON.stringify(token)}`);
-  }
-  return lines.map((line) => line.trimEnd()).join("\n");
-}
+const written = (stdout: NodeJS.WriteStream) => (stdout as unknown as FakeStdout).frames.join("");
 
 /** Lets the view render and its effects run. */
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -330,7 +312,7 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     await tick();
     store.set(eightChanged());
     expect(await run).toMatchObject({ phase: "completed", exitCode: 0, answer: "Rounded once, at the total." });
-    const screen = screenOf(io.stdout);
+    const screen = screenOf(written(io.stdout));
     for (const { path } of EIGHT_FILES) expect(screen.split(path)).toHaveLength(2);
     expect(screen).toContain("8 files changed");
     expect(screen).not.toContain("more");
@@ -348,8 +330,8 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
       leaveHint: (id) => `Come back with: mycli resume ${id}`,
     });
     await tick();
-    expect(screenOf(io.stdout)).toContain("… and 3 more");
-    expect(screenOf(io.stdout)).not.toContain("file-5.ts");
+    expect(screenOf(written(io.stdout))).toContain("… and 3 more");
+    expect(screenOf(written(io.stdout))).not.toContain("file-5.ts");
     if (how === "the host's signal fires") controller.abort();
     else {
       (io.stdin as unknown as FakeStdin).press("\u0003");
@@ -357,7 +339,7 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
       (io.stdin as unknown as FakeStdin).press("\u0003");
     }
     expect(await run).toMatchObject({ phase: "completed", exitCode: 0 });
-    const screen = screenOf(io.stdout);
+    const screen = screenOf(written(io.stdout));
     for (const { path } of EIGHT_FILES) expect(screen.split(path)).toHaveLength(2);
     expect(screen).not.toContain("more");
     expect(screen.includes("Come back with: mycli resume ses_1")).toBe(how === "the person leaves");
@@ -368,10 +350,10 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     store.usage = { hasUsage: true, totalTokens: 18_400, llmCallCount: 3, primaryModel: "m1" } as UseSessionUsageReturn;
     const io = streams(true);
     const run = runInTerminal(startsRun(), INPUT, io);
-    await vi.waitFor(() => expect(screenOf(io.stdout)).toContain("18.4k tokens · 3 calls · m1"));
+    await vi.waitFor(() => expect(screenOf(written(io.stdout))).toContain("18.4k tokens · 3 calls · m1"));
     store.set(eightChanged());
     await run;
-    expect(screenOf(io.stdout).split("18.4k tokens · 3 calls · m1")).toHaveLength(2);
+    expect(screenOf(written(io.stdout)).split("18.4k tokens · 3 calls · m1")).toHaveLength(2);
   });
 
   it("answers with the phase when the signal fired, whatever the turn does while the last frame is written", async () => {
@@ -450,7 +432,7 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     store.state = conversation([], { loadError: new ConnectError("no such session", Code.NotFound) });
     const io = streams(true);
     await expect(runInTerminal(startsRun(), INPUT, io)).rejects.toMatchObject({ exitCode: 5 });
-    expect(screenOf(io.stdout).split("Could not load the session from http://localhost:7234.")).toHaveLength(2);
+    expect(screenOf(written(io.stdout)).split("Could not load the session from http://localhost:7234.")).toHaveLength(2);
   });
 
   it("a wait stopped before the turn's first event returns pending with 130", async () => {

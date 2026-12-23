@@ -1,6 +1,8 @@
 /**
  * Session search extractor (both sides: the index side, the query side). Sessions are conversation threads between a user and an agent;
- * the summary is spec.subject (the conversation topic).
+ * the summary is spec.subject (the conversation topic). An eval run's tries
+ * are not indexed, so a search finds a person's own conversations, as the
+ * session list shows them.
  */
 import type { Message } from "@bufbuild/protobuf";
 
@@ -13,6 +15,7 @@ import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { SearchIndexEntry } from "../../store/interface.js";
 import { buildSearchResult } from "../../query/search/extractor.js";
 import type { SearchableExtractor } from "../../query/search/extractor.js";
+import { isEvalRun } from "../eval-run/run-label.js";
 
 export const sessionSearchExtractor: SearchableExtractor = {
   kind: ApiResourceKind.session,
@@ -39,7 +42,8 @@ export const sessionSearchExtractor: SearchableExtractor = {
   getSearchIndexEntry(resource: Message): SearchIndexEntry | undefined {
     const session = resource as unknown as Session;
     const metadata = session.metadata;
-    if (metadata === undefined) {
+    // A try's session carries the same label as its run.
+    if (metadata === undefined || isEvalRun(session)) {
       return undefined;
     }
     return {

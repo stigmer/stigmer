@@ -13,8 +13,8 @@
  *   settings, unless the host hides them (`showModelSelector`,
  *   `showInteractionModePicker`, `enableFiles`, `enableWorkspace`,
  *   `showRunSettings`), but never reconfigures the agent. The organisms
- *   lock the agent and hide the integrator pickers, in the composer and in
- *   the panel's configuration view.
+ *   lock the agent and hide the integrator pickers in the composer; the
+ *   side panel shows no session configuration.
  *   The harness is never offered to an end user: the conversation runs
  *   on the agent's own harness, and no harness name shows beside the
  *   model, since it names Stigmer's machinery to people who use the

@@ -150,12 +150,12 @@ export interface SessionViewerProps {
   /**
    * Presentation audience for the viewer. `"endUser"` locks the
    * session's agent and hides the plugin, skill and vault
-   * configuration in both the composer and the
-   * inspector's Setup tab — for product-embedded chat where the agent
-   * is configured upstream by the platform. The model selector,
-   * interaction mode, file uploads, workspace picker and run settings
-   * remain unless the host hides them; the harness is the session's own,
-   * never offered here.
+   * configuration in the composer — for product-embedded chat where the
+   * agent is configured upstream by the platform. The model selector,
+   * interaction mode, file uploads, workspace picker and the
+   * composer's Run settings remain unless the host hides them; the side
+   * panel shows no session configuration. The harness is the session's
+   * own, never offered here.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/mode pickers, file uploads, the
@@ -838,7 +838,19 @@ export function SessionViewer({
   }
 
   if (conv.loadError) {
-    return <SessionLoadError error={conv.loadError} />;
+    // The host's actions stay above it: a way to another conversation is
+    // needed most when this one will not open.
+    return headerActions == null ? (
+      <SessionLoadError error={conv.loadError} />
+    ) : (
+      <SessionViewerLayout
+        className={className}
+        headerActions={headerActions}
+        splitStorageKey="stgm-session-chat-width"
+        conversation={<SessionLoadError error={conv.loadError} />}
+        panel={null}
+      />
+    );
   }
 
   if (!conv.session && !conv.isLoading) {
@@ -1689,7 +1701,7 @@ function SendErrorBanner({
     );
   }
   if (agentHoursUsedUp(error) !== null) {
-    return <AgentHoursNotice error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
+    return <AgentHoursNotice error={error} audience={audience} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
   }
   return <ErrorMessage error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
 }

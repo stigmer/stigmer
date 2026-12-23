@@ -36,6 +36,10 @@ coverage.html
 # A vitest run's v8 coverage (`--coverage.enabled`), in each package
 coverage/
 
+# The picture Vitest's browser mode leaves beside a failed test. A test that
+# calls `toMatchScreenshot` needs its reference pictures kept somewhere else.
+/sdk/react/**/__screenshots__/
+
 # Stryker's copies of the files it changes in place during a mutation sweep
 # (scripts/mutation-sweep.mjs), which it removes when the run ends
 .stryker-tmp/

@@ -372,7 +372,8 @@ gen-cli-docs-check: ## Verify CLI docs are up to date (CI)
 	(cd client-apps/cli && npx tsx scripts/gen-cli-docs.ts --output "$$tmpdir"); \
 	for f in "$$tmpdir"/*; do \
 		bn=$$(basename "$$f"); \
-		$(PRETTIER) --stdin-filepath "docs/cli/commands/$$bn" < "$$f" > "$$f.fmt" 2>/dev/null && mv "$$f.fmt" "$$f"; \
+		$(PRETTIER) --stdin-filepath "docs/cli/commands/$$bn" < "$$f" > "$$f.fmt"; \
+		mv "$$f.fmt" "$$f"; \
 	done; \
 	for f in "$$tmpdir"/*; do \
 		committed="docs/cli/commands/$$(basename "$$f")"; \

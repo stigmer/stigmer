@@ -2,7 +2,8 @@
  * Each engine's default model, in Models & providers. Pins that a row saves
  * the moment it changes, naming only its own preference path on the
  * account's id and etag (so the harness choice and every other preference
- * keep their stored values), that each row says whether its model can run
+ * keep their stored values), that a second change made before the account is
+ * read again carries the tag the first save returned, that each row says whether its model can run
  * here ("Ready" or "Needs an Anthropic key", the platform default judged
  * when none is chosen), that a saved model the registry no longer lists
  * stays legible as an unavailable option, that a refused save says why and
@@ -90,6 +91,26 @@ describe("ModelDefaults", () => {
     expect(paths).toEqual(["spec.preferences.default_claude_model"]);
     expect(resource.metadata).toMatchObject({ id: "ia-1", etag: "e1" });
     expect(resource.spec?.preferences?.defaultClaudeModel).toBe("claude-sonnet-5");
+  });
+
+  it("saves a second engine's change with the tag the first save returned, while the refetch is still pending", async () => {
+    const calls = renderDefaults();
+    const stigmer = (await screen.findByRole("combobox", { name: "Stigmer" })) as HTMLSelectElement;
+    await waitFor(() => expect(stigmer.disabled).toBe(false));
+    calls.whoAmI.mockImplementation(() => new Promise(() => {}));
+
+    fireEvent.change(stigmer, { target: { value: "gpt-5" } });
+    await waitFor(() => expect(calls.update).toHaveBeenCalledTimes(1));
+    const saved = await calls.update.mock.results[0]!.value;
+    const claude = screen.getByRole("combobox", { name: "Claude Agent" }) as HTMLSelectElement;
+    await waitFor(() => expect(claude.disabled).toBe(false));
+
+    fireEvent.change(claude, { target: { value: "claude-sonnet-5" } });
+
+    await waitFor(() => expect(calls.update).toHaveBeenCalledTimes(2));
+    const [resource] = calls.update.mock.calls[1] as unknown as [IdentityAccount, string[]];
+    expect(saved.metadata?.etag).not.toBe("e1");
+    expect(resource.metadata?.etag).toBe(saved.metadata?.etag);
   });
 
   it("keeps a saved model the registry no longer lists legible as an unavailable option", async () => {
