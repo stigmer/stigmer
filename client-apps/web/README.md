@@ -47,6 +47,7 @@ docker run -p 3000:3000 \
   -e NEXT_PUBLIC_AUTH_MODE=oidc \
   -e NEXT_PUBLIC_OIDC_ISSUER=https://your-tenant.example.com/ \
   -e NEXT_PUBLIC_OIDC_CLIENT_ID=your-client-id \
+  -e NEXT_PUBLIC_OIDC_AUDIENCE=https://your-api.example.com/ \
   stigmer-web
 ```
 
