@@ -514,6 +514,7 @@ export function NewSessionViewer({
         provider: connectProvider,
         modelId: shownModelId,
         pinnedModelId: runConfig?.modelName,
+        accountDefaults,
         agentRef: flow.agentRef == null ? (choice?.agentRef ?? activeLaunch?.agentRef ?? initialAgentRef ?? null) : null,
         modelsHubHref,
         onKeySaved: (provider) => setKeySaved({ org: hub.org, provider }),

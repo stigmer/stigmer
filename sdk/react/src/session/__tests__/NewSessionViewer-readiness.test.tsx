@@ -37,6 +37,7 @@ import {
   NOTHING_CONNECTED_BESIDE_UNJUDGED,
   OPENAI_ONLY,
   ORG_ID,
+  PARENT_ID,
   fakeClient,
   readiness,
   readinessWrapper,
@@ -89,7 +90,8 @@ let mockFlow = flow;
 
 vi.mock("../useNewSessionFlow", () => ({ useNewSessionFlow: () => mockFlow }));
 
-import { NewSessionViewer } from "../NewSessionViewer";
+import { NewSessionViewer, type NewSessionViewerProps } from "../NewSessionViewer";
+import { modelStorageKey } from "../usePersistedModel";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -141,6 +143,7 @@ function renderForAgent(
   read: () => Promise<Agent>,
   audience: "endUser" | "integrator",
   fake: FakeServer = server({ readiness: NOTHING_CONNECTED }),
+  props: Partial<NewSessionViewerProps> = { initialAgentRef: { org: ORG_ID, slug: "helper" } },
 ) {
   const calls = fakeClient(fake);
   const client = { ...calls.client, agent: { getByReference: vi.fn(read) } };
@@ -149,7 +152,7 @@ function renderForAgent(
       org={ORG_ID}
       onSessionCreated={vi.fn()}
       audience={audience}
-      initialAgentRef={{ org: ORG_ID, slug: "helper" }}
+      {...props}
     />,
     { wrapper: readinessWrapper(client) },
   );
@@ -459,6 +462,44 @@ describe("the connect step of a launcher opened for an agent (stigmer#4012)", ()
     expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
     expect(screen.queryByRole("article", { name: "Anthropic" })).toBeNull();
     expect(screen.queryByTestId("composer-probe")).toBeNull();
+  });
+
+  it("names no provider to the developer when the server judges none for the agent's model", async () => {
+    const lines = developerLines();
+    renderForAgent(async () => agentOn(Harness.STIGMER, "qwen2.5-coder:7b"), "endUser", server({ readiness: NOTHING_CONNECTED_BESIDE_UNJUDGED }), {
+      // Another organization than the tests above: the same line is written once in a page.
+      org: PARENT_ID,
+      initialAgentRef: { org: ORG_ID, slug: "helper" },
+    });
+
+    expect((await screen.findByRole("alert")).textContent).toBe(PLAIN_SENTENCE);
+    await waitFor(() =>
+      expect(lines()).toEqual([
+        `Stigmer: the organization ${PARENT_ID} has no model key, so its agents cannot answer; an admin adds one in the console's Models & providers`,
+      ]),
+    );
+  });
+
+  it("goes by the agent a launch names", async () => {
+    const launch = { key: "try", agentRef: { org: ORG_ID, slug: "helper" }, message: "Run it." };
+    renderForAgent(async () => agentOn(Harness.STIGMER, "gpt-5"), "integrator", undefined, { launch });
+
+    expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
+    expect(screen.queryByRole("article", { name: "Anthropic" })).toBeNull();
+  });
+
+  it("asks for the key of the model this browser remembers on the engine the agent names, else the account's", async () => {
+    const onStigmer = create(AgentSchema, { metadata: { id: "agt-1" }, spec: { harness: Harness.STIGMER } });
+    mockFlow = { ...flow, harness: "claude", modelId: "claude-sonnet-5" };
+    const props = { initialAgentRef: { org: ORG_ID, slug: "helper" }, accountDefaults: { stigmerModel: "gpt-5" } };
+    renderForAgent(async () => onStigmer, "integrator", undefined, props);
+    expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
+    cleanup();
+
+    localStorage.setItem(modelStorageKey("stigmer"), "claude-sonnet-4.6");
+    onTestFinished(() => localStorage.removeItem(modelStorageKey("stigmer")));
+    renderForAgent(async () => onStigmer, "integrator", undefined, props);
+    expect(await screen.findByRole("article", { name: "Anthropic" })).toBeTruthy();
   });
 
   it("reads the model on the engine the agent names", async () => {

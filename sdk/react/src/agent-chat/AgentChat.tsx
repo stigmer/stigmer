@@ -69,6 +69,8 @@ import {
 } from "./agent-chat-state.js";
 import { ChatActivityReporterContext, type ChatActivity } from "./chat-activity.js";
 import { LazySessionViewer, preloadSessionViewer } from "./LazySessionViewer.js";
+import { ReopenConversation, type ReopenAnswer } from "./ReopenConversation.js";
+import { useRememberedSession } from "./useRememberedSession.js";
 
 /** No tool server of the host's: nothing is written before a send. */
 const NO_TOOL_TOKENS: ToolTokens = {};
@@ -113,10 +115,31 @@ export interface AgentChatProps {
   readonly defaultSessionId?: string | null;
   /**
    * Called when a conversation starts (with its id) or the person starts a
-   * new one (with `null`). Keep the id to reopen the conversation after a
-   * reload: the chat writes no storage of its own.
+   * new one (with `null`), and when {@link rememberSession} reopens one
+   * after a reload. Keep the id to reopen the conversation yourself: the
+   * chat stores nothing unless you pass {@link rememberSession}.
    */
   readonly onSessionChange?: (sessionId: string | null) => void;
+  /**
+   * Whether a reload shows the same conversation. The chat keeps the
+   * conversation's id, and the last run your user saw end, in this browser
+   * tab (`sessionStorage`), and forgets them when your user starts a new
+   * conversation or closes the tab. Nothing is kept by default, nor while
+   * you pass {@link sessionId} or {@link defaultSessionId}, which win.
+   *
+   * After a reload the chat asks Stigmer whether the signed-in user may open
+   * the conversation, and starts a new one when they may not. Stigmer goes by
+   * the token it is sent, so when your user signs out without a page load,
+   * drop it (`tokens.invalidate()` on a `createTokenCache`), or the next
+   * person is still the last one to Stigmer. A chat that stays on the page
+   * while your app changes its user keeps showing the conversation: give it
+   * a `key` of the user's id.
+   *
+   * Two chats for the same agent on one page share what is kept, so after a
+   * reload both show the one used last.
+   * @default false
+   */
+  readonly rememberSession?: boolean;
   /** Whether the panel or popup is open (controlled). The page is always shown. */
   readonly open?: boolean;
   /** Whether the panel or popup starts open, when {@link open} is not controlled. Defaults to `false` for the popup, `true` for the panel. */
@@ -300,6 +323,7 @@ export function AgentChat({
   sessionId: sessionIdProp,
   defaultSessionId = null,
   onSessionChange,
+  rememberSession = false,
   open: openProp,
   defaultOpen,
   onOpenChange,
@@ -338,6 +362,14 @@ export function AgentChat({
   if (state.sessionId !== sessionId) dispatch({ type: "set-session", sessionId });
   const open = variant === "page" || (openProp ?? state.open);
 
+  const remembers = rememberSession && sessionIdProp === undefined && defaultSessionId === null;
+  const { toReopen, settle, remember } = useRememberedSession(remembers, org, agentRef);
+  // Written when a conversation starts, and again when the person has seen
+  // another turn of it end.
+  useEffect(() => {
+    if (sessionId !== null) remember({ sessionId, seenRunId: state.seenRunId });
+  }, [remember, sessionId, state.seenRunId]);
+
   const { agent: agentResource } = useAgent(
     title === undefined ? agentRef.org : null,
     title === undefined ? agentRef.slug : null,
@@ -354,10 +386,19 @@ export function AgentChat({
   const setSession = useCallback(
     (next: string | null) => {
       if (sessionIdProp === undefined) dispatch({ type: "set-session", sessionId: next });
+      if (next === null) remember(null);
+      settle();
       onSessionChange?.(next);
     },
-    [sessionIdProp, onSessionChange],
+    [sessionIdProp, onSessionChange, remember, settle],
   );
+  const handleReopen = (answer: ReopenAnswer) => {
+    settle();
+    if (toReopen === null || answer === "leave") return;
+    if (answer === "forget") return remember(null);
+    dispatch({ type: "set-session", sessionId: toReopen.sessionId, seenRunId: toReopen.seenRunId });
+    onSessionChange?.(toReopen.sessionId);
+  };
 
   // Fetch the conversation view now, while the person writes.
   useEffect(() => {
@@ -417,6 +458,8 @@ export function AgentChat({
           showWorkingSteps={showWorkingSteps}
         />
       </ChatActivityReporterContext.Provider>
+    ) : toReopen !== null ? (
+      <ReopenConversation sessionId={toReopen.sessionId} onAnswer={handleReopen} />
     ) : (
       <NewSessionViewer
         org={org}

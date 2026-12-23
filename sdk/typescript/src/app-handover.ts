@@ -711,6 +711,7 @@ const NEXT_APP_INSTALL = `${CHAT_INSTALL} @connectrpc/connect-node`;
 
 /**
  * The chat element both chat files mount, at its place in them: the agent,
+ * the line that keeps the conversation over a reload (stigmer/stigmer#4011),
  * then one line per part the kit offers an app's users by default, each
  * switched off: the composer's controls, then the run screen's summary and
  * download (stigmer/stigmer#3628). "How it got there" stays: it shows the
@@ -720,6 +721,8 @@ const NEXT_APP_INSTALL = `${CHAT_INSTALL} @connectrpc/connect-node`;
 function bareChat(agentRef: string): string {
   return `<AgentChat
         agent={${agentRef}}
+        // A reload shows the same conversation, in this browser tab. Delete to always start new.
+        rememberSession
         // Your users get the conversation, a message box and Send. Each line below
         // hides one part of the chat from them; delete a line to offer it.
         showInteractionModePicker={false}
@@ -760,7 +763,7 @@ import "@stigmer/react-sdk/styles.css";
 const TOKEN_ROUTE = ${lit(APP_TOKEN_ROUTE)};
 
 // Asks your backend for a token once, and again a minute before it expires.
-// When your user signs out, call tokens.invalidate().
+// When your user signs out, call tokens.invalidate(), or the next person sees their chat.
 const tokens = createTokenCache(async () => {
   const res = await fetch(TOKEN_ROUTE);
   if (!res.ok) throw new Error(\`\${TOKEN_ROUTE} answered \${res.status}: \${await res.text()}\`);

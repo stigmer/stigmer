@@ -42,7 +42,12 @@ export interface AgentChatState {
 /** What changes the state. */
 export type AgentChatAction =
   | { readonly type: "set-open"; readonly open: boolean }
-  | { readonly type: "set-session"; readonly sessionId: string | null }
+  | {
+      readonly type: "set-session";
+      readonly sessionId: string | null;
+      /** The run the person already saw end there, for a conversation reopened after a reload. */
+      readonly seenRunId?: string | null;
+    }
   | { readonly type: "activity"; readonly activity: ChatActivity }
   /** The conversation is on screen: whatever has ended is seen. */
   | { readonly type: "seen" };
@@ -64,7 +69,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
       // last one's must not linger on the button.
       return state.sessionId === action.sessionId
         ? state
-        : { ...state, sessionId: action.sessionId, activity: IDLE, seenRunId: null };
+        : { ...state, sessionId: action.sessionId, activity: IDLE, seenRunId: action.seenRunId ?? null };
     case "activity":
       return { ...state, activity: action.activity };
     case "seen":

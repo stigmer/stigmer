@@ -26,7 +26,9 @@ import { useRunAgentSpec } from "../agent/useRunAgentSpec.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { ConnectProviderPanel, type ConnectProviderPanelProps } from "../models/ConnectProvider.js";
 import { useModelRegistry } from "../models/useModelRegistry.js";
+import type { AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
 import { asksForProviderKey, type SessionAudience } from "./audience.js";
+import { engineModelOf, rememberedModel } from "./engine-model.js";
 
 const MissingKeyNotice = lazy(() => import("../billing/ProviderKeyNotice.js").then((m) => ({ default: m.MissingKeyNotice })));
 
@@ -37,6 +39,8 @@ export interface ConnectStepProps extends Omit<ConnectProviderPanelProps, "model
   readonly modelId: string;
   /** The model the host pinned, which wins over the agent's own. */
   readonly pinnedModelId: string | undefined;
+  /** The person's own defaults, read where the agent runs another engine than the flow's. */
+  readonly accountDefaults: AccountExecutionDefaults | undefined;
   /** The agent the message box would open on; `null` when there is none, or the flow already holds one. */
   readonly agentRef: ResourceRef | null;
   /** Called with the provider whose key was just saved. */
@@ -51,6 +55,7 @@ export function ConnectStep({
   provider: flowProvider,
   modelId: flowModelId,
   pinnedModelId,
+  accountDefaults,
   agentRef,
   onKeySaved,
   ...panel
@@ -59,24 +64,31 @@ export function ConnectStep({
   const harness: HarnessOption = !agentHasComputer(spec) ? "stigmer" : (agentHarnessOf(spec) ?? flowHarness);
   const registry = useModelRegistry({ harness });
   // As the flow has it once it holds the agent: a remembered model gives way
-  // to the agent's own, and never crosses to another engine.
+  // to the agent's own, and never crosses to another engine, where the same
+  // rule picks one.
   const modelId =
     pinnedModelId ??
     agentRunDefaultsFor(spec, harness)?.modelName ??
-    (harness === flowHarness ? flowModelId : (registry.defaultModel?.modelId ?? ""));
-  const provider = hub.readinessOf(harness, modelId)?.provider || flowProvider;
+    (harness === flowHarness
+      ? flowModelId
+      : (engineModelOf({ harness, remembered: rememberedModel(harness), accountDefaults, getModel: registry.getModel }) ??
+        registry.defaultModel?.modelId ??
+        ""));
+  const known = hub.readinessOf(harness, modelId)?.provider ?? "";
+  // The form needs a provider, so an unknown one falls back to the flow's.
+  const provider = known || flowProvider;
 
   if (!asksForProviderKey(audience)) {
-    const availability = hub.providers?.find((report) => report.provider === provider)?.availability;
+    const availability = hub.providers?.find((report) => report.provider === known)?.availability;
     const runnersLackIt = availability?.state === "missing" && availability.scope === "runners";
-    // An agent that could not be read names no provider: the engine's
-    // default would be a guess.
+    // An agent that could not be read names no provider, nor does a model
+    // the server judges none for: the engine's default would be a guess.
     const unread = agentRef !== null && agent === null;
     return (
       <Suspense fallback={null}>
         <MissingKeyNotice
           holder={runnersLackIt ? "runners" : { org: hub.org }}
-          provider={isLoading ? undefined : unread ? "" : provider}
+          provider={isLoading ? undefined : unread ? "" : known}
         />
       </Suspense>
     );

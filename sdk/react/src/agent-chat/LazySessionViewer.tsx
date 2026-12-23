@@ -65,8 +65,13 @@ export function LazySessionViewer(props: SessionViewerProps) {
       </div>
     );
   }
+  return <ConversationLoading className={props.className} />;
+}
+
+/** A conversation about to show: the thread's loading skeleton, filling the frame. */
+export function ConversationLoading({ className }: { readonly className?: string }) {
   return (
-    <div className={cn("stg:flex stg:h-full stg:w-full stg:flex-col", props.className)}>
+    <div className={cn("stg:flex stg:h-full stg:w-full stg:flex-col", className)}>
       <ThreadSkeleton className="stg:flex-1 stg:px-0" />
     </div>
   );
