@@ -6,29 +6,42 @@
 // failure is written once; watching a session off a terminal returns when
 // its newest turn ended, with that turn's code (or the load failure's), and
 // settles no ask (they belong to whoever answers that session); a stopped
-// watch exits 130.
+// watch exits 130; and a watch closed on a live terminal leaves every file the
+// turn changed on the screen.
 import React from "react";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { Code, ConnectError } from "@connectrpc/connect";
-import type { Stigmer, Turn } from "@stigmer/client";
-import type { UseSessionConversationReturn } from "@stigmer/react-core";
+import type { FileReviewSet, Stigmer, Turn } from "@stigmer/client";
+import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { runCli, type CliIo } from "../cli/main.js";
 import { TerminalRunError, type TerminalOutcome } from "../run/run-in-terminal.js";
+import { FakeStdin, FakeStdout, screenOf, settle } from "./fake-terminal.js";
+import { reviewSet } from "./session-events.js";
 
 let turns: readonly Turn[] = [];
 let loadError: Error | null = null;
 let asks: readonly unknown[] = [];
+let fileReviewSets: readonly FileReviewSet[] = [];
+let usageReport = { hasUsage: false } as UseSessionUsageReturn;
 const answered: unknown[][] = [];
 
 vi.mock("@stigmer/react-core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@stigmer/react-core")>();
+  const { useEffect, useState } = await import("react");
   return {
     ...actual,
     useSessionConversation: () =>
-      ({ isLoading: false, loadError, turns, runs: [], asks, answerToolUse: async (...args: unknown[]) => void answered.push(args), fileReviewSets: [], fileChangeCaptures: new Map(), answeringToolUseIds: new Set(), submittingFileDecisionKeys: new Set(), fileDecisionErrors: new Map(), queued: [], activePhase: null, canSendFollowUp: false }) as unknown as UseSessionConversationReturn,
-    useSessionUsage: () => ({ hasUsage: false }) as unknown as ReturnType<typeof actual.useSessionUsage>,
+      ({ isLoading: false, loadError, turns, runs: [], asks, answerToolUse: async (...args: unknown[]) => void answered.push(args), fileReviewSets, fileChangeCaptures: new Map(), answeringToolUseIds: new Set(), submittingFileDecisionKeys: new Set(), fileDecisionErrors: new Map(), queued: [], activePhase: null, canSendFollowUp: false }) as unknown as UseSessionConversationReturn,
+    useSessionUsage: () => {
+      const [usage, setUsage] = useState({ hasUsage: false } as UseSessionUsageReturn);
+      useEffect(() => {
+        const timer = setTimeout(() => setUsage(usageReport), 10);
+        return () => clearTimeout(timer);
+      }, []);
+      return usage;
+    },
   };
 });
 
@@ -123,6 +136,56 @@ describe("runCli", () => {
     const watching = runCli(["--session", "ses_1", "--org", "acme"], io(controller.signal), { createClient: () => client, run: vi.fn() });
     await new Promise((resolve) => setTimeout(resolve, 20));
     controller.abort();
+    expect(await watching).toBe(130);
+  });
+
+  it.each(["the person leaves", "a signal stops it"] as const)("shows a watched turn's files five at a time until %s, then every one", async (how) => {
+    const files = Array.from({ length: 8 }, (_, index) => ({ id: `f${index}`, path: `src/file-${index}.ts` }));
+    turns = [samples.turn({ runId: "run_a", phase: "completed" })];
+    fileReviewSets = [reviewSet(files)];
+    usageReport = { hasUsage: true, totalTokens: 18_400, llmCallCount: 3, primaryModel: "m1" } as UseSessionUsageReturn;
+    const controller = new AbortController();
+    const stdin = new FakeStdin();
+    const stdout = new FakeStdout(100, 40);
+    try {
+      const watching = runCli(
+        ["--session", "ses_1", "--org", "acme"],
+        { ...io(controller.signal), stdin: stdin as unknown as NodeJS.ReadStream, stdout: stdout as unknown as NodeJS.WriteStream },
+        { createClient: () => client, run: vi.fn() },
+      );
+      await vi.waitFor(() => expect(screenOf(stdout.output())).toContain("18.4k tokens · 3 calls · m1"));
+      expect(screenOf(stdout.output())).toContain("… and 3 more");
+      expect(screenOf(stdout.output())).not.toContain("file-5.ts");
+      if (how === "a signal stops it") controller.abort();
+      else {
+        stdin.write("\u0003");
+        await settle();
+        stdin.write("\u0003");
+      }
+      expect(await watching).toBe(0);
+      const screen = screenOf(stdout.output());
+      for (const { path } of files) expect(screen.split(path)).toHaveLength(2);
+      expect(screen).not.toContain("more");
+      expect(screen.split("18.4k tokens · 3 calls · m1")).toHaveLength(2);
+      expect(screen.includes("Come back with: stigmer-ink --session ses_1 --org acme")).toBe(how === "the person leaves");
+    } finally {
+      fileReviewSets = [];
+      usageReport = { hasUsage: false } as UseSessionUsageReturn;
+    }
+  });
+
+  it("exits 130 for a watch stopped mid-turn, though the turn ends while the last frame is written", async () => {
+    turns = [samples.turn({ runId: "run_a", phase: "running" })];
+    const controller = new AbortController();
+    const stdout = new FakeStdout(100, 40);
+    const watching = runCli(
+      ["--session", "ses_1", "--org", "acme"],
+      { ...io(controller.signal), stdin: new FakeStdin() as unknown as NodeJS.ReadStream, stdout: stdout as unknown as NodeJS.WriteStream },
+      { createClient: () => client, run: vi.fn() },
+    );
+    await settle();
+    controller.abort();
+    turns = [samples.turn({ runId: "run_a", phase: "completed" })];
     expect(await watching).toBe(130);
   });
 
