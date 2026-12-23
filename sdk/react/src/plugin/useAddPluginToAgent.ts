@@ -22,7 +22,7 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { toolServerSegment } from "@stigmer/plugin-package";
 import { type AgentInput, type ResourceRef, buildAgentProto } from "@stigmer/client";
 import { useStigmer } from "@stigmer/react-core";
-import { saveErrorMessage, toError } from "@stigmer/react-core/internal";
+import { saveErrorMessage, saveRefusalOf, toError } from "@stigmer/react-core/internal";
 import { keptReference } from "../internal/kept-reference.js";
 import { maskedEdit } from "@stigmer/react-core/internal";
 import { useUpdateAgent } from "../agent/useUpdateAgent.js";
@@ -151,7 +151,10 @@ export function useAddPluginToAgent(offer: PluginOffer): UseAddPluginToAgentRetu
       setPhase({ status: "added", agent: updated, outcome });
       return outcome;
     } catch (err) {
-      const wrapped = new Error(saveErrorMessage(err, "agent"));
+      // Only a stale or conflicting save gets its own wording: any other
+      // refusal keeps its error, so the dialog can still tell what kind it is.
+      const wrapped =
+        saveRefusalOf(err) === "refused" ? toError(err) : new Error(saveErrorMessage(err, "agent"), { cause: err });
       setError(wrapped);
       setPhase(phase);
       throw wrapped;

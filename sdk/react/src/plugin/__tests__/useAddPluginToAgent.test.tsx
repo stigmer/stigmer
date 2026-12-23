@@ -7,8 +7,9 @@
  * already is not updated and says so; an agent whose tool list leaves the
  * plugin's servers out is told so before the add (`toolsLeaveOut`), and one
  * whose list names a server, or `mcp__*`, is not; a refused update returns
- * the flow to `ready` with the error held, and one refused because the agent
- * changed since it was read says to reload it. A cleared pick and a failed read
+ * the flow to `ready` with the error and its category held, one refused because
+ * the agent changed since it was read says to reload it, and one refused because
+ * the agent kept changing says to try again. A cleared pick and a failed read
  * return to picking, the read's error held until cleared or reset.
  */
 
@@ -17,7 +18,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
-import { Stigmer } from "@stigmer/client";
+import { Stigmer, classifyError, getErrorReason } from "@stigmer/client";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { type Agent, AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -139,21 +140,33 @@ describe("useAddPluginToAgent", () => {
     });
     expect(hook.result.current.phase.status).toBe("ready");
     expect(hook.result.current.error?.message).toMatch(/may not edit agent 'reviewer'/);
+    expect(classifyError(hook.result.current.error)).toBe("permission");
   });
 
-  it("says to reload an agent changed since it was picked", async () => {
-    const changed = new ConnectError("Agent 'acme/reviewer' changed since you read it", Code.Aborted, undefined, [
-      { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "ETAG_MISMATCH", metadata: {} } },
+  it.each([
+    {
+      name: "says to reload an agent changed since it was picked",
+      reason: "ETAG_MISMATCH",
+      notice: "This agent changed since you opened it. Reload it to see the change, then make your edit again.",
+    },
+    {
+      name: "says to try again when the agent kept changing during the save",
+      reason: "WRITE_CONFLICT",
+      notice: "This agent kept changing while your edit was saved. Try again.",
+    },
+  ])("$name", async ({ reason, notice }) => {
+    const refusal = new ConnectError("the server's own words", Code.Aborted, undefined, [
+      { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason, metadata: {} } },
     ]);
-    const { hook } = setup({ reviewer: agent("reviewer", {}, []) }, changed);
+    const { hook } = setup({ reviewer: agent("reviewer", {}, []) }, refusal);
     act(() => hook.result.current.pick({ org: ORG, slug: "reviewer" }));
     await waitFor(() => expect(hook.result.current.phase.status).toBe("ready"));
-    const notice = "This agent changed since you opened it. Reload it to see the change, then make your edit again.";
     await act(async () => {
       await expect(hook.result.current.add()).rejects.toThrow(notice);
     });
     expect(hook.result.current.phase.status).toBe("ready");
     expect(hook.result.current.error?.message).toBe(notice);
+    expect(getErrorReason(hook.result.current.error?.cause)?.reason).toBe(reason);
   });
 
   it("returns to picking on a cleared pick, and on a failed read with its error held until reset", async () => {
