@@ -103,7 +103,17 @@ export function toolUseIdsOf(entries: readonly SessionStoreEntry[]): string[] {
   return ids;
 }
 
-export function sessionStoreFor(threadId: string, backing: TranscriptBacking, mirrored?: MirroredCalls): SessionStore {
+/**
+ * A turn runs alone on its thread. The SDK's first main load can therefore
+ * consume the transcript the runner just read for recovery. A main write
+ * or deletion invalidates that handoff; sub-agents have their own paths.
+ */
+export function sessionStoreFor(
+  threadId: string,
+  backing: TranscriptBacking,
+  mirrored?: MirroredCalls,
+  initialMain: SessionStoreEntry[] | null = null,
+): SessionStore {
   const own = engineSessionIdOf(threadId);
   const check = (sessionId: string): void => {
     if (sessionId !== own) throw new ForeignSessionError(`the session store serves session ${own} alone, not ${sessionId}`);
@@ -111,12 +121,15 @@ export function sessionStoreFor(threadId: string, backing: TranscriptBacking, mi
   return {
     async append(key: SessionKey, entries: SessionStoreEntry[]): Promise<void> {
       check(key.sessionId);
+      if (key.subpath === undefined) initialMain = null;
       await backing.append(threadId, key.subpath, entries);
       mirrored?.note(entries);
     },
     async load(key: SessionKey): Promise<SessionStoreEntry[] | null> {
       check(key.sessionId);
-      const entries = await backing.load(threadId, key.subpath);
+      const initial = key.subpath === undefined ? initialMain : null;
+      if (initial !== null) initialMain = null;
+      const entries = initial ?? (await backing.load(threadId, key.subpath));
       if (entries !== null) mirrored?.note(entries);
       return entries;
     },
@@ -126,6 +139,7 @@ export function sessionStoreFor(threadId: string, backing: TranscriptBacking, mi
     },
     async delete(key: SessionKey): Promise<void> {
       check(key.sessionId);
+      if (key.subpath === undefined) initialMain = null;
       await backing.delete(threadId, key.subpath);
     },
   };

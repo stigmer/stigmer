@@ -30,6 +30,7 @@ import { ENGINE_SESSIONS_LANE } from "../../http-store.js";
 
 /** The platform's engine-sessions lane, kept in memory (`http-store.ts` names the wire). */
 class PlatformStandIn {
+  mainReads = 0;
   readonly transcripts = new Map<string, unknown[]>();
   readonly authorizations = new Set<string>();
   refuseAppends = false;
@@ -67,6 +68,7 @@ class PlatformStandIn {
       return reply(200, {});
     }
     if (path === "/entries" && req.method === "GET") {
+      if (!url.searchParams.get("subpath")) this.mainReads++;
       const held = this.transcripts.get(key(url.searchParams.get("thread_id"), url.searchParams.get("subpath")));
       return held === undefined ? reply(404) : reply(200, { entries: held });
     }
@@ -101,7 +103,9 @@ describe("ExecuteClaude hermetic — a session kept on the platform", () => {
 
     rmSync(getClaudeEngineDir(FIXTURE.sessionId), { recursive: true, force: true });
     const before = file.wire().conversations.length;
+    platform.mainReads = 0;
     const two = await file.resume(claudeExecutionRecord({ message: "Which word?", executionId: "run_claude_0002" }), () => anthropicText("Kestrel."));
+    expect(platform.mainReads).toBe(1);
 
     expect((two.outcome as { value: Record<string, unknown> }).value.phase).toBe("RUN_COMPLETED");
     const resumed = file.wire().conversations[before]!;
