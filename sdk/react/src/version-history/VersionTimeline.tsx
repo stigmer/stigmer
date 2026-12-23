@@ -7,12 +7,15 @@ import { EmptyState } from "../empty-state/EmptyState.js";
 import type { VersionTimelineProps } from "./types.js";
 import { VersionTimelineEntry } from "./VersionTimelineEntry.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
+import { cardClasses } from "../internal/surface/Card.js";
 
 /**
- * Accessible vertical timeline for version history.
+ * Accessible list of a resource's versions, newest first.
  *
- * Renders a chronologically-ordered list of version entries with a
- * connecting line, selection state, and optional compare mode. Designed
+ * Renders one row per version in a card (`VersionTimelineEntry`): its
+ * number or short code, Current and its tag, when and by whom it was saved,
+ * its note, and the lines a page adds (`entryLines`), with selection state,
+ * a footer for Load more, and optional compare mode. Designed
  * as a generic SDK primitive usable for any versioned resource (skills,
  * plugins, agents).
  *
@@ -41,6 +44,10 @@ export function VersionTimeline({
   isLoading,
   emptyMessage = "No version history available",
   className,
+  entryLines,
+  showNotes = true,
+  currentLabel,
+  footer,
 }: VersionTimelineProps) {
   const [compareSelection, setCompareSelection] = useState<string | null>(null);
 
@@ -95,17 +102,22 @@ export function VersionTimeline({
         />
       )}
 
-      <div role="list" aria-label="Version history">
-        {entries.map((entry, index) => (
-          <VersionTimelineEntry
-            key={entry.id}
-            entry={entry}
-            isSelected={entry.id === selectedId}
-            isCompareSource={entry.id === compareSelection}
-            isLast={index === entries.length - 1}
-            onSelect={() => handleSelect(entry.id)}
-          />
-        ))}
+      <div className={cardClasses({ flush: true })}>
+        <div role="list" aria-label="Version history">
+          {entries.map((entry) => (
+            <VersionTimelineEntry
+              key={entry.id}
+              entry={entry}
+              isSelected={entry.id === selectedId}
+              isCompareSource={entry.id === compareSelection}
+              onSelect={() => handleSelect(entry.id)}
+              lines={entryLines?.(entry) ?? []}
+              showNote={showNotes}
+              {...(currentLabel !== undefined ? { currentLabel } : {})}
+            />
+          ))}
+        </div>
+        {footer}
       </div>
     </div>
   );
@@ -165,25 +177,19 @@ function CompareIcon({ className }: { readonly className?: string }) {
 
 function TimelineSkeleton({ className }: { readonly className?: string }) {
   return (
-    <LoadingRegion
-      className={cn("stg:flex stg:flex-col stg:gap-4 stg:pt-2", className)}
-      label="Loading version history"
-    >
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="stg:flex stg:gap-3">
-          <div className="stg:flex stg:flex-col stg:items-center">
-            <div className="stg:size-2.5 stg:animate-pulse stg:rounded-full stg:bg-muted" />
-            {i < 3 && <div className="stg:mt-1 stg:w-px stg:flex-1 stg:bg-border" />}
+    <LoadingRegion className={cn("stg:pt-2", className)} label="Loading version history">
+      <div className={cardClasses({ flush: true })}>
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="stg:flex stg:flex-col stg:gap-2 stg:border-b stg:border-border stg:px-4 stg:py-3 stg:last:border-b-0"
+          >
+            <div className="stg:h-4 stg:w-[30%] stg:animate-pulse stg:rounded stg:bg-muted" />
+            <div className="stg:h-3 stg:w-[80%] stg:animate-pulse stg:rounded stg:bg-muted" />
+            <div className="stg:h-3 stg:w-[50%] stg:animate-pulse stg:rounded stg:bg-muted" />
           </div>
-          <div className="stg:mb-4 stg:flex-1 stg:flex stg:flex-col stg:gap-2 stg:px-2.5 stg:py-2">
-            <div className="stg:flex stg:gap-2">
-              <div className="stg:h-4 stg:w-20 stg:animate-pulse stg:rounded stg:bg-muted" />
-              <div className="stg:h-4 stg:w-12 stg:animate-pulse stg:rounded-full stg:bg-muted" />
-            </div>
-            <div className="stg:h-3 stg:w-32 stg:animate-pulse stg:rounded stg:bg-muted" />
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </LoadingRegion>
   );
 }

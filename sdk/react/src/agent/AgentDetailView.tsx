@@ -697,7 +697,21 @@ export function AgentDetailView({
       />
     );
   } else if (effectiveActiveTab === "versions") {
-    tabContent = <AgentVersionsTab agent={agent} />;
+    // Tag it and Go back are offered to whoever the server lets edit the
+    // agent; a save here reads the agent again, as an inline edit does.
+    tabContent = (
+      <AgentVersionsTab
+        agent={agent}
+        editable={editable}
+        onSaved={(updated) => {
+          onResourceUpdated?.(updated);
+          refetch();
+        }}
+        onStale={refetch}
+        onOpenAnswers={() => effectiveOnTabChange(QUALITY_TAB.id)}
+        onOpenCases={() => effectiveOnTabChange(EVALS_TAB.id)}
+      />
+    );
   } else if (effectiveActiveTab === IN_APP_TAB.id && inApp) {
     tabContent = <InAppTab agent={agent} links={inApp} onOpenChannels={() => effectiveOnTabChange(CHANNELS_TAB.id)} />;
   } else if (landsAtStrip && makeItYours && editableProp && editCheck.isLoading) {

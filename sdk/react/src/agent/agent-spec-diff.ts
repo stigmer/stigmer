@@ -123,14 +123,19 @@ export function unchangedParts(changes: readonly PartChange[]): readonly string[
   );
 }
 
-/** The instructions' lines from one version to the other, for a line diff. */
+/**
+ * The instructions' lines from one version to the other, for a line diff,
+ * with `context` unchanged lines around each change.
+ */
 export function instructionsDiff(
   before: AgentSpec | undefined,
   after: AgentSpec | undefined,
+  context = 3,
 ): readonly DiffHunk[] {
   return computeDiff(
     withFinalNewline(before?.instructions ?? ""),
     withFinalNewline(after?.instructions ?? ""),
+    context,
   );
 }
 

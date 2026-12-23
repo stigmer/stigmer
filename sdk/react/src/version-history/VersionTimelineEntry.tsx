@@ -1,19 +1,28 @@
 "use client";
 
+import { versionAuthorName } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
 import { Tag } from "../internal/surface/Tag.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
-import { StatusBadge } from "../status/StatusBadge.js";
 import type { VersionTimelineEntryProps } from "./types.js";
-import { formatRelativeTime } from "../activity/format-relative-time.js";
-import { formatDateTime } from "../internal/format-date.js";
+import { formatDateTime, formatDay } from "../internal/format-date.js";
+
+/** A save under a minute old reads "Just now"; any other, its day. */
+const JUST_NOW_MS = 60_000;
+
+/** When a version was saved, as its row says it: "Just now", else the day ("Jul 18"). */
+export function versionSavedWhen(timestamp: Date, now: Date = new Date()): string {
+  return now.getTime() - timestamp.getTime() < JUST_NOW_MS
+    ? "Just now"
+    : formatDay(timestamp, { now });
+}
 
 /**
- * A single row in a version timeline.
- *
- * Renders a version entry with: truncated hash badge, relative timestamp,
- * actor info, tag badge, "current" indicator, and git provenance link.
- * Supports keyboard activation and focus management.
+ * One version's row in a version list: its number ("Version 8"), or its
+ * short code where a history isn't numbered; Current (or the page's word
+ * for it, such as "Current again") and its tag; when it was saved and by
+ * whom (name, else email, else id); its note; and any lines the page adds,
+ * such as what it changed and how it did. Pressing it opens the version.
  *
  * All visual properties flow through `--stgm-*` design tokens.
  * Zero Console dependencies — safe for platform builder embedding.
@@ -32,126 +41,75 @@ export function VersionTimelineEntry({
   entry,
   isSelected,
   isCompareSource,
-  isLast,
   onSelect,
   trailing,
+  lines = [],
+  showNote = true,
+  currentLabel = "Current",
 }: VersionTimelineEntryProps) {
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onSelect?.();
-    }
-  };
-
+  const who = versionAuthorName(entry);
+  const numbered = entry.number !== undefined;
   return (
     <div
       role="listitem"
       aria-current={entry.isCurrent ? "true" : undefined}
-      className="stg:relative stg:flex stg:gap-3"
+      className="stg:border-b stg:border-border stg:last:border-b-0"
     >
-      {/* Timeline connector */}
-      <div className="stg:flex stg:flex-col stg:items-center stg:pt-1">
-        <div
-          className={cn(
-            "stg:size-2.5 stg:shrink-0 stg:rounded-full stg:border-2",
-            entry.isCurrent
-              ? "stg:border-primary stg:bg-primary"
-              : isCompareSource
-                ? "stg:border-primary stg:border-dashed stg:bg-background"
-                : isSelected
-                  ? "stg:border-primary stg:bg-background"
-                  : "stg:border-border stg:bg-background",
-          )}
-          aria-hidden="true"
-        />
-        {!isLast && (
-          <div className="stg:mt-1 stg:w-px stg:flex-1 stg:bg-border" aria-hidden="true" />
-        )}
-      </div>
-
-      {/* Entry content */}
       <button
         type="button"
         onClick={onSelect}
-        onKeyDown={handleKeyDown}
-        tabIndex={0}
         aria-pressed={isSelected}
         className={cn(
-          "stg:mb-4 stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1 stg:rounded-md stg:px-2.5 stg:py-2 stg:text-left stg:transition-colors",
-          "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
+          "stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-1 stg:px-4 stg:py-3 stg:text-left stg:transition-colors",
+          "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
           isCompareSource
-            ? "stg:border stg:border-dashed stg:border-primary stg:bg-primary-subtle"
+            ? "stg:bg-primary-subtle"
             : isSelected
               ? "stg:bg-accent-hover"
               : "stg:hover:bg-accent-hover",
         )}
       >
-        {/* Top line: hash + tag + current badge */}
-        <div className="stg:flex stg:items-center stg:gap-2">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <code className="stg:shrink-0 stg:rounded stg:bg-muted stg:px-1.5 stg:py-0.5 stg:font-mono stg:text-2xs stg:font-medium stg:text-foreground" />
-              }
-            >
-              {entry.label}
-            </TooltipTrigger>
-            <TooltipContent side="top" className="stg:break-all">
-              {entry.id}
-            </TooltipContent>
-          </Tooltip>
-
-          {isCompareSource && (
-            <span className="stg:shrink-0 stg:rounded-full stg:bg-primary stg:px-1.5 stg:py-0.5 stg:text-2xs stg:font-medium stg:text-primary-foreground">
-              A
-            </span>
+        <span className="stg:flex stg:min-w-0 stg:flex-wrap stg:items-center stg:gap-2">
+          {numbered ? (
+            <span className="stg:text-sm stg:font-semibold stg:text-foreground">{`Version ${entry.number}`}</span>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger
+                render={<code className="stg:shrink-0 stg:font-mono stg:text-sm stg:font-semibold stg:text-foreground" />}
+              >
+                {entry.label}
+              </TooltipTrigger>
+              <TooltipContent side="top" className="stg:break-all">
+                {entry.id}
+              </TooltipContent>
+            </Tooltip>
           )}
+          {isCompareSource && <Tag>A</Tag>}
+          {entry.isCurrent && <Tag>{currentLabel}</Tag>}
+          {entry.tag && <Tag mono>{entry.tag}</Tag>}
+          <span className="stg:grow" aria-hidden="true" />
+          {trailing}
+          <span className="stg:text-xs stg:text-muted-foreground">
+            <Tooltip>
+              <TooltipTrigger render={<time dateTime={entry.timestamp.toISOString()} />}>
+                {versionSavedWhen(entry.timestamp)}
+              </TooltipTrigger>
+              <TooltipContent side="top">{formatDateTime(entry.timestamp)}</TooltipContent>
+            </Tooltip>
+            {who !== undefined && ` · ${who}`}
+          </span>
+        </span>
 
-          {entry.tag && <Tag>{entry.tag}</Tag>}
-
-          {entry.isCurrent && <StatusBadge phase="ready" label="current" />}
-
-          {trailing && (
-            <div className="stg:ml-auto stg:shrink-0">{trailing}</div>
-          )}
-        </div>
-
-        {/* Second line: timestamp + actor */}
-        <div className="stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-muted-foreground">
-          <Tooltip>
-            <TooltipTrigger render={<time dateTime={entry.timestamp.toISOString()} />}>
-              {formatRelativeTime(entry.timestamp)}
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              {formatDateTime(entry.timestamp)}
-            </TooltipContent>
-          </Tooltip>
-
-          {entry.actor && (
-            <>
-              <span aria-hidden="true">&middot;</span>
-              <span className="stg:flex stg:items-center stg:gap-1">
-                {entry.actor.avatar && (
-                  <img
-                    src={entry.actor.avatar}
-                    alt=""
-                    className="stg:size-3.5 stg:rounded-full"
-                  />
-                )}
-                <span>{entry.actor.displayName || entry.actor.id}</span>
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* Optional sublabel (commit message) */}
-        {entry.sublabel && (
-          <p className="stg:text-xs stg:text-muted-foreground">
-            {entry.sublabel}
-          </p>
+        {showNote && entry.sublabel && (
+          <span className="stg:text-sm stg:text-foreground">{entry.sublabel}</span>
         )}
 
-        {/* Git provenance */}
+        {lines.map((line, index) => (
+          <span key={index} className="stg:min-w-0">
+            {line}
+          </span>
+        ))}
+
         {entry.gitProvenance && (
           <GitProvenanceRow provenance={entry.gitProvenance} />
         )}
