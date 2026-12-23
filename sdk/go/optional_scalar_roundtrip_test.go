@@ -8,9 +8,9 @@ package stigmer
 // in-memory server and read the exact wire message. They live at the SDK
 // root because internal/gen is wiped and regenerated wholesale.
 //
-// A Go input field is a plain value, so its zero reads as unset: a limit or
-// a price the caller leaves at zero stays absent on the wire, which is what
-// "absent is no limit" and "absent on a license plan" ask for.
+// A Go input field is a pointer: nil stays absent on the wire, which is what
+// "absent is no limit" and "absent on a license plan" ask for, and a zero the
+// caller set is sent and read back as zero (stigmer#4018).
 
 import (
 	"context"
@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/proto"
 )
 
 type planCaptureServer struct {
@@ -71,9 +72,9 @@ func TestPlanCreate_SendsTheLimitsTheCallerSet(t *testing.T) {
 		Instrument: planv1.PlanInstrument_subscription,
 		Entitlements: &EntitlementsInput{
 			Limits: &EntitlementLimitsInput{
-				MaxOrgs:                        5,
-				MaxActiveSessionSandboxes:      8,
-				ArchivedWorkspaceRetentionDays: 30,
+				MaxOrgs:                        proto.Int32(5),
+				MaxActiveSessionSandboxes:      proto.Int32(8),
+				ArchivedWorkspaceRetentionDays: proto.Int32(30),
 			},
 		},
 	})
@@ -109,8 +110,8 @@ func TestPlanCreate_SendsThePricesTheCallerSet(t *testing.T) {
 		Name:       "Team",
 		Instrument: planv1.PlanInstrument_subscription,
 		Terms: &PlanTermsInput{
-			MonthlyMinimumMicros: 20_000_000,
-			PerExtraOrgMicros:    25_000_000,
+			MonthlyMinimumMicros: proto.Int64(20_000_000),
+			PerExtraOrgMicros:    proto.Int64(25_000_000),
 		},
 	})
 	if err != nil {
@@ -129,5 +130,29 @@ func TestPlanCreate_SendsThePricesTheCallerSet(t *testing.T) {
 	}
 	if terms.AnnualPriceMicros != nil {
 		t.Errorf("annual_price_micros = %d, want absent on a subscription plan", terms.GetAnnualPriceMicros())
+	}
+}
+
+func TestPlanCreate_SendsAZeroPriceAndReadsItBack(t *testing.T) {
+	client, capture := newPlanCaptureClient(t)
+
+	input := &PlanInput{
+		Name:       "Free",
+		Instrument: planv1.PlanInstrument_subscription,
+		Terms:      &PlanTermsInput{MonthlyMinimumMicros: proto.Int64(0)},
+	}
+	// The second pass sends what the first one read back.
+	for _, pass := range []string{"set by the caller", "read back"} {
+		if _, err := client.Create(context.Background(), input); err != nil {
+			t.Fatalf("%s: Create: %v", pass, err)
+		}
+		terms := capture.lastPlan.GetSpec().GetTerms()
+		if terms == nil || terms.MonthlyMinimumMicros == nil || *terms.MonthlyMinimumMicros != 0 {
+			t.Fatalf("%s: terms = %v, want a monthly_minimum_micros of 0", pass, terms)
+		}
+		if terms.PerExtraOrgMicros != nil {
+			t.Errorf("%s: per_extra_org_micros = %d, want absent", pass, terms.GetPerExtraOrgMicros())
+		}
+		input = PlanInputFromProto(capture.lastPlan)
 	}
 }

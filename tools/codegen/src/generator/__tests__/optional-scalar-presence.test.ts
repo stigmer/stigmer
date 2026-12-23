@@ -7,13 +7,12 @@
  * A Python or Java input that stores such a field as a plain value
  * defaulting to zero and always sends it sends a limit the caller never set
  * as zero, to be refused. A Go nested literal form that skips the fields
- * keeps a Go caller's plan limits and prices off the wire, and a
- * spec-level form that assigns the plain value to the pointer field does
- * not compile. A Go input's field holds a plain
- * value, so its zero is unset, never sent: its doc comment says so, and the
- * reference docs' Go example notes it, where a TypeScript, Python or Java
- * zero is sent. These tests run each generator over a copy of the real schemas,
- * with two top-level optional scalars added to the Plan spec so the
+ * keeps a Go caller's plan limits and prices off the wire. A Go input holds
+ * an optional boolean or number behind a pointer: nil is unset, and a zero is
+ * sent (stigmer#4018). An optional string stays a plain value whose zero is
+ * unset, never sent: its doc comment says so, and the reference docs' Go
+ * example notes it. These tests run each generator over a copy of the real
+ * schemas, with two top-level optional scalars added to the Plan spec so the
  * spec-level paths run too, and read what it wrote.
  */
 import * as fs from "node:fs";
@@ -131,23 +130,36 @@ describe("the SDK generators keep an optional scalar's presence", () => {
     expect(java).toContain("        if (this.trialDays != null) {\n            spec.setTrialDays(this.trialDays);\n        }\n");
   });
 
-  it("Go sends a nested optional scalar the caller set, instead of an empty message", () => {
-    expect(go).not.toContain("return &platformv1.EntitlementLimits{}, nil");
-    expect(go).toContain("\tif i.MaxOrgs != 0 {\n\t\tv := i.MaxOrgs\n\t\tp.MaxOrgs = &v\n\t}\n");
-    expect(go).toContain("\tif i.MonthlyMinimumMicros != 0 {\n\t\tv := i.MonthlyMinimumMicros\n\t\tp.MonthlyMinimumMicros = &v\n\t}\n");
+  it("Go sends a nested optional number as the caller set it, zero included", () => {
+    expect(go).toMatch(/\n\tMaxOrgs +\*int32\n/);
+    expect(go).toContain("\tp.MaxOrgs = i.MaxOrgs\n");
+    expect(go).toContain("\tp.MonthlyMinimumMicros = i.MonthlyMinimumMicros\n");
   });
 
-  it("Go documents an optional scalar's zero as unset, then the field's first sentence", () => {
+  it("Go reads an optional number back with its presence", () => {
+    expect(go).toContain("\tinput.MaxOrgs = p.MaxOrgs\n");
+    expect(go).toContain("\t\tinput.TrialDays = s.TrialDays\n");
+    expect(go).not.toContain("GetMaxOrgs()");
+    expect(go).not.toContain("GetTrialDays()");
+  });
+
+  it("Go documents what nil and zero mean, then the field's first sentence", () => {
     expect(go).toContain(
-      "\t// TrialDays is not sent when zero: this input cannot tell a zero you set\n\t// from none, so zero means unset. A fixture field.\n\tTrialDays int32\n",
+      "\t// A nil TrialDays leaves the field unset, and a zero is sent. A fixture\n\t// field.\n\tTrialDays *int32\n",
     );
-    expect(go).toContain("\t// MaxOrgs is not sent when zero:");
-    expect(go).not.toMatch(/\/\/ Name is not sent when zero/);
+    expect(go).toContain("\t// A nil MaxOrgs leaves the field unset, and a zero is sent.");
+    expect(go).not.toContain("is not sent when zero");
   });
 
-  it("Go sends a spec-level optional scalar the caller set as a pointer", () => {
-    expect(go).toContain("\tif i.TrialDays != 0 {\n\t\tv := i.TrialDays\n\t\tresource.Spec.TrialDays = &v\n\t}\n");
-    expect(go).not.toContain("resource.Spec.TrialDays = i.TrialDays");
+  it("Go keeps an optional string a plain value whose zero is unset", () => {
+    const routine = fs.readFileSync(path.join(root, "go/routine.go"), "utf8");
+    expect(routine).toContain("\t// Cron is not sent when zero:");
+    expect(routine).toMatch(/\n\tCron +string\n/);
+  });
+
+  it("Go sends a spec-level optional scalar as the caller set it", () => {
+    expect(go).toContain("\tresource.Spec.TrialDays = i.TrialDays\n");
+    expect(go).toContain("\tresource.Spec.Global = i.Global\n");
   });
 });
 
@@ -163,9 +175,10 @@ describe("the SDK resource docs' Go example", () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  it("notes that an optional scalar's zero is unset in Go, and only in Go", () => {
+  it("sends an optional number's zero in Go through the proto package's helper", () => {
     const page = fs.readFileSync(path.join(root, "eval-run.mdx"), "utf8");
-    expect(page).toContain("  Threshold:        0, // zero is unset: not sent, so the server's default applies\n");
+    expect(page).toContain("  Threshold:        proto.Float64(0),\n");
+    expect(page).toContain('"google.golang.org/protobuf/proto"');
     expect(page).toContain("  threshold: 0,\n");
     expect(page).toContain("  Runs:             0,\n");
   });
