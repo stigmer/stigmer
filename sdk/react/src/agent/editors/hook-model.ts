@@ -19,12 +19,14 @@
  * the box as written, run in bash; Give up after is its timeout, Claude
  * Code's 600 seconds when unset.
  *
- * A stored rule the form can't write back as it is reads as remove-only:
- * several commands, an event the form doesn't write, or conditions the
- * form would write differently (a condition on tools kept as written, on
- * several kinds or on a server, or on some of a kind's names), since
- * saving it would drop or widen them. A rule opened in the form is saved
- * where it is now (`locateRule`): the hooks may have been read again since.
+ * A stored rule with several commands, or an event the form doesn't write,
+ * can only be removed. A rule opened in the form keeps its stored matcher
+ * and conditions exactly while Which tool and the match are left as they
+ * were (`RuleDraft.kept`), so a condition the form can't show (on tools
+ * kept as written, on several kinds, on a server, on some of a kind's
+ * names) is never dropped or widened by changing its answer; picking other
+ * tools or another match writes the rule from the form. It is saved where
+ * it is now (`locateRule`): the hooks may have been read again since.
  *
  * Pinned by `__tests__/hook-model.test.ts`.
  */
@@ -82,6 +84,13 @@ export interface RuleDraft {
   readonly timeout: string;
   /** Tell the agent why: a ready answer's reason. */
   readonly why: string;
+  /** A stored rule's tools and match as read, and what it held, written back while they are unchanged. */
+  readonly kept?: {
+    readonly tools: readonly HookToolChoice[] | null;
+    readonly match: string;
+    readonly matcher: string;
+    readonly conditions: readonly string[];
+  };
 }
 
 /** A new rule's form: before a command, ask a person first. */
@@ -248,18 +257,32 @@ export function groupOf(draft: RuleDraft): HookGroupInput {
     own && draft.timeout.trim() !== ""
       ? Number.parseInt(draft.timeout.trim(), 10)
       : 0;
-  const matcher =
-    draft.tools === null ? draft.rawMatcher : matcherOf(draft.tools);
+  const match = draft.match.trim();
+  // A stored rule whose tools and match were left as they were keeps what
+  // it held, the conditions the form can't show included.
+  const kept =
+    draft.kept !== undefined &&
+    match === draft.kept.match &&
+    JSON.stringify(draft.tools) === JSON.stringify(draft.kept.tools)
+      ? draft.kept
+      : null;
   const picked = draft.tools?.[0];
   const names =
     canMatch(draft.tools) && picked !== undefined && picked.kind !== "server"
       ? HOOK_TOOL_KINDS[picked.kind].names
       : [];
-  const match = draft.match.trim();
+  const matcher =
+    kept !== null
+      ? kept.matcher
+      : draft.tools === null
+        ? draft.rawMatcher
+        : matcherOf(draft.tools);
   const conditions =
-    match !== "" && names.length > 0
-      ? names.map((name) => `${name}(${match})`)
-      : [""];
+    kept !== null
+      ? kept.conditions
+      : match !== "" && names.length > 0
+        ? names.map((name) => `${name}(${match})`)
+        : [""];
   return {
     event: draft.when === "before" ? "PreToolUse" : "PostToolUse",
     matcher,
@@ -308,7 +331,7 @@ export function draftOf(group: HookGroup): RuleDraft | null {
   if (specs.some((spec) => spec === null || spec !== specs[0])) return null;
   const tools = choicesOf(group.matcher);
   const ready = when === "before" ? readyAnswerOf(first.command) : null;
-  const draft: RuleDraft = {
+  return {
     when,
     tools,
     rawMatcher: group.matcher,
@@ -317,19 +340,13 @@ export function draftOf(group: HookGroup): RuleDraft | null {
     command: ready === null ? first.command : "",
     timeout: first.timeoutSeconds > 0 ? String(first.timeoutSeconds) : "",
     why: ready?.why ?? "",
+    kept: {
+      tools,
+      match: specs[0] ?? "",
+      matcher: group.matcher,
+      conditions: group.handlers.map((handler) => handler.condition),
+    },
   };
-  // Saving writes the conditions again from the form: a rule whose
-  // conditions would come back different can only be removed.
-  const written = (groupOf(draft).handlers ?? []).map(
-    (handler) => handler.condition ?? "",
-  );
-  const stored = group.handlers.map((handler) => handler.condition);
-  if (
-    written.length !== stored.length ||
-    written.some((condition, index) => condition !== stored[index])
-  )
-    return null;
-  return draft;
 }
 
 /**

@@ -5,7 +5,8 @@
  * answer must print exactly the decision Claude Code reads, its reason
  * quoted safely for bash, and be read back as that answer; a match must
  * become one `Tool(what)` condition per tool name; a rule the form can't say
- * must stay as stored, a condition it would drop or widen included; a rule
+ * must stay as stored, and a condition it can't show stays while its tools
+ * and match are left as they were; a rule
  * opened before the hooks were read again is found where it is now; and
  * changing one rule must send every other rule, handler fields included,
  * as stored.
@@ -259,30 +260,49 @@ describe("stored rules", () => {
     ).toBeNull();
   });
 
-  it("reads a rule whose conditions the form would write differently as removable only", () => {
-    const rule = (matcher: string, ...conditions: string[]) =>
-      draftOf(
+  it("keeps a stored rule's conditions while its tools and match are left as they were", () => {
+    const opened = (matcher: string, ...conditions: string[]) => {
+      const draft = draftOf(
         create(HookGroupSchema, {
           event: "PreToolUse",
           matcher,
           handlers: conditions.map((condition) => ({
-            command: readyCommand("allow", ""),
+            command: readyCommand("ask", ""),
             condition,
           })),
         }),
       );
-    // Several kinds, tools kept as written, a server: the form writes no condition.
-    expect(rule("Bash|Read", "Bash(git status)")).toBeNull();
-    expect(rule("Edit", "Edit(src/**)")).toBeNull();
-    expect(
-      rule("mcp__ledger__post_adjustment", "mcp__ledger__post_adjustment(x)"),
-    ).toBeNull();
-    // Some of a kind's names: the form writes one per name.
-    expect(rule("Write|Edit", "Edit(src/**)")).toBeNull();
-    expect(rule("Write|Edit", "Write(src/**)", "Edit(src/**)")).toMatchObject({
-      tools: [{ kind: "write" }],
-      match: "src/**",
-      then: "allow",
+      if (draft === null) throw new Error(`no draft for ${matcher}`);
+      return draft;
+    };
+    const saved = (draft: ReturnType<typeof opened>) => {
+      const group = groupOf({ ...draft, then: "allow" });
+      return {
+        matcher: group.matcher,
+        conditions: (group.handlers ?? []).map((h) => h.condition ?? ""),
+      };
+    };
+    // Several kinds, tools kept as written, a server, some of a kind's
+    // names: the form can't write these conditions, so they are kept.
+    for (const [matcher, condition] of [
+      ["Bash|Read", "Bash(git status)"],
+      ["Write", "Write(closed-months/**)"],
+      ["mcp__ledger__post_adjustment", "mcp__ledger__post_adjustment(x)"],
+      ["Write|Edit", "Edit(src/**)"],
+    ] as const)
+      expect(saved(opened(matcher, condition))).toEqual({
+        matcher,
+        conditions: [condition],
+      });
+    // Another match, or other tools, writes the rule from the form.
+    const partial = opened("Write|Edit", "Edit(src/**)");
+    expect(saved({ ...partial, match: "lib/**" })).toEqual({
+      matcher: "Write|Edit",
+      conditions: ["Write(lib/**)", "Edit(lib/**)"],
+    });
+    expect(saved({ ...partial, tools: [{ kind: "command" }] })).toEqual({
+      matcher: "Bash",
+      conditions: ["Bash(src/**)"],
     });
   });
 
