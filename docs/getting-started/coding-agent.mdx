@@ -45,15 +45,16 @@ your app's own tools, and it shows you that call.
    computer (`stigmer up`). Then it signs you in: your browser opens, or, where
    no browser can open (an SSH session, a remote sandbox), it shows an address
    and a short code to enter on any device. If your model key will be needed, it
-   says so now: you'll paste it once, at the end, in a page it opens, never in
-   the chat.
+   asks now which provider you have an API key with: Anthropic, OpenAI or Google
+   (Gemini). A Claude or ChatGPT subscription isn't an API key. You'll paste the
+   key once, at the end, in a page it opens, never in the chat.
 3. **It reads your app before asking anything**: how your users sign in, and the
    tools your app already has (an MCP server, API routes, things only the page
    can do). In an empty folder, it offers a small sample shop with its own
    sign-in and its own tool server (`stigmer example get order-desk`).
 4. **It proposes an agent for your product**, naming the tools it will call. You
    choose. The agent's manifest is written into your repository, under
-   `stigmer/`, and made.
+   `stigmer/`, set to a model your key can run, and made.
 5. **It puts the agent in your app**: an admin service account's key saved to
    your app's env file (never printed), accounts made on your users' first
    sign-in, then the token route and the chat component, fitted to your app's

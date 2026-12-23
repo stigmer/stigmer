@@ -71,6 +71,8 @@ Local stack:
 Account and access:
   auth             sign in to the server the CLI points at
   apikey           manage API keys for Stigmer Cloud authentication
+  invite           make an invitation to the organization and print its link
+                   (organization admins; Stigmer Cloud and Enterprise)
   service-account  manage the organization's service accounts, the accounts its
                    automation acts as
   embedding        how people sign in to the organization from your own app:

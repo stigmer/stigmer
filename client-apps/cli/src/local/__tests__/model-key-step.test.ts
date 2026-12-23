@@ -8,6 +8,8 @@
 //   - On a terminal it asks when no key is set (and one would serve), or when
 //     the saved key is rejected; it says why and where to get a key first,
 //     asks again after a rejection, and saves an accepted or unanswered key.
+//   - When the shell already holds an OpenAI or Google key, it says so, and
+//     that Enter goes on without an Anthropic one, before it asks.
 //   - It never prompts over an exported key, and never off a terminal.
 //
 // The config, the prompt and the check are replaced; nothing is written to
@@ -170,6 +172,25 @@ describe("CLI-17 stigmer up checks the model key before calling it ready, and on
     expect(await modelKeyStep(h.deps)).toBeUndefined();
     expect(h.saved).toEqual([]);
     expect(h.checked).toEqual([]);
+  });
+
+  it("says first which other provider's key the shell holds and what it runs, then still asks", async () => {
+    const google = harness({ interactive: true, env: { GEMINI_API_KEY: "g-key" }, answers: [""] });
+    expect(await modelKeyStep(google.deps)).toBeUndefined();
+    const found =
+      "Your Google key is set, so agents that name a Gemini model can run.\n" +
+      "Agents that name no model use Claude: add an Anthropic key, or press Enter to go on without one.\n";
+    expect(google.said()).toBe(`\n${found}\n${KEY_REASON_LINES.join("\n")}\n\n`);
+    expect(google.said()).not.toContain("g-key");
+    expect(google.asked).toEqual([KEY_QUESTION]);
+
+    const both = harness({ interactive: true, env: { GEMINI_API_KEY: "g-key", OPENAI_API_KEY: "o-key" }, answers: [""] });
+    await modelKeyStep(both.deps);
+    expect(both.said()).toContain("Your OpenAI and Google keys are set, so agents that name an OpenAI or Gemini model can run.");
+
+    const none = harness({ interactive: true, answers: [""] });
+    await modelKeyStep(none.deps);
+    expect(none.said()).not.toContain("Agents that name no model");
   });
 
   it("never prompts over an exported key Anthropic rejects: one line says what to do", async () => {

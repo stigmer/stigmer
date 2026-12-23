@@ -24,6 +24,8 @@
  *      key is not checked, and agents are ready.
  *   5. No key and no gateway, on a terminal: the prompt says why and where to
  *      get a key; Enter skips; the card says there is no model provider.
+ *   6. Only a Google key in the shell, on a terminal: it says that key is set
+ *      and what it runs before it asks; Enter goes on, and Google is ready.
  *
  * A terminal is a pseudo-terminal (test/install/lib/pty-run.py), as a person
  * types at it. `stigmer up` serves on port 7234, so the smoke refuses before
@@ -58,6 +60,9 @@ export const SAYS = {
   checked: "anthropic (gateway, key checked just now)",
   cardRejected: /not ready\s+anthropic key rejected/,
   cardUnchecked: "anthropic (gateway, key not checked: Anthropic didn't answer)",
+  googleSet: "Your Google key is set, so agents that name a Gemini model can run.",
+  goOn: "Agents that name no model use Claude: add an Anthropic key, or press Enter to go on without one.",
+  cardGoogle: "google (key",
   cardNoProvider: /not ready\s+no model provider/,
 };
 
@@ -209,7 +214,19 @@ async function main() {
       expectNotIn(result.stdout, "Checking with Anthropic", "stigmer up with no key");
       if (existsSync(configFile)) throw new Error("a skipped prompt wrote the config");
       await down();
+      expectNotIn(result.stdout, SAYS.goOn, "stigmer up with no key");
       passed.push("5. with no key the prompt says why and where to get one; Enter skips to no model provider");
+    }
+
+    // 6. Only a Google key: said before the question, which Enter still answers.
+    {
+      const result = await onTerminal(["up", "--no-web"], { GEMINI_API_KEY: FAKE_MODEL_API_KEY }, [[SAYS.question, "\\r"]]);
+      if (result.status !== 0) throw new Error(`stigmer up on a terminal exited ${result.status}:\n${result.stdout}`);
+      for (const wanted of [SAYS.googleSet, SAYS.goOn, SAYS.why, SAYS.cardGoogle]) expectIn(result.stdout, wanted, "stigmer up with only a Google key");
+      expectNotIn(result.stdout, FAKE_MODEL_API_KEY, "stigmer up with only a Google key");
+      if (existsSync(configFile)) throw new Error("a skipped prompt wrote the config");
+      await down();
+      passed.push("6. with only a Google key it says so before it asks; Enter goes on with Google ready");
     }
 
     log(`PASS: ${passed.length} cases\n  ${passed.join("\n  ")}`);

@@ -44,6 +44,7 @@
     "apikey",
     "auth",
     "embedding",
+    "invite",
     "provider-key",
     "service-account",
     "usage",
