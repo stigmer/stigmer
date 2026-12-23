@@ -805,5 +805,11 @@
   },
   "session-steps-opened": {
     "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 2px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
+  },
+  "agent-versions-back": {
+    "edge-inset div \"What it doesn't change Conversations already under way stay \": top 6px from its border": "A line cut by the dialog's scroll area reads 6px from its box's top, where it sits 12px: the audit's spare, stigmer#4082"
+  },
+  "agent-versions-going": {
+    "edge-inset div \"What it doesn't change Conversations already under way stay \": top 6px from its border": "A line cut by the dialog's scroll area reads 6px from its box's top, where it sits 12px: the audit's spare, stigmer#4082"
   }
 }

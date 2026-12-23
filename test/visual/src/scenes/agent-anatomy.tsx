@@ -10,6 +10,7 @@
  * The data is the drawing's sample record.
  */
 import { clone, create } from "@bufbuild/protobuf";
+import { timestampNow } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
   AgentSchema,
@@ -31,6 +32,7 @@ import {
   PluginSchema,
   type Plugin,
 } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { ListAgentVersionsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { PluginStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import {
@@ -52,7 +54,7 @@ import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresou
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { samples } from "@stigmer/react-sdk/test";
-import { LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
+import { LEDGER_AGENT, LEDGER_AGENT_VERSIONS, ORGANIZATION } from "../fixtures.ts";
 import {
   agentProfileScene,
   type AgentPartReads,
@@ -474,6 +476,24 @@ export function bareAgentSavedByGrace(): Agent {
   return savedByGrace(bareAgent());
 }
 
+/**
+ * A save refused because a teammate saved `theirs` first: the page reads
+ * `theirs` again, and the history holds their save as its newest version,
+ * so the editor's save is named by the number after it.
+ */
+export function staleSaveByGrace(theirs: Agent): AgentSave {
+  return {
+    kind: "stale",
+    theirs,
+    theirHistory: create(ListAgentVersionsResponseSchema, {
+      entries: [
+        { versionHash: theirs.status?.versionHash ?? "", appliedAt: timestampNow(), isCurrent: true, message: "Name the entry's ID in every proposal" },
+        ...LEDGER_AGENT_VERSIONS.entries.map((entry) => ({ ...entry, isCurrent: false })),
+      ],
+    }),
+  };
+}
+
 function savedByGrace(agent: Agent): Agent {
   const theirs = clone(AgentSchema, agent);
   // The drawing's teammate adds one rule: after "Never post…" in the long instructions, at the end of the short ones.
@@ -482,6 +502,8 @@ function savedByGrace(agent: Agent): Agent {
   theirs.spec!.instructions = mine.includes(rule)
     ? mine.replace(rule, `${rule}\n- Name the entry's ID in every proposal.`)
     : `${mine} Name the entry's ID in every proposal.`;
+  // Their save is a new definition, so a version of its own.
+  if (theirs.status !== undefined) theirs.status.versionHash = "5d0e7a31";
   const audit = theirs.status?.audit?.specAudit;
   if (audit !== undefined)
     audit.updatedBy = create(ApiResourceAuditActorSchema, {

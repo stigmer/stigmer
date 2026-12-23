@@ -15,7 +15,7 @@ import {
 } from "./agent-chat.tsx";
 import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import { agentVersionsScene } from "./agent-versions.tsx";
-import { agentBareScene, agentGonePartsScene, agentLoadedScene, agentSignInScene, agentSkillWarningScene, bareAgentSavedByGrace, loadedAgentSavedByGrace } from "./agent-anatomy.tsx";
+import { agentBareScene, agentGonePartsScene, agentLoadedScene, agentSignInScene, agentSkillWarningScene, bareAgentSavedByGrace, loadedAgentSavedByGrace, staleSaveByGrace } from "./agent-anatomy.tsx";
 import {
   agentPageReadScene,
   environmentDetailScene,
@@ -241,8 +241,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-bare-edit-hooks": () => agentBareScene("owner"),
   "agent-trouble-saving": () => agentLoadedScene("owner", { save: { kind: "hangs" } }),
   "agent-bare-trouble-saving": () => agentBareScene("owner", { save: { kind: "hangs" } }),
-  "agent-trouble-stale": () => agentLoadedScene("owner", { save: { kind: "stale", theirs: loadedAgentSavedByGrace() } }),
-  "agent-bare-trouble-stale": () => agentBareScene("owner", { save: { kind: "stale", theirs: bareAgentSavedByGrace() } }),
+  "agent-trouble-stale": () => agentLoadedScene("owner", { save: staleSaveByGrace(loadedAgentSavedByGrace()) }),
+  "agent-bare-trouble-stale": () => agentBareScene("owner", { save: staleSaveByGrace(bareAgentSavedByGrace()) }),
   "agent-trouble-conflict": () => agentLoadedScene("owner", { save: { kind: "conflict" } }),
   "agent-bare-trouble-conflict": () => agentBareScene("owner", { save: { kind: "conflict" } }),
   "agent-make-it-yours-changed": () => agentMakeItYoursScene(true),
