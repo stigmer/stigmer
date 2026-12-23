@@ -1,6 +1,7 @@
 // Proves the commands whose answer is a bare value keep printing it bare,
 // pipe-friendly, and print one JSON document with -o json (CLI-02):
-// `version`, `config path`, `config get` and `config list`; and that
+// `version`, `config path`, `config get` and `config list` (`invite`, whose
+// answer is a link, is held in invite.test.ts, with its server); and that
 // `access-history export`, JSON Lines in every form, refuses a table.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildProgram } from "../../program.js";

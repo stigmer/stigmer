@@ -14,6 +14,7 @@
 
 import { Command } from "commander";
 import { registerApiKey } from "./commands/apikey/index.js";
+import { registerInvite } from "./commands/invite.js";
 import { registerAgent } from "./commands/agent.js";
 import { registerApply } from "./commands/apply.js";
 import { registerChannel } from "./commands/channel.js";
@@ -130,6 +131,7 @@ export function buildProgram(): Command {
   // Account and access
   registerAuth(program);
   registerApiKey(program);
+  registerInvite(program);
   registerServiceAccount(program);
   registerEmbedding(program);
   registerProviderKey(program);

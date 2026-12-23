@@ -24,7 +24,7 @@
 import type { Config } from "../config/config.js";
 import { resolveApiKey, setLlm } from "./llm-config.js";
 import { type KeyCheck, checkAnthropicKey } from "./key-check.js";
-import { providerReach, type ReachEnv } from "./provider-reach.js";
+import { providerReach, type ReachableProvider, type ReachEnv } from "./provider-reach.js";
 
 /** Where a person gets an Anthropic key (the console's link says the same). */
 export const ANTHROPIC_KEYS_URL = "https://console.anthropic.com/settings/keys";
@@ -34,6 +34,30 @@ export const KEY_REASON_LINES = [
   "Your agents think with a model. Stigmer uses your own Anthropic key,",
   `so you pay Anthropic directly. Get one at ${ANTHROPIC_KEYS_URL}`,
 ] as const;
+
+/** Providers whose key the shell can hold beside Anthropic's: each one's name, and its models as a person says them. */
+const OTHER_PROVIDERS: Readonly<Record<Exclude<ReachableProvider, "anthropic">, { readonly name: string; readonly models: string }>> = {
+  openai: { name: "OpenAI", models: "OpenAI" },
+  google: { name: "Google", models: "Gemini" },
+};
+
+/**
+ * The lines said before the question when the shell already holds an OpenAI
+ * or Google key, or `""`. The question still comes: an agent that names no
+ * model runs on Claude, and many people keep one of these keys in their shell
+ * for other work. Without these lines, someone whose only key is Google's
+ * reads that Stigmer needs an Anthropic one.
+ */
+export function otherKeysFound(env: ReachEnv): string {
+  const found = providerReach(env).flatMap(({ provider }) => (provider === "anthropic" ? [] : [OTHER_PROVIDERS[provider]]));
+  if (found.length === 0) return "";
+  const names = found.map((entry) => entry.name).join(" and ");
+  const models = found.map((entry) => entry.models).join(" or ");
+  return (
+    `Your ${names} ${found.length === 1 ? "key is" : "keys are"} set, so agents that name ${/^[AEIOU]/.test(models) ? "an" : "a"} ${models} model can run.\n` +
+    "Agents that name no model use Claude: add an Anthropic key, or press Enter to go on without one.\n"
+  );
+}
 
 /** The prompt's own question. */
 export const KEY_QUESTION = "Anthropic API key (Enter to skip)";
@@ -173,6 +197,8 @@ export async function modelKeyStep(deps: KeyStepDeps): Promise<KeyStepOutcome | 
     return saved;
   }
 
+  const found = otherKeysFound(deps.env);
+  if (found !== "") deps.write(`\n${found}`);
   const answer = await askForKey(deps);
   if (answer === undefined) return saved;
   // The same section `stigmer setup` writes, read by the launch that follows.

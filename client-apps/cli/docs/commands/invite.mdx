@@ -1,0 +1,70 @@
+Make an invitation to your Organization and print its link.
+
+Send the link to the person you want to invite. Whoever has it can sign in and
+join your Organization with the role you chose, until it expires, has been used
+as many times as you allowed, or is revoked. The command acts in the
+Organization `--org` names, then `STIGMER_ORG`, then your context.
+
+Only the Organization's admins make invitations, and only an owner can invite
+another owner. A service account can't invite anyone. Stigmer Cloud and Stigmer
+Enterprise have invitations. An open-source server has none and says so:
+everyone its sign-in lets in joins its one Organization.
+
+{/* AUTO_USAGE */}
+
+### Common patterns
+
+```bash
+# A link that lets anyone who has it join as a Viewer, for 30 days
+stigmer invite
+
+# A link for one person, as a Member, that ends in a week
+stigmer invite --role member --max-uses 1 --expires-in 7d
+```
+
+{/* AUTO_FLAGS */}
+
+### What it prints
+
+The link alone goes to standard output, so you can pipe it. Who can use it,
+until when, and where to revoke it go to standard error. `-o json` prints the
+invitation as the API returns it, with its link as `url`.
+
+### Where the link points
+
+The link opens your Console. On Stigmer Cloud the command knows its address. For
+a server of your own, it uses the server's address and says so. If your Console
+is somewhere else, set `STIGMER_CONSOLE_URL` to its address first.
+
+## Examples
+
+### Copy a link for a contractor
+
+```bash
+stigmer invite --role member --max-uses 1 --label "Contractor" | pbcopy
+```
+
+### Read the link in a script
+
+```bash
+stigmer invite --role member -o json | jq -r .url
+```
+
+### Revoke a link
+
+Open **Settings**, **Invitations** in the Console. It lists every link, with who
+joined through it, and revokes one.
+
+{/* AUTO_GLOBAL_FLAGS */}
+
+## Related commands
+
+| Command                                        | Description                                    |
+| ---------------------------------------------- | ---------------------------------------------- |
+| [`stigmer service-account`](./service-account) | Create an account for a CI job, not for a person |
+| [`stigmer access-history`](./access-history)   | See who was given or lost access, and when     |
+
+## See also
+
+- [Organizations](/docs/organizations): roles, and who can see what
+- [Command Reference](./): all available commands

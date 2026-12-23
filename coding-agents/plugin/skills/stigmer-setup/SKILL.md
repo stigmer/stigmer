@@ -154,14 +154,30 @@ server names a place to ask for help: keep it for when something fails. If it
 says none is set and they belong to several, ask which and run
 `stigmer config context set --org <slug>`.
 
-Then tell the person once where their model key will go, so nothing later
-surprises them. Run `stigmer provider-key list`. Say nothing about the key when
-a provider is ready, when it reads "not known" (the runners bring their own
-keys), or when `ANTHROPIC_API_KEY` is set in your environment (step 6 pipes
-it). Otherwise say, in one line: "You'll paste your model key once, at the end,
-in a page I open, never here." On `stigmer up` the key goes in a terminal
-window of their own instead: "You'll enter your model key once, at the end, in
-a terminal window of your own, never here."
+Then learn which provider the person's model key is from, because step 3 writes
+an agent that key can run. Run `stigmer provider-key list` and take the first
+of these that fits:
+
+- **A provider is ready** ("connected", "through …" a parent organization, or
+  "set on this machine"): say nothing about the key, and remember the provider.
+  When several are ready, use Anthropic if it is one of them.
+- **It reads "not known"** (the runners bring their own keys): say nothing about
+  the key.
+- **Exactly one of `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GEMINI_API_KEY`
+  is set in your environment**: use its provider, and say so in one line. Look
+  with `printenv GEMINI_API_KEY > /dev/null && echo set`, and the same for the
+  other two: it never prints the key.
+- **Otherwise ask**, in one line: "Which do you have an API key with: Anthropic,
+  OpenAI or Google (Gemini)? A Claude or ChatGPT subscription isn't an API key.
+  With none, Google has a free one for trying things out
+  (https://aistudio.google.com/api-keys): it has a daily limit, and Google may
+  use what you send, so no customers' data."
+
+When you had to ask, also tell the person once where the key will go, so
+nothing later surprises them, in one line: "You'll paste your model key once, at
+the end, in a page I open, never here." On `stigmer up` the key goes in a
+terminal window of their own instead: "You'll enter your model key once, at the
+end, in a terminal window of your own, never here."
 
 ## 2. Read their app
 
@@ -212,9 +228,25 @@ spec:
     <who it serves, which of the app's tools it calls for what, and what it answers>
 ```
 
+When the key from step 1 is OpenAI's or Google's, add these lines under `spec:`
+as well. An agent that names no model runs on Claude, which that key can't run,
+and a model named without its `harness` is refused:
+
+```yaml
+  harness: HARNESS_STIGMER
+  run_config:
+    model_name: <model>
+```
+
+- **Google**: `gemini-3.5-flash-lite`, which a free key runs too. Tell the person
+  in one line that `gemini-4-hydrogen` is stronger, on a paid key.
+- **OpenAI**: `gpt-4o`.
+
+For Anthropic, or when the keys are "not known", add nothing.
+
 For an example, `stigmer example get <id>` writes its manifest into
-`stigmer/<id>/` instead. Make it with `stigmer apply -f <the manifest>`. Their
-agent is now a file in their repository they can review and commit. If an agent
+`stigmer/<id>/` instead; the same lines go under its `spec:`. Make the agent
+with `stigmer apply -f <the manifest>`. Their agent is now a file in their repository they can review and commit. If an agent
 with that slug already exists, ask before applying over it.
 
 ## 4. Into their app
@@ -297,31 +329,50 @@ before wiring a local address.
 ## 6. The model key
 
 The agent needs a model key just before its first run, and this is the only
-step that asks for it. Run `stigmer provider-key list`. When a provider is
-ready, or it reads "not known" (the runners, below), say nothing about the key
-and go on to step 7.
+step that asks for it. Run `stigmer provider-key list`. When the provider the
+agent runs on is ready (step 3's; Anthropic when the manifest names no model),
+or it reads "not known" (the runners, below), say nothing about the key and go
+on to step 7. Ready is "connected", or "through …" a parent organization, on
+Stigmer Cloud, and "set on this machine" on `stigmer up`. When only another
+provider is ready, don't ask for a key: make the agent's model match that
+provider, as at the end of this step, and go on.
 
-If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
-`printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
-(on `stigmer up`, `printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin`,
-then `stigmer down` and `stigmer up`, so the runner takes the key).
+Below, `<provider>` is `anthropic`, `openai` or `google`, and `<VARIABLE>` its
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`.
+
+If `<VARIABLE>` is set in your environment, pipe it to the CLI:
+`printenv <VARIABLE> | stigmer provider-key set <provider> --key-stdin`. On
+`stigmer up` nothing is saved for OpenAI or Google: run `stigmer down`, then
+`stigmer up`, from here, and the runner takes the key from your environment. For
+Anthropic there, run
+`printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin` first.
 
 Otherwise the person enters the key themselves, where you never see it. Never
 ask them for it, and never suggest typing it, or a command that asks for it,
 into this chat: what is typed here lands in your transcript. Ask the command
-line where the key goes: `stigmer provider-key set anthropic < /dev/null`.
+line where the key goes: `stigmer provider-key set <provider> < /dev/null`.
 With nothing to read it asks for nothing and sends nothing, and says where:
 
 - **The console**: it names the page, as `Add it in the console: …/models` or
   as the console's Models & providers page, which is `<console>/models`. Give
-  the person two ways in one line: run `stigmer provider-key set anthropic` in
+  the person two ways in one line: run `stigmer provider-key set <provider>` in
   a terminal window of their own, outside this coding agent, where it asks for
   the key at a hidden prompt; or paste it on that page, which you can open for
   them with the system's opener (`open` on a Mac, `xdg-open` on Linux, `start`
   on Windows).
-- **`stigmer up`**: it names `stigmer setup`. Ask the person to run
-  `stigmer setup` in a terminal window of their own, outside this coding agent:
-  it asks for the key at a hidden prompt.
+- **`stigmer up`**: it names `stigmer setup` for Anthropic, and the shell you
+  start Stigmer from for OpenAI and Google. Ask the person to do this in a
+  terminal window of their own, outside this coding agent:
+  - **Anthropic**: run `stigmer setup`, which asks for the key at a hidden
+    prompt.
+  - **OpenAI or Google**: start Stigmer again with the key. Give them these two
+    lines (`OPENAI_API_KEY` in both places for OpenAI):
+    `read -rs GEMINI_API_KEY && export GEMINI_API_KEY`, then
+    `stigmer down && stigmer up`. The first waits for them to paste the key and
+    press Enter, and shows nothing, so the key stays out of their shell's
+    history. Then `stigmer up` says it found the key and asks for an Anthropic
+    one: they press Enter to go on without it. Tell them the key lasts until
+    Stigmer is next stopped, and that they start it the same way then.
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
   The server keeps no keys. Say so, and who runs them. When
   `stigmer provider-key list` reads "not known", the server cannot see its
@@ -331,16 +382,23 @@ With nothing to read it asks for nothing and sends nothing, and says where:
 For the console and `stigmer up`, ask once, in one line, after opening the
 page or naming the terminal: "Everything's in place. One step left so it can
 answer: add your model key (page opened). Say "done" and I'll test it, or
-"skip" to finish now." On `stigmer up`, name `stigmer setup` in place of the
-page.
+"skip" to finish now." On `stigmer up`, name the terminal's commands in place of
+the page.
 
-- **"done"**: run `stigmer provider-key list`, and go on to step 7 when it
-  reads "connected". On `stigmer up`, first run `stigmer down` and
-  `stigmer up`, so the runner takes the key.
+- **"done"**: on `stigmer up`, the runner takes a key only when it starts. For a
+  key `stigmer setup` saved, first run `stigmer down` and `stigmer up`. For an
+  OpenAI or Google key the person has already restarted it: don't run
+  `stigmer down` or `stigmer up` again from here, which would drop the key. Then
+  run `stigmer provider-key list`, and go on to step 7 when the provider is
+  ready.
 - **"skip"**: leave out step 7: nothing in it can answer without a key.
   Say in one line what is left: "Done for now. Left: add the key, then run
   `stigmer run <slug> -m "<the request step 7 would send>"`. Until then your
   app's chat says it isn't set up yet." Then go to step 8.
+
+When the provider that is ready is not the one the manifest was written for,
+change the manifest's model to match, as step 3 says (for Anthropic, take the
+lines out), and apply it again before step 7.
 
 The key is checked with the provider. A key it rejects: quote the words the
 person saw, and send them back to the same place.

@@ -18,6 +18,7 @@ Its shape, in brief:
   `channel` for an agent's chat link and switching a channel on or off;
 - the automation commands: `service-account` for an organization's own account
   and `apikey` (with `--service-account`) for its keys;
+- `invite`, a link that lets someone join the organization;
 - and the rest of the tree `stigmer --help` lists.
 
 ## Development

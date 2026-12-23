@@ -24,29 +24,10 @@ export const file_ai_stigmer_iam_invitation_v1_spec: GenFile = /*@__PURE__*/
  * who redeems it. Invitations can be multi-use (persistent org invite link)
  * or single-use (targeted invitation for a specific person).
  *
- * Example YAML (persistent org invite link):
- *   apiVersion: iam.stigmer.ai/v1
- *   kind: Invitation
- *   metadata:
- *     name: engineering-team-link
- *     org: acme
- *   spec:
- *     role: viewer
- *     max_redemptions: 0
- *     expires_at: "2026-05-06T00:00:00Z"
- *     label: "Engineering team invite"
- *
- * Example YAML (single-use targeted invite):
- *   apiVersion: iam.stigmer.ai/v1
- *   kind: Invitation
- *   metadata:
- *     name: contractor-invite
- *     org: acme
- *   spec:
- *     role: member
- *     max_redemptions: 1
- *     expires_at: "2026-04-13T00:00:00Z"
- *     label: "Contractor onboarding"
+ * The server makes the link's token when the invitation is created, and
+ * whoever holds the link can join, so an invitation is not kept in a manifest
+ * and `stigmer apply` does not take one. Make one with `stigmer invite`, in the
+ * console under Settings, Invitations, or with an SDK's `create`.
  *
  * @generated from message ai.stigmer.iam.invitation.v1.InvitationSpec
  */
