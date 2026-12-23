@@ -29,9 +29,9 @@
 // write-a-starter-issue skill files them from, held as one table of the
 // guide's phrase beside the template's heading (a parser over the guide's
 // sentence would break on a rewording, not on a broken promise), and the
-// template's links into the root guide name its headings. Step 1 also sends
-// people who have merged to `help wanted`, so it links that label and the
-// skill keeps a section on how those bigger issues are written.
+// template's links into the root guide name its headings. Step 1 also offers
+// the bigger `help wanted` issues, so it links that label and the skill keeps a
+// section on how those bigger issues are written.
 // And the quiet claim: the times step 2 promises before an issue is freed are
 // the times the skill gives whoever asks and frees, and the question keeps the
 // fixed words it is recognised by later.
