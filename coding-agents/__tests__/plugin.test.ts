@@ -310,13 +310,18 @@ describe("the guide", () => {
 
   it("asks where the key goes in the command line's own words", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
-    expect(guide).toContain("`stigmer provider-key set anthropic < /dev/null`");
+    expect(guide).toContain("`stigmer provider-key set <provider> < /dev/null`");
     const cli = readFileSync(join(root, "..", "client-apps", "cli", "src", "resources", "provider-key.ts"), "utf8");
     for (const words of ["Add it in the console: ", "the console's Models & providers page", "This server's runners use the keys whoever runs them gives them"]) {
       expect(guide).toContain(words);
       expect(cli).toContain(words);
     }
     expect(cli).toMatch(/LOCAL_KEYS_FIX =\s*"[^"]*`stigmer setup`/);
+    // The states it waits for, as the list prints them, on Stigmer Cloud and on `stigmer up`.
+    for (const state of ["connected", "set on this machine"]) {
+      expect(guide).toContain(`"${state}"`);
+      expect(cli).toContain(`return "${state}"`);
+    }
   });
 
   it("gives skill_refs its exact shape where a skill is turned on, the build skill (stigmer#3233)", () => {
@@ -332,20 +337,52 @@ describe("the guide", () => {
     expect(statSync(page).isFile()).toBe(true);
   });
 
+  // A developer whose only key was Google's was asked for an Anthropic one,
+  // and an agent that names no model runs on Claude whatever key there is
+  // (stigmer#4015).
+  it("asks in step 1 which provider the person's key is from, once, and says a subscription isn't a key", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const question = "Which do you have an API key with: Anthropic, OpenAI or Google (Gemini)? A Claude or ChatGPT subscription isn't an API key.";
+    expect(oneLine(guide).split(question)).toHaveLength(2);
+    const step1 = oneLine(guide.slice(guide.indexOf("## 1."), guide.indexOf("## 2.")));
+    expect(step1).toContain(question);
+    expect(step1).toContain("Google may use what you send, so no customers' data");
+    // The environment is looked at without printing what it holds.
+    expect(step1).toContain("`printenv GEMINI_API_KEY > /dev/null && echo set`");
+  });
+
   it("says where the model key goes once, in step 1, and stays quiet when no key will be asked for (stigmer#3633)", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
-    const step1 = guide.slice(guide.indexOf("## 1."), guide.indexOf("## 2."));
-    expect(step1).toContain("You'll paste your model key once, at the end,\nin a page I open, never here.");
-    // Silent where step 6 will ask nothing: a ready provider, runners with their own keys, a piped key.
-    expect(step1).toContain("Say nothing about the key when\na provider is ready, when it reads \"not known\"");
-    expect(step1).toContain("`ANTHROPIC_API_KEY`");
+    const step1 = oneLine(guide.slice(guide.indexOf("## 1."), guide.indexOf("## 2.")));
+    expect(step1).toContain("You'll paste your model key once, at the end, in a page I open, never here.");
+    // Silent where step 6 will ask nothing: a ready provider, runners with their own keys, a key already in the environment.
+    expect(step1).toContain("**A provider is ready**");
+    expect(step1).toContain('**It reads "not known"**');
+    expect(step1.match(/say nothing about the key/g)).toHaveLength(2);
+    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"]) expect(step1).toContain(`\`${name}\``);
+  });
+
+  it("writes the agent for the provider in step 3: the engine beside the model, each model one the catalogue has there", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step3 = guide.slice(guide.indexOf("## 3."), guide.indexOf("## 4."));
+    expect(step3).toContain("  harness: HARNESS_STIGMER\n  run_config:\n    model_name: <model>\n");
+    const registry = JSON.parse(
+      readFileSync(join(root, "..", "backend", "services", "stigmer-server", "src", "modelcatalog", "data", "model-registry.json"), "utf8"),
+    ) as { models: { id: string; provider: string; harness: string }[] };
+    const providers = { gpt: "openai", gemini: "google" } as const;
+    const named = [...new Set([...guide.matchAll(/`((gpt|gemini)-[a-z0-9.-]+)`/g)].map((match) => match[1] ?? ""))];
+    expect(named.sort()).toEqual(["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gpt-4o"]);
+    for (const id of named) {
+      const provider = id.startsWith("gpt") ? providers.gpt : providers.gemini;
+      expect(registry.models.some((model) => model.id === id && model.provider === provider && model.harness === "stigmer"), id).toBe(true);
+    }
   });
 
   it("asks for the model key last, once, and on \"skip\" leaves out the run and says what is left (stigmer#3633)", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     const step6 = guide.slice(guide.indexOf("## 6."), guide.indexOf("## 7."));
-    expect(step6).toContain("this is the only\nstep that asks for it");
-    expect(step6).toContain('Say "done" and I\'ll test it, or\n"skip" to finish now.');
+    expect(oneLine(step6)).toContain("this is the only step that asks for it");
+    expect(oneLine(step6)).toContain('Say "done" and I\'ll test it, or "skip" to finish now.');
     const skip = step6.slice(step6.indexOf('- **"skip"**'), step6.indexOf("The key is checked"));
     expect(skip).toContain("leave out step 7");
     expect(skip).toContain("Then go to step 8.");
@@ -354,6 +391,26 @@ describe("the guide", () => {
     expect(skip).toContain("`stigmer run <slug> -m");
     // Every earlier step leaves the key alone: no key is set before step 6.
     expect(guide.slice(0, guide.indexOf("## 6.")).match(/stigmer provider-key set|stigmer setup --api-key/g)).toBeNull();
+  });
+
+  it("puts no key on a command line and prints none: a hidden prompt, or stdin", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    expect(guide).toContain("`read -rs GEMINI_API_KEY && export GEMINI_API_KEY`");
+    expect(guide).not.toMatch(/(ANTHROPIC|OPENAI|GEMINI)_API_KEY=/);
+    // Every printenv of a key goes to a pipe or to nowhere.
+    const reads = [...guide.matchAll(/`printenv ([^`]*)`/g)].map((match) => match[1] ?? "");
+    expect(reads.length).toBeGreaterThan(1);
+    for (const read of reads) expect(read).toMatch(/^\S+ (\| stigmer |> \/dev\/null )/);
+  });
+
+  // On `stigmer up` an OpenAI or Google key lives only in the shell that
+  // started Stigmer: a restart from the coding agent's shell would drop it.
+  it("restarts Stigmer after \"done\" only for a key stigmer setup saved, never for one the person's own shell holds", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step6 = guide.slice(guide.indexOf("## 6."), guide.indexOf("## 7."));
+    const done = oneLine(step6.slice(step6.indexOf('- **"done"**'), step6.indexOf('- **"skip"**')));
+    expect(done).toContain("For a key `stigmer setup` saved, first run `stigmer down` and `stigmer up`");
+    expect(done).toContain("For an OpenAI or Google key the person has already restarted it: don't run `stigmer down` or `stigmer up` again from here, which would drop the key");
   });
 
   it("tells the person before Claude Code asks to turn the plugin on, and that either answer is fine (stigmer#3632)", () => {
