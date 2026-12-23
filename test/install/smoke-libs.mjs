@@ -44,7 +44,8 @@
  *     the Vite and the webpack the root lockfile pins. A bundler resolves
  *     every import it can reach, `import()` included, so a package the kit
  *     names anywhere and does not install fails the build (stigmer#2621);
- *   - the terminal kit installed alone (a third folder: its own @stigmer/*
+ *   - a Next.js app on Tailwind 3 builds the handover's stylesheet import;
+ *   - the terminal kit installed alone (a separate folder: its own @stigmer/*
  *     closure and its required peers) holds none of the browser kit's
  *     packages and imports under Node.
  *
@@ -105,7 +106,7 @@ const COMPLETED_REPLY = "Fixed: invoices now round once, at the total.";
 const REACT_KIT = "@stigmer/react-sdk";
 /** What a host installs to draw the kit's diagrams; the kit names no import of it, so its app builds without it. */
 const HOST_OPT_IN = ["mermaid"];
-/** The terminal kit, which the third install takes alone with its own peers. */
+/** The terminal kit, installed separately with only its required peers. */
 const TERMINAL_KIT = "@stigmer/ink-ui";
 /**
  * What a browser kit needs and a terminal never draws with: the React kit
@@ -548,6 +549,48 @@ function stigmerClosure(name, manifests) {
   visit(name);
   return seen;
 }
+
+// Next sends each JavaScript CSS import through PostCSS separately. The
+// host's @tailwind directives must never mask a reserved @layer in the kit.
+test(
+  "KIT-01 a Next.js app on Tailwind 3 builds the handover's stylesheet import",
+  () => guarded(() => {
+    const host = join(scratch, "tailwind3");
+    const app = join(host, "app");
+    mkdirSync(app, { recursive: true });
+    writeFileSync(join(host, "package.json"), JSON.stringify({ name: "tailwind3-host", private: true }));
+    const closure = stigmerClosure(REACT_KIT, packed.manifests);
+    const tarballs = packed.tarballs.filter((_, i) => closure.has(packed.manifests[i].name));
+    const peers = peerSpecs(packed.manifests.filter((manifest) => closure.has(manifest.name)), { required: true });
+    run("npm", ["install", "--no-audit", "--no-fund", ...tarballs, ...peers, "next@16.5.3", "tailwindcss@3.4.19"], host);
+
+    writeFileSync(join(host, "postcss.config.mjs"), 'export default { plugins: { tailwindcss: { content: ["./app/**/*.js"] } } };');
+    writeFileSync(join(app, "globals.css"), "@tailwind base; @tailwind components; @tailwind utilities;");
+    writeFileSync(join(app, "layout.js"), `
+import "./globals.css";
+export default function Layout({ children }) {
+  return <html><body>{children}</body></html>;
+}
+`);
+    writeFileSync(join(app, "page.js"), `
+"use client";
+import "@stigmer/react-sdk/styles.css";
+export default function Page() {
+  return <main className="flex"><div className="stgm"><button className="stg:border">Send</button></div></main>;
+}
+`);
+    run(process.execPath, [join(host, "node_modules/next/dist/bin/next"), "build"], host);
+
+    // A build that skipped the plugin or dropped the import would also pass.
+    const assets = join(host, ".next", "static");
+    const css = readdirSync(assets, { recursive: true })
+      .filter((file) => file.endsWith(".css"))
+      .map((file) => readFileSync(join(assets, file), "utf8"))
+      .join("\n");
+    if (!css.includes(".flex{")) throw new Error("Tailwind 3 did not emit the host's flex utility");
+    if (!css.includes(".stg\\:border{")) throw new Error("Next.js dropped the kit's border utility");
+  }),
+);
 
 test(
   "INK-14 the terminal kit installs without any browser package",

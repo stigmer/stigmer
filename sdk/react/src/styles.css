@@ -12,8 +12,8 @@
    nothing reaches the host's own elements. The ladder, lowest first:
 
      1. the kit's defaults in `@layer base` (the `.stgm *` box and border
-        defaults, the form-control reset): every host rule and every host
-        Tailwind 4 class beats them, as Tailwind's own preflight is beaten;
+        defaults, the form-control reset): their scoped selectors beat bare
+        elements in the same layer, but host utility layers beat them;
      2. a host's bare element rules (`button {}`, `p {}`, (0,0,1)): they lose,
         on the kit's own controls, to the `revert-layer` rule at the end of
         this file ((0,0,2)), which hands those properties back to rung 1, and
@@ -90,14 +90,10 @@
   z-index: var(--stgm-z-popover);
 }
 
-/* Preflight-style reset, scoped to `.stgm`. Lives in the standard `base` layer —
-   exactly where stock Tailwind keeps its preflight — so it ranks BELOW the
-   kit's unlayered `border-*` utilities (see the ladder at the top of this
-   file). It supplies only the DEFAULTS (`border-style: solid`, width 0,
-   themed color) that a `border` utility then builds on, so the utility's
-   width always wins. Putting this above the utilities (the old `stgm-base`
-   layer) is what silently zeroed every border inside `.stgm`. A host's own
-   `* {}` reset sets the same values or none, so it may beat these. */
+/* Stay directly in Tailwind 4's `base`. In a sublayer even a bare `button`
+   in the host's base would beat `.stgm button`, and preflight's `border: 0
+   solid` would replace the themed border color with currentColor. The build
+   escapes the layer name for Tailwind 3 (scripts/build-styles.ts, #4010). */
 @layer base {
   .stgm *,
   .stgm *::before,
@@ -118,10 +114,10 @@
      subset of `tailwindcss/preflight.css` — copied VERBATIM, value for
      value. That byte-parity is load-bearing twice over:
 
-     - In a preflight host the same values already apply globally in this
-       same `base` layer, so the scoped copy is a no-op by construction
-       (the `.stgm`-prefixed selector has higher specificity within `base`,
-       which only matters if the values ever diverge — do not let them).
+     - With preflight the form-control properties below agree with the
+       host. Border color is separate: Tailwind 3's unlayered reset can
+       supply its own gray. The control rule at the end of this file hands
+       the kit's buttons and fields back to the themed border above.
      - In a preflight-less host, SDK surfaces render exactly what the
        components were designed against in the consoles.
 
