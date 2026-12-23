@@ -20,7 +20,9 @@ import { metadataOf } from "./shapes.js";
 
 /**
  * Extracts the searchable fields from a resource.
- * Each indexed domain registers its own extractor (undefined entry = skip).
+ * Each indexed domain registers its own extractor. An undefined entry means
+ * search leaves the resource out, such as an eval run's try: nothing is
+ * written, and that is not a failure.
  */
 export interface SearchIndexExtractor {
   getSearchIndexEntry(resource: Message): SearchIndexEntry | undefined;
@@ -45,12 +47,6 @@ export function newIndexSearchStep<Desc extends DescMessage>(
 
       const entry = extractor.getSearchIndexEntry(resource);
       if (entry === undefined) {
-        logger.warn(
-          "IndexSearch: extractor returned no entry, skipping indexing",
-          {
-            id: metadata.id,
-          },
-        );
         return;
       }
 

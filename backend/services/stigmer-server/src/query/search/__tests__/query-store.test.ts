@@ -2,7 +2,8 @@
  * Pins the search query store: the kind-parsing table, the end-to-end
  * write→index→query pins (session list mode, the #440 emptiness arm, the
  * #439 newly-searchable-kind arm), plus the scope filter (org strict:
- * visibility never widens or narrows it) and RebuildIndex. The escaping and
+ * visibility never widens or narrows it) and RebuildIndex, which leaves an
+ * eval run's tries out. The escaping and
  * score-normalization tables live with their code in the sqlite driver:
  * see store/sqlite/__tests__/fts5.test.ts.
  * These tests still run the REAL driver through tempStore — the
@@ -20,6 +21,7 @@ import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresou
 import type { DescMessage, MessageShape } from "@bufbuild/protobuf";
 
 import { createLogger } from "../../../boot/logger.js";
+import { EVAL_RUN_LABEL } from "../../../domain/eval-run/constants.js";
 import {
   tempStore,
   type TempStore,
@@ -390,5 +392,35 @@ describe("rebuildIndex", () => {
     );
     expect(after.totalCount).toBe(1);
     expect(after.results[0]?.id).toBe("ses_1");
+  });
+
+  it.each([
+    { kind: ApiResourceKind.session, schema: SessionSchema, prefix: "ses" },
+    { kind: ApiResourceKind.run, schema: RunSchema, prefix: "run" },
+  ])("leaves an eval's $prefix out, and one indexed before is gone", async ({ kind, schema, prefix }) => {
+    const save = async (id: string, labels: Record<string, string>): Promise<void> => {
+      const metadata = { id, name: "invoice check", slug: id, org: "acme", labels };
+      await temp.store.saveResource(kind, id, schema, create(schema, { metadata }));
+      // As a server that still indexed tries wrote it.
+      await temp.store.upsertSearchIndex(kind, id, {
+        name: metadata.name,
+        description: "",
+        tags: "",
+        org: metadata.org,
+        visibility: "visibility_private",
+        createdAt: 1,
+      });
+    };
+    await save(`${prefix}_own`, {});
+    await save(`${prefix}_unlabelled`, { [EVAL_RUN_LABEL]: "" });
+    await save(`${prefix}_try`, { [EVAL_RUN_LABEL]: "evr_1" });
+    const search = () => queryStore.search(criteria({ kinds: [kind], query: "invoice", org: "acme" }));
+    expect((await search()).totalCount).toBe(3);
+
+    expect(await queryStore.rebuildIndex()).toBe(2);
+
+    const found = await search();
+    expect(found.totalCount).toBe(2);
+    expect(found.results.map((result) => result.id).sort()).toEqual([`${prefix}_own`, `${prefix}_unlabelled`]);
   });
 });
