@@ -56,6 +56,7 @@ async function seedSession(
   opts?: {
     subject?: string;
     labels?: Record<string, string>;
+    routineId?: string;
     statusUpdatedAtSeconds?: number;
     statusUpdatedAtNanos?: number;
     specCreatedAtSeconds?: number;
@@ -77,7 +78,7 @@ async function seedSession(
   const session = create(SessionSchema, {
     metadata: { id, name: id, org: "acme", labels: opts?.labels ?? {} },
     spec: { subject: opts?.subject ?? "" },
-    status: { audit: { statusAudit, specAudit } },
+    status: { audit: { statusAudit, specAudit }, routineId: opts?.routineId ?? "" },
   });
   await temp.store.saveResource(
     ApiResourceKind.session,
@@ -182,6 +183,24 @@ describe("listRecentActivity", () => {
     for (const [id] of labeled) {
       expect(ids, `${id} must be excluded`).not.toContain(id);
     }
+  });
+
+  it("excludes a conversation a routine started, which the run leaves only in status.routine_id", async () => {
+    // The routine puts its label on the run, not on the conversation the run
+    // creates; the conversation records only status.routine_id.
+    await seedSession("ses_routine_started", {
+      subject: "Fee reminder",
+      routineId: "rtn_01daily",
+      statusUpdatedAtSeconds: 300,
+    });
+    await seedSession("ses_mine", {
+      subject: "Mine",
+      statusUpdatedAtSeconds: 100,
+    });
+
+    const response = await handler.listRecentActivity(request(100), testCallerIdentity());
+
+    expect(response.entries.map((entry) => entry.id)).toEqual(["ses_mine"]);
   });
 
   it("trims to page_size keeping the newest; zero and negatives mean the default page", async () => {
