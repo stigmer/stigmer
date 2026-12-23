@@ -41,19 +41,22 @@ interface Watched {
 
 /**
  * Watching a session someone else answers: it settles no ask (a pending
- * approval stays theirs), and off a terminal it returns once the newest turn
- * ended. It records the turns it saw until it closed, for the exit code.
+ * approval stays theirs), and off a terminal it returns once the session has
+ * loaded and its newest turn ended. It records what it saw until it closed,
+ * for the exit code.
  */
 function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: string; org: string; live: boolean; canAnswer: boolean; seen: Watched; view: OpenView }) {
   const watch = React.useMemo<TurnWatch>(
     () => ({
-      onTurns: (turns: readonly Turn[]) => {
+      onTurns: (turns: readonly Turn[], isLoading) => {
         if (view.isClosing()) return;
         seen.newest = turns.at(-1);
+        if (isLoading) return;
         const ended = seen.newest === undefined || (seen.newest.status !== undefined && seen.newest.ended);
         if (!canAnswer && ended) view.close();
       },
       onLoadError: (error) => {
+        if (view.isClosing()) return;
         seen.loadError = error;
         view.close();
       },
