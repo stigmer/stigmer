@@ -43,12 +43,13 @@ const OWN_SERVER: Config = {
   current_backend: "ours",
 };
 
-const server = { config: CLOUD, servesInvitations: true, sent: [] as InvitationInput[] };
+const server = { config: CLOUD, servesInvitations: true, token: "tok3n", sent: [] as InvitationInput[] };
 
 vi.mock("../../backend.js", () => ({
   connectBackend: (): BackendClient =>
     ({
       stigmer: {
+        platform: { getServerInfo: () => Promise.resolve({ singleOrg: false }) },
         invitation: {
           create: (input: InvitationInput) => {
             server.sent.push(input);
@@ -62,7 +63,7 @@ vi.mock("../../backend.js", () => ({
                   expiresAt: timestampFromDate(new Date(input.expiresAt)),
                   label: input.label ?? "",
                 },
-                status: { token: "tok3n" },
+                status: { token: server.token },
               }),
             );
           },
@@ -87,6 +88,7 @@ beforeEach(() => {
   vi.stubEnv("STIGMER_SERVER_ADDRESS", "");
   server.config = CLOUD;
   server.servesInvitations = true;
+  server.token = "tok3n";
   server.sent.length = 0;
   stdout = "";
   stderr = "";
@@ -141,7 +143,7 @@ describe("stigmer invite", () => {
       kind: "Invitation",
       metadata: { id: "inv_made" },
       spec: { role: "member" },
-      status: { token: "tok3n" },
+      status: { token: server.token },
     });
     expect(stderr).toBe("");
   });
@@ -187,6 +189,29 @@ describe("stigmer invite", () => {
     server.config = OWN_SERVER;
     vi.stubEnv("STIGMER_SERVER_ADDRESS", "127.0.0.1:7443");
     await expect(invite()).rejects.toMatchObject({ exitCode: 2, message: expect.stringContaining("STIGMER_CONSOLE_URL") as string });
+    expect(server.sent).toEqual([]);
+  });
+
+  it("sends to the console for the link when the server's answer carries none", async () => {
+    server.token = "";
+    await expect(invite()).rejects.toMatchObject({
+      message: "the server made the invitation but returned no link",
+      hints: ["Copy it in the console: https://app.stigmer.ai/settings/invitations"],
+    });
+    expect(stdout).toBe("");
+  });
+
+  it("invites to the context's organization, and names it by its slug", async () => {
+    server.config = { ...CLOUD, context: { org: "org_1", org_slug: "acme" } } as Config;
+    vi.stubEnv("STIGMER_ORG", "");
+    await buildProgram().exitOverride().parseAsync(["invite"], { from: "user" });
+    expect(server.sent[0]?.org).toBe("org_1");
+    expect(stderr).toContain("can join acme as a Viewer");
+  });
+
+  it("makes nothing when no organization is set", async () => {
+    vi.stubEnv("STIGMER_ORG", "");
+    await expect(buildProgram().exitOverride().parseAsync(["invite"], { from: "user" })).rejects.toThrow(/^organization not set/);
     expect(server.sent).toEqual([]);
   });
 });
