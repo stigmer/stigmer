@@ -45,13 +45,20 @@ export const rpcMetadataInterceptor: Interceptor =
 /**
  * Interceptor that strips gRPC status-code prefixes (e.g., `[internal]`)
  * from error messages. The structured code remains on `ConnectError.code`.
+ * An error whose message cannot be assigned (a `DOMException`, a frozen error)
+ * passes through as it is, rather than being replaced by the `TypeError` the
+ * assignment throws.
  */
 export const errorStripInterceptor: Interceptor = (next) => async (request) => {
   try {
     return await next(request);
   } catch (error: unknown) {
     if (error instanceof Error && error.message) {
-      error.message = error.message.replace(/^\[.*?]\s*/, "");
+      try {
+        error.message = error.message.replace(/^\[.*?]\s*/, "");
+      } catch {
+        // Read-only message: the prefix is cosmetic, the error is not.
+      }
     }
     throw error;
   }
@@ -78,15 +85,17 @@ function withNoCredentialHint(error: unknown): unknown {
   return hinted;
 }
 
-async function* wrapNoCredentialStream<T>(
+/** Passes a stream through, replacing an error thrown while it is read. */
+async function* mapStreamError<T>(
   messages: AsyncIterable<T>,
+  mapError: (error: unknown) => unknown,
 ): AsyncGenerator<T> {
   try {
     for await (const message of messages) {
       yield message;
     }
   } catch (error: unknown) {
-    throw withNoCredentialHint(error);
+    throw mapError(error);
   }
 }
 
@@ -107,7 +116,50 @@ export const noCredentialHintInterceptor: Interceptor =
     if (response.stream) {
       return {
         ...response,
-        message: wrapNoCredentialStream(response.message),
+        message: mapStreamError(response.message, withNoCredentialHint),
+      };
+    }
+    return response;
+  };
+
+function abortMessage(reason: unknown): string {
+  if (reason instanceof ConnectError) return reason.rawMessage;
+  return reason instanceof Error ? reason.message : String(reason);
+}
+
+/**
+ * Interceptor that reports every error of an aborted request as `Canceled`,
+ * with the abort reason's own message and the thrown error as its `cause`.
+ * The transports report an abort in different ways, and pass the caller's own
+ * reason on as an unknown or internal failure.
+ *
+ * Must be the last in the chain: next to the transport, `request.signal` is
+ * aborted only by the caller or a deadline, and the other interceptors then see
+ * the cancellation, never the caller's reason, which is not theirs to rewrite
+ * or act on. The transport restores a deadline's own error after the chain.
+ */
+export const cancellationInterceptor: Interceptor =
+  (next) => async (request) => {
+    const asCancellation = (error: unknown): unknown =>
+      request.signal.aborted
+        ? new ConnectError(
+            abortMessage(request.signal.reason) || "This operation was aborted",
+            Code.Canceled,
+            undefined,
+            undefined,
+            error,
+          )
+        : error;
+    let response;
+    try {
+      response = await next(request);
+    } catch (error: unknown) {
+      throw asCancellation(error);
+    }
+    if (response.stream) {
+      return {
+        ...response,
+        message: mapStreamError(response.message, asCancellation),
       };
     }
     return response;
