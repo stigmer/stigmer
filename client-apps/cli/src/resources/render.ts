@@ -42,11 +42,14 @@ export type OrgLabel = (value: string) => string;
  * carry) before the rows render through `orgLabel`. `shrink` names the
  * free-text columns (a description, a subject, a display name) that give up
  * width on a narrow terminal; an id or a slug a person copies is never one.
+ * `emptyMessage` replaces the default `No <resourceName> found` wording when
+ * a list is empty.
  */
 export interface TableShape {
   readonly resourceName: string;
   readonly headers: readonly string[];
   readonly shrink?: readonly string[];
+  readonly emptyMessage?: string;
   readonly row: (json: JsonObject, orgLabel: OrgLabel) => readonly string[];
   readonly orgs?: (json: JsonObject) => readonly string[];
 }
@@ -126,7 +129,9 @@ export function renderListMessage(
   const list = asObject(entries).entries;
   const label = labelFrom(new Map());
   const rows = (Array.isArray(list) ? list : []).map((entry) => table.row(asObject(entry), label));
-  if (rows.length === 0) return renderEmpty(table.resourceName);
+  if (rows.length === 0) {
+    return table.emptyMessage !== undefined ? `\n${table.emptyMessage}\n\n` : renderEmpty(table.resourceName);
+  }
   return `\n${renderTable(table.headers, rows, { width: terminalWidth(stream), shrink: table.shrink })}`;
 }
 
