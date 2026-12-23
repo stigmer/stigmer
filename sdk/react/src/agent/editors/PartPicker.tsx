@@ -4,7 +4,10 @@
  * The search list an agent's Skills, Plugins and Subagents editors open:
  * what the organization has, each with its line, and beside each either
  * Add, or "On this agent" with Remove. Add and Remove each save at once,
- * a new version of the agent each, and Done closes the list.
+ * a new version of the agent each, and Done closes the list. What the
+ * agent has from elsewhere that the list doesn't hold (another
+ * organization's) leads it, On this agent with Remove, while it matches
+ * what is typed.
  *
  * When the organization's list can't be read, one failure row stands in
  * the list's place, saying the agent is unchanged, with Try again; what
@@ -35,6 +38,8 @@ export interface PartPickerProps {
   readonly what: string;
   /** The organization's list, searched as the person types. */
   readonly search: UseResourceSearchReturn;
+  /** What the agent has that the list doesn't hold, another organization's: first, each On this agent. */
+  readonly elsewhere?: readonly SearchResult[];
   /** Whether the agent already has this one. */
   readonly isOn: (result: SearchResult) => boolean;
   /** One the list never offers (the agent itself, as its own subagent). */
@@ -58,6 +63,7 @@ export interface PartPickerProps {
 export function PartPicker({
   what,
   search,
+  elsewhere = [],
   isOn,
   hide,
   onAdd,
@@ -85,7 +91,16 @@ export function PartPicker({
     }
   };
 
-  const shown = search.results.filter((result) => !(hide?.(result) ?? false));
+  const typed = search.query.trim().toLowerCase();
+  const shown = [
+    ...elsewhere.filter(
+      (result) =>
+        typed === "" ||
+        result.name.toLowerCase().includes(typed) ||
+        result.slug.toLowerCase().includes(typed),
+    ),
+    ...search.results.filter((result) => !(hide?.(result) ?? false)),
+  ];
   const label = `Search your organization's ${what}`;
 
   return (

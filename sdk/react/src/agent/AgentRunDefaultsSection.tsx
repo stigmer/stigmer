@@ -12,7 +12,9 @@
  * list). An engine alone is valid: a new conversation starts on it, and
  * the engine's own default model runs. Tier and thinking ride the model
  * (the server refuses them without one), so clearing the model clears
- * them. The tool-round and tool-result bounds are API-only: shown when
+ * them, and picking one that lacks Fast or thinking turns it off, the
+ * model selector's rule (a stale tier is refused at create, #357): what
+ * is shown is what is saved. The tool-round and tool-result bounds are API-only: shown when
  * set, never edited here, and carried through a save untouched.
  *
  * The editor is drawn as the agent page's other editors are: the engine
@@ -39,7 +41,7 @@ import { useModelRegistry } from "../models/useModelRegistry.js";
 import { toProtoHarness, type HarnessOption } from "@stigmer/react-core";
 import { HARNESS_META } from "@stigmer/react-core/internal";
 import type { ServiceTierOption } from "@stigmer/react-core";
-import { thinkingLocked } from "@stigmer/react-core";
+import { thinkingLocked, thinkingSelectable } from "@stigmer/react-core";
 import { type ThinkingModeOption } from "@stigmer/react-core";
 import { agentHarnessOf } from "./run-defaults.js";
 import { agentHasComputer, claudeNotOfferedCopy, harnessesFor } from "./computer.js";
@@ -233,6 +235,15 @@ function RunDefaultsEditor({
     setServiceTier("standard");
     setThinkingMode("disabled");
   };
+  // A model that lacks Fast or thinking turns it off, as the model
+  // selector does; it survives a switch between models that offer it.
+  const chooseModel = (next: string) => {
+    setModelName(next);
+    const model = next !== "" ? getModel(next) : undefined;
+    if (model === undefined) return;
+    if (!model.serviceTiers.includes(FAST_SERVICE_TIER)) setServiceTier("standard");
+    if (!thinkingSelectable(model)) setThinkingMode("disabled");
+  };
   // A model belongs to one engine: another engine starts with none.
   const changeEngine = (next: HarnessOption | undefined) => {
     if (next !== engine) clearModel();
@@ -297,7 +308,7 @@ function RunDefaultsEditor({
         {engine !== undefined && (
           <Labelled label="Model" hint="The models this engine runs.">
             <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
-              <ModelSelector value={modelName} onValueChange={setModelName} harness={engine} placeholderLabel="Engine default model" disabled={isSaving} />
+              <ModelSelector value={modelName} onValueChange={chooseModel} harness={engine} placeholderLabel="Engine default model" disabled={isSaving} />
               {modelName !== "" && (
                 <Button variant="ghost" size="xs" onClick={clearModel} disabled={isSaving}>
                   Clear model

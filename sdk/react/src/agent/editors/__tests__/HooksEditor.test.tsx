@@ -9,7 +9,9 @@
  * one for its actions when it is picked, and writes the action chosen.
  * A command of one's own needs its words, and Give up after
  * becomes its timeout. On an agent with no computer the form says a rule
- * needs one, holds its save, and gives the agent one on its act.
+ * needs one, holds its save, and gives the agent one on its act. A save
+ * that met someone else's change lands on the rule where it is now, and
+ * one whose rule was changed or removed meanwhile saves nothing and says so.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -21,6 +23,8 @@ import {
   within,
 } from "@testing-library/react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
@@ -72,12 +76,35 @@ const STOP_PUSH = {
   },
 };
 
-function renderView(agent: Agent) {
+/** `reread`: what the agent holds once a save is refused as stale. */
+function renderView(agent: Agent, options: { reread?: Agent } = {}) {
+  let current = agent;
+  let refused = false;
   const update = vi.fn(async (resource: Agent, paths: string[]) => {
     void resource;
     void paths;
-    return agent;
+    if (options.reread && !refused) {
+      refused = true;
+      current = options.reread;
+      throw new ConnectError(
+        "changed since you read it",
+        Code.Aborted,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: {
+              domain: "stigmer.ai",
+              reason: "ETAG_MISMATCH",
+              metadata: {},
+            },
+          },
+        ],
+      );
+    }
+    return current;
   });
+  const getByReference = vi.fn(async () => current);
   const onPluginClick = vi.fn();
   render(
     <AgentDetailView
@@ -90,7 +117,7 @@ function renderView(agent: Agent) {
       wrapper: orgWrapper(
         {
           agent: {
-            getByReference: vi.fn(async () => agent),
+            getByReference,
             update,
             listServerTools: vi.fn(async () => ({
               tools: [{ name: "list_entries" }, { name: "post_adjustment" }],
@@ -110,7 +137,7 @@ function renderView(agent: Agent) {
       ),
     },
   );
-  return { update, onPluginClick };
+  return { update, onPluginClick, getByReference };
 }
 
 function choose(group: string, option: string) {
@@ -121,7 +148,100 @@ function choose(group: string, option: string) {
   );
 }
 
+/** Three rules, each a ready answer before one kind of tool. */
+const asks = (matcher: string, why: string) => ({
+  event: "PreToolUse",
+  matcher,
+  handlers: [{ command: readyCommand("ask", why) }],
+});
+const RULE_COMMAND = asks("Bash", "Commands need a person.");
+const RULE_WRITE = asks("Write|Edit", "Writing needs a person.");
+const RULE_WEB = asks("WebFetch|WebSearch", "The web needs a person.");
+const hooksOf = (...groups: ReturnType<typeof asks>[]) => [
+  {
+    source: {
+      case: "inline" as const,
+      value: { format: HookFormat.CLAUDE_CODE, groups },
+    },
+  },
+];
+
+function sentGroups(
+  update: ReturnType<typeof renderView>["update"],
+  call: number,
+) {
+  const source = sentUpdate<Agent>(update, call).resource.spec?.hooks[0]
+    ?.source;
+  return source?.case === "inline" ? source.value.groups : [];
+}
+
 describe("HooksEditor", () => {
+  it("saves an edited rule where it is now after someone else removed the one before it", async () => {
+    const { update, getByReference } = renderView(
+      agentWith({ hooks: hooksOf(RULE_COMMAND, RULE_WRITE, RULE_WEB) }),
+      { reread: agentWith({ hooks: hooksOf(RULE_WRITE, RULE_WEB) }) },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Rules" })).getByRole("button", {
+        name: /^Edit Before it writes a new file/,
+      }),
+    );
+    choose("Then", "Let it run without asking");
+    const reads = getByReference.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    expect(
+      await screen.findByText(
+        "Not saved: this agent changed since you opened it.",
+      ),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(getByReference.mock.calls.length).toBeGreaterThan(reads),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    const groups = sentGroups(update, 1);
+    expect(groups.map((group) => group.matcher)).toEqual([
+      "Write|Edit",
+      "WebFetch|WebSearch",
+    ]);
+    expect(groups[0]?.handlers[0]?.command).toBe(
+      readyCommand("allow", "Writing needs a person."),
+    );
+    expect(groups[1]?.handlers[0]?.command).toBe(RULE_WEB.handlers[0]!.command);
+  });
+
+  it("saves nothing when the rule being edited was removed meanwhile, and says so", async () => {
+    const { update, getByReference } = renderView(
+      agentWith({ hooks: hooksOf(RULE_COMMAND, RULE_WRITE, RULE_WEB) }),
+      { reread: agentWith({ hooks: hooksOf(RULE_COMMAND, RULE_WEB) }) },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Rules" })).getByRole("button", {
+        name: /^Edit Before it writes a new file/,
+      }),
+    );
+    choose("Then", "Let it run without asking");
+    const reads = getByReference.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await screen.findByText(
+      "Not saved: this agent changed since you opened it.",
+    );
+    await waitFor(() =>
+      expect(getByReference.mock.calls.length).toBeGreaterThan(reads),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Not saved: this agent changed since you opened it."),
+      ).toBeTruthy(),
+    );
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
   it("adds a rule asking a person first before a command that matches, naming only the hooks", async () => {
     const { update } = renderView(agentWith({}));
     fireEvent.click(await screen.findByRole("button", { name: "Add a rule" }));

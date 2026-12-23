@@ -1,7 +1,9 @@
 /**
  * PartPicker, the search list behind the agent's Skills, Plugins and
  * Subagents editors: the search box filters as typed; each row says its line
- * and offers Add, or "On this agent" with Remove; a hidden row is never
+ * and offers Add, or "On this agent" with Remove; what the agent has from
+ * another organization leads the list while it matches what is typed, by
+ * name or slug; a hidden row is never
  * offered; a limit holds Add and says why; while the list reads it says so,
  * and an empty or unmatched list says that; Done closes it; a refused pick
  * keeps the server's sentence.
@@ -85,6 +87,44 @@ describe("PartPicker", () => {
     await waitFor(() => expect(onAdd).toHaveBeenCalledWith(RESULTS[0]));
     fireEvent.click(screen.getByRole("button", { name: "Remove Beta" }));
     await waitFor(() => expect(onRemove).toHaveBeenCalledWith(RESULTS[1]));
+  });
+
+  it("leads with what the agent has from elsewhere while it matches what is typed", () => {
+    const other = create(SearchResultSchema, {
+      id: "g",
+      org: "globex",
+      slug: "ledger-rules",
+      name: "globex/ledger-rules",
+    });
+    const isOn = (result: SearchResult) => result.id === "g";
+    renderPicker({ elsewhere: [other], isOn });
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("globex/ledger-rules");
+    expect(
+      screen.getByRole("button", { name: "Remove globex/ledger-rules" }),
+    ).toBeTruthy();
+    cleanup();
+
+    renderPicker({
+      elsewhere: [other],
+      isOn,
+      search: search({ query: "LEDGER" }),
+    });
+    expect(screen.getByText("globex/ledger-rules")).toBeTruthy();
+    cleanup();
+    renderPicker({
+      elsewhere: [create(SearchResultSchema, { ...other, name: "Rules" })],
+      isOn,
+      search: search({ query: "ledger" }),
+    });
+    expect(screen.getByText("Rules")).toBeTruthy();
+    cleanup();
+    renderPicker({
+      elsewhere: [other],
+      isOn,
+      search: search({ query: "zzz" }),
+    });
+    expect(screen.queryByText("globex/ledger-rules")).toBeNull();
   });
 
   it("searches as the person types", () => {

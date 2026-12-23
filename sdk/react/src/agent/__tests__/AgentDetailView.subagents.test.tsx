@@ -8,7 +8,9 @@
  * a removal keeps the others' pins. Dropping a pin on any of these saves would
  * silently move a subagent to whatever its latest version is. The editor's
  * list never offers the agent itself, which the server refuses, and marks an
- * agent already listed "On this agent", with Remove. The search hook is
+ * agent already listed "On this agent", with Remove; another organization's
+ * agent, which the list doesn't hold, leads it, named as the page names it,
+ * On this agent with Remove. The search hook is
  * stubbed; each listed agent is read by its slug from the stubbed client.
  * Done closes the list, and a section given no save handler offers no editor.
  */
@@ -218,6 +220,30 @@ describe("AgentDetailView subagents", () => {
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
       { org: ACME_ID, slug: "changelog", version: PIN_CHANGELOG },
+    ]);
+  });
+
+  it("leads the list with another organization's subagent, which it can remove", async () => {
+    const { update } = renderView(
+      parentWith({
+        subagents: [
+          { org: GLOBEX_ID, slug: "changelog", version: PIN_CHANGELOG },
+          { org: ACME_ID, slug: "release-notes", version: PIN_NOTES },
+        ],
+      }),
+      [listed("changelog", PIN_CHANGELOG, GLOBEX_ID), listed("release-notes", PIN_NOTES)],
+      { editable: true },
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
+    const rows = within(screen.getByRole("list", { name: "Your organization's agents" })).getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("globex/changelog");
+    expect(within(rows[0]!).getByText("On this agent")).toBeTruthy();
+    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Remove globex/changelog" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
+      { org: ACME_ID, slug: "release-notes", version: PIN_NOTES },
     ]);
   });
 

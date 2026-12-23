@@ -13,7 +13,7 @@
  * one and offers to give it one (`ComputerNeeded`): the list and Save wait
  * until it has one, since the server refuses an Environment without it.
  *
- * Pinned by `__tests__/EnvironmentEditor.test.tsx`.
+ * Pinned by `../__tests__/AgentDetailView.environment.test.tsx`.
  */
 
 import { useState } from "react";

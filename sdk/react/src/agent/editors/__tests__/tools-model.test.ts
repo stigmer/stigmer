@@ -6,6 +6,7 @@
  * question. Each case pins a way a save could quietly change what the agent
  * may do: an entry the editor doesn't show must stay in its list, a server
  * that hasn't answered must keep its entries while nothing about it changed,
+ * a built-in left as it was must keep its specifier (`Agent(researcher)`),
  * the shell must never be listed as on without a computer, and a list must
  * be rewritten whole when the question flips.
  */
@@ -143,10 +144,31 @@ describe("writeTools", () => {
       disallowedTools: ["Grep", "mcp__gone__x"],
     };
     const next = writeTools(readTools(stored, []), stored, [], true);
+    // Read, on and left so, keeps its place; Grep, off, is not listed.
     expect(next).toEqual({
-      tools: ["Skill", "Read"],
+      tools: ["Read", "Skill"],
       disallowedTools: ["mcp__gone__x"],
     });
+  });
+
+  it("keeps a built-in's specifier while it is left as it was, never widening it", () => {
+    const stored = {
+      tools: ["Read", "Agent(researcher)"],
+      disallowedTools: [],
+    };
+    expect(writeTools(readTools(stored, []), stored, [], true)).toEqual(stored);
+    const never = { tools: [], disallowedTools: ["Bash(rm *)"] };
+    expect(writeTools(readTools(never, []), never, [], true)).toEqual(never);
+    // Turned off and on again by hand, it is written whole.
+    const draft = readTools(stored, []);
+    expect(
+      writeTools(
+        { ...draft, builtin: { ...draft.builtin, Read: false } },
+        stored,
+        [],
+        true,
+      ).tools,
+    ).toEqual(["Agent(researcher)"]);
   });
 
   it("never lists the shell as on without a computer, and keeps its never entry", () => {

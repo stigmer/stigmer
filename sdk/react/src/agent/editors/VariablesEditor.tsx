@@ -16,7 +16,7 @@
  * Every save writes one variable into the agent's whole map and keeps the
  * others as they are, a setting's value included (stigmer#4021).
  *
- * Pinned by `__tests__/VariablesEditor.test.tsx`.
+ * Pinned by `../__tests__/AgentDetailView.envVars.test.tsx`.
  */
 
 import { useId, useState } from "react";

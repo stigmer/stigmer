@@ -8,7 +8,8 @@
  * tool bounds intact; switching the engine dropping the model; "No
  * engine" clearing both; "Choose an engine" starting an agent with no
  * engine on Stigmer; speed and thinking offered only once a model is
- * picked; Cancel leaving the edit unsaved; the refusal message shown.
+ * picked; a model without Fast or thinking turning both off, so a hidden
+ * tier is never saved; Cancel leaving the edit unsaved; the refusal message shown.
  */
 import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
@@ -48,10 +49,18 @@ const SONNET: ModelInfo = {
   thinkingCapable: true,
 };
 
+const HAIKU: ModelInfo = {
+  ...SONNET,
+  modelId: "claude-haiku-4-5",
+  displayName: "Haiku 4.5",
+  serviceTiers: [],
+  thinkingCapable: false,
+};
+
 function Wrapper({ children }: { children: ReactNode }) {
   return (
     <ModelRegistryContext.Provider
-      value={{ models: [SONNET], isLoading: false, error: null, refetch: vi.fn() }}
+      value={{ models: [SONNET, HAIKU], isLoading: false, error: null, refetch: vi.fn() }}
     >
       {children}
     </ModelRegistryContext.Provider>
@@ -206,6 +215,27 @@ describe("AgentRunDefaultsSection", () => {
     expect(screen.getByText("Fast costs more.")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Thinking" })).toBeTruthy();
     expect(screen.getByText("Slower, often better on hard work.")).toBeTruthy();
+  });
+
+  it("turns Fast and thinking off when the model picked offers neither", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(<AgentRunDefaultsSection spec={SPEC} editable isSaving={false} onSave={onSave} />, { wrapper: Wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "Edit run defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: /Sonnet 4\.6/ }));
+    await screen.findByPlaceholderText("Search models…");
+    const haiku = screen
+      .getAllByText("Haiku 4.5")
+      .map((el) => el.closest<HTMLElement>("[data-model-option]"))
+      .find((el) => el != null);
+    fireEvent.click(haiku!);
+    expect(screen.queryByRole("radiogroup", { name: "Speed" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Thinking" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]![0] as AgentRunDefaultsSave;
+    expect(saved.runConfig?.modelName).toBe("claude-haiku-4-5");
+    expect(saved.runConfig?.serviceTier).toBeUndefined();
+    expect(saved.runConfig?.thinkingMode).toBeUndefined();
   });
 
   it("saves the speed and thinking picked on their own switches", async () => {

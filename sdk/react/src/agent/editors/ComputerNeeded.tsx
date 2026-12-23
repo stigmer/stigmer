@@ -9,7 +9,8 @@
  * Giving it one is its own save, a new version of the agent, as the
  * Computer switch's is.
  *
- * Pinned by `__tests__/HooksEditor.test.tsx` and `__tests__/EnvironmentEditor.test.tsx`.
+ * Pinned by `__tests__/HooksEditor.test.tsx`, `__tests__/ToolsEditor.test.tsx`
+ * and `../__tests__/AgentDetailView.environment.test.tsx`.
  */
 
 import { Notice } from "../../internal/surface/Notice.js";

@@ -19,11 +19,22 @@
  * the box as written, run in bash; Give up after is its timeout, Claude
  * Code's 600 seconds when unset.
  *
+ * A stored rule the form can't write back as it is reads as remove-only:
+ * several commands, an event the form doesn't write, or conditions the
+ * form would write differently (a condition on tools kept as written, on
+ * several kinds or on a server, or on some of a kind's names), since
+ * saving it would drop or widen them. A rule opened in the form is saved
+ * where it is now (`locateRule`): the hooks may have been read again since.
+ *
  * Pinned by `__tests__/hook-model.test.ts`.
  */
 
+import { equals } from "@bufbuild/protobuf";
 import type { HookSource } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
-import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
+import {
+  HookFormat,
+  HookGroupSchema,
+} from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import type { HookSourceInput } from "@stigmer/client";
 
@@ -297,7 +308,7 @@ export function draftOf(group: HookGroup): RuleDraft | null {
   if (specs.some((spec) => spec === null || spec !== specs[0])) return null;
   const tools = choicesOf(group.matcher);
   const ready = when === "before" ? readyAnswerOf(first.command) : null;
-  return {
+  const draft: RuleDraft = {
     when,
     tools,
     rawMatcher: group.matcher,
@@ -307,6 +318,43 @@ export function draftOf(group: HookGroup): RuleDraft | null {
     timeout: first.timeoutSeconds > 0 ? String(first.timeoutSeconds) : "",
     why: ready?.why ?? "",
   };
+  // Saving writes the conditions again from the form: a rule whose
+  // conditions would come back different can only be removed.
+  const written = (groupOf(draft).handlers ?? []).map(
+    (handler) => handler.condition ?? "",
+  );
+  const stored = group.handlers.map((handler) => handler.condition);
+  if (
+    written.length !== stored.length ||
+    written.some((condition, index) => condition !== stored[index])
+  )
+    return null;
+  return draft;
+}
+
+/**
+ * Where a rule opened from `was` is in `hooks` now, found by what it holds:
+ * the hooks may have been read again since (a save that met someone else's).
+ * `null` when no rule holds it any more.
+ */
+export function locateRule(
+  hooks: readonly HookSource[],
+  stored: HookGroup,
+  was: { readonly source: number; readonly group: number },
+): { readonly source: number; readonly group: number } | null {
+  const holds = (source: number, group: number): boolean => {
+    const value = hooks[source]?.source;
+    const found =
+      value?.case === "inline" ? value.value.groups[group] : undefined;
+    return found !== undefined && equals(HookGroupSchema, found, stored);
+  };
+  if (holds(was.source, was.group)) return was;
+  for (const [source, entry] of hooks.entries()) {
+    if (entry.source.case !== "inline") continue;
+    for (const group of entry.source.value.groups.keys())
+      if (holds(source, group)) return { source, group };
+  }
+  return null;
 }
 
 /** Every rule of the agent's own hooks, in order. */

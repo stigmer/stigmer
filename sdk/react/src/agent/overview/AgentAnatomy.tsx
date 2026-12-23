@@ -19,7 +19,7 @@
 // Instructions and Skills parts carry its hints.
 //
 // The words are `anatomy-words.ts`'s. Pinned by
-// `__tests__/AgentAnatomy.test.tsx` and the agent page's tests.
+// `__tests__/part-rows.test.tsx` and the agent page's tests.
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus, Puzzle, TriangleAlert, Zap } from "lucide-react";
@@ -82,11 +82,13 @@ import {
 import { HookRuleForm, HooksList } from "../editors/HooksEditor.js";
 import {
   groupOf,
+  locateRule,
   NEW_RULE,
   storedRules,
   withRule,
   type RuleDraft,
 } from "../editors/hook-model.js";
+import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { agentHarnessOf } from "../run-defaults.js";
 import {
@@ -1313,7 +1315,12 @@ type HooksOpen =
   | { readonly kind: "list" }
   | {
       readonly kind: "form";
-      readonly at: { readonly source: number; readonly group: number } | null;
+      /** The rule opened, where it was and what it held; `null` for a new one. */
+      readonly at: {
+        readonly source: number;
+        readonly group: number;
+        readonly stored: HookGroup;
+      } | null;
       readonly initial: RuleDraft;
     };
 
@@ -1332,11 +1339,19 @@ function HooksPart(props: PartProps) {
   }, [props.startOpen]);
   const hasRules =
     storedRules(hooks).length > 0 || props.pluginHooks.length > 0;
+  // The rule the form opened no longer holds what it did: someone else
+  // changed or removed it, so it is not saved anywhere.
+  const [lost, setLost] = useState(false);
   const close = () => {
+    setLost(false);
     setOpen(null);
     props.onClose();
   };
-  const back = () => (hasRules ? setOpen({ kind: "list" }) : close());
+  const back = () => {
+    setLost(false);
+    if (hasRules) setOpen({ kind: "list" });
+    else close();
+  };
   const save = (next: ReturnType<typeof withRule>) =>
     props.saveField("hooks", next.length > 0 ? next : undefined);
   const servers = serverSources(agent, parts);
@@ -1358,7 +1373,11 @@ function HooksPart(props: PartProps) {
           rule.draft &&
           setOpen({
             kind: "form",
-            at: { source: rule.source, group: rule.group },
+            at: {
+              source: rule.source,
+              group: rule.group,
+              stored: rule.stored,
+            },
             initial: rule.draft,
           })
         }
@@ -1379,7 +1398,18 @@ function HooksPart(props: PartProps) {
         initial={open.initial}
         submitLabel={open.at === null ? "Add rule" : "Save rule"}
         onSubmit={async (draft) => {
-          if (await save(withRule(hooks, open.at, groupOf(draft))))
+          // Saved where the rule is now: a save that met someone else's
+          // has read the hooks again, and the rules may have moved.
+          const at =
+            open.at === null
+              ? null
+              : locateRule(hooks, open.at.stored, open.at);
+          if (open.at !== null && at === null) {
+            setLost(true);
+            return;
+          }
+          setLost(false);
+          if (await save(withRule(hooks, at, groupOf(draft))))
             setOpen({ kind: "list" });
         }}
         onCancel={back}
@@ -1390,7 +1420,7 @@ function HooksPart(props: PartProps) {
           void props.saveField("computer", Computer.REQUIRED)
         }
         busy={props.isSaving}
-        trouble={trouble}
+        trouble={lost ? { kind: "stale", message: "" } : trouble}
       />
     );
 

@@ -17,17 +17,29 @@
  * One component each: a change to an uploader reaches both places. Each
  * pick writes the whole list back: a kept reference goes by the id it
  * holds with its pin (`keptReference`), a new one by its id with no pin.
+ * A reference to another organization's part the list doesn't show leads
+ * the list, named as the agent page names it, On this agent with Remove.
  *
- * Pinned by `__tests__/PartEditors.test.tsx`.
+ * Pinned by `__tests__/PartEditors.uploads.test.tsx` (the uploaders),
+ * `../__tests__/AgentDetailView.pluginParts.test.tsx` and
+ * `../__tests__/AgentDetailView.subagents.test.tsx` (the lists).
  */
 
 import { useState, type ReactNode } from "react";
+import { create } from "@bufbuild/protobuf";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { Plus } from "lucide-react";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
+import {
+  SearchResultSchema,
+  type SearchResult,
+} from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { ResourceRef } from "@stigmer/client";
-import { useAgentSearch } from "@stigmer/react-core";
+import {
+  useAgentSearch,
+  type UseResourceSearchReturn,
+} from "@stigmer/react-core";
 import { Button } from "../../button/Button.js";
 import { LinkButton, type RenderLink } from "../../button/LinkButton.js";
 import {
@@ -37,6 +49,8 @@ import {
 } from "../../internal/DialogShell.js";
 import { keptReference } from "../../internal/kept-reference.js";
 import { useOrganization } from "../../organization/useOrganization.js";
+import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
+import { isFromOtherOrg, referenceLabel } from "../overview/references.js";
 import { PluginUploader } from "../../plugin/PluginUploader.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
 import { usePluginSearch } from "../../plugin/usePluginSearch.js";
@@ -71,6 +85,33 @@ export function refersTo(
 ): boolean {
   if (ref.id !== "" && result.id !== "") return ref.id === result.id;
   return ref.slug === result.slug && (ref.org || agentOrg) === result.org;
+}
+
+/**
+ * The agent's references to another organization's parts that the list
+ * doesn't show, as rows: named as the agent page names them, each On this
+ * agent, so it can be removed here.
+ */
+function useElsewhere(
+  props: PartEditorProps,
+  search: UseResourceSearchReturn,
+  kind: ApiResourceKind,
+): SearchResult[] {
+  const slugForOrg = useOrgSlugForId();
+  return props.refs
+    .filter(
+      (ref) =>
+        isFromOtherOrg(ref, props.org) &&
+        !search.results.some((result) => refersTo(ref, result, props.org)),
+    )
+    .map((ref) =>
+      create(SearchResultSchema, {
+        id: ref.id,
+        org: ref.org,
+        slug: ref.slug,
+        name: referenceLabel(kind, ref, props.org, slugForOrg),
+      }),
+    );
 }
 
 /** The list's three writes: the stored list, plus one, or less one. */
@@ -139,6 +180,7 @@ export interface SkillsEditorProps extends PartEditorProps {
 /** The Skills editor: the organization's skills, and Upload. */
 export function SkillsEditor(props: SkillsEditorProps) {
   const search = useSkillSearch(props.org);
+  const elsewhere = useElsewhere(props, search, ApiResourceKind.skill);
   const writes = listWrites(props);
   const canUpload = useCanCreateSkill(
     props.org !== "" ? props.org : null,
@@ -161,6 +203,7 @@ export function SkillsEditor(props: SkillsEditorProps) {
       <PartPicker
         what="skills"
         search={search}
+        elsewhere={elsewhere}
         isOn={writes.isOn}
         onAdd={(result) => writes.add(result)}
         onRemove={writes.remove}
@@ -226,6 +269,7 @@ export interface PluginsEditorProps extends PartEditorProps {
 /** The Plugins editor: the organization's plugins, Upload and the Marketplace, for its admins. */
 export function PluginsEditor(props: PluginsEditorProps) {
   const search = usePluginSearch(props.org);
+  const elsewhere = useElsewhere(props, search, ApiResourceKind.plugin);
   const writes = listWrites(props);
   const admin = useCanCreatePlugin(props.org !== "" ? props.org : null).allowed;
   const [uploading, setUploading] = useState(false);
@@ -247,6 +291,7 @@ export function PluginsEditor(props: PluginsEditorProps) {
       <PartPicker
         what="plugins"
         search={search}
+        elsewhere={elsewhere}
         isOn={writes.isOn}
         onAdd={(result) => writes.add(result)}
         onRemove={writes.remove}
@@ -319,6 +364,7 @@ export interface SubagentsEditorProps extends PartEditorProps {
 /** The Subagents editor: the organization's agents, but this one. */
 export function SubagentsEditor(props: SubagentsEditorProps) {
   const search = useAgentSearch(props.org);
+  const elsewhere = useElsewhere(props, search, ApiResourceKind.agent);
   // An added agent goes with no pin: the server pins it to that agent's latest.
   const writes = listWrites(props, ({ version: _pin, ...ref }) => ref);
   const full =
@@ -329,6 +375,7 @@ export function SubagentsEditor(props: SubagentsEditorProps) {
     <PartPicker
       what="agents"
       search={search}
+      elsewhere={elsewhere}
       isOn={writes.isOn}
       hide={(result) =>
         result.org === props.self.org && result.slug === props.self.slug

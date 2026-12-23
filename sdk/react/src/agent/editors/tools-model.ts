@@ -15,6 +15,10 @@
  * writes `tools` with what is on. Each action of a server that answered is
  * written by name, so a new action follows the question too; a server that
  * hasn't answered keeps its stored entries until its one switch is touched.
+ * A built-in left as it was, with the question unchanged, keeps its stored
+ * entries in the list the editor writes exactly, so a specifier the runner
+ * reads more finely (`Agent(researcher)` in `tools`, only that subagent
+ * type) is never widened to the whole tool.
  * An entry the editor doesn't show (`Skill`, a server the agent no longer
  * has, a name no engine knows) stays in the list it was in. The shell never
  * goes into `tools` on an agent with no computer, which the server refuses.
@@ -195,11 +199,23 @@ export function writeTools(
   // nothing about it or the question changed; otherwise it is written whole.
   const keptExactly = (segment: string): boolean =>
     !answered.has(segment) && !touched.has(segment) && !modeChanged && !star;
+  // A built-in left as it was, in the state the written list records (on
+  // in `tools`, off in `disallowed_tools`), keeps its entries there.
+  const wanted = draft.newTools === "off";
+  const builtinKept = (tool: ClaudeTool): boolean => {
+    const now = draft.builtin[tool] ?? true;
+    return (
+      !modeChanged &&
+      now === wanted &&
+      now === storedOn(stored, { kind: "builtin", tool })
+    );
+  };
   // What the editor rewrites: the shown built-ins, `mcp__*`, and the entries
   // of every server on the agent not kept exactly. Everything else is kept.
-  const rewritten = (entry: string): boolean => {
+  const rewritten = (entry: string, inWritten: boolean): boolean => {
     const tool = builtinToolOf(entry);
-    if (tool !== undefined) return SHOWN.has(tool);
+    if (tool !== undefined)
+      return SHOWN.has(tool) && !(inWritten && builtinKept(tool));
     if (entry === "mcp__*") return servers.length > 0;
     const segment = segmentOf(entry);
     return segment !== null && onAgent.has(segment) && !keptExactly(segment);
@@ -208,17 +224,17 @@ export function writeTools(
   // Without a computer the shell is off whatever the lists say: a "never"
   // entry for it is kept, and it is never listed among "only these".
   const keptTools = stored.tools.filter(
-    (entry) => !rewritten(entry) && !(isShell(entry) && !computer),
+    (entry) => !rewritten(entry, wanted) && !(isShell(entry) && !computer),
   );
   const keptNever = stored.disallowedTools.filter(
-    (entry) => !rewritten(entry) || (isShell(entry) && !computer),
+    (entry) => !rewritten(entry, !wanted) || (isShell(entry) && !computer),
   );
 
-  const wanted = draft.newTools === "off";
   const written: string[] = [];
   for (const { tools } of TOOL_GROUPS) {
     for (const [tool] of tools) {
       if (tool === "Bash" && !computer) continue;
+      if (builtinKept(tool)) continue;
       if ((draft.builtin[tool] ?? true) === wanted) written.push(tool);
     }
   }

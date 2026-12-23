@@ -5,8 +5,10 @@
  * answer must print exactly the decision Claude Code reads, its reason
  * quoted safely for bash, and be read back as that answer; a match must
  * become one `Tool(what)` condition per tool name; a rule the form can't say
- * must stay as stored; and changing one rule must send every other rule,
- * handler fields included, as stored.
+ * must stay as stored, a condition it would drop or widen included; a rule
+ * opened before the hooks were read again is found where it is now; and
+ * changing one rule must send every other rule, handler fields included,
+ * as stored.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
@@ -20,6 +22,7 @@ import {
   choicesOf,
   draftOf,
   groupOf,
+  locateRule,
   matcherOf,
   NEW_RULE,
   readyAnswerOf,
@@ -254,6 +257,60 @@ describe("stored rules", () => {
         }),
       ),
     ).toBeNull();
+  });
+
+  it("reads a rule whose conditions the form would write differently as removable only", () => {
+    const rule = (matcher: string, ...conditions: string[]) =>
+      draftOf(
+        create(HookGroupSchema, {
+          event: "PreToolUse",
+          matcher,
+          handlers: conditions.map((condition) => ({
+            command: readyCommand("allow", ""),
+            condition,
+          })),
+        }),
+      );
+    // Several kinds, tools kept as written, a server: the form writes no condition.
+    expect(rule("Bash|Read", "Bash(git status)")).toBeNull();
+    expect(rule("Edit", "Edit(src/**)")).toBeNull();
+    expect(
+      rule("mcp__ledger__post_adjustment", "mcp__ledger__post_adjustment(x)"),
+    ).toBeNull();
+    // Some of a kind's names: the form writes one per name.
+    expect(rule("Write|Edit", "Edit(src/**)")).toBeNull();
+    expect(rule("Write|Edit", "Write(src/**)", "Edit(src/**)")).toMatchObject({
+      tools: [{ kind: "write" }],
+      match: "src/**",
+      then: "allow",
+    });
+  });
+
+  it("finds an opened rule where it is now, or says it is gone", () => {
+    const [first, second] = GROUPS;
+    const shifted = [
+      create(HookSourceSchema, {
+        source: {
+          case: "inline",
+          value: { format: HookFormat.CLAUDE_CODE, groups: [second!] },
+        },
+      }),
+    ];
+    expect(locateRule(HOOKS, second!, { source: 0, group: 1 })).toEqual({
+      source: 0,
+      group: 1,
+    });
+    expect(locateRule(shifted, second!, { source: 0, group: 1 })).toEqual({
+      source: 0,
+      group: 0,
+    });
+    expect(locateRule(shifted, first!, { source: 0, group: 0 })).toBeNull();
+    expect(
+      locateRule([create(HookSourceSchema, {}), ...shifted], second!, {
+        source: 0,
+        group: 0,
+      }),
+    ).toEqual({ source: 1, group: 0 });
   });
 
   it("replaces one rule and sends the other as stored", () => {
