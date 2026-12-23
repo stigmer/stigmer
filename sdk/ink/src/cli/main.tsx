@@ -33,30 +33,37 @@ export interface CliDeps {
 
 const DEFAULT_DEPS: CliDeps = { createClient: createNodeClient, run: runInTerminal };
 
-/** What a watch saw last: the newest turn, or the error that kept the session from loading. */
+/** What a watch saw last: the newest turn, whether a newer one was missing, or the error that kept the session or its events from loading. */
 interface Watched {
   newest?: Turn;
+  turnsMissing?: boolean;
   loadError?: Error;
 }
 
 /**
  * Watching a session someone else answers: it settles no ask (a pending
  * approval stays theirs), and off a terminal it returns once the session has
- * loaded and its newest turn ended. It records what it saw until it closed,
- * for the exit code.
+ * loaded and its newest turn ended, or the server refused its events. It
+ * records what it saw until it closed, for the exit code.
  */
 function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: string; org: string; live: boolean; canAnswer: boolean; seen: Watched; view: OpenView }) {
   const watch = React.useMemo<TurnWatch>(
     () => ({
-      onTurns: (turns: readonly Turn[], isLoading) => {
+      onTurns: (turns: readonly Turn[], turnsMissing) => {
         if (view.isClosing()) return;
         seen.newest = turns.at(-1);
-        if (isLoading) return;
+        seen.turnsMissing = turnsMissing;
+        if (turnsMissing) return;
         const ended = seen.newest === undefined || (seen.newest.status !== undefined && seen.newest.ended);
         if (!canAnswer && ended) view.close();
       },
       onLoadError: (error) => {
         if (view.isClosing()) return;
+        seen.loadError = error;
+        view.close();
+      },
+      onStreamError: (error) => {
+        if (view.isClosing() || canAnswer) return;
         seen.loadError = error;
         view.close();
       },
@@ -79,9 +86,10 @@ function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: str
   );
 }
 
-/** A watch's exit code: the load error's, else the newest turn's phase (none: 0), else 130 when stopped first. */
+/** A watch's exit code: the load error's, else 130 when it closed before the newest turn was seen to end, else that turn's phase (no turns: 0, or 130 when stopped). */
 function watchExitCode(seen: Watched, stopped: boolean): number {
   if (seen.loadError !== undefined) return failureExitCode(seen.loadError);
+  if (seen.turnsMissing === true) return ExitCode.Interrupted;
   const newest = seen.newest;
   if (newest === undefined) return stopped ? ExitCode.Interrupted : ExitCode.Success;
   const ended = newest.status !== undefined && newest.ended;
