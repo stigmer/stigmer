@@ -214,6 +214,7 @@ export function VisitorChat({
           title={profile.name || slug}
           includeMyVault={linkAudience === "org"}
           enableGitHub={false}
+          showNewConversation={false}
           heading={heading ?? `Chat with ${profile.name || slug}`}
           placeholder={placeholder ?? "Ask anything\u2026"}
           onSessionChange={handleSessionChange}

@@ -29,6 +29,7 @@ import { useModelRegistry } from "../models/useModelRegistry.js";
 import type { AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
 import { asksForProviderKey, type SessionAudience } from "./audience.js";
 import { engineModelOf, rememberedModel } from "./engine-model.js";
+import { keyHolderOf } from "./missing-key.js";
 
 const MissingKeyNotice = lazy(() => import("../billing/ProviderKeyNotice.js").then((m) => ({ default: m.MissingKeyNotice })));
 
@@ -79,15 +80,13 @@ export function ConnectStep({
   const provider = known || flowProvider;
 
   if (!asksForProviderKey(audience)) {
-    const availability = hub.providers?.find((report) => report.provider === known)?.availability;
-    const runnersLackIt = availability?.state === "missing" && availability.scope === "runners";
     // An agent that could not be read names no provider, nor does a model
     // the server judges none for: the engine's default would be a guess.
     const unread = agentRef !== null && agent === null;
     return (
       <Suspense fallback={null}>
         <MissingKeyNotice
-          holder={runnersLackIt ? "runners" : { org: hub.org }}
+          holder={keyHolderOf(hub, known)}
           provider={isLoading ? undefined : unread ? "" : known}
         />
       </Suspense>

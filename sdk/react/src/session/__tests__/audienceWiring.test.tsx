@@ -823,6 +823,17 @@ describe("SessionViewer — audience wiring", () => {
     expect(screen.getByRole("alert").textContent).toContain("Your organization has used this month's agent hours.");
     expect(screen.getByRole("link", { name: "View plans" }).getAttribute("href")).toBe("/settings/billing");
   });
+
+  it("tells an app's user whose reply met used-up hours only that the assistant reached its limit (stigmer#3638)", async () => {
+    const { refusal } = await import("../../billing/__tests__/fixtures");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    stubConv.sendError = refusal("This organization has used its agent hours.", "AGENT_HOURS_USED_UP", { org: "acme", plan: "Free" });
+    render(<SessionViewer sessionId="ses_1" org="acme" audience="endUser" />);
+
+    expect(screen.getByRole("alert").textContent).toBe("This assistant has reached its limit for now. Try again later.");
+    expect(screen.queryByRole("link", { name: "View plans" })).toBeNull();
+    log.mockRestore();
+  });
 });
 
 describe("owner-pinned runConfig wiring (#664)", () => {

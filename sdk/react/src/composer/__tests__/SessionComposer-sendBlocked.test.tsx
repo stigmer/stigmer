@@ -3,7 +3,8 @@
  * cannot run here (`sendBlockedReason`), the message can still be written,
  * but Send stays disabled, carries the reason as its accessible description,
  * and Enter sends nothing. The reason is a line anyone can read under the
- * box, the very element Send's description names, printed once. Without a
+ * box, the very element Send's description names, printed once, or kept for
+ * screen readers alone where the host shows it above the box. Without a
  * reason, the same message sends. The
  * suite's title holds CON-03 on the UX bar (test/ux-bar.json): the launcher
  * says a provider is missing before a run fails.
@@ -35,9 +36,9 @@ function Wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function renderComposer(sendBlockedReason?: string) {
+function renderComposer(sendBlockedReason?: string, sendBlockedReasonShown?: boolean) {
   const onSubmit = vi.fn();
-  render(<SessionComposer onSubmit={onSubmit} org="acme" sendBlockedReason={sendBlockedReason} />, { wrapper: Wrapper });
+  render(<SessionComposer onSubmit={onSubmit} org="acme" sendBlockedReason={sendBlockedReason} sendBlockedReasonShown={sendBlockedReasonShown} />, { wrapper: Wrapper });
   const textarea = screen.getByRole("textbox");
   fireEvent.change(textarea, { target: { value: "Summarise the open issues" } });
   return { onSubmit, textarea, send: screen.getByRole("button", { name: "Send message" }) };
@@ -69,6 +70,15 @@ describe("CON-03 Send is held, with its reason, while the chosen model cannot ru
     const form = screen.getByRole("form");
     expect(form.contains(line)).toBe(true);
     expect(form.firstElementChild?.contains(line)).toBe(false);
+  });
+
+  it("keeps the reason for screen readers alone where the host already shows it above the box", () => {
+    const { send } = renderComposer(REASON, true);
+
+    expect(send).toHaveProperty("disabled", true);
+    const line = document.getElementById(send.getAttribute("aria-describedby") ?? "");
+    expect(line?.textContent).toBe(REASON);
+    expect(line?.closest(".stg\\:sr-only")).not.toBeNull();
   });
 
   it("sends the same message when nothing holds it", () => {

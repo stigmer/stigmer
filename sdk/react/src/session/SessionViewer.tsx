@@ -838,7 +838,19 @@ export function SessionViewer({
   }
 
   if (conv.loadError) {
-    return <SessionLoadError error={conv.loadError} />;
+    // The host's actions stay above it: a way to another conversation is
+    // needed most when this one will not open.
+    return headerActions == null ? (
+      <SessionLoadError error={conv.loadError} />
+    ) : (
+      <SessionViewerLayout
+        className={className}
+        headerActions={headerActions}
+        splitStorageKey="stgm-session-chat-width"
+        conversation={<SessionLoadError error={conv.loadError} />}
+        panel={null}
+      />
+    );
   }
 
   if (!conv.session && !conv.isLoading) {
@@ -1689,7 +1701,7 @@ function SendErrorBanner({
     );
   }
   if (agentHoursUsedUp(error) !== null) {
-    return <AgentHoursNotice error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
+    return <AgentHoursNotice error={error} audience={audience} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
   }
   return <ErrorMessage error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
 }

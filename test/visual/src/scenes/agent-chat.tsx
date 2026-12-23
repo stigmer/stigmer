@@ -10,13 +10,16 @@
 // user's words. The handover's chat is the page as `stigmer app-handover`
 // writes it, with every developer control switched off; the customer's chat
 // is that chat on a conversation, in a panel beside the app's page, with no
-// summary and no download (stigmer/stigmer#3628), finished or at work; and a
+// summary and no download (stigmer/stigmer#3628), finished or at work, or
+// as a page of its own, with New conversation above it; and a
 // customer's first message refused for the organization's missing model key
 // reads that the assistant can't answer yet (stigmer/stigmer#3633).
 import type { ReactElement } from "react";
-import { clone } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
+import { RunConfigSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/invocation_pb";
+import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
@@ -120,7 +123,8 @@ export function agentChatSetupFailedScene(failure: ChatSetupFailure): Drawing {
 
 /**
  * `<AgentChat>` exactly as `stigmer app-handover` writes it, on a new
- * conversation: the agent, then the seven lines that leave an app's users the
+ * conversation: the agent, the line
+ * that keeps the conversation over a reload, then the seven lines that leave an app's users the
  * conversation, a message box and Send (sdk/typescript/src/app-handover.ts).
  */
 export function agentChatHandoverScene(): Drawing {
@@ -135,6 +139,7 @@ export function agentChatHandoverScene(): Drawing {
       <div style={{ height: "calc(100vh - 48px)" }}>
         <AgentChat
           agent={`${ORGANIZATION.metadata!.slug}/${AGENT.slug}`}
+          rememberSession
           showInteractionModePicker={false}
           showModelSelector={false}
           enableWorkspace={false}
@@ -179,6 +184,64 @@ export function agentChatCustomerScene(name: ScenarioName): Drawing {
         />,
         true,
       ),
+  };
+}
+
+/** The handover's chat as a page of its own, on a conversation: New conversation in a row above it. */
+export function agentChatCustomerPageScene(name: ScenarioName): Drawing {
+  const scenario = scenarios[name];
+  const session = scenario.session ?? samples.session();
+  return {
+    inOrganization: true,
+    routes: sessionRoutes(scenario),
+    liveRoutes: () => new LiveConversation(scenario).routes(),
+    render: () => (
+      <div style={{ height: "calc(100vh - 48px)" }}>
+        <AgentChat
+          agent={`${AGENT.org}/${AGENT.slug}`}
+          org={session.metadata!.org}
+          defaultSessionId={session.metadata!.id}
+          showInteractionModePicker={false}
+          showModelSelector={false}
+          enableWorkspace={false}
+          enableFiles={false}
+          showRunSettings={false}
+          showSessionSummary={false}
+          transcriptExport={false}
+        />
+      </div>
+    ),
+  };
+}
+
+/**
+ * An app's customer whose agent runs a model the organization has no key
+ * for, while another provider's is there: the plain sentence, or, where the
+ * app offers the model picker, the line that asks them to pick another.
+ */
+export function agentChatMissingModelScene(offersPicker: boolean): Drawing {
+  const agent = samples.agent();
+  agent.spec!.harness = Harness.STIGMER;
+  agent.spec!.runConfig = create(RunConfigSchema, { modelName: "gpt-5.2" });
+  return {
+    inOrganization: true,
+    routes: (router: ConnectRouter) => {
+      launcherRoutes(ANTHROPIC_ONLY, "member")(router);
+      router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
+      router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
+    },
+    render: () => (
+      <div style={{ height: "calc(100vh - 48px)" }}>
+        <AgentChat
+          agent={`${ORGANIZATION.metadata!.slug}/${AGENT.slug}`}
+          showInteractionModePicker={false}
+          showModelSelector={offersPicker}
+          enableWorkspace={false}
+          enableFiles={false}
+          showRunSettings={false}
+        />
+      </div>
+    ),
   };
 }
 

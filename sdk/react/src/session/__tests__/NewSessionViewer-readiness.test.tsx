@@ -10,7 +10,9 @@
  * nothing. Opened for an agent, the connect step names the provider that
  * agent needs, not the engine's default, and an app's user reads the plain
  * sentence in its place while the developer reads the provider in the
- * browser console. A guest is never judged. The composer is a probe that records
+ * browser console. So does an app's user whose agent's own model alone cannot
+ * run, above the box, or, where they can pick a model, the line that asks
+ * them to. A guest is never judged. The composer is a probe that records
  * what the launcher hands it; the held Send itself is pinned on the real
  * composer in SessionComposer-sendBlocked. The suite's title holds CON-03 on
  * the UX bar (test/ux-bar.json). A host's header (`headerContent`, the
@@ -478,6 +480,60 @@ describe("the connect step of a launcher opened for an agent (stigmer#4012)", ()
         `Stigmer: the organization ${PARENT_ID} has no model key, so its agents cannot answer; an admin adds one in the console's Models & providers`,
       ]),
     );
+  });
+
+  describe("when only the agent's own model cannot run", () => {
+    /** The launcher as the flow has it once it holds the agent, which runs GPT-5 where only Anthropic is connected. */
+    async function onMissingModel(audience: "endUser" | "integrator", props: Partial<NewSessionViewerProps>) {
+      mockFlow = {
+        ...flow,
+        agentRef: { org: ORG_ID, slug: "helper" } as never,
+        agentRunDefaults: { modelName: "gpt-5" } as never,
+      };
+      renderForAgent(async () => agentOn(Harness.STIGMER, "gpt-5"), audience, server({ readiness: ANTHROPIC_CONNECTED }), {
+        org: PARENT_ID,
+        initialAgentRef: { org: ORG_ID, slug: "helper" },
+        ...props,
+      });
+      await waitFor(() => expect(lastComposer()?.sendBlockedReason).toBeDefined());
+    }
+
+    it("tells an app's user the plain sentence once, over a box that stays, and the developer the provider", async () => {
+      const lines = developerLines();
+      await onMissingModel("endUser", { showModelSelector: false });
+
+      expect((await screen.findByRole("alert")).textContent).toBe(PLAIN_SENTENCE);
+      expect(screen.getByTestId("composer-probe")).toBeTruthy();
+      expect(lastComposer()).toMatchObject({ sendBlockedReason: PLAIN_SENTENCE, sendBlockedReasonShown: true });
+      expect(screen.queryByText(/OpenAI|Connect/)).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+      await waitFor(() =>
+        expect(lines()).toEqual([
+          `Stigmer: the organization ${PARENT_ID} has no OpenAI key, so its agents cannot answer; an admin adds one in the console's Models & providers`,
+        ]),
+      );
+    });
+
+    it("asks an app's user who can pick a model to pick another, and the picker names no key", async () => {
+      const lines = developerLines();
+      await onMissingModel("endUser", {});
+
+      expect((await screen.findByRole("alert")).textContent).toBe("This model isn't available here. Pick another one.");
+      expect(lastComposer()).toMatchObject({
+        showModelSelector: true,
+        sendBlockedReason: "This model isn't available here. Pick another one.",
+        modelNotReadyLabel: "Not available here",
+      });
+      expect(lines().every((line) => !line.includes("Anthropic"))).toBe(true);
+    });
+
+    it("keeps the Console's people the line that says what to connect", async () => {
+      await onMissingModel("integrator", {});
+
+      expect(await screen.findByText(/Connect OpenAI to run GPT-5/)).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(lastComposer()).toMatchObject({ sendBlockedReasonShown: false, modelNotReadyLabel: undefined });
+    });
   });
 
   it("goes by the agent a launch names", async () => {

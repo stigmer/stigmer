@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
-import { KeyRound } from "lucide-react";
+import { Ban, KeyRound, type LucideIcon } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import { useStigmerPortalContainer } from "../portal-container.js";
 import { Button } from "../button/Button.js";
@@ -172,6 +172,12 @@ export interface ModelSelectorProps {
    * is not marked. Omitted, nothing is marked.
    */
   readonly readinessOf?: ModelReadinessLookup;
+  /**
+   * The mark on a model that cannot run here, in place of the key it needs
+   * ("Needs an Anthropic key"): for people who cannot add one, such as an
+   * app's own users.
+   */
+  readonly notReadyLabel?: string;
 }
 
 /**
@@ -239,6 +245,7 @@ export function ModelSelector({
   thinkingMode = "disabled",
   onThinkingModeChange,
   readinessOf,
+  notReadyLabel,
 }: ModelSelectorProps) {
   const portalContainer = useStigmerPortalContainer();
 
@@ -263,10 +270,13 @@ export function ModelSelector({
   const needsOf = useCallback(
     (modelId: string): string | undefined => {
       const readiness = readinessOf?.(activeHarness, modelId);
-      return readiness?.availability.state === "missing" ? needsKeyLabel(readiness.provider) : undefined;
+      return readiness?.availability.state === "missing" ? (notReadyLabel ?? needsKeyLabel(readiness.provider)) : undefined;
     },
-    [readinessOf, activeHarness],
+    [readinessOf, activeHarness, notReadyLabel],
   );
+
+  // A key beside the mark only where the mark names one.
+  const NeedsIcon = notReadyLabel === undefined ? KeyRound : Ban;
 
   const [open, setOpen] = useState(false);
   const [harnessOpen, setHarnessOpen] = useState(false);
@@ -524,7 +534,7 @@ export function ModelSelector({
         <span className={cn("stg:truncate", selectedNeeds !== undefined && "stg:sm:shrink-0 stg:@max-md/composer-toolbar:shrink")}>{triggerLabel}</span>
         {selectedNeeds !== undefined && (
           <span className="stg:inline-flex stg:min-w-0 stg:items-center stg:gap-1 stg:text-2xs stg:text-muted-foreground">
-            <KeyRound aria-hidden className="stg:size-3 stg:shrink-0" />
+            <NeedsIcon aria-hidden className="stg:size-3 stg:shrink-0" />
             <span className="stg:truncate stg:max-sm:sr-only stg:@max-md/composer-toolbar:sr-only">{selectedNeeds}</span>
           </span>
         )}
@@ -759,6 +769,7 @@ export function ModelSelector({
                           showDescription={false}
                           showSpeedBadge={showSpeedBadge}
                           needs={needsOf(model.modelId)}
+                          needsIcon={NeedsIcon}
                           onClick={() => selectModel(model)}
                         />
                       ))}
@@ -774,6 +785,7 @@ export function ModelSelector({
                       showDescription={showDescriptions && !compact && !isSearching && !showAll}
                       showSpeedBadge={showSpeedBadge}
                       needs={needsOf(model.modelId)}
+                      needsIcon={NeedsIcon}
                       onClick={() => selectModel(model)}
                       onMouseEnter={() => setHighlightIdx(idx)}
                     />
@@ -812,6 +824,8 @@ interface ModelRowProps {
   showSpeedBadge: boolean;
   /** What the model needs before it can run here ("Needs an Anthropic key"); absent when it can. */
   needs?: string;
+  /** The icon beside {@link needs}. */
+  needsIcon: LucideIcon;
   onClick: () => void;
   onMouseEnter?: () => void;
 }
@@ -823,6 +837,7 @@ function ModelRow({
   showDescription,
   showSpeedBadge,
   needs,
+  needsIcon: NeedsIcon,
   onClick,
   onMouseEnter,
 }: ModelRowProps) {
@@ -874,7 +889,7 @@ function ModelRow({
 
       {needs !== undefined && (
         <span className="stg:mt-0.5 stg:flex stg:items-center stg:gap-1 stg:text-left stg:text-2xs stg:text-muted-foreground">
-          <KeyRound aria-hidden className="stg:size-3 stg:shrink-0" />
+          <NeedsIcon aria-hidden className="stg:size-3 stg:shrink-0" />
           {needs}
         </span>
       )}

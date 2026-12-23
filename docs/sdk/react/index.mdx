@@ -63,8 +63,17 @@ state of the thread.
 
 The popup never traps focus or takes a key from your page. Escape closes it
 while focus is inside, and its button says what the Agent is doing while it is
-closed. The chat writes no storage: keep the ID `onSessionChange` hands you to
-reopen a conversation after a reload, and pass it back as `defaultSessionId`.
+closed.
+
+The chat stores nothing unless you pass `rememberSession`. With it, a reload shows
+the same conversation: the chat keeps its ID in that browser tab, and forgets it
+when your user starts a new conversation or closes the tab. When your user signs
+out, drop their Stigmer token, or the next person on that tab still counts as
+them. To keep the ID yourself, take it from `onSessionChange` and pass it back as
+`defaultSessionId`.
+
+On a page, **New conversation** sits above the conversation. The panel and popup
+have it in their header. Pass `showNewConversation={false}` if your app has its own.
 
 ## Setup
 

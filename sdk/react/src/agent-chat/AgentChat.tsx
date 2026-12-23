@@ -42,7 +42,7 @@ import {
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, LoaderCircle, MessageCircle, SquarePen, X } from "lucide-react";
+import { Check, ChevronDown, LoaderCircle, MessageCircle, X } from "lucide-react";
 import type { CustomToolInput, ResourceRef } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import { ToolTokensProvider, type ToolTokens } from "@stigmer/react-core";
@@ -71,6 +71,7 @@ import { ChatActivityReporterContext, type ChatActivity } from "./chat-activity.
 import { LazySessionViewer, preloadSessionViewer } from "./LazySessionViewer.js";
 import { ReopenConversation, type ReopenAnswer } from "./ReopenConversation.js";
 import { useRememberedSession } from "./useRememberedSession.js";
+import { FRAME_ICON_BUTTON, NewConversationButton } from "./NewConversationButton.js";
 
 /** No tool server of the host's: nothing is written before a send. */
 const NO_TOOL_TOKENS: ToolTokens = {};
@@ -283,6 +284,14 @@ export interface AgentChatProps {
    */
   readonly showWorkingSteps?: boolean;
   /**
+   * Whether the chat offers New conversation once there is one to leave: at
+   * the top of the page, and in the panel's and popup's header. `false`
+   * hides it, for an app that has a button of its own (it sets
+   * {@link sessionId} to `null`).
+   * @default true
+   */
+  readonly showNewConversation?: boolean;
+  /**
    * Called when the chat could not do what the person asked, with words for
    * you (the developer) and the error:
    *
@@ -348,6 +357,7 @@ export function AgentChat({
   showSessionSummary,
   transcriptExport,
   showWorkingSteps,
+  showNewConversation = true,
   onError,
   className,
 }: AgentChatProps) {
@@ -433,6 +443,12 @@ export function AgentChat({
     [onError],
   );
 
+  // With no conversation there is none to leave, and a host that controls
+  // the conversation without hearing of a new one would leave the button
+  // doing nothing.
+  const canStartNew = sessionId !== null && (sessionIdProp === undefined || onSessionChange !== undefined);
+  const newConversation = canStartNew ? () => setSession(null) : undefined;
+
   const pageInspector = variant === "page" ? inspector : undefined;
   const conversation =
     sessionId !== null ? (
@@ -444,6 +460,11 @@ export function AgentChat({
           audience={audience}
           runConfig={runConfig}
           inspector={pageInspector}
+          headerActions={
+            variant === "page" && showNewConversation && newConversation !== undefined ? (
+              <NewConversationButton onClick={newConversation} />
+            ) : undefined
+          }
           threadSlots={threadSlots}
           messageActions={messageActions}
           onCustomToolUse={onCustomToolUse}
@@ -522,13 +543,12 @@ export function AgentChat({
     );
   }
 
-  const newConversation = sessionId === null ? undefined : () => setSession(null);
-
   if (variant === "panel") {
     return (
       <AgentChatPanel
         name={name}
         open={open}
+        showNewConversation={showNewConversation}
         onNewConversation={newConversation}
         onClose={onOpenChange ? () => setOpen(false) : undefined}
         className={className}
@@ -544,6 +564,7 @@ export function AgentChat({
       open={open}
       onOpenChange={setOpen}
       state={state}
+      showNewConversation={showNewConversation}
       onNewConversation={newConversation}
       className={className}
     >
@@ -559,16 +580,14 @@ export function AgentChat({
 interface FrameHeaderProps {
   readonly name: string;
   readonly headingId: string;
+  readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
   readonly onClose: (() => void) | undefined;
   readonly closeIcon: ReactNode;
 }
 
-const ICON_BUTTON =
-  "stg:flex stg:size-10 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-md stg:text-muted-foreground stg:transition-colors stg:hover:bg-muted stg:hover:text-foreground stg:disabled:pointer-events-none stg:disabled:opacity-40 stg:focus-visible:outline-2 stg:focus-visible:outline-ring";
-
 /** The panel's and popup's header: the agent, a new conversation, close. */
-function FrameHeader({ name, headingId, onNewConversation, onClose, closeIcon }: FrameHeaderProps) {
+function FrameHeader({ name, headingId, showNewConversation, onNewConversation, onClose, closeIcon }: FrameHeaderProps) {
   return (
     <header className="stg:flex stg:h-13 stg:shrink-0 stg:items-center stg:gap-2.5 stg:border-b stg:border-border stg:pr-2 stg:pl-4">
       <span
@@ -580,27 +599,12 @@ function FrameHeader({ name, headingId, onNewConversation, onClose, closeIcon }:
       <h2 id={headingId} className="stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:font-semibold stg:text-foreground">
         {name}
       </h2>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <button
-              type="button"
-              aria-label="New conversation"
-              disabled={onNewConversation === undefined}
-              onClick={onNewConversation}
-              className={ICON_BUTTON}
-            >
-              <SquarePen className="stg:size-4.5" aria-hidden="true" />
-            </button>
-          }
-        />
-        <TooltipContent>New conversation</TooltipContent>
-      </Tooltip>
+      {showNewConversation && <NewConversationButton onClick={onNewConversation} />}
       {onClose && (
         <Tooltip>
           <TooltipTrigger
             render={
-              <button type="button" aria-label="Close the chat" onClick={onClose} className={ICON_BUTTON}>
+              <button type="button" aria-label="Close the chat" onClick={onClose} className={FRAME_ICON_BUTTON}>
                 {closeIcon}
               </button>
             }
@@ -615,6 +619,7 @@ function FrameHeader({ name, headingId, onNewConversation, onClose, closeIcon }:
 interface AgentChatPanelProps {
   readonly name: string;
   readonly open: boolean;
+  readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
   readonly onClose: (() => void) | undefined;
   readonly className?: string;
@@ -622,7 +627,7 @@ interface AgentChatPanelProps {
 }
 
 /** The docked frame: hidden, not unmounted, while closed, so a working turn keeps streaming. */
-function AgentChatPanel({ name, open, onNewConversation, onClose, className, children }: AgentChatPanelProps) {
+function AgentChatPanel({ name, open, showNewConversation, onNewConversation, onClose, className, children }: AgentChatPanelProps) {
   const headingId = useId();
   return (
     <section
@@ -633,6 +638,7 @@ function AgentChatPanel({ name, open, onNewConversation, onClose, className, chi
       <FrameHeader
         name={name}
         headingId={headingId}
+        showNewConversation={showNewConversation}
         onNewConversation={onNewConversation}
         onClose={onClose}
         closeIcon={<X className="stg:size-4.5" aria-hidden="true" />}
@@ -648,6 +654,7 @@ interface AgentChatPopupProps {
   readonly onOpenChange: (open: boolean) => void;
   /** The chat's state, which the closed button reads its words from. */
   readonly state: AgentChatState;
+  readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
   readonly className?: string;
   readonly children: ReactNode;
@@ -664,7 +671,7 @@ function useTick(active: boolean): void {
 }
 
 /** The corner frame: the button, and the non-modal dialog it opens. */
-function AgentChatPopup({ name, open, onOpenChange, state, onNewConversation, className, children }: AgentChatPopupProps) {
+function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, onNewConversation, className, children }: AgentChatPopupProps) {
   // The closed button's time ticks on: its words are worked out here, on
   // every redraw the tick makes.
   useTick(!open && state.activity.kind === "working");
@@ -733,6 +740,7 @@ function AgentChatPopup({ name, open, onOpenChange, state, onNewConversation, cl
           <FrameHeader
             name={name}
             headingId={headingId}
+            showNewConversation={showNewConversation}
             onNewConversation={onNewConversation}
             onClose={() => change(false)}
             closeIcon={<ChevronDown className="stg:size-5" aria-hidden="true" />}
