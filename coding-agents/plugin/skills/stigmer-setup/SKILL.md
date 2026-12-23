@@ -248,7 +248,9 @@ with that slug already exists, ask before applying over it.
    as in the sample shop), use its session read as it is, and tell the person in
    one line that anyone can act as anyone in the chat until their sign-in
    checks. Then put `<StigmerAgentChat />` on the
-   page where their users would use the agent, and install what the handover
+   page where their users would use the agent, in the space their layout leaves
+   for the page, in a box with a height; under a top bar that is not the whole
+   window's height. Install what the handover
    said. The handover writes `colorMode="light"`: when the app has a dark
    theme (step 2 read it), set it to the app's own mode, or to `"system"` when
    the app itself follows the computer's setting.

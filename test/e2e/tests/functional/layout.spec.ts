@@ -41,6 +41,17 @@ async function pageBreaks(page: Page): Promise<string[]> {
 /** AI grading's switch on the Quality tab; turned on, it opens the settings grid. */
 const GRADING_SWITCH = "Grade this agent\u2019s runs with an AI judge";
 
+/**
+ * An agent page's tabs and their names. The page draws an outline while the
+ * agent loads, with its main button and without its tabs, and reading the
+ * names doesn't wait, so the Quality tab has to be there first (#3978).
+ */
+async function agentTabs(page: Page) {
+  const tabs = page.getByRole("tablist").first().getByRole("tab");
+  await expect(tabs.filter({ hasText: /^Quality/ }), "the agent's page has no Quality tab").toBeVisible({ timeout: 15_000 });
+  return { tabs, names: await tabs.allTextContents() };
+}
+
 test.describe("KIT-15 the console's pages keep text off borders and apart", () => {
   test("the dashboard", async ({ page }) => {
     await page.goto("/dashboard");
@@ -61,8 +72,7 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
     try {
       await page.goto(`/library/agents/${agent.org}/${agent.slug}`);
       await expect(page.getByRole("button", { name: "Start session" })).toBeVisible({ timeout: 15_000 });
-      const tabs = page.getByRole("tablist").first().getByRole("tab");
-      const names = await tabs.allTextContents();
+      const { tabs, names } = await agentTabs(page);
       expect(names, "the agent's page shows no tabs").not.toEqual([]);
       expect(names.some((name) => name.startsWith("Quality")), "the agent's page has no Quality tab").toBe(true);
 
@@ -84,8 +94,7 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
     try {
       await page.goto(`/library/agents/${agent.org}/${agent.slug}`);
       await expect(page.getByRole("button", { name: "Start session" })).toBeVisible({ timeout: 15_000 });
-      const tabs = page.getByRole("tablist").first().getByRole("tab");
-      const names = await tabs.allTextContents();
+      const { tabs, names } = await agentTabs(page);
       expect(names.some((name) => name.startsWith("Quality")), "the agent's page has no Quality tab").toBe(true);
 
       const failures: string[] = [];

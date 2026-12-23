@@ -21,6 +21,9 @@
 // paints nothing (it wraps the host's own content), and a host's dark page
 // behind a light-mode chat would leave dark text on dark.
 //
+// The frames that fill their box say so with `data-stgm-fills`, so a provider
+// that holds nothing else passes the box's height on to them (styles.css).
+//
 // The conversation view loads as its own chunk, fetched on mount, so the
 // composer is usable before the thread's renderers arrive. The state
 // rules live in `agent-chat-state.ts`.
@@ -465,6 +468,7 @@ export function AgentChat({
     // parent that sets a width is filled.
     return (
       <div
+        data-stgm-fills=""
         className={cn(
           "stg:grid stg:h-full stg:w-full stg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)] stg:grid-rows-[minmax(0,1fr)] stg:bg-background stg:text-foreground",
           className,
@@ -580,6 +584,7 @@ function AgentChatPanel({ name, open, onNewConversation, onClose, className, chi
   return (
     <section
       aria-labelledby={headingId}
+      data-stgm-fills={open ? "" : undefined}
       className={cn(open ? "stg:flex" : "stg:hidden", "stg:h-full stg:w-full stg:flex-col stg:bg-background stg:text-foreground", className)}
     >
       <FrameHeader

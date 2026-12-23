@@ -377,9 +377,11 @@ CSS reset and design tokens. External consumers importing
 `@stigmer/react-sdk/styles.css` get isolated styles that do not
 leak into the host application.
 
-**Sizing.** The container ships with no layout styling — it sizes
-to its content, so document-flow embeddings need nothing. For
-fixed-height embeddings (docked panes, split layouts), where
+**Sizing.** A provider that holds only an `AgentChat`, as a page or
+an open panel, fills the box you put it in, so the chat scrolls
+inside that box. Every other provider sizes to its content, so
+document-flow embeddings need nothing. When you compose your own
+fixed-height screen (docked panes, split layouts), where
 height-filling components like `SessionViewer` need a CSS
 percentage-height chain to reach them, opt in from host CSS via
 the stable `data-stgm-root` selector (#260):
@@ -391,7 +393,7 @@ the stable `data-stgm-root` selector (#260):
 }
 ```
 
-This is deliberately not an SDK default: `height: 100%` resolves
+This is deliberately not the default for every provider: `height: 100%` resolves
 against flexed sizes under flex-item parents (a `flex-1` content
 column makes it balloon even in a content-sized page), so only
 the host — which knows its layout — can apply it safely.
