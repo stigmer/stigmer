@@ -150,12 +150,12 @@ export interface SessionViewerProps {
   /**
    * Presentation audience for the viewer. `"endUser"` locks the
    * session's agent and hides the plugin, skill and vault
-   * configuration in both the composer and the
-   * inspector's Setup tab — for product-embedded chat where the agent
-   * is configured upstream by the platform. The model selector,
-   * interaction mode, file uploads, workspace picker and run settings
-   * remain unless the host hides them; the harness is the session's own,
-   * never offered here.
+   * configuration in the composer — for product-embedded chat where the
+   * agent is configured upstream by the platform. The model selector,
+   * interaction mode, file uploads, workspace picker and the
+   * composer's Run settings remain unless the host hides them; the side
+   * panel shows no session configuration. The harness is the session's
+   * own, never offered here.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/mode pickers, file uploads, the
