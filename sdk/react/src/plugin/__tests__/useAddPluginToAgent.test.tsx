@@ -7,7 +7,8 @@
  * already is not updated and says so; an agent whose tool list leaves the
  * plugin's servers out is told so before the add (`toolsLeaveOut`), and one
  * whose list names a server, or `mcp__*`, is not; a refused update returns
- * the flow to `ready` with the error held. A cleared pick and a failed read
+ * the flow to `ready` with the error held, and one refused because the agent
+ * changed since it was read says to reload it. A cleared pick and a failed read
  * return to picking, the read's error held until cleared or reset.
  */
 
@@ -24,6 +25,7 @@ import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_
 import { EnvVarDeclarationSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import { ApiResourceMetadataSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
 
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { StigmerContext } from "@stigmer/react-core";
 import { type PluginOffer, toolsLeaveOut, useAddPluginToAgent } from "../useAddPluginToAgent.js";
 
@@ -49,7 +51,7 @@ function agent(
   });
 }
 
-function setup(agents: Record<string, Agent>, refuseUpdate = false) {
+function setup(agents: Record<string, Agent>, refusal?: ConnectError) {
   const updates: Agent[] = [];
   const masks: string[][] = [];
   const transport = createRouterTransport(({ service }) => {
@@ -62,7 +64,7 @@ function setup(agents: Record<string, Agent>, refuseUpdate = false) {
     });
     service(AgentCommandController, {
       update: (req) => {
-        if (refuseUpdate) throw new ConnectError("you may not edit agent 'reviewer'", Code.PermissionDenied);
+        if (refusal) throw refusal;
         const resource = req.resource ?? create(AgentSchema);
         updates.push(resource);
         masks.push([...(req.updateMask?.paths ?? [])]);
@@ -129,7 +131,7 @@ describe("useAddPluginToAgent", () => {
   });
 
   it("holds a refused update's error and returns to ready", async () => {
-    const { hook } = setup({ reviewer: agent("reviewer", {}, []) }, true);
+    const { hook } = setup({ reviewer: agent("reviewer", {}, []) }, new ConnectError("you may not edit agent 'reviewer'", Code.PermissionDenied));
     act(() => hook.result.current.pick({ org: ORG, slug: "reviewer" }));
     await waitFor(() => expect(hook.result.current.phase.status).toBe("ready"));
     await act(async () => {
@@ -137,6 +139,21 @@ describe("useAddPluginToAgent", () => {
     });
     expect(hook.result.current.phase.status).toBe("ready");
     expect(hook.result.current.error?.message).toMatch(/may not edit agent 'reviewer'/);
+  });
+
+  it("says to reload an agent changed since it was picked", async () => {
+    const changed = new ConnectError("Agent 'acme/reviewer' changed since you read it", Code.Aborted, undefined, [
+      { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "ETAG_MISMATCH", metadata: {} } },
+    ]);
+    const { hook } = setup({ reviewer: agent("reviewer", {}, []) }, changed);
+    act(() => hook.result.current.pick({ org: ORG, slug: "reviewer" }));
+    await waitFor(() => expect(hook.result.current.phase.status).toBe("ready"));
+    const notice = "This agent changed since you opened it. Reload it to see the change, then make your edit again.";
+    await act(async () => {
+      await expect(hook.result.current.add()).rejects.toThrow(notice);
+    });
+    expect(hook.result.current.phase.status).toBe("ready");
+    expect(hook.result.current.error?.message).toBe(notice);
   });
 
   it("returns to picking on a cleared pick, and on a failed read with its error held until reset", async () => {
