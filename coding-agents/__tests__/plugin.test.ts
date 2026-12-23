@@ -66,6 +66,11 @@ function foldedDescription(skill: string): string {
   return body.join(" ").trim();
 }
 
+/** A guide's prose with its line breaks folded, so a rule is held wherever it wraps. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ");
+}
+
 let files: Map<string, string>;
 
 beforeAll(() => {
@@ -367,6 +372,26 @@ describe("the guide", () => {
     const step4 = guide.slice(guide.indexOf("## 4."), guide.indexOf("## 5."));
     expect(step4).toContain('The handover writes `colorMode="light"`');
     expect(step4).toContain("when the app has a dark\n   theme");
+  });
+
+  // A token route that trusts an unchecked cookie or token lets anyone act as
+  // anyone, and the coding agent is the one who writes that line (stigmer#4009).
+  it("has the token route return only a user the backend has verified, and says what to do when the route can't check or nothing checks", () => {
+    const rule = "a user the backend has verified";
+    const never = "an ID from a cookie or token it hasn't checked";
+
+    const setup = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    expect(oneLine(setup.slice(setup.indexOf("## 2."), setup.indexOf("## 3.")))).toContain("where the backend checks who is signed in");
+    const step4 = oneLine(setup.slice(setup.indexOf("## 4."), setup.indexOf("## 5.")));
+    expect(step4).toContain(`Return only ${rule}`);
+    expect(step4).toContain(`Never return ${never}`);
+    expect(step4).toContain("When the route's own server can't check it, send the user's token to their backend that can");
+    expect(step4).toContain("When nothing in the app checks (a demo sign-in, as in the sample shop), use its session read as it is, and tell the person");
+
+    const integrate = files.get("skills/stigmer-integrate/SKILL.md") ?? "";
+    const chat = oneLine(integrate.slice(integrate.indexOf("### Put the chat in their React app")));
+    expect(chat).toContain(`returning only ${rule}, never ${never}`);
+    expect(chat).toContain("When nothing in the app checks (a demo sign-in), use its session read as it is and say so.");
   });
 });
 

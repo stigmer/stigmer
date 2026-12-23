@@ -4,7 +4,8 @@
 // it unread: their organization and agent are in it and cannot break out of
 // their literals, the address reaches each SDK in the form that SDK takes
 // (a gRPC target, plaintext only for http://), no key is ever written into
-// it, and every route refuses when nobody is signed in. Each file is named
+// it, and every route refuses when nobody is signed in and tells its developer
+// to return only a user their backend has verified. Each file is named
 // by its path in the builder's project, with a page to try the chat and the
 // settings file the backend reads, and Next.js, one app, installs once. Only a
 // line whose files run `@stigmer/client/node` installs the Node transport, a
@@ -51,6 +52,24 @@ function backend(stack: AppHandoverStack, overrides: Partial<Parameters<typeof b
   return backend;
 }
 
+/** What the route tells the developer to put in the current-user function: the comment above it, or Python's docstring, as one line. */
+function currentUserNote(stack: AppHandoverStack): string {
+  const lines = backend(stack).code.split("\n");
+  const at = lines.findIndex((line) => /\b(function|def|func|static User) current_?[uU]ser\(/.test(line));
+  if (at < 0) throw new Error(`no current-user function in ${stack}'s route`);
+  let [start, end] = [at, at];
+  if (stack === "python") {
+    start = at + 1;
+    end = lines.findIndex((line, i) => i > start && line.trim() === '"""');
+  } else {
+    while (lines[start - 1]?.trim().startsWith("//")) start -= 1;
+  }
+  return lines
+    .slice(start, end)
+    .map((line) => line.trim().replace(/^(\/\/|""")\s*/, ""))
+    .join(" ");
+}
+
 describe("buildAppHandover, sign-in", () => {
   it("offers five stacks, in the picker's order", () => {
     expect(APP_HANDOVER_STACKS.map((s) => s.name)).toEqual(["Next.js", "Node", "Python", "Go", "Java"]);
@@ -86,6 +105,14 @@ describe("buildAppHandover, sign-in", () => {
     expect(code).toContain(APP_DEV_USER_VARIABLE);
     expect(code).toMatch(/401|StatusUnauthorized/);
     expect(code).toContain("Nobody is signed in.");
+  });
+
+  // First, because a reader may see only the note's opening lines: the
+  // console shows the file in a box with a capped height.
+  it.each(STACKS)("%s's route says, first, to return only a user the backend has verified", (stack) => {
+    expect(currentUserNote(stack)).toMatch(
+      /^Replace this with your own sign-in\. Return only a user your backend has verified, never an ID from a cookie or token it hasn't checked/,
+    );
   });
 
   it("the Next.js route is never prerendered", () => {

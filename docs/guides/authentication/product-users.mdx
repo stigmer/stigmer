@@ -110,6 +110,14 @@ account's API key. For a new app,
 [`stigmer app-handover --stack <stack> --agent <agent> --write .`](/docs/cli/commands/app-handover)
 writes this token route and a chat page for Next.js, Node, Python, Go or Java.
 
+<Callout type="warn">
+  Mint only for a user your backend has verified: a session it looked up, or a
+  token whose signature and expiry it checked. Never take the ID from a cookie
+  or token it hasn't checked, because anyone could put another person's ID there
+  and act as them. If the server that holds this route can't check the token,
+  send it to your backend that can, and mint for the user it answers with.
+</Callout>
+
 ### TypeScript (Node.js)
 
 ```typescript
