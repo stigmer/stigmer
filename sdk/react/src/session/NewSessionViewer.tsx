@@ -9,6 +9,7 @@ import type { AccountExecutionDefaults } from "../identity-account/useAccountExe
 import { SessionViewerLayout } from "./SessionViewerLayout.js";
 import { SessionInspectorContext } from "./inspector/SessionInspectorContext.js";
 import type { SessionInspectorProps } from "./inspector/SessionInspector.js";
+import { ConnectStep, type ConnectStepProps } from "./ConnectStep.js";
 import { runSettingsRow } from "./run-settings.js";
 import { useNewSessionFlow } from "./useNewSessionFlow.js";
 import { useOrgIdForRef } from "../organization/useOrgRefs.js";
@@ -19,7 +20,6 @@ import { composerControls, includesMyVaultByDefault, type SessionAudience } from
 import type { SessionRunConfig } from "./run-config.js";
 import { agentHoursUsedUp, DEFAULT_MODELS_HUB_HREF, providerKeyRequired } from "../billing/refusals.js";
 import {
-  ConnectProviderPanel,
   connectReason,
   keyUnchecked,
   KeySavedUncheckedNote,
@@ -506,8 +506,19 @@ export function NewSessionViewer({
     !showConnectPanel &&
     keyUnchecked(hub, keySaved.provider);
   const keyUncheckedNote = noteKeyUnchecked ? <KeySavedUncheckedNote provider={keySaved.provider} /> : null;
-  const onKeySaved =
-    connectProvider === undefined ? undefined : () => setKeySaved({ org: hub.org, provider: connectProvider });
+  const connectStep: Omit<ConnectStepProps, "showHeading"> | null = showConnectPanel
+    ? {
+        audience,
+        hub,
+        harness: flow.harness,
+        provider: connectProvider,
+        modelId: shownModelId,
+        pinnedModelId: runConfig?.modelName,
+        agentRef: flow.agentRef == null ? (choice?.agentRef ?? activeLaunch?.agentRef ?? initialAgentRef ?? null) : null,
+        modelsHubHref,
+        onKeySaved: (provider) => setKeySaved({ org: hub.org, provider }),
+      }
+    : null;
   // A launcher opened for an agent never sends without it, for every
   // audience: the composer holds Send until the flow has the agent, and says
   // why (stigmer#2748, stigmer#3550). What is an end user's own is said
@@ -790,16 +801,8 @@ export function NewSessionViewer({
             <Suspense fallback={null}>
               <ChosenBar choice={choice} onChange={changeChoice} />
             </Suspense>
-            {showConnectPanel ? (
-              <ConnectProviderPanel
-                hub={hub}
-                harness={flow.harness}
-                provider={connectProvider}
-                modelName={shownModelName}
-                modelsHubHref={modelsHubHref}
-                showHeading={false}
-                onKeySaved={onKeySaved}
-              />
+            {connectStep !== null ? (
+              <ConnectStep {...connectStep} showHeading={false} />
             ) : (
               <>
               {keyUncheckedNote}
@@ -835,15 +838,8 @@ export function NewSessionViewer({
               </>
             )}
           </>
-        ) : showConnectPanel ? (
-          <ConnectProviderPanel
-            hub={hub}
-            harness={flow.harness}
-            provider={connectProvider}
-            modelName={shownModelName}
-            modelsHubHref={modelsHubHref}
-            onKeySaved={onKeySaved}
-          />
+        ) : connectStep !== null ? (
+          <ConnectStep {...connectStep} />
         ) : (
           <>
           {headerContent}

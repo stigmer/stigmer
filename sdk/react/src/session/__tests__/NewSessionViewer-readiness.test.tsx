@@ -7,7 +7,10 @@
  * only the chosen model
  * cannot run, so one line above the composer says why and Send is held with
  * that reason; and everything else, an unknown provider included, blocks
- * nothing. A guest is never judged. The composer is a probe that records
+ * nothing. Opened for an agent, the connect step names the provider that
+ * agent needs, not the engine's default, and an app's user reads the plain
+ * sentence in its place while the developer reads the provider in the
+ * browser console. A guest is never judged. The composer is a probe that records
  * what the launcher hands it; the held Send itself is pinned on the real
  * composer in SessionComposer-sendBlocked. The suite's title holds CON-03 on
  * the UX bar (test/ux-bar.json). A host's header (`headerContent`, the
@@ -15,11 +18,13 @@
  * launcher's heading and never over the connect step.
  */
 import type { ReactNode } from "react";
-import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, onTestFinished } from "vitest";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import type { ResourceRef } from "@stigmer/client";
+import type { HarnessOption } from "@stigmer/react-core";
 import { create } from "@bufbuild/protobuf";
-import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import {
   GetModelReadinessOutputSchema,
   ProviderAvailability,
@@ -55,7 +60,7 @@ vi.mock("../../composer", async (importOriginal) => {
 vi.mock("../facets/SetupTab", () => ({ SetupTab: () => null, RunConfigSection: () => null }));
 
 const flow = {
-  harness: "stigmer" as const,
+  harness: "stigmer" as HarnessOption,
   setHarness: vi.fn(),
   agentHasComputer: true,
   modelId: undefined as string | undefined,
@@ -122,6 +127,35 @@ function renderLauncher(
 }
 
 const lastComposer = () => composerProps.at(-1);
+
+/** An agent that names the model it runs on and its engine. */
+function agentOn(harness: Harness, modelName: string): Agent {
+  return create(AgentSchema, {
+    metadata: { id: "agt-1", org: ORG_ID, slug: "helper" },
+    spec: { harness, runConfig: { modelName } },
+  });
+}
+
+/** The launcher opened for the agent `helper`, which `read` answers. */
+function renderForAgent(
+  read: () => Promise<Agent>,
+  audience: "endUser" | "integrator",
+  fake: FakeServer = server({ readiness: NOTHING_CONNECTED }),
+) {
+  const calls = fakeClient(fake);
+  const client = { ...calls.client, agent: { getByReference: vi.fn(read) } };
+  render(
+    <NewSessionViewer
+      org={ORG_ID}
+      onSessionCreated={vi.fn()}
+      audience={audience}
+      initialAgentRef={{ org: ORG_ID, slug: "helper" }}
+    />,
+    { wrapper: readinessWrapper(client) },
+  );
+}
+
+const PLAIN_SENTENCE = "This assistant can't answer yet: whoever runs it needs to add a model key.";
 
 describe("CON-03 the launcher says a provider is missing before a run fails", () => {
   it("puts the connect step in the composer's place when nothing can run, with an admin's key form", async () => {
@@ -355,5 +389,105 @@ describe("the launcher's host header", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Connect a model provider to start" })).toBeTruthy();
     expect(screen.queryByText("You've joined Acme Research.")).toBeNull();
+  });
+});
+
+describe("the connect step of a launcher opened for an agent (stigmer#4012)", () => {
+  /** What the developer reads: the kit's own lines in the browser console. */
+  function developerLines() {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    return () => log.mock.calls.map((call) => String(call[0])).filter((line) => line.startsWith("Stigmer: "));
+  }
+
+  it("tells an app's user the plain sentence, and the developer the provider the agent needs", async () => {
+    const lines = developerLines();
+    renderForAgent(async () => agentOn(Harness.STIGMER, "gpt-5"), "endUser");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(PLAIN_SENTENCE);
+    await waitFor(() =>
+      expect(lines()).toEqual([
+        `Stigmer: the organization ${ORG_ID} has no OpenAI key, so its agents cannot answer; an admin adds one in the console's Models & providers`,
+      ]),
+    );
+    expect(screen.queryByText(/Connect a model provider|Anthropic|OpenAI/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByTestId("composer-probe")).toBeNull();
+  });
+
+  it("names no provider to the developer when the agent cannot be read", async () => {
+    const lines = developerLines();
+    renderForAgent(async () => {
+      throw new Error("unavailable");
+    }, "endUser");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(PLAIN_SENTENCE);
+    await waitFor(() =>
+      expect(lines()).toEqual([
+        `Stigmer: the organization ${ORG_ID} has no model key, so its agents cannot answer; an admin adds one in the console's Models & providers`,
+      ]),
+    );
+  });
+
+  it("tells the developer it is the server's runners that lack the key, where they hold the keys", async () => {
+    const lines = developerLines();
+    renderForAgent(async () => agentOn(Harness.STIGMER, "gpt-5"), "endUser", server({ readiness: LAPTOP_WITHOUT_KEYS }));
+
+    await waitFor(() =>
+      expect(lines()).toEqual([
+        "Stigmer: this server's runners have no OpenAI key, so its agents cannot answer; whoever runs them configures one",
+      ]),
+    );
+    expect(screen.getByRole("alert").textContent).toBe(PLAIN_SENTENCE);
+  });
+
+  it("offers the console's people the agent's provider, and no key form until the agent is read", async () => {
+    let answer: (agent: Agent) => void = () => {};
+    const read = vi.fn(() => new Promise<Agent>((resolve) => (answer = resolve)));
+    renderForAgent(read, "integrator");
+
+    // The agent is read only once nothing is known to run, so from here on
+    // the place is held for the agent alone.
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(screen.getByText("Loading")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Connect a model provider to start" })).toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
+
+    await act(async () => {
+      answer(agentOn(Harness.STIGMER, "gpt-5"));
+    });
+    expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
+    expect(screen.queryByRole("article", { name: "Anthropic" })).toBeNull();
+    expect(screen.queryByTestId("composer-probe")).toBeNull();
+  });
+
+  it("reads the model on the engine the agent names", async () => {
+    renderForAgent(async () => agentOn(Harness.CLAUDE, "claude-sonnet-5"), "integrator", server({ readiness: NOTHING_CONNECTED, canManage: false }));
+
+    expect(await screen.findByText(/^Claude Sonnet 5 on Claude/)).toBeTruthy();
+  });
+
+  it("goes by the agent's model, not one the person's account or browser remembers", async () => {
+    mockFlow = { ...flow, modelId: "claude-sonnet-4.6" };
+    renderForAgent(async () => agentOn(Harness.STIGMER, "gpt-5"), "integrator");
+
+    expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
+    expect(screen.queryByRole("article", { name: "Anthropic" })).toBeNull();
+  });
+
+  it("drops a remembered model of another engine than the agent's", async () => {
+    mockFlow = { ...flow, harness: "claude", modelId: "claude-sonnet-5" };
+    const agent = create(AgentSchema, { metadata: { id: "agt-1" }, spec: { harness: Harness.STIGMER } });
+    renderForAgent(async () => agent, "integrator", server({ readiness: NOTHING_CONNECTED, canManage: false }));
+
+    expect(await screen.findByText(/^Claude Sonnet 4\.6 on Stigmer/)).toBeTruthy();
+  });
+
+  it("reads an agent without a computer on Stigmer, the one engine that runs it", async () => {
+    mockFlow = { ...flow, harness: "claude" };
+    const agent = create(AgentSchema, { metadata: { id: "agt-1" }, spec: { computer: Computer.NONE } });
+    renderForAgent(async () => agent, "integrator", server({ readiness: NOTHING_CONNECTED, canManage: false }));
+
+    expect(await screen.findByText(/^Claude Sonnet 4\.6 on Stigmer/)).toBeTruthy();
   });
 });
