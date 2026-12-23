@@ -37,7 +37,10 @@
  * function, `currentUser`, which the builder replaces with their own sign-in.
  * Until then it answers the person named by `STIGMER_DEV_USER` while that is
  * set, and nobody otherwise, so a route pasted into production unchanged
- * refuses everyone rather than minting for whoever calls it.
+ * refuses everyone rather than minting for whoever calls it. Its note asks
+ * first for a user the backend has verified: Stigmer mints for whatever ID the
+ * route asserts, so an ID read from an unchecked cookie or token would let
+ * anyone act as anyone.
  *
  * For a server that trusts every caller (`stigmer up`), only the chat, with
  * no token at all: there is no one to sign in, and the server refuses to
@@ -371,9 +374,11 @@ function mavenDependency(sdkVersion: string | undefined): string {
 }
 
 const CURRENT_USER_NOTE = [
-  "Replace this with your own sign-in: return the person this request is",
-  "from, or nobody. Until then it signs in the email in STIGMER_DEV_USER",
-  "while that is set, and nobody otherwise.",
+  "Replace this with your own sign-in. Return only a user your backend has",
+  "verified, never an ID from a cookie or token it hasn't checked: anyone",
+  "could put another person's ID there and act as them. Return nobody when",
+  "no one is signed in. Until you replace it, it signs in the email in",
+  "STIGMER_DEV_USER while that is set, and nobody otherwise.",
 ];
 
 const REFUSED = "Stigmer refused the token; the reason is in your server's log.";

@@ -138,8 +138,11 @@ stigmer app-handover --stack <nextjs|node|python|go|java> --agent <agent> --writ
 
 It writes the backend's token route and the chat component from the same
 writer the console uses, and says what to install. Then fit them to the
-app: the route's `currentUser` becomes their own session read, the chat goes
-on the page where their users would use the agent, and
+app: the route's `currentUser` becomes their own session read, returning only
+a user the backend has verified, never an ID from a cookie or token it hasn't
+checked. When nothing in the app checks (a demo sign-in), use its session read
+as it is and say so. The chat goes on the page where their users would use the
+agent, and
 `stigmer embedding set --create-accounts-on-sign-in on --sign-in-role member`
 makes a user's Stigmer account the first time the app signs them in. The
 first chat in a new project is the stigmer-setup skill's step 4; this is the

@@ -106,9 +106,11 @@ createServer(async (req, res) => {
 }).listen(3001);
 ```
 
-The fixed `user` stands in for your sign-in. Pass a stable ID, such as your user
-table's primary key: every token minted for the same ID belongs to the same
-Stigmer account.
+The fixed `user` stands in for your sign-in. When you replace it, use
+[only a user your backend has verified](/docs/guides/authentication/product-users#backend-mint-user-tokens),
+never an ID from a cookie or token it hasn't checked. Pass a stable ID, such as
+your user table's primary key: every token minted for the same ID belongs to the
+same Stigmer account.
 
 Send the app's `/api` requests to this server while you develop. Replace
 `vite.config.ts`:

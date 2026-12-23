@@ -177,7 +177,7 @@ export function writeHandover(handover: AppHandover, mode: AppHandoverMode, root
   }
   if (mode === "sign-in") {
     result
-      .hint("Replace currentUser in the route with your app's own sign-in.")
+      .hint("Replace currentUser in the route with your app's own sign-in: return only a user your backend has verified, never an ID from a cookie or token it hasn't checked.")
       .hint(
         keySet
           ? `${ENV_FILE_VARIABLE} is set in ${shown(envPath)}: keep that file out of git.`

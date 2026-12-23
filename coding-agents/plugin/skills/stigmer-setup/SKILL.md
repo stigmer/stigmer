@@ -172,8 +172,8 @@ person what you found in three lines:
 - **The stack**: Next.js, or a Node, Python, Go or Java backend with a React
   page.
 - **How their users sign in**: the auth library or provider (Auth0, Clerk,
-  NextAuth, Okta, their own sessions) and where the code reads the signed-in
-  user.
+  NextAuth, Okta, their own sessions) and where the backend checks who is
+  signed in.
 - **The tools it already has** that an agent could call for a user: an MCP
   server (its address and how it checks who calls it), API routes that read or
   change the user's data, or actions only the page can do (open a screen, fill
@@ -239,7 +239,15 @@ with that slug already exists, ask before applying over it.
    route, the server signs people in: keep the route, and make the key as in
    item 1 if you have not. Never rewrite the chat to send no token.
 3. Fit them into the app: in the route, replace `currentUser` with the app's own
-   session read (step 2 found where it is); put `<StigmerAgentChat />` on the
+   session read (step 2 found where it is). Return only a user the backend has
+   verified: a session it looked up, or a token whose signature and expiry it
+   checked. Never return an ID from a cookie or token it hasn't checked: anyone
+   could put another person's ID there and act as them. When the route's own
+   server can't check it, send the user's token to their backend that can, and
+   use the user it answers with. When nothing in the app checks (a demo sign-in,
+   as in the sample shop), use its session read as it is, and tell the person in
+   one line that anyone can act as anyone in the chat until their sign-in
+   checks. Then put `<StigmerAgentChat />` on the
    page where their users would use the agent, and install what the handover
    said. The handover writes `colorMode="light"`: when the app has a dark
    theme (step 2 read it), set it to the app's own mode, or to `"system"` when

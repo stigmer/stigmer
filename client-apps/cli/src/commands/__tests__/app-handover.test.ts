@@ -83,7 +83,9 @@ describe("writeHandover", () => {
     expect(readFileSync(join(root, signIn.backend!.file), "utf8")).toBe(signIn.backend!.code);
     expect(readFileSync(join(root, signIn.chat.file), "utf8")).toBe(signIn.chat.code);
     expect(signIn.chat.file).toBe("components/StigmerAgentChat.tsx");
-    expect(result.hints).toContain("Replace currentUser in the route with your app's own sign-in.");
+    expect(result.hints).toContain(
+      "Replace currentUser in the route with your app's own sign-in: return only a user your backend has verified, never an ID from a cookie or token it hasn't checked.",
+    );
     expect(result.hints).toContain("Install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node");
     expect(result.hints.filter((hint) => hint.startsWith("For "))).toEqual([]);
     expect(result.hints).toContain(notSet(join(root, ".env.local")));
