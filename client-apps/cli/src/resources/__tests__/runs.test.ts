@@ -15,6 +15,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Stigmer } from "@stigmer/client";
 import { describe, expect, it } from "vitest";
 import { isRunId } from "../reference.js";
+import { renderListMessage } from "../render.js";
 import {
   formatAgentPhase,
   getRun,
@@ -86,6 +87,19 @@ describe("renderRunList", () => {
 
   it("renders a dash for an unset agent, phase and start", () => {
     expect(renderRunList(result, "table")).toMatch(/run_2\s+-\s+-\s+-/);
+  });
+
+  it("explains that an empty list may hide private user runs", () => {
+    const empty = { schema: RunListSchema, message: create(RunListSchema, { entries: [] }) };
+    expect(renderRunList(empty, "table")).toBe(
+      "\nNo runs found that you can see (nothing may have run, and an app's users' runs are private to them).\n\n",
+    );
+  });
+
+  it("keeps the default empty message for tables without emptyMessage", () => {
+    const empty = create(RunListSchema, { entries: [] });
+    const otherTable = { resourceName: "items", headers: ["ID"], row: () => [] };
+    expect(renderListMessage(RunListSchema, empty, "table", otherTable)).toBe("\nNo items found\n\n");
   });
 });
 

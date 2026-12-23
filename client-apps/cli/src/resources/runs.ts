@@ -147,6 +147,7 @@ export async function listRunsOfAgent(
 const RUN_TABLE: TableShape = {
   resourceName: "runs",
   headers: ["ID", "AGENT", "STATUS", "STARTED"],
+  emptyMessage: "No runs found that you can see (nothing may have run, and an app's users' runs are private to them).",
   row: (json) => [
     str(obj(json, "metadata"), "id"),
     dash(str(obj(json, "status"), "agent_id")),
