@@ -6,7 +6,7 @@
 // is no second drawing of an agent; nothing on it saves.
 // Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
-import { useMemo, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
 import { create } from "@bufbuild/protobuf";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -15,8 +15,9 @@ import type { VersionEntry } from "@stigmer/react-core";
 import { Eye } from "lucide-react";
 import { Button } from "../../button/Button.js";
 import { Notice } from "../../internal/surface/Notice.js";
-import { AgentAnatomy } from "../overview/AgentAnatomy.js";
+import { AgentAnatomy, groupScrollTarget } from "../overview/AgentAnatomy.js";
 import { AnatomyIndex } from "../overview/AnatomyIndex.js";
+import type { AnatomyGroupId } from "../overview/anatomy-words.js";
 import { useAgentParts } from "../overview/useAgentParts.js";
 import { versionName, whenWords } from "./version-words.js";
 
@@ -30,7 +31,11 @@ export interface VersionAsItWasProps {
   readonly focusRef?: RefObject<HTMLDivElement | null>;
 }
 
+// Read-only: the overview offers no edit here, so nothing calls a save,
+// and with no save there is no error to clear.
+/* v8 ignore next -- @preserve: read-only, the overview offers no edit, so nothing calls a save */
 const SAVES_NOTHING = async () => false;
+/* v8 ignore next -- @preserve: read-only, no save runs, so there is never a save error to clear */
 const NOTHING = () => undefined;
 
 export function VersionAsItWas({
@@ -46,8 +51,18 @@ export function VersionAsItWas({
     [agent, spec],
   );
   const parts = useAgentParts(asItWas);
+  // The index takes the reader to a group of this version, as the
+  // Overview's does to today's.
+  const root = useRef<HTMLDivElement>(null);
+  const openGroup = useCallback((group: AnatomyGroupId) => {
+    root.current
+      ?.querySelector<HTMLElement>(
+        `[data-scroll-target="${groupScrollTarget(group)}"]`,
+      )
+      ?.scrollIntoView?.({ block: "start" });
+  }, []);
   return (
-    <div className="stg:flex stg:flex-col stg:gap-4">
+    <div ref={root} className="stg:flex stg:flex-col stg:gap-4">
       <div ref={focusRef} tabIndex={-1} className="stg:outline-none">
         <Notice
           tone="plain"
@@ -68,7 +83,7 @@ export function VersionAsItWas({
         agent={asItWas}
         parts={parts}
         editable={false}
-        onOpenGroup={NOTHING}
+        onOpenGroup={openGroup}
       />
       <AgentAnatomy
         agent={asItWas}
