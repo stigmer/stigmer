@@ -676,6 +676,18 @@ describe("IndexSearch (best-effort)", () => {
     expect(row?.name).toBe("Acme");
   });
 
+  it("writes nothing and warns nothing for a resource search leaves out", async () => {
+    const upsert = vi.spyOn(store, "upsertSearchIndex");
+    const warn = vi.fn();
+    await newIndexSearchStep<typeof OrganizationSchema>(
+      store,
+      { getSearchIndexEntry: () => undefined },
+      { ...silentLogger, warn },
+    ).execute(orgCtx(org({ id: "acme", slug: "acme" })));
+    expect(upsert).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("a store failure logs a warning and never fails the pipeline", async () => {
     await store.close(); // force the failure
     const warnings: string[] = [];
