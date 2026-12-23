@@ -118,7 +118,7 @@ function reference(kind: ApiResourceKind, slug: string) {
 }
 
 /** The drawing's loaded ledger agent: every part filled. */
-function loadedAgent(): Agent {
+export function loadedAgent(): Agent {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec = create(AgentSpecSchema, {
     description: LEDGER_AGENT.spec?.description ?? "",
@@ -435,7 +435,7 @@ function myVault(addresses: readonly string[]): Vault {
 }
 
 /** Everything the loaded agent's overview reads, its owner signed in to ledger. */
-const LOADED_READS: AgentPartReads = {
+export const LOADED_READS: AgentPartReads = {
   skills: SKILLS,
   plugins: PLUGINS,
   orgSkills: ORG_SKILLS,
@@ -504,7 +504,7 @@ export function agentBareScene(
   });
 }
 
-function bareAgent(): Agent {
+export function bareAgent(): Agent {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec = create(AgentSpecSchema, {
     description: LEDGER_AGENT.spec?.description ?? "",

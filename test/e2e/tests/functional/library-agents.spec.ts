@@ -74,7 +74,7 @@ test.describe("Agent page: one copy of the agent", () => {
     const popUp = page.getByRole("dialog");
     await popUp.getByRole("textbox", { name: "Instructions draft" }).fill("Answer refund requests only.");
     await popUp.getByRole("button", { name: "Review change" }).click();
-    await popUp.getByRole("button", { name: "Save as a new version" }).click();
+    await popUp.getByRole("button", { name: /^Save as (version \d+|a new version)$/ }).click();
     await expect(instructions.getByText("Answer refund requests only.")).toBeVisible({
       timeout: 15_000,
     });

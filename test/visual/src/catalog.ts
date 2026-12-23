@@ -2059,9 +2059,9 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-versions-as-it-was",
-    title: "Agent page, Versions: version 7 seen as it was saved, read-only, the agent's anatomy at that version",
+    title: "Agent page, Versions: version 6 seen as it was saved, read-only, the agent's anatomy at that version",
     widths: ["desktop"],
-    opens: [{ press: "Versions", role: "tab" }, { press: "Version 7", role: "button" }, { press: "See it as it was", role: "button" }],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 6", role: "button" }, { press: "See it as it was", role: "button" }],
   },
   {
     id: "agent-versions-compare",
@@ -2077,15 +2077,15 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-versions-tag",
-    title: "Agent page, Versions: Tag version 8, the tags this agent holds named with their versions",
+    title: "Agent page, Versions: Tag version 8 as reviewed, a new tag, the tags this agent holds named with their versions",
     widths: ["desktop"],
-    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }, { fill: "Tag", with: "reviewed", exact: true }],
   },
   {
     id: "agent-versions-tag-refused",
     title: "Agent page, Versions: Tag it refused, the viewer no longer allowed to edit the agent, with Try again",
     widths: ["desktop"],
-    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }, { fill: "Tag", with: "month-end", exact: true }, { press: "Tag version 8", role: "button" }],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Version 8", role: "button" }, { press: "Tag it", role: "button" }, { fill: "Tag", with: "reviewed", exact: true }, { press: "Tag version 8", role: "button" }],
   },
   {
     id: "agent-versions-back",
@@ -2242,7 +2242,7 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-edit-instructions-review",
-    title: "Agent page: Review the change, the instructions against the draft line by line, before Save as a new version",
+    title: "Agent page: Review the change, the instructions against the draft line by line, before it is saved as the next version",
     widths: ["desktop"],
     opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "## Your job\nYou review Acme's ledger at month end. Read every entry for the month, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account.\n\n## How you work\n1. List the month's entries with the ledger tools.\n2. For each expense, find its account in the chart of accounts.\n3. If the account does not fit the vendor or the description, look the vendor up in the ERP.\n4. Write each proposed adjustment: the entry, the account it is in, the account it belongs in, and one line on why.\n\n## Rules\n- Never post an adjustment yourself. Propose it and ask first.\n- Adjustments under MATERIALITY_USD are listed, not proposed.\n- Use the fiscal year that starts on FISCAL_YEAR_START.\n- Do not change entries from a closed month.\n- Round every amount to the cent.\n\n## When to ask first\n- The vendor is new, or the ERP has no record of it.\n- One adjustment would move more than 2% of an account's month.\n- Two accounts would fit equally well.\n\n## What you hand back\nA file named adjustments.md: a two-sentence summary, then one table of every proposed adjustment, largest first.", exact: true, whole: true }, { press: "Review change", role: "button" }],
   },
@@ -2388,19 +2388,19 @@ const LISTED: readonly Scene[] = [
     id: "agent-bare-trouble-saving",
     title: "Agent page: a bare agent's instructions being saved",
     widths: ["desktop"],
-    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as", role: "button" }],
   },
   {
     id: "agent-trouble-stale",
     title: "Agent page: Grace Hopper saved a new version while the instructions were edited; the draft kept and reviewed against hers",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "## Your job\nYou review Acme's ledger at month end. Read every entry for the month, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account.\n\n## How you work\n1. List the month's entries with the ledger tools.\n2. For each expense, find its account in the chart of accounts.\n3. If the account does not fit the vendor or the description, look the vendor up in the ERP.\n4. Write each proposed adjustment: the entry, the account it is in, the account it belongs in, and one line on why.\n\n## Rules\n- Never post an adjustment yourself. Propose it and ask first.\n- Adjustments under MATERIALITY_USD are listed, not proposed.\n- Use the fiscal year that starts on FISCAL_YEAR_START.\n- Do not change entries from a closed month.\n- Round every amount to the cent.\n\n## When to ask first\n- The vendor is new, or the ERP has no record of it.\n- One adjustment would move more than 2% of an account's month.\n- Two accounts would fit equally well.\n\n## What you hand back\nA file named adjustments.md: a two-sentence summary, then one table of every proposed adjustment, largest first.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "## Your job\nYou review Acme's ledger at month end. Read every entry for the month, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account.\n\n## How you work\n1. List the month's entries with the ledger tools.\n2. For each expense, find its account in the chart of accounts.\n3. If the account does not fit the vendor or the description, look the vendor up in the ERP.\n4. Write each proposed adjustment: the entry, the account it is in, the account it belongs in, and one line on why.\n\n## Rules\n- Never post an adjustment yourself. Propose it and ask first.\n- Adjustments under MATERIALITY_USD are listed, not proposed.\n- Use the fiscal year that starts on FISCAL_YEAR_START.\n- Do not change entries from a closed month.\n- Round every amount to the cent.\n\n## When to ask first\n- The vendor is new, or the ERP has no record of it.\n- One adjustment would move more than 2% of an account's month.\n- Two accounts would fit equally well.\n\n## What you hand back\nA file named adjustments.md: a two-sentence summary, then one table of every proposed adjustment, largest first.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as", role: "button" }],
   },
   {
     id: "agent-bare-trouble-stale",
     title: "Agent page: a bare agent's instructions saved by a teammate meanwhile, the draft kept",
     widths: ["desktop"],
-    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as", role: "button" }],
   },
   {
     id: "agent-trouble-conflict",
@@ -2412,13 +2412,13 @@ const LISTED: readonly Scene[] = [
     id: "agent-bare-trouble-conflict",
     title: "Agent page: a bare agent's instructions kept meeting other saves, Try again",
     widths: ["desktop"],
-    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as", role: "button" }],
   },
   {
     id: "agent-make-it-yours-changed",
     title: "Agent page: the example agent after its owner saved new instructions, the strip saying what the change did and offering a run",
     widths: ["desktop"],
-    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review a customer's quarterly ledger. Each row has an account,\nits budget and its actual amount.\n\nFor every account, work out the variance (actual minus budget), in\nmoney and as a percentage of the budget. Flag each account that is\nmore than 5% over or under budget, and say in one line what could\nexplain it.\n\nHand back the report as a file named variance-report.md: a\ntwo-sentence summary, then one table of every account, flagged\naccounts first.\n", exact: true, whole: true }, { press: "Review change", role: "button" }, { fill: "What did you change?", with: "It now flags accounts more than 5% over or under budget." }, { press: "Save as a new version", role: "button" }, { see: "Saved as version 2." }],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review a customer's quarterly ledger. Each row has an account,\nits budget and its actual amount.\n\nFor every account, work out the variance (actual minus budget), in\nmoney and as a percentage of the budget. Flag each account that is\nmore than 5% over or under budget, and say in one line what could\nexplain it.\n\nHand back the report as a file named variance-report.md: a\ntwo-sentence summary, then one table of every account, flagged\naccounts first.\n", exact: true, whole: true }, { press: "Review change", role: "button" }, { fill: "What did you change?", with: "It now flags accounts more than 5% over or under budget." }, { press: "Save as", role: "button" }, { see: "Saved as version 2." }],
   },
   {
     id: "plugin-detail",
