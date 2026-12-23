@@ -21,9 +21,8 @@ The template that keeps that promise is `references/issue-template.md`, beside
 this file; `test/install/contributing-guides.test.mjs` fails if the guide's
 promise and the template's headings drift apart.
 
-Sections 1 to 5 are written for the starter issue. A `help wanted` issue, for
-someone who has merged here before, follows the same steps with the differences
-section 6 lists.
+Sections 1 to 5 are written for the starter issue. A `help wanted` issue, bigger
+and open to anyone, follows the same steps with the differences section 6 lists.
 
 Pass `--repo stigmer/stigmer` to every `gh` call.
 
@@ -157,8 +156,10 @@ on its merge a maintainer thanks the author on the thread.
 
 ## 6. Bigger issues: `help wanted`
 
-For someone with at least one merged pull request here. It is picked, written,
-walked, filed and answered as above, from the same template, except:
+For anyone who wants something bigger: someone whose pull request has merged
+here, and anyone new who would rather start there. Nobody is asked for a merge
+first, since a newcomer may well be an experienced engineer. It is picked,
+written, walked, filed and answered as above, from the same template, except:
 
 - **Bigger**: roughly 100 to 500 changed lines, in one or two packages. It is
   still proven by commands that need no Docker, model key or cloud account, and
@@ -177,9 +178,9 @@ walked, filed and answered as above, from the same template, except:
 
   <!-- prettier-ignore -->
   ```markdown
-  This one is for someone who has had a pull request merged here before. Comment "I'd like to take this" and a maintainer replies and assigns it to you within two business days. Claim only what you're starting now, and if you can't finish, say so here so someone else can take it. New here? Start with a [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue), and come back to this one after.
+  This one is bigger than a good first issue, and open to anyone, first pull request or not. Comment "I'd like to take this" and a maintainer replies and assigns it to you within two business days. Claim only what you're starting now, and if you can't finish, say so here so someone else can take it. Want a smaller first step? Try a [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue).
   ```
 
 - **Labelled `help wanted`**, never both labels.
-- **A claim**: no limit of one at a time. Someone without a merge yet is
-  welcomed and pointed to a starter issue first.
+- **A claim**: anyone's, first pull request or not, with no limit of one at a
+  time. Nobody is turned away from one for having no merge yet.
