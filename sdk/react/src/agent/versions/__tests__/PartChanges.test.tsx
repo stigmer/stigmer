@@ -1,6 +1,7 @@
 /**
  * What changed, part by part: nothing changed says so; the instructions
- * show their first 14 changed lines, then "Show all"; a part with a note
+ * show their first 14 changed lines, then "Show all", with a mark where
+ * unchanged lines between two changes are left out; a part with a note
  * and no change is drawn for its note. And the subagent reads: a pinned
  * version reads by its number where the history answers one, else its
  * code; a run check that fails leaves the agent out, so the save judges it.
@@ -39,6 +40,29 @@ describe("PartChanges", () => {
     const spec = create(AgentSpecSchema, { instructions: "Same." });
     render(<PartChanges before={spec} after={spec} changes={[]} />);
     expect(screen.getByText("Nothing in its definition changed.")).toBeTruthy();
+  });
+
+  it("marks the unchanged lines left out between two changes far apart", () => {
+    const lines = Array.from({ length: 12 }, (_, i) => `Rule ${i + 1}.`);
+    const before = create(AgentSpecSchema, { instructions: lines.join("\n") });
+    const after = create(AgentSpecSchema, {
+      instructions: lines
+        .map((line, i) =>
+          i === 0 ? "Rule one." : i === 11 ? "Rule twelve." : line,
+        )
+        .join("\n"),
+    });
+    render(
+      <PartChanges
+        before={before}
+        after={after}
+        changes={compareAgentSpecs(before, after)}
+      />,
+    );
+    expect(screen.getByText("Rule one.")).toBeTruthy();
+    expect(screen.getByText("Rule twelve.")).toBeTruthy();
+    expect(screen.getByText("⋯")).toBeTruthy();
+    expect(screen.queryByText("Rule 6.")).toBeNull();
   });
 
   it("shows the first 14 changed lines of the instructions, then all of them on Show all", () => {

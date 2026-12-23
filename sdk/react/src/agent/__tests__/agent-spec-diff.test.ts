@@ -112,6 +112,29 @@ describe("compareAgentSpecs", () => {
     ).toEqual([]);
   });
 
+  it("reads an MCP server's headers by name, not by the order they were written in", () => {
+    const bank = (headers: Record<string, string>) => ({
+      name: "bank",
+      url: "https://bank.test/mcp",
+      headers,
+    });
+    const before = spec({
+      mcpServers: [bank({ "X-Key": "1", Accept: "json" })],
+    });
+    expect(
+      compareAgentSpecs(
+        before,
+        spec({ mcpServers: [bank({ Accept: "json", "X-Key": "1" })] }),
+      ),
+    ).toEqual([]);
+    expect(
+      compareAgentSpecs(
+        before,
+        spec({ mcpServers: [bank({ Accept: "json", "X-Key": "2" })] }),
+      )[0]?.short,
+    ).toBe("MCP server changed: bank");
+  });
+
   it("names MCP servers added, removed and changed, with their addresses", () => {
     const server = (
       name: string,

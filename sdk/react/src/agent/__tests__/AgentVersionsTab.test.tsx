@@ -7,8 +7,12 @@
  *   ("Its first version." for version 1) and how it did (the quality
  *   report's answers and problems, the latest eval run's cases);
  * - an opened version: when and by whom with its code, what it changed
- *   part by part, Compare with…, See it as it was (the overview, read-only,
- *   on its definition); Tag it and Go back only for an editor;
+ *   part by part (a model the registry doesn't know as written), its
+ *   answers opening Quality and its cases Evals, Compare with… (against
+ *   the current version, or the one before for the current), See it as it
+ *   was (the overview, read-only, on its definition, its index taking the
+ *   reader to a group of that version); Tag it and Go back
+ *   only for an editor, each closed on Escape with nothing saved;
  * - Compare two versions: What changed from the older to the newer, and
  *   How each did;
  * - Tag it: the tag call, a tag that moves, and a refusal;
@@ -16,7 +20,9 @@
  *   the etag read; refused before it is pressed for a non-admin bringing
  *   back an MCP server and for a subagent the viewer may not run; a
  *   deleted skill offered as "Save version 1 without it"; a teammate's
- *   save while it was open reads the agent again and says whose;
+ *   save while it was open reads the agent again and says whose; a member
+ *   may go back past MCP servers the agent already has; a failed save says
+ *   why; a save that moves the current version reads the list again;
  * - Current again after a going back; a guest's words;
  * - no versions, a failed first read, a failed next page.
  */
@@ -28,7 +34,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { AgentSpec, AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import { AgentSpecSchema, type AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
@@ -286,6 +292,39 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(await screen.findByRole("heading", { level: 3, name: /^Version 2/ })).toBeTruthy();
   });
 
+  it("takes the reader to a group of the version as it was from its own index", async () => {
+    const scrolled: Element[] = [];
+    const scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderTab();
+      await openTab();
+      const heading = await openVersion(2);
+      fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "See it as it was" }));
+      const banner = await screen.findByText(/^Version 2, as it was saved on /);
+      const view = banner.closest("[data-version]") ?? document.body;
+      const indexes = within(view as HTMLElement).getAllByRole("navigation", { name: "What it is made of" });
+      fireEvent.click(within(indexes[indexes.length - 1]!).getAllByRole("button")[3]!);
+      expect(scrolled.map((element) => element.getAttribute("data-scroll-target"))).toEqual(["agent-group-works"]);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it("closes an opened version and gives the list its full width back", async () => {
+    renderTab();
+    await openTab();
+    const footnote = /^Who saved each version, and when, is the save's own record\./;
+    expect(await screen.findByText(footnote)).toBeTruthy();
+    const heading = await openVersion(2);
+    expect(screen.queryByText(footnote)).toBeNull();
+    fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: /^Version 2/ })).toBeNull());
+    expect(screen.getByText(footnote)).toBeTruthy();
+  });
+
   it("offers a reader neither Tag it nor Go back", async () => {
     renderTab({ editable: false });
     await openTab();
@@ -522,5 +561,107 @@ describe("AgentDetailView — the Versions tab", () => {
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: /^Version 1\b/ })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("opens Quality from a version's answers, and Evals from its cases", async () => {
+    renderTab();
+    await openTab();
+    let heading = await openVersion(3);
+    fireEvent.click(
+      await within(heading.closest("[data-version]") as HTMLElement).findByRole("button", { name: "12 answers, 3 with a problem" }),
+    );
+    expect(screen.getByRole("tab", { name: /Quality/ }).getAttribute("aria-selected")).toBe("true");
+
+    await openTab();
+    heading = await openVersion(3);
+    fireEvent.click(
+      await within(heading.closest("[data-version]") as HTMLElement).findByRole("button", { name: "4 of 6 cases pass" }),
+    );
+    expect(screen.getByRole("tab", { name: /Evals/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("compares an opened version with the current one, and the current one with the one before it", async () => {
+    renderTab();
+    await openTab();
+    let heading = await openVersion(1);
+    fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Compare with…" }));
+    let dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("From version 1 to version 3")).toBeTruthy();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    heading = await openVersion(3);
+    fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Compare with…" }));
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("From version 2 to version 3")).toBeTruthy();
+  });
+
+  it("closes Tag it and Go back on Escape, saving nothing", async () => {
+    const { update, tagVersion } = renderTab();
+    await openTab();
+    const heading = await openVersion(2);
+    const detail = heading.closest("[data-version]") as HTMLElement;
+    for (const act of ["Tag it", "Go back to this version"]) {
+      fireEvent.click(within(detail).getByRole("button", { name: act }));
+      fireEvent(await screen.findByRole("dialog"), new Event("cancel", { cancelable: true }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    expect(update).not.toHaveBeenCalled();
+    expect(tagVersion).not.toHaveBeenCalled();
+  });
+
+  it("lets a member go back to a version that keeps the agent's MCP servers as they are, and says why a save failed", async () => {
+    // A message, as the server's read gives it: every field present.
+    const now = create(AgentSpecSchema, { instructions: `${S2.instructions}\nBe brief.`, mcpServers: S2.mcpServers });
+    const entries = [entry(V3, 3, now, { isCurrent: true }), entry(V2, 2, S2), entry(V1, 1, S1)];
+    const { update } = renderTab({
+      entries,
+      spec: now,
+      admin: false,
+      update: vi.fn(async () => {
+        throw new ConnectError("the store is down", Code.Internal);
+      }),
+    });
+    await openTab();
+    const heading = await openVersion(2);
+    fireEvent.click(
+      within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Go back to this version" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const go = within(dialog).getByRole("button", { name: "Go back to version 2" }) as HTMLButtonElement;
+    await waitFor(() => expect(go.disabled).toBe(false));
+    expect(within(dialog).queryByText(/Only an admin can bring back/)).toBeNull();
+
+    fireEvent.click(go);
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toContain("Not saved: the store is down.");
+    expect(alert.textContent).toContain("Nothing was changed.");
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the list again when a save moves the agent's current version", async () => {
+    const harness = renderTab();
+    await openTab();
+    const heading = await openVersion(2);
+    fireEvent.click(
+      within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Go back to this version" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const reads = harness.listVersions.mock.calls.length;
+    harness.setAgent(agentAt(V2, S2, ACME_ID, "etag-2"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Go back to version 2" }));
+    await waitFor(() => expect(harness.listVersions.mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("names a model as it was written when the registry doesn't know it", async () => {
+    const entries = [
+      entry(V3, 3, { ...S3, runConfig: { modelName: "acme-large" } }, { isCurrent: true }),
+      entry(V2, 2, { ...S3, runConfig: { modelName: "acme-small" } }),
+      entry(V1, 1, S1),
+    ];
+    renderTab({ entries, spec: { ...S3, runConfig: { modelName: "acme-large" } } });
+    await openTab();
+    const heading = await openVersion(3);
+    expect(within(heading.closest("[data-version]") as HTMLElement).getByText("acme-small → acme-large")).toBeTruthy();
   });
 });
