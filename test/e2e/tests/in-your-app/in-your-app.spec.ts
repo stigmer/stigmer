@@ -29,7 +29,15 @@
 // as bare and stays light, the look the handover writes (stigmer/stigmer#3627:
 // it cannot see the app, and the setup guide sets an app's own mode), and its
 // first-message heading and the agent's answer read at 4.5:1 or better
-// against what is painted behind them.
+// against what is painted behind them. The answer is longer than the page:
+// the chat stays as tall as the page's box and the answer scrolls inside it.
+//
+// Then the same files in an app that already exists (helpers/existing-app.ts:
+// Tailwind 3, its own sign-in, a top bar over an area that clips), with the
+// two edits the setup guide has a developer make. It builds; its token route
+// answers nobody without a session the app signed; and a person who signs in
+// through the app's own form reads a long answer to its end and back with the
+// mouse wheel, the message box in view throughout.
 //
 // The agent is applied over the API, as the embedding tutorial applies it:
 // the console's own way of making one is the first question's, proven
@@ -59,6 +67,7 @@ import {
   runHandedOverNextApp,
   type TutorialRun,
 } from "../../helpers/embed-tutorial";
+import { EXISTING_APP, EXISTING_APP_COOKIE, EXISTING_APP_PAGE, EXISTING_APP_PERSON, wireChat } from "../../helpers/existing-app";
 
 const API_PORT = process.env.STIGMER_E2E_API_PORT ?? "7234";
 const API_URL = `http://localhost:${API_PORT}`;
@@ -82,8 +91,18 @@ async function ownerBearer(page: Page): Promise<string> {
   return bearer!;
 }
 
-/** The agent's answer in the Next.js app. */
+/** How the agent's answer in the Next.js apps opens and ends; between the two it is longer than any page. */
 const NEXT_ANSWER = "Fourteen invoices were a cent off.";
+const NEXT_ANSWER_END = "That was the last invoice.";
+const LONG_NEXT_ANSWER = [NEXT_ANSWER, ...Array.from({ length: 150 }, (_, at) => `${at + 1}: invoice INV-${1000 + at} adds up.`), NEXT_ANSWER_END].join("\n\n");
+
+/** The chat is exactly as tall as the app's `<main>`, the box it was put in. */
+async function expectChatFillsMain(app: Page): Promise<void> {
+  const main = await app.locator("main").boundingBox();
+  const chat = await app.locator("[data-stgm-root] > *").first().boundingBox();
+  expect(chat?.y).toBeCloseTo(main?.y ?? Number.NaN, 0);
+  expect(chat?.height).toBeCloseTo(main?.height ?? Number.NaN, 0);
+}
 
 /** The key in a settings file the tab handed over. */
 function keyIn(settings: string): string {
@@ -112,11 +131,15 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
 
   let app: TutorialRun | null = null;
   let nextApp: TutorialRun | null = null;
+  let existingApp: TutorialRun | null = null;
+  /** What the tab handed a Next.js app, read once: its key is on screen once. */
+  let nextHandover: { readonly tarballs: readonly string[]; readonly install: string; readonly files: Readonly<Record<string, string>> } | null = null;
   let folder = "";
 
   test.afterAll(() => {
     app?.stop();
     nextApp?.stop();
+    existingApp?.stop();
     if (folder !== "") rmSync(folder, { recursive: true, force: true });
   });
 
@@ -232,11 +255,12 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
     }
     expect(files["components/StigmerAgentChat.tsx"]).toContain('colorMode="light"');
 
-    nextApp = await runHandedOverNextApp(folder, packKit(join(folder, "next-tarballs")), install, files);
+    nextHandover = { tarballs: packKit(join(folder, "next-tarballs")), install, files };
+    nextApp = await runHandedOverNextApp(folder, nextHandover.tarballs, install, files);
 
     const control = new MockControl(mockUrl!);
     await control.reset();
-    await control.enqueue(anthropicText(NEXT_ANSWER));
+    await control.enqueue(anthropicText(LONG_NEXT_ANSWER));
 
     // A person on the app's page, on a computer whose system is dark.
     const dark = await browser.newContext({ colorScheme: "dark" });
@@ -254,12 +278,77 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       await message.press("Enter");
       await expect(chat.getByText(NEXT_ANSWER)).toBeVisible({ timeout: 120_000 });
       expect(await contrastOf(chat, NEXT_ANSWER)).toBeGreaterThanOrEqual(4.5);
+      // The answer is longer than the page, and the chat is not.
+      await expect(chat.getByText(NEXT_ANSWER_END)).toBeInViewport({ timeout: 30_000 });
+      await expectChatFillsMain(chat);
       // A conversation, not a run screen: no made-up title, status pill or
       // download above it (stigmer/stigmer#3628).
       await expect(chat.getByRole("heading", { level: 1 })).toHaveCount(0);
       await expect(chat.getByRole("button", { name: "Export transcript" })).toHaveCount(0);
     } finally {
       await dark.close();
+    }
+  });
+
+  test("an app that already exists, with Tailwind 3, its own sign-in and a top bar, builds with the same files, and a long answer scrolls inside its page", async ({ browser }) => {
+    if (nextHandover === null) throw new Error("the test before this one reads the files from the tab, and it did not");
+    nextApp?.stop();
+    existingApp = await runHandedOverNextApp(folder, nextHandover.tarballs, nextHandover.install, wireChat(nextHandover.files), EXISTING_APP);
+
+    const appUrl = `http://localhost:${NEXT_APP_PORT}`;
+    const tokenRouteStatus = async (cookie?: string) =>
+      (await fetch(`${appUrl}/api/stigmer-token`, cookie === undefined ? {} : { headers: { cookie: `${EXISTING_APP_COOKIE}=${cookie}` } })).status;
+    expect(await tokenRouteStatus(), "nobody is signed in").toBe(401);
+
+    const control = new MockControl(mockUrl!);
+    await control.reset();
+    await control.enqueue(anthropicText(LONG_NEXT_ANSWER));
+
+    const context = await browser.newContext();
+    try {
+      // The app's own sign-in, then its own page.
+      const app = await context.newPage();
+      await app.goto(`${appUrl}${EXISTING_APP_PAGE}`);
+      await app.getByLabel("Email").fill(EXISTING_APP_PERSON.email);
+      await app.getByLabel("Password").fill(EXISTING_APP_PERSON.password);
+      await app.getByRole("button", { name: "Sign in" }).click();
+      await expect(app.getByRole("banner")).toContainText(EXISTING_APP_PERSON.name);
+
+      const [session] = (await context.cookies()).filter((cookie) => cookie.name === EXISTING_APP_COOKIE);
+      const [value = "", signature = ""] = (session?.value ?? "").split(".");
+      expect(await tokenRouteStatus(`${value}.${signature}`), "the session the app signed").toBe(200);
+      const forged = `${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+      expect(await tokenRouteStatus(`${value}.${forged}`), "a session the app did not sign").toBe(401);
+
+      const message = app.getByRole("textbox").first();
+      await expect(message).toBeVisible({ timeout: 60_000 });
+      await expectBareChat(app);
+      await expectChatFillsMain(app);
+      await message.fill("Audit last month's invoices.");
+      await message.press("Enter");
+
+      // The end of the answer is on screen, and so is the message box.
+      const start = app.getByText(NEXT_ANSWER);
+      const end = app.getByText(NEXT_ANSWER_END);
+      await expect(end).toBeInViewport({ timeout: 120_000 });
+      const reply = app.getByRole("textbox").first();
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await expectChatFillsMain(app);
+
+      // The wheel, as a person scrolls: a script can move a clipped area that they can't.
+      await app.getByRole("log").hover();
+      const wheelTo = async (target: typeof end, deltaY: number) => {
+        await expect(async () => {
+          await app.mouse.wheel(0, deltaY);
+          await expect(target).toBeInViewport({ timeout: 500 });
+        }).toPass({ timeout: 30_000 });
+        await expect(reply).toBeInViewport({ ratio: 1 });
+      };
+      await wheelTo(start, -2_000);
+      await expect(end).not.toBeInViewport();
+      await wheelTo(end, 2_000);
+    } finally {
+      await context.close();
     }
   });
 });
