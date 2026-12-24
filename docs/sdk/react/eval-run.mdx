@@ -513,8 +513,10 @@ without payroll · started …". `formatTime` defaults to the reader's
 locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
 `nameVersion` names a stamped version, its short hash by default; the
 tab passes the Quality tab's namer (`useVersionName`), so a version
-reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
-not yet stamped reads "Version current" whatever the namer.
+reads "Version v3" or "Version applied 2026-12-09" on both tabs; a name
+that already says "Version" (the namer's "Version 8" for a numbered
+version) is used as it is, never "Version Version 8". A run not yet
+stamped reads "Version current" whatever the namer.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";

@@ -215,6 +215,37 @@ function DeleteWithConfirm({ onDelete, onDeleted }: { onDelete: () => Promise<vo
 ```
 
 
+### DetailRooms
+
+A tab's rooms: a menu in groups and the open room.
+
+**Props** — `DetailRoomsProps`
+
+<TypeTable
+  type={{
+    children: { type: "(room: string) => ReactNode", description: "Draws the open room.", required: true },
+    className: { type: "string", description: "Additional CSS class names for the root element." },
+    defaultRoom: { type: "string", description: "The room open first when the part keeps its own." },
+    groups: { type: "readonly DetailRoomGroup[]", description: "The rooms, in groups, in menu order.", required: true },
+    label: { type: "string", description: "The menu's name, said by a screen reader: the tab's own name, such as \"Quality\".", required: true },
+    onRoomChange: { type: "(room: string) => void", description: "Called with a room's id when the person opens it." },
+    room: { type: "string", description: "The open room's id; the caller owns it when given with `onRoomChange`." },
+  }}
+/>
+
+```tsx
+<DetailRooms
+  label="Quality"
+  groups={[
+    { rooms: [{ id: "overview", label: "Overview" }] },
+    { label: "Evals", rooms: [{ id: "cases", label: "Cases", mark: { kind: "count", text: "1 fail", say: "1 case fails" } }] },
+  ]}
+>
+  {(room) => (room === "cases" ? <Cases /> : <Overview />)}
+</DetailRooms>
+```
+
+
 ### RenameSlugField
 
 The slug with a Rename action (see the module header).
@@ -516,6 +547,37 @@ the detail page already knows what resource it is showing.
     variant: { type: "\"default\" | \"destructive\"", description: "Visual variant. - `\"default\"` — standard item - `\"destructive\"` — danger styling for delete, revoke, etc." },
   }}
 />
+
+
+### DetailRoom
+
+One room of [`DetailRooms`](#detailrooms).
+
+<TypeTable
+  type={{
+    icon: { type: "ReactNode", description: "A small icon before the name; drawn for the eye only." },
+    id: { type: "string", description: "Stable id, the value `room` and `onRoomChange` carry.", required: true },
+    label: { type: "string", description: "The room's name in the menu.", required: true },
+    mark: { type: "DetailRoomMark", description: "What needs the person in the room; none when nothing does.", typeDescriptionLink: "#detailroommark" },
+  }}
+/>
+
+
+### DetailRoomGroup
+
+A group of rooms under one heading; the first group may have none.
+
+<TypeTable
+  type={{
+    label: { type: "string", description: "The heading over the group on a wide screen; omitted for a group without one." },
+    rooms: { type: "readonly DetailRoom[]", description: "", required: true },
+  }}
+/>
+
+
+### DetailRoomMark
+
+What a room's mark shows; each kind carries the words a screen reader says.
 
 
 ### RenamableResourceKind

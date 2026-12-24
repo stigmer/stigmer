@@ -661,9 +661,10 @@ is for; a reader's empty parts fold into one line per group. An index
 under the header counts each group and opens it. The MCP servers are
 edited only by the organization's admins ([`AgentMcpServersSection`](#agentmcpserverssection)).
 The tab ids `make-it-yours` and `dependencies`, from before the
-Overview held both, open the Overview.
-The Evals tab runs test cases on the agent, with and without a plugin
-when one is compared, and compares its versions ([`EvalRunsTab`](/docs/sdk/react/eval-run#evalrunstab)).
+Overview held both, open the Overview; `evals`, from before Quality held
+the agent's evals, opens Quality at its Cases.
+Quality is the agent's real answers and its evals, as rooms
+([`AgentQualityTab`](#agentqualitytab)).
 
 The action bar transforms this from a read-only view into an
 operational hub. Actions are provided by the consumer via
@@ -689,13 +690,13 @@ All visual properties flow through `--stgm-*` design tokens.
     editable: { type: "boolean", description: "When `true`, this host allows editing: fields on the detail view become click-to-edit for a person the server lets edit the agent (`can_edit`, asked by the view; a reader sees a read-only page from the first frame). Each field saves independently via `stigmer.agent.update()`, naming only that field and carrying the etag the agent was loaded at." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
     inApp: { type: "InAppLinks", description: "Offer the \"In your app\" tab, with the host's settings routes: what puts this agent's chat in the builder's own product (the token route and the chat for their stack, the service account and sign-in setting they need, and the first person their app signs in), drawn after Overview for every agent the viewer can see. The console's links say `?tab=in-app`. Without it, no tab.", typeDescriptionLink: "/docs/sdk/react/app-handover#inapplinks" },
-    initialEvalRunId: { type: "string", description: "An eval run the Evals tab opens on, as in a link from a conversation's test to its run (the console's `?tab=evals&evalRun=<id>`); a later value moves the tab to that run. The Quality tab's version table opens an eval run the same way." },
+    initialEvalRunId: { type: "string", description: "An eval run Quality opens on, in its Runs, as in a link from a conversation's case to its run (the console's `?tab=quality&evalRun=<id>`, or the older `?tab=evals&evalRun=<id>`); a later value moves Quality to that run." },
     listHref: { type: "string", description: "Where the host lists agents (the console passes `/library/agents`), for the not-here page's \"Back to agents\". Absent, that page offers no way back of its own." },
     makeItYours: { type: "MakeItYoursLinks", description: "Offer \"Make it yours\", with the host's routes for its acts: a strip at the top of the Overview for an agent the journey made (an example's agent, or one described in the person's own words) that the viewer may edit (`editable` and the server's `can_edit`). Its two changes are made in the Overview's own parts (the instructions, and a ready-made skill under Skills), and it links the launcher for a run on the sample or on the person's own file. `activeTab` or `defaultTab` `\"make-it-yours\"`, the console's `?tab=make-it-yours`, opens the Overview at the strip. Without it, no strip.", typeDescriptionLink: "/docs/sdk/react/journey#makeityourslinks" },
     marketplaceHref: { type: "string", description: "The Marketplace's address in the host's routing (e.g. `/marketplace`): the Plugins editor links there for someone who may add plugins to the organization. No link when omitted." },
     onAgentClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when an agent this agent lists as a subagent is selected, in its Subagents section or its dependency graph. The host owns the route to that agent's page; without it the rows are not links." },
     onConnectExternal: { type: "(channel: Channel | null) => void", description: "The host's hand-off for redirect-style installs (Slack) from the Channels tab, for a host whose webview cannot open the OAuth popup (the desktop app opens the web console in the system browser). Called with the channel being reconnected, or `null` for a new connection." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries from the Evals tab, or a flagged conversation from the Quality tab; the host owns the route. Tries and flagged conversations are listed without links when omitted." },
+    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries, or an answer that needs a look, from the Quality tab; the host owns the route. Tries and flagged conversations are listed without links when omitted." },
     onPluginClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when a plugin is selected: one the agent lists in its Plugins section or its dependency graph. The host owns the route to the plugin's page." },
     onRenamed: { type: "(agent: Agent) => void", description: "Fired with the renamed agent after a rename from the Overview tab's slug field (shown when `editable` and the caller may delete the agent). A host whose address names the slug moves it to the new one; the old slug keeps leading to the agent for 30 days." },
     onResourceLoad: { type: "(meta: { id: string; name: string; slug: string }) => void", description: "Called on every load of the agent: the first, and each refetch after an edit made in this view. Provides its display name, id and current slug for breadcrumbs, document titles, or an address that follows the agent's slug (after a YAML apply renames it, the refetch by the old slug answers the new one), without requiring the consumer to also call useAgent.  Not called on error or not-found states." },
@@ -884,48 +885,47 @@ The agent's identity: face, name, purpose, maker and what it is made of.
 
 ### AgentQualityTab
 
-The agent's Quality tab. On top, how the agent's runs went in the active
-organization over the last 7, 30 or 90 days
-([`AgentQualityReportView`](/docs/sdk/react/score#agentqualityreportview)): pass rates, daily trends, a table by
-agent version and the flagged conversations. Below it, AI grading as one
-settings panel, its switch in the heading as the one decision.
+The agent's Quality, as rooms (`DetailRooms`): Overview, then Real
+answers (Needs a look, Checks), then Evals (Cases, Runs).
 
-Off, one sentence says what turning it on would do and cost, with the
-settings' values in it ("about 1 in 10 of this agent's finished runs,
-with Claude Sonnet 4.6, up to $10 a month"), and no field looks editable
-while nothing would use it. The settings show only while the switch is
-on, so turning it off hides them again. On, this month's runs graded and
-spend lead, then the settings in one grid: label and help at the left,
-every control the same width at the right, units inside the fields
-("1 in [10] runs", "$[10] a month"). The judge's model is named as the
-model it is: an empty setting is the engine's unpinned default, which
-the registry names ("Claude Sonnet 4.6 (default)"). Each of the judge's
-questions says what it checks (`rubric-labels.ts`). Save and a ghost
-Discard show only once something changed, beside the change in words
-("1 change: grade every run"); Save waits for the write, then "Saved"
-stands for a few seconds.
+The Overview is one picture of both halves (`QualityPicture`): every
+real answer of the last 90 days as a square under its version, red when
+something was wrong with it, and every case of the agent's own as a row
+with its result on each version. Needs a look lists the answers with a
+problem, a version at a time when one is picked, and turns one into a
+case. Checks says what each automatic check and the AI judge look at,
+over 7, 30 or 90 days, and how many runs ended with no answer; the judge
+is one line and a pop-up. Cases lists the agent's own cases and apart
+from them its plugins' cases, each with its result on the current
+version; Runs lists every eval run under its version.
 
-The judge's model picker marks a model this organization has no key for
-("Needs an OpenAI key"), Save asks before keeping one, and while the
-judge's model has no key the panel says so above the settings, linking
-Models & providers (stigmer/stigmer#3673). This month's detail (spend,
-set aside, graded, not graded and the last reason) follows the panel.
+The menu shows only what needs the person: how many answers need a look,
+how many own cases fail on the current version, a warning when the judge
+can't grade or the report is too big to count, a turning circle while
+an eval run goes. Compare opens the same pop-up Versions opens, at How
+each did, with each case's result side by side.
 
-Grading is the agent's setting, not part of its definition. Anyone who
-can view the agent sees the tab; changes need edit access on the agent.
-
-All visual properties flow through `--stgm-*` tokens.
+The reads every room shares are made once here: the report over 90
+days, the agent's versions, its cases and its plugins' cases, its eval
+runs and each version's latest result per case. A guest (the active
+organization is not the agent's) sees the counts but no cases or eval
+runs, which are the agent's organization's. All visual properties flow
+through `--stgm-*` tokens.
 
 **Props** — `AgentQualityTabProps`
 
 <TypeTable
   type={{
-    agent: { type: "Agent", description: "The agent whose AI grading the tab shows and configures.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
+    agent: { type: "Agent", description: "The agent whose Quality the tab shows.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
     className: { type: "string", description: "Additional CSS class names for the root element." },
-    editable: { type: "boolean", description: "When `true`, the settings can be changed. The server still asks for edit access on the agent; a refusal is shown as an error." },
-    modelsHubHref: { type: "string", description: "Where Models & providers is, in the host's routing: the tab links it when the judge's model has no key. Defaults to DEFAULT_MODELS_HUB_HREF." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged conversation (the flagged run's); the host owns the route. Flagged conversations are listed without links when omitted." },
-    onOpenEval: { type: "(evalId: string) => void", description: "Called with an eval run's id when the person opens a version's latest eval from the report; `AgentDetailView` opens its Evals tab on it." },
+    editable: { type: "boolean", description: "When `true`, the person may change the agent's cases, its AI judge and run its evals. The server still asks for edit access on the agent; a refusal is shown as an error." },
+    initialEvalRunId: { type: "string", description: "An eval run to open on landing: the tab opens at Runs with it open. Ignored when place is given." },
+    modelsHubHref: { type: "string", description: "Where Models & providers is, in the host's routing: Checks links it when the judge's model has no key. Defaults to DEFAULT_MODELS_HUB_HREF." },
+    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a conversation (an answer that needs a look, a try of a case); the host owns the route. Rows are shown without links when omitted." },
+    onOpenEval: { type: "(evalId: string) => void", description: "Called with an eval run's id when one is opened. The tab opens it in Runs either way; a host that keeps the open eval run in its address learns of it here." },
+    onOpenVersions: { type: "(hash?: string) => void", description: "Opens the agent's Versions, at a version when one is given; version heads are plain text when omitted." },
+    onPlaceChange: { type: "(place: QualityPlace) => void", description: "Called when the person moves to another room, or opens or closes something in one." },
+    place: { type: "QualityPlace", description: "Where the tab is open: a room, and what it shows first. Controlled when given, with onPlaceChange." },
   }}
 />
 
