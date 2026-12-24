@@ -1,11 +1,12 @@
 /**
- * Pins what the desktop agent page hands the view's Channels tab: the page
- * adds no tab of its own (the view builds Channels in its second slot), and
- * passes its routing seams: the in-app WhatsApp connect dialog links to the
- * channel-apps settings and channel conversations to the session route
- * (hash URLs the router picks up without a reload), and a redirect-style
- * connect is handed to the web console's Channels tab in the system
- * browser, because the Tauri webview blocks the OAuth popup. The detail
+ * Pins what the desktop agent page hands the view's Where it runs →
+ * Channels: the page adds no tab of its own (the view builds Where it runs
+ * in its second slot), and passes its routing seams: the in-app WhatsApp
+ * connect dialog links to the channel-apps settings and channel
+ * conversations to the session route (hash URLs the router picks up without
+ * a reload), and a redirect-style connect is handed to the web console's
+ * agent page at its `?tab=channels` link (which lands on Where it runs →
+ * Channels) in the system browser, because the Tauri webview blocks the OAuth popup. The detail
  * view and the panel are pinned in @stigmer/react-sdk.
  *
  * Also pins how the page names organizations: a referenced resource, which
@@ -14,15 +15,13 @@
  * never the Tauri origin.
  *
  * And pins the page's own actions: Start session opens the new-session
- * screen on the agent itself (no instance to bind), and Delete warns that
- * conversations on the agent cannot continue, in the same words as the
- * agents list's row Delete, deleting only once confirmed. The page holds no
- * copy of the agent: the view owns the actions that read it
- * (`yamlActions`, stigmer/stigmer#2813), and the route follows the slug the
- * view reports on each load, a YAML apply's rename included. Delete
- * declares the relation it needs (CON-01), as the web page's does, so the
- * view offers it only on the server's yes; the view's own Edit YAML
- * declares `can_edit` (pinned in @stigmer/react-sdk).
+ * screen on the agent itself (no instance to bind), and the copies, which
+ * declare no relation (CON-01). Delete is the view's (its confirm, its
+ * refusal and the relation it needs are pinned in @stigmer/react-sdk): the
+ * page says only where to go once the agent is deleted, the agents list.
+ * The page holds no copy of the agent: the view owns the actions that read
+ * it (`yamlActions`, stigmer/stigmer#2813), and the route follows the slug
+ * the view reports on each load, a YAML apply's rename included.
  *
  * And pins the journey's tab: the page offers the view's "Make it yours"
  * tab with the app's routes, opens on the tab a `?tab=` link names (as the
@@ -45,11 +44,6 @@ interface Action {
   onAction: () => void | Promise<void>;
 }
 
-interface ConfirmRequest {
-  title: string;
-  description: string;
-}
-
 interface DetailProps {
   additionalTabs?: unknown;
   channelAppsHref: string;
@@ -65,6 +59,7 @@ interface DetailProps {
   onNavigateToRun: (runId: string) => void;
   onRenamed: (agent: { metadata?: { slug: string } }) => void;
   onResourceLoad: (meta: { name: string; id: string; slug: string }) => void;
+  onDeleted?: (agent: unknown) => void;
   yamlActions?: boolean;
   inApp?: { serviceAccounts?: string; embedding?: string };
   makeItYours?: { launch: (input: { agent: { org: string; slug: string }; example: string | undefined; mode: "sample" | "own" }) => string };
@@ -73,9 +68,6 @@ interface DetailProps {
 
 const page = vi.hoisted(() => ({
   detail: [] as DetailProps[],
-  confirmed: false,
-  confirmations: [] as ConfirmRequest[],
-  deletes: 0,
   resolving: [] as Array<string | null>,
   sessionFor: new Map<string, string>(),
 }));
@@ -89,23 +81,7 @@ vi.mock("@stigmer/react-sdk", () => ({
     page.detail.push(props);
     return null;
   },
-  ConfirmDialog: () => null,
   useCopyResource: () => ({ copyId: noop, copyQualifiedSlug: noop }),
-  useConfirmAction: () => ({
-    confirmState: null,
-    confirm: async (request: ConfirmRequest) => {
-      page.confirmations.push(request);
-      return page.confirmed;
-    },
-    handleConfirm: noop,
-    handleCancel: noop,
-  }),
-  useDeleteResource: () => ({
-    deleteResource: async () => {
-      page.deletes += 1;
-    },
-    isDeleting: false,
-  }),
   useBreadcrumbOverride: () => ({ setLabel: noop }),
   // The person's organizations: their one org reads "acme" in a URL.
   useOrgSlugForId: () => (id: string) =>
@@ -117,7 +93,6 @@ vi.mock("@stigmer/react-sdk", () => ({
 }));
 
 import AgentDetailPage from "../library/AgentDetailPage";
-import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
 
 /** The view's report of a load of the agent, answering `slug`. */
 function loaded(slug: string): void {
@@ -156,9 +131,6 @@ function renderAgent(path = "/library/agents/acme/helper") {
 
 beforeEach(() => {
   page.detail.length = 0;
-  page.confirmed = false;
-  page.confirmations.length = 0;
-  page.deletes = 0;
   page.resolving.length = 0;
   page.sessionFor.clear();
 });
@@ -193,8 +165,8 @@ describe("desktop AgentDetailPage — the journey's tab", () => {
   });
 });
 
-describe("desktop AgentDetailPage — the Channels tab", () => {
-  it("adds no tab of its own, before or after the agent loads: the view builds Channels", () => {
+describe("desktop AgentDetailPage — Where it runs → Channels", () => {
+  it("adds no tab of its own, before or after the agent loads: the view builds Where it runs", () => {
     renderAgent();
     expect(page.detail.at(-1)?.additionalTabs).toBeUndefined();
 
@@ -270,11 +242,11 @@ describe("desktop AgentDetailPage — actions", () => {
     return found;
   }
 
-  it("CON-01 declares can_delete on Delete, and nothing on Start session or the copies", () => {
+  it("CON-01 declares nothing on Start session or the copies", () => {
     renderAgent();
 
     const declared = Object.fromEntries((page.detail.at(-1)?.actions ?? []).map((a) => [a.id, a.requires ?? null]));
-    expect(declared).toEqual({ "copy-id": null, "copy-slug": null, delete: "can_delete" });
+    expect(declared).toEqual({ "copy-id": null, "copy-slug": null });
     expect(page.detail.at(-1)?.primaryAction.requires).toBeUndefined();
   });
 
@@ -282,7 +254,7 @@ describe("desktop AgentDetailPage — actions", () => {
     renderAgent();
 
     expect(page.detail.at(-1)?.yamlActions).toBe(true);
-    expect(page.detail.at(-1)?.actions.map((a) => a.id)).toEqual(["copy-id", "copy-slug", "delete"]);
+    expect(page.detail.at(-1)?.actions.map((a) => a.id)).toEqual(["copy-id", "copy-slug"]);
   });
 
   it("starts a session on the agent itself, with no instance to bind", () => {
@@ -296,31 +268,11 @@ describe("desktop AgentDetailPage — actions", () => {
     expect(screen.getByTestId("search").textContent).toBe("?agent=acme%2Fhelper");
   });
 
-  it("warns that conversations on the agent cannot continue, and keeps it when declined", async () => {
+  it("hands the view its Delete, returning to the agents list once the agent is deleted", () => {
     renderAgent();
 
-    await act(async () => {
-      await action("delete").onAction();
-    });
+    act(() => page.detail.at(-1)?.onDeleted?.({ metadata: { id: "agt_1" } }));
 
-    expect(page.confirmations).toHaveLength(1);
-    expect(page.confirmations[0]!.description).toContain(
-      "conversations on it cannot continue",
-    );
-    expect(page.confirmations[0]!.description).toBe(AGENT_DELETE_DESCRIPTION);
-    expect(page.deletes).toBe(0);
-    expect(screen.getByTestId("location").textContent).toBe("/library/agents/acme/helper");
-  });
-
-  it("deletes the agent and returns to the list once confirmed", async () => {
-    page.confirmed = true;
-    renderAgent();
-
-    await act(async () => {
-      await action("delete").onAction();
-    });
-
-    expect(page.deletes).toBe(1);
     expect(screen.getByTestId("location").textContent).toBe("/library/agents");
   });
 });

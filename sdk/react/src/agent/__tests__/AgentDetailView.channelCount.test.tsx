@@ -1,9 +1,10 @@
 /**
- * The agent page's Channels tab and the count on its tab read one list of
- * the agent's channels: a chat link created on the tab, and one deleted
- * there, change the tab's count as they change its list, so the two never
- * disagree. Pinned over a client whose channel reads answer
- * a store the creates and deletes change, as the server's would.
+ * The agent page's Where it runs → Channels and the count on the Where it
+ * runs tab read one list of the agent's channels: a chat link created in
+ * the room, and one deleted there, change the tab's count as they change
+ * its list, so the two never disagree. The old `channels` tab id still
+ * opens the room. Pinned over a client whose channel reads answer a store
+ * the creates and deletes change, as the server's would.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -46,7 +47,13 @@ function renderView() {
   const agent = samples.agent({ name: "Support Bot", slug: "support-bot", org: ACME_ID });
   const store: Channel[] = [chatLink("chn_1", "Website chat")];
   const client = {
-    agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+    agent: {
+      getByReference: vi.fn(async () => agent),
+      update: vi.fn(),
+      listBySubagent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+      listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+    },
+    routine: { listByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
     platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
     grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: true })) },
     channelapp: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
@@ -79,19 +86,19 @@ function renderView() {
   render(<AgentDetailView org="acme" slug="support-bot" defaultTab="channels" />, { wrapper });
 }
 
-/** The Channels tab's own count line. */
+/** The Channels room's own count line. */
 async function tabSays(text: string): Promise<void> {
   await within(await screen.findByRole("tabpanel")).findByText(text);
 }
 
-/** The count on the Channels tab, as drawn ("" when it shows none). */
+/** The count on the Where it runs tab, as drawn ("" when it shows none). */
 function tabCount(): string {
-  const tab = screen.getAllByRole("tab").find((each) => (each.textContent ?? "").startsWith("Channels"));
-  return (tab?.textContent ?? "").slice("Channels".length);
+  const tab = screen.getAllByRole("tab").find((each) => (each.textContent ?? "").startsWith("Where it runs"));
+  return (tab?.textContent ?? "").slice("Where it runs".length);
 }
 
-describe("AgentDetailView: the Channels tab's count", () => {
-  it("follows a chat link created on the Channels tab, and one deleted there", async () => {
+describe("AgentDetailView: the Where it runs tab's count", () => {
+  it("follows a chat link created under Channels, and one deleted there", async () => {
     renderView();
     await tabSays("1 channel");
     await waitFor(() => expect(tabCount()).toBe("1"));

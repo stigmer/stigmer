@@ -235,6 +235,14 @@ function createClient(overrides?: {
     agent: {
       list:
         overrides?.list ?? vi.fn().mockResolvedValue({ entries: [AGENT], nextPageToken: "" }),
+      // The Version field names the picked agent's versions.
+      listVersions: vi.fn().mockResolvedValue({
+        entries: [
+          { versionHash: "b".repeat(64), number: 2, isCurrent: true },
+          { versionHash: "a".repeat(64), number: 1, tag: "stable" },
+        ],
+        nextPageToken: "",
+      }),
       // The Environment field names the picked agent's default.
       getByReference: overrides?.agentReadFails
         ? vi.fn().mockRejectedValue(new Error("agent store unavailable"))
@@ -409,6 +417,26 @@ describe("RoutineForm", () => {
         message: "Send today's reminders.",
       },
     });
+  });
+
+  it("opens with the agent the host picked, and runs the version picked", async () => {
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
+    render(<RoutineForm org="isc" agent={{ org: "isc", slug: "fee-reminder", name: "Fee Reminder" }} />, {
+      wrapper: wrapper(client),
+    });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "daily-fee-reminders" } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Send today's reminders." } });
+    expect(screen.queryByText("Choose an agent…")).toBeNull();
+    expect(screen.getByText("Each run starts on the version you pick.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("radio", { name: /Stay on one version/ }));
+    const submit = screen.getByRole("button", { name: "Create routine" });
+    await waitFor(() => expect((submit as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(createRoutine).toHaveBeenCalledTimes(1));
+    expect(createRoutine.mock.calls[0]![0].agent.agentRef).toEqual(
+      expect.objectContaining({ org: "isc", slug: "fee-reminder", version: "b".repeat(64) }),
+    );
   });
 
   it("submits the budget as runConfig.maxCostUsd, dropping the blank model", async () => {

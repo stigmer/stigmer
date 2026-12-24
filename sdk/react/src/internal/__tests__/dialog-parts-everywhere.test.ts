@@ -36,6 +36,7 @@ const ACTS_IN_THEIR_FORM: Readonly<Record<string, string>> = {
   "agent/editors/InstructionsEditor.tsx": "the instructions pop-up keeps Cancel and Review change (then Back to editing and Save) in its header bar, always in view, as drawn",
   "agent/editors/EnvironmentEditor.tsx": "New environment holds EnvironmentForm, which carries Create and Cancel",
   "agent/editors/PartEditors.tsx": "Upload a skill and Upload a plugin hold SkillUploader and PluginUploader, which carry their acts",
+  "agent/where/NewRoutineDialog.tsx": "New routine holds the routines page's RoutineForm, which carries Create and Cancel",
 };
 
 function sources(dir: string): string[] {

@@ -23,6 +23,8 @@ import { Notice } from "../../internal/surface/Notice.js";
 import { makerName } from "../../internal/maker-name.js";
 import { useTagAgentVersion } from "./useTagAgentVersion.js";
 import { versionName } from "./version-words.js";
+import type { AgentPlaces } from "../where/useAgentPlaces.js";
+import { TagReach } from "../where/VersionReach.js";
 
 /** A tag the server takes: letters, digits, dots, dashes and underscores. */
 const TAG = /^[a-zA-Z0-9._-]+$/;
@@ -38,6 +40,10 @@ export interface TagVersionDialogProps {
   readonly versions: readonly VersionEntry[];
   /** Called with the agent as tagged. */
   readonly onTagged: (agent: Agent) => void;
+  /** Every place that runs the agent, so the dialog names the places it reaches; today's words without it. */
+  readonly places?: AgentPlaces;
+  /** Opens Where it runs, linked where only some places are named. */
+  readonly onOpenWhere?: () => void;
 }
 
 export function TagVersionDialog({
@@ -47,6 +53,8 @@ export function TagVersionDialog({
   version,
   versions,
   onTagged,
+  places,
+  onOpenWhere,
 }: TagVersionDialogProps) {
   const [name, setName] = useState(version.tag ?? "");
   const [failure, setFailure] = useState<{
@@ -146,6 +154,9 @@ export function TagVersionDialog({
               A new tag. It names this version until it's moved.
             </p>
           ) : null)}
+        {valid && places !== undefined && (
+          <TagReach places={places} tag={trimmed} targetHash={version.id} onOpenWhere={onOpenWhere} />
+        )}
         <p className="stg:text-xs stg:text-muted-foreground">
           Subagents never follow a tag: an agent that hands work to this one
           keeps the version it was saved with.

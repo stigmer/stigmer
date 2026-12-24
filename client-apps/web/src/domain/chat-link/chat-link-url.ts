@@ -1,7 +1,7 @@
 // The console's public link for a chat link (a web channel): the configured app
 // origin plus the channel's permanent id (`/chat/<channel id>`), the one
 // identity a hosted chat link carries. The agent detail page hands it to the
-// Channels tab and the chat-link dialog.
+// Where it runs → Channels and the chat-link dialog.
 import { buildChatUrl } from "@stigmer/client";
 
 import { getAppBaseUrl } from "@/config/env";

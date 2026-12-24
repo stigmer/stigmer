@@ -33,7 +33,7 @@ import { emptyReport } from "../../../score/__tests__/quality-fixture";
 import type { QualityWindow } from "../../../score/quality-view";
 import { ChecksRoom } from "../ChecksRoom";
 import { JUDGE_LIMIT_REACHED_REASON, JUDGE_NO_KEY_REASON } from "../JudgeSettings";
-import type { QualityViewer } from "../useQualityViewer";
+import type { AgentViewerNames } from "../../useAgentViewer";
 
 vi.mock("../../../models/ModelSelector.js", () => ({
   ModelSelector: ({ placeholderLabel }: { placeholderLabel?: string }) => <span>{placeholderLabel}</span>,
@@ -47,10 +47,10 @@ afterEach(() => {
 const agent = create(AgentSchema, { metadata: { id: "agt_1", org: "org_acme", name: "triage" } });
 
 /** Someone in the agent's own organization. */
-const MEMBER: QualityViewer = { guest: false };
+const MEMBER: AgentViewerNames = { guest: false };
 
 /** Someone in Globex, which the agent of Acme Corp is shared with. */
-const GUEST: QualityViewer = { guest: true, owner: "Acme Corp", here: "globex" };
+const GUEST: AgentViewerNames = { guest: true, owner: "Acme Corp", here: "globex" };
 
 const HUB = "/acme/models";
 
@@ -134,7 +134,7 @@ function renderRoom(
     editable = true,
     onDaysChange = vi.fn<(days: QualityWindow) => void>(),
   }: {
-    readonly viewer?: QualityViewer;
+    readonly viewer?: AgentViewerNames;
     readonly editable?: boolean;
     readonly onDaysChange?: (days: QualityWindow) => void;
   } = {},

@@ -36,7 +36,7 @@ import { isRunning } from "./QualityPicture.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { RoomHead } from "./RoomHead.js";
 import { guestRunsWords, ofWords } from "./quality-words.js";
-import type { QualityViewer } from "./useQualityViewer.js";
+import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 
 /** How many runs show first, and how many more each press reads. */
@@ -126,7 +126,7 @@ function RunMark({ run }: { readonly run: EvalRun }) {
 /** Props for {@link RunsRoom}. */
 export interface RunsRoomProps {
   readonly agent: Agent;
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   /** The agent's eval runs, read once for Quality. */
   readonly runs: UseEvalRunsReturn;
   readonly current: string;

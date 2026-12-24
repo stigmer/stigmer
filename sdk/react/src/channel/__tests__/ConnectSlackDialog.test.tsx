@@ -401,7 +401,8 @@ describe("ConnectSlackDialog", () => {
     // and makes BYO registration discoverable from the connect flow.
     await screen.findByRole("button", { name: /connect to slack/i });
     expect(screen.getByText("Connect as")).toBeTruthy();
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    // The only radio group is the new channel's Version.
+    expect(screen.getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"))).toEqual(["Version"]);
     // No channelAppsHref prop: the affordance degrades to guidance text
     // naming the console location (embedded hosts without the route).
     expect(

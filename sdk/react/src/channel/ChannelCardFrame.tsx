@@ -1,6 +1,6 @@
 "use client";
 
-// The one frame every channel card shares in an agent's Channels tab: the
+// The one frame every channel card shares in an agent's Where it runs → Channels: the
 // type's mark, the channel's name, its type and state, the type's own
 // details, then its controls (the on/off switch where the channel can
 // serve, and its menu). A chat link and a Slack workspace read as the same

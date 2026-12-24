@@ -1,0 +1,338 @@
+/**
+ * The agent page's Where it runs tab, through the page as a person meets
+ * it, over a client that answers as the server does:
+ * - Everywhere groups every place the viewer can see by the version it
+ *   gets today (a channel following the current version, one following a
+ *   tag, a routine held on a version, a listing agent keeping its pin),
+ *   counts them in one line, and the tab's badge counts the same places;
+ * - a tag no version holds is its own group, first, and the channel's
+ *   card says every conversation would be refused;
+ * - Change version on a channel saves only its reference's version;
+ *   only a routine's owner is offered it; Update on a listing agent
+ *   saves its list with that one pin cleared;
+ * - a server without `agent.listBySubagent` (UNIMPLEMENTED) says so in
+ *   Other agents and on Everywhere, while every other room works;
+ * - a guest (the agent is shared with their organization) reads their
+ *   own organization's places, and Channels and Routines say whose they
+ *   are, with no read of either;
+ * - Delete from Everywhere names what goes with the agent and calls the
+ *   host's `onDeleted`; while a visible agent lists it, it opens refused
+ *   with Delete held.
+ */
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
+import type { ReactNode } from "react";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import { ChannelSchema, type Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
+import { RoutineSchema, type Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
+import { DeploymentModeContext } from "@stigmer/react-core";
+import { FetchCacheContext } from "@stigmer/react-core/internal";
+import { samples } from "@stigmer/react-core/test";
+import { AgentDetailView, type AgentDetailViewProps } from "../AgentDetailView";
+import { ACME_ID, GLOBEX_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { openMenu } from "../../__tests__/helpers/open-menu";
+
+vi.mock("../../feedback/toast", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
+
+beforeAll(() => {
+  // happy-dom does not implement the native dialog show/close methods.
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+});
+
+afterEach(cleanup);
+
+const V5 = "5".repeat(64);
+const V6 = "6".repeat(64);
+const V7 = "7".repeat(64);
+const V8 = "8".repeat(64);
+const DAY = (d: number) => new Date(Date.UTC(2026, 6, d, 12));
+
+function history() {
+  return [
+    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)) }),
+    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, tag: "stable", appliedAt: timestampFromDate(DAY(7)) }),
+    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)) }),
+    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)) }),
+  ];
+}
+
+function ledger(org: string): Agent {
+  const agent = samples.agent({ name: "Ledger", slug: "ledger", org });
+  agent.metadata = { ...agent.metadata!, id: "agt_ledger" };
+  agent.status = { ...agent.status!, versionHash: V8 } as Agent["status"];
+  return agent;
+}
+
+function channel(id: string, name: string, version: string, kind: "web" | "slack"): Channel {
+  return create(ChannelSchema, {
+    metadata: { id, org: ACME_ID, slug: id, name, etag: `etag-${id}` },
+    spec: { agentRef: { org: ACME_ID, slug: "ledger", id: "agt_ledger", version }, enabled: true, type: { case: kind, value: {} } },
+    status:
+      kind === "web"
+        ? { typeStatus: { case: "web", value: { linkToken: "tok" } } }
+        : { installState: 2, typeStatus: { case: "slack", value: { teamName: "Acme HQ" } } },
+  });
+}
+
+function routine(id: string, name: string, version: string, ownerId: string): Routine {
+  return create(RoutineSchema, {
+    metadata: { id, org: ACME_ID, slug: id, name, etag: `etag-${id}` },
+    spec: { agent: { agentRef: { org: ACME_ID, slug: "ledger", id: "agt_ledger", version } }, enabled: true },
+    status: { audit: { specAudit: { createdBy: { id: ownerId, displayName: ownerId === "ida_me" ? "Me" : "Grace Hopper" } } } },
+  });
+}
+
+function lister(org: string): Agent {
+  return create(AgentSchema, {
+    metadata: { id: "agt_close", org, slug: "month-end-close", name: "Month-end close", etag: "etag-close" },
+    spec: {
+      instructions: "Close the month.",
+      subagents: [
+        { org, slug: "reconciler", id: "agt_rec", version: V5 },
+        { org: ACME_ID, slug: "ledger", id: "agt_ledger", version: V6 },
+      ],
+    },
+    status: { audit: { specAudit: { createdBy: { id: "ida_grace", displayName: "Grace Hopper" } } } },
+  });
+}
+
+interface Setup {
+  readonly guest?: boolean;
+  readonly channels?: Channel[];
+  readonly routines?: Routine[];
+  readonly listers?: Agent[] | "unimplemented";
+  readonly canEdit?: boolean;
+  readonly canDelete?: boolean;
+  readonly props?: Partial<AgentDetailViewProps>;
+}
+
+function renderPage(setup: Setup = {}) {
+  const org = setup.guest === true ? GLOBEX_ID : ACME_ID;
+  const agent = ledger(org);
+  const channels = setup.channels ?? [channel("chn_month", "Month-end questions", "", "web"), channel("chn_finance", "Slack #finance", "stable", "slack")];
+  const routines = setup.routines ?? [routine("rtn_sweep", "Nightly sweep", V5, "ida_me")];
+  const listers = setup.listers ?? [lister(ACME_ID)];
+  const listByAgent = vi.fn(async () => ({ entries: channels, nextPageToken: "" }));
+  const routinesByAgent = vi.fn(async () => ({ entries: routines, nextPageToken: "" }));
+  const listBySubagent = vi.fn(async () => {
+    if (listers === "unimplemented") throw new ConnectError("unknown method", Code.Unimplemented);
+    return { entries: listers, nextPageToken: "" };
+  });
+  const channelUpdate = vi.fn(async (resource: Channel, _paths: string[]) => resource);
+  const routineUpdate = vi.fn(async () => routines[0]);
+  const agentUpdate = vi.fn(async () => agent);
+  const agentDelete = vi.fn(async () => ({}));
+  const client = {
+    agent: {
+      getByReference: vi.fn(async () => agent),
+      update: agentUpdate,
+      delete: agentDelete,
+      listBySubagent,
+      listVersions: vi.fn(async () => ({ entries: history(), nextPageToken: "" })),
+    },
+    channel: { listByAgent, update: channelUpdate },
+    routine: { listByAgent: routinesByAgent, update: routineUpdate },
+    channelapp: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
+    platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+    identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+    grant: {
+      checkMyPermission: vi.fn(async (input: { relation: string }) => ({
+        isAuthorized:
+          input.relation === "can_edit"
+            ? setup.canEdit !== false
+            : input.relation === "can_delete"
+              ? setup.canDelete !== false
+              : input.relation !== "can_create_channel" || setup.guest !== true,
+      })),
+    },
+  };
+  const Org = orgWrapper(client, undefined, true);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <FetchCacheContext.Provider value={null}>
+      <DeploymentModeContext.Provider value="cloud">
+        <Org>{children}</Org>
+      </DeploymentModeContext.Provider>
+    </FetchCacheContext.Provider>
+  );
+  render(<AgentDetailView org={setup.guest === true ? "globex" : "acme"} slug="ledger" defaultTab="where-it-runs" editable {...setup.props} />, {
+    wrapper,
+  });
+  return { listByAgent, routinesByAgent, listBySubagent, channelUpdate, routineUpdate, agentUpdate, agentDelete };
+}
+
+/** Where it runs' room menu. */
+async function rooms(): Promise<HTMLElement> {
+  return screen.findByRole("navigation", { name: "Where it runs" });
+}
+
+async function openRoom(name: RegExp): Promise<void> {
+  fireEvent.click(within(await rooms()).getByRole("button", { name }));
+}
+
+/** The group under Everywhere headed by `label`. */
+function group(label: RegExp): HTMLElement {
+  const head = screen.getAllByText(label, { selector: "span" }).find((each) => each.closest("section") !== null);
+  return head!.closest("section") as HTMLElement;
+}
+
+describe("AgentDetailView's Where it runs", () => {
+  it("groups every place the viewer can see by the version it gets today, and the badge counts the same places", async () => {
+    renderPage();
+    expect(
+      await screen.findByText("Places you can see: 2 channels, 1 routine, 1 agent. Routines you can\u2019t see aren\u2019t counted."),
+    ).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Where it runs/ }).textContent).toBe("Where it runs4"));
+
+    const current = group(/^Version 8/);
+    expect(within(current).getByText("Current")).toBeTruthy();
+    expect(within(current).getByText("Month-end questions")).toBeTruthy();
+    const stable = group(/^Version 7/);
+    expect(within(stable).getByText("Slack #finance")).toBeTruthy();
+    expect(within(group(/^Version 6/)).getByText("Month-end close")).toBeTruthy();
+    expect(within(group(/^Version 5/)).getByText("Nightly sweep")).toBeTruthy();
+    // Newest version first.
+    const order = screen
+      .getAllByText(/^Version \d$/, { selector: "span" })
+      .filter((each) => each.closest("section") !== null)
+      .map((each) => /^Version \d/.exec(each.textContent ?? "")?.[0]);
+    expect(order.slice(0, 4)).toEqual(["Version 8", "Version 7", "Version 6", "Version 5"]);
+    expect(screen.getByText("Deleting this agent deletes 2 channels and 1 routine with it.", { exact: false })).toBeTruthy();
+  });
+
+  it("puts a tag no version holds first, and the channel's card says every conversation would be refused", async () => {
+    renderPage({ channels: [channel("chn_night", "Night chat", "nightly", "web")], routines: [], listers: [] });
+    const none = await screen.findByRole("region", { name: "No such version" });
+    expect(within(none).getByText("Night chat")).toBeTruthy();
+    expect(within(none).getByText("every conversation it starts is refused")).toBeTruthy();
+    await openRoom(/^Channels/);
+    expect(await screen.findByText(/every conversation here would be refused/)).toBeTruthy();
+  });
+
+  it("changes a channel's version by its reference alone", async () => {
+    const { channelUpdate } = renderPage();
+    await openRoom(/^Channels/);
+    const card = await screen.findByRole("group", { name: "Slack: Slack #finance" });
+    expect(within(card).getByText(/Follows the tag/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Change the version Slack #finance runs" }));
+    const dialog = (await screen.findByText("Which version Slack #finance runs")).closest("dialog") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Follow the current version/, hidden: true }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save", hidden: true }));
+    await waitFor(() => expect(channelUpdate).toHaveBeenCalled());
+    const [resource, paths] = channelUpdate.mock.calls[0]! as unknown as [Channel, string[]];
+    expect(paths).toEqual(["spec.agent_ref"]);
+    expect(resource.spec?.agentRef).toEqual(expect.objectContaining({ id: "agt_ledger", version: "" }));
+    expect(resource.metadata?.etag).toBe("etag-chn_finance");
+  });
+
+  it("offers Change version on a routine only to its owner", async () => {
+    renderPage({ routines: [routine("rtn_mine", "Nightly sweep", V5, "ida_me"), routine("rtn_theirs", "Weekly review", "", "ida_grace")] });
+    await openRoom(/^Routines/);
+    const mine = (await screen.findByText("Nightly sweep")).closest("[id^=where-place-]") as HTMLElement;
+    expect(within(mine).getByRole("button", { name: "Change version" })).toBeTruthy();
+    const theirs = screen.getByText("Weekly review").closest("[id^=where-place-]") as HTMLElement;
+    expect(within(theirs).queryByRole("button", { name: "Change version" })).toBeNull();
+    expect(within(theirs).getByText("Only Grace Hopper, who owns it, can change what it runs.")).toBeTruthy();
+  });
+
+  it("updates a listing agent by clearing its one pin on this agent, keeping its other subagents", async () => {
+    const { agentUpdate } = renderPage();
+    await openRoom(/^Other agents/);
+    const row = (await screen.findByText("Month-end close")).closest("[id^=where-place-]") as HTMLElement;
+    // The version it keeps, said once (G6: no date the server doesn't keep).
+    expect(within(row).getByText(/A newer version exists: version 8\./).closest("p")?.textContent).toBe("Saved with version 6. A newer version exists: version 8.");
+    fireEvent.click(await within(row).findByRole("button", { name: "Update to version 8" }));
+    const dialog = (await screen.findByText("Update Month-end close to version 8?")).closest("dialog") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update", hidden: true }));
+    await waitFor(() => expect(agentUpdate).toHaveBeenCalled());
+    const sent = JSON.stringify(agentUpdate.mock.calls[0]);
+    expect(sent).toContain(V5);
+    expect(sent).not.toContain(V6);
+  });
+
+  it("tells a reader who can't edit a listing agent whom to ask", async () => {
+    renderPage({ canEdit: false });
+    await openRoom(/^Other agents/);
+    expect(await screen.findByText("Ask Grace Hopper, who can edit Month-end close.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Update to/ })).toBeNull();
+  });
+
+  it("on a server without the listers' read, says so in Other agents and on Everywhere, and every other room works", async () => {
+    renderPage({ listers: "unimplemented" });
+    expect(await screen.findByText("This Stigmer can\u2019t list the agents that use it yet; it needs an update.")).toBeTruthy();
+    expect(screen.getByText("Places you can see: 2 channels, 1 routine. Routines you can\u2019t see aren\u2019t counted.")).toBeTruthy();
+    // The badge counts what was read, as at least that many.
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Where it runs/ }).textContent).toBe("Where it runs3+"));
+    await openRoom(/^Other agents/);
+    expect(await screen.findByText("This Stigmer can\u2019t list the agents that use it yet; it needs an update.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await openRoom(/^Routines/);
+    expect(await screen.findByText("Nightly sweep")).toBeTruthy();
+  });
+
+  it("shows a guest their own organization's places, and says whose the channels and routines are, reading neither", async () => {
+    const { listByAgent, routinesByAgent, listBySubagent } = renderPage({ guest: true, listers: [lister(ACME_ID)] });
+    expect(await screen.findByText(/^Places in acme you can see: 1 agent\. globex.s own channels and routines belong to globex/)).toBeTruthy();
+    await waitFor(() => expect(listBySubagent).toHaveBeenCalledWith(expect.objectContaining({ org: ACME_ID, agentId: "agt_ledger" })));
+    await openRoom(/^Channels/);
+    expect(await screen.findByText(/A channel runs an agent of its own organization/)).toBeTruthy();
+    await openRoom(/^Routines/);
+    expect(await screen.findByText(/A routine runs an agent of its own organization/)).toBeTruthy();
+    expect(routinesByAgent).not.toHaveBeenCalled();
+    expect(listByAgent).not.toHaveBeenCalled();
+  });
+
+  it("deletes from Everywhere, naming what goes with it, and hands the host the agent", async () => {
+    const onDeleted = vi.fn();
+    const { agentDelete } = renderPage({ listers: [], props: { onDeleted } });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete…" }));
+    const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+    expect(within(dialog).getByText("Month-end questions")).toBeTruthy();
+    expect(within(dialog).getByText("Nightly sweep")).toBeTruthy();
+    expect(within(dialog).getByText(/^Routines you can.t see go with it too\.$/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete", hidden: true }));
+    await waitFor(() => expect(agentDelete).toHaveBeenCalledWith("agt_ledger"));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ id: "agt_ledger" }) })));
+  });
+
+  it("opens Delete refused while an agent the viewer can see lists it", async () => {
+    const { agentDelete } = renderPage({ props: { onDeleted: vi.fn() } });
+    expect(await screen.findByText(/It\u2019s refused while Month-end close lists it\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    const dialog = (await screen.findByText(/Can.t delete it yet: Month-end close lists it as a subagent/)).closest("dialog") as HTMLElement;
+    expect(within(dialog).queryByRole("button", { name: "Delete", hidden: true })).toBeNull();
+    expect(agentDelete).not.toHaveBeenCalled();
+  });
+
+  it("CON-01 offers Delete neither in the menu nor on Everywhere when the server refuses can_delete", async () => {
+    renderPage({ listers: [], canDelete: false, props: { onDeleted: vi.fn() } });
+    await screen.findByText(/Deleting this agent deletes/);
+    expect(screen.queryByRole("button", { name: "Delete…" })).toBeNull();
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+  });
+
+  it("CON-01 offers Delete in the menu on the server's can_delete yes", async () => {
+    renderPage({ listers: [], props: { onDeleted: vi.fn() } });
+    await screen.findByRole("button", { name: "Delete…" });
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
+  });
+
+  it("offers no Delete without the host's onDeleted", async () => {
+    renderPage({ listers: [] });
+    await screen.findByText(/Deleting this agent deletes/);
+    expect(screen.queryByRole("button", { name: "Delete…" })).toBeNull();
+  });
+});

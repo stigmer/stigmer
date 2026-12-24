@@ -5,6 +5,10 @@
 // subagent is read, unless the person shut the section first. A link pinned
 // to an agent version is judged at that version, not the agent's head. A live link's
 // Copy writes the link to the clipboard; Reset drops unsaved message edits.
+// Create asks which version the link runs. Off Stigmer Cloud, where nothing
+// can let a public link's visitors in (stigmer/stigmer#3071), a link is for
+// people signed in, with no Embed tab, and an old public link says so with
+// the one act that makes it work.
 
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { sentRefs, sentUpdate } from "../../internal/__tests__/sent-update";
@@ -49,6 +53,8 @@ interface MockOverrides {
   getVersion?: (input: unknown) => Promise<unknown>;
   /** agent.getByReference: the agent at a channel's pinned version. */
   getAgentByReference?: (ref: unknown) => Promise<unknown>;
+  /** agent.listVersions: the agent's history, for the Version field. */
+  listVersions?: (input: unknown) => Promise<unknown>;
 }
 
 const CLOUD_API_BASE_URL = "https://api.stigmer.ai";
@@ -75,6 +81,7 @@ function createMockStigmer(overrides: MockOverrides = {}) {
     agent: {
       getVersion: overrides.getVersion ?? vi.fn().mockRejectedValue(new Error("no version")),
       getByReference: overrides.getAgentByReference ?? vi.fn().mockRejectedValue(new Error("no such version")),
+      listVersions: overrides.listVersions ?? vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }),
     },
     channel: {
       create: overrides.create ?? vi.fn().mockResolvedValue({}),
@@ -529,6 +536,62 @@ describe("ChatLinkDialog", () => {
     expect(
       screen.getByText(/forwarded and indexed by search engines/).className,
     ).toContain("stg:text-status-degraded");
+  });
+
+  describe("the version a new link runs", () => {
+    it("creates the link on the tag picked", async () => {
+      const create = vi.fn().mockResolvedValue(makeChatLink({ enabled: true }));
+      const listVersions = vi.fn().mockResolvedValue({
+        entries: [
+          { versionHash: "b".repeat(64), number: 2, isCurrent: true },
+          { versionHash: "a".repeat(64), number: 1, tag: "stable" },
+        ],
+        nextPageToken: "",
+      });
+      renderOpenDialog(createMockStigmer({ create, listVersions }));
+      fireEvent.click(await screen.findByRole("radio", { name: /Follow a tag/, hidden: true }));
+      fireEvent.click(screen.getByRole("button", { name: "Create chat link", hidden: true }));
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect((create.mock.calls[0][0] as ChannelInput).agentRef).toEqual(expect.objectContaining({ slug: "support-agent", version: "stable" }));
+    });
+
+    it("follows the current version unless another is picked", async () => {
+      const create = vi.fn().mockResolvedValue(makeChatLink({ enabled: true }));
+      renderOpenDialog(createMockStigmer({ create }));
+      fireEvent.click(screen.getByRole("button", { name: "Create chat link", hidden: true }));
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect((create.mock.calls[0][0] as ChannelInput).agentRef?.version ?? "").toBe("");
+    });
+  });
+
+  describe("off Stigmer Cloud (stigmer/stigmer#3071)", () => {
+    it("makes a link for people signed in, offering neither a public audience nor an embed line", async () => {
+      const create = vi.fn().mockResolvedValue(makeChatLink({ enabled: true, audience: ChannelAudience.org }));
+      renderOpenDialog(createMockStigmer({ create }), { mode: "local" });
+      expect(screen.queryByRole("radio", { name: "Anyone with the link", hidden: true })).toBeNull();
+      expect(screen.getByText("People signed in to this server")).toBeTruthy();
+      expect(screen.getByText("A link anyone can open, and the embed line built on one, need Stigmer Cloud.")).toBeTruthy();
+      expect(screen.queryByText(/embed origins/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Create chat link", hidden: true }));
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      expect((create.mock.calls[0][0] as ChannelInput).web?.audience).toBe(ChannelAudience.org);
+    });
+
+    it("offers no Embed tab on a members' link", () => {
+      renderOpenDialog(createMockStigmer(), { mode: "local", channel: makeChatLink({ enabled: true, audience: ChannelAudience.org }) });
+      expect(screen.queryByRole("tab", { name: "Embed", hidden: true })).toBeNull();
+      expect(screen.getByRole("tab", { name: "Developer", hidden: true })).toBeTruthy();
+    });
+
+    it("says an old public link can't let its visitors in, and makes it for people signed in", async () => {
+      const update = vi.fn().mockResolvedValue({});
+      renderOpenDialog(createMockStigmer({ update }), { mode: "local", channel: makeChatLink({ enabled: true }) });
+      expect(screen.getByText("This server can't let this link's visitors in.")).toBeTruthy();
+      expect(screen.queryByRole("tab", { name: "Embed", hidden: true })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Make it for people signed in to this server", hidden: true }));
+      await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+      expect(sentChatLink(update).audience).toBe(ChannelAudience.org);
+    });
   });
 
   describe("Audience", () => {
@@ -1106,7 +1169,7 @@ describe("ChatLinkDialog", () => {
       expect(snippet).toContain("STIGMER_DEV_USER");
       expect(snippet).not.toContain("user-123");
       expect(snippet).not.toContain("help-desk");
-      expect(screen.getByText(/on this agent's In your app tab/)).toBeTruthy();
+      expect(screen.getByText(/under this agent's Where it runs → In your app/)).toBeTruthy();
     });
 
     it("targets the server the console is connected to, not Stigmer Cloud", () => {

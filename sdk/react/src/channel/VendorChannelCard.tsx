@@ -1,6 +1,6 @@
 "use client";
 
-// The card of one Slack or WhatsApp channel in an agent's Channels tab: the
+// The card of one Slack or WhatsApp channel in an agent's Where it runs → Channels: the
 // vendor's install state, the serving app, the on/off switch once installed
 // (traffic flows only when installed and on), a Connect or Reconnect button
 // while it is not, and the vendor channel's menu. It renders in the frame
@@ -26,7 +26,9 @@ import { Button } from "../button/Button.js";
 import { Switch } from "../switch/Switch.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { saveErrorMessage } from "@stigmer/react-core/internal";
+import type { NamedVersions } from "../agent/where/useNamedVersions.js";
 import { ChannelCardFrame, ChannelStatePill } from "./ChannelCardFrame.js";
+import { ChannelVersionRow } from "./ChannelVersionRow.js";
 import { CHANNEL_PROVIDERS, channelProviderOf } from "./providers.js";
 import {
   channelPresentationOf,
@@ -54,6 +56,13 @@ export interface VendorChannelCardProps {
   readonly onEditYaml: () => void;
   readonly onEditRunConfig: () => void;
   readonly refetch: () => void;
+  /**
+   * The agent's versions, named: given, the card says which version each
+   * new conversation starts on, under its row.
+   */
+  readonly versions?: NamedVersions;
+  /** Opens Change version, offered to someone the server lets edit the channel. */
+  readonly onChangeVersion?: () => void;
 }
 
 /** One Slack or WhatsApp channel's card. */
@@ -70,6 +79,8 @@ export function VendorChannelCard({
   onEditYaml,
   onEditRunConfig,
   refetch,
+  versions,
+  onChangeVersion,
 }: VendorChannelCardProps) {
   const meta = channel.metadata;
   const id = meta?.id ?? "";
@@ -273,6 +284,9 @@ export function VendorChannelCard({
         canEdit={canEdit}
         onEditCredentials={onEditCredentials}
       />
+      {versions !== undefined && (
+        <ChannelVersionRow channel={channel} versions={versions} canEdit={canEdit} onChangeVersion={onChangeVersion} />
+      )}
       {access.dialog}
     </ChannelCardFrame>
   );

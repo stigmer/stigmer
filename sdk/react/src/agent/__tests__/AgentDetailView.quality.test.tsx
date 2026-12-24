@@ -171,7 +171,7 @@ describe("AgentDetailView's Quality tab", () => {
   });
 });
 
-describe("AgentDetailView's Channels tab", () => {
+describe("AgentDetailView's Where it runs → Channels", () => {
   it("is the second tab and lists every channel of the agent, read by the agent's id in its own org", async () => {
     const agent = samples.agent({ name: "Support Bot", org: ACME_ID });
     const chatLink = {
@@ -179,7 +179,7 @@ describe("AgentDetailView's Channels tab", () => {
       spec: { enabled: true, type: { case: "web", value: {} } },
     };
     const slack = {
-      metadata: { id: "chn_1", org: ACME_ID, slug: "support-slack", name: "Support Slack" },
+      metadata: { id: "chn_3", org: ACME_ID, slug: "support-slack", name: "Support Slack" },
       spec: { enabled: true, type: { case: "slack", value: {} } },
       status: { installState: 2, typeStatus: { case: undefined } },
     };
@@ -195,7 +195,13 @@ describe("AgentDetailView's Channels tab", () => {
     render(<AgentDetailView org="acme" slug="support-bot" />, {
       wrapper: orgWrapper(
         {
-          agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+          agent: {
+            getByReference: vi.fn(async () => agent),
+            update: vi.fn(),
+            listBySubagent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+            listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+          },
+          routine: { listByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
           channel: { listByAgent },
           channelapp: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
           plugin: { getByReference: vi.fn(async () => undefined) },
@@ -209,13 +215,14 @@ describe("AgentDetailView's Channels tab", () => {
       ),
     });
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs[1]?.textContent).toMatch(/^Channels/);
+    expect(tabs[1]?.textContent).toMatch(/^Where it runs/);
     expect(screen.queryByRole("tab", { name: "Shares" })).toBeNull();
 
     fireEvent.click(tabs[1]!);
+    fireEvent.click(within(await screen.findByRole("navigation", { name: "Where it runs" })).getByRole("button", { name: /^Channels/ }));
     expect(await within(await screen.findByRole("tabpanel")).findByText("3 channels")).toBeDefined();
-    // The tab carries how many channels the agent has, from the same list.
-    await waitFor(() => expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Channels3"));
+    // The tab carries how many places run the agent, from the same list.
+    await waitFor(() => expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Where it runs3"));
     expect(
       screen.getAllByRole("group").map((card) => card.getAttribute("aria-label")),
     ).toEqual(["Chat link: Website chat", "Slack: Support Slack", "WhatsApp: Support WhatsApp"]);

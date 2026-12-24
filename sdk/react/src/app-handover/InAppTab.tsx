@@ -1,6 +1,6 @@
 "use client";
 
-// The agent page's "In your app" tab: everything that puts this agent's chat
+// The agent page's Where it runs → In your app: everything that puts this agent's chat
 // in a builder's own product, in one place, with their organization and
 // agent already written into the code.
 //
@@ -25,10 +25,16 @@
 //     tell no app user from anyone, so the tab hands over the chat for
 //     development, with one line on what going live needs.
 //
+// Each row says whose it is: the organization's, done once for every agent;
+// the app's, once; or this agent's. The chat's row asks which version the
+// app's code asks for: the agent's current one, or one of its tags. The
+// choice isn't stored: it changes the code the person copies.
+//
 // The code is `buildAppHandover`'s (`@stigmer/client`), the one writer every
 // surface hands over. The embed line is not drawn as an equal way in: its
 // visitors are guests, who cannot attach a file, on a public chat link only
-// Stigmer Cloud serves; one quiet line points at the chat link's Embed tab.
+// Stigmer Cloud serves (`publicChatLinksAvailable`); there, one quiet line
+// points at the chat link's Embed tab, and elsewhere none.
 
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
@@ -49,7 +55,7 @@ import {
   type AppHandoverFile,
   type AppHandoverStack,
 } from "@stigmer/client";
-import { useWhoAmI } from "@stigmer/react-core";
+import { useDeploymentMode, useWhoAmI } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
 import { ApiKeyCreatedAlert } from "../api-key/ApiKeyCreatedAlert.js";
 import { keyExpiryFields } from "../api-key/KeyExpiryFieldset.js";
@@ -73,6 +79,9 @@ import { useCreateServiceAccount } from "../service-account/useCreateServiceAcco
 import { useCreateServiceAccountKey } from "../service-account/useCreateServiceAccountKey.js";
 import { Switch } from "../switch/Switch.js";
 import { useRememberedStack } from "./rememberedStack.js";
+import { publicChatLinksAvailable } from "../channel/providers.js";
+import { useNamedVersions, type NamedVersions } from "../agent/where/useNamedVersions.js";
+import { ChatVersionRow } from "./ChatVersionRow.js";
 import { useAppAccess } from "./useAppAccess.js";
 
 /** Where the tab's settings links lead, in the host's routing. */
@@ -91,9 +100,18 @@ export interface InAppTabProps {
   readonly agent: Agent;
   /** Where its settings links lead. */
   readonly links: InAppLinks;
-  /** Opens the agent's Channels tab, where a chat link's Embed tab is; the embed line is drawn only with it. */
+  /** Opens the agent's channels, where a chat link's Embed tab is; the embed line is drawn only with it. */
   readonly onOpenChannels?: () => void;
+  /**
+   * The agent's versions, named, as the host already reads them (Where it
+   * runs passes its one read), for the version the app's code asks for.
+   * Absent, the tab reads its own.
+   */
+  readonly versions?: NamedVersions;
 }
+
+/** No place's version to name: In your app asks only for the agent's tags. */
+const NO_NAMED_REFS = { tags: [], hashes: [] } as const;
 
 /** How often row 5 asks for a first app user while it waits. */
 export const FIRST_APP_USER_POLL_MS = 5000;
@@ -111,10 +129,21 @@ const RELEASE = /^\d+\.\d+\.\d+$/;
 /** The roles a person signed in from the app can chat with. */
 const CHATTING_ROLES: ReadonlySet<IamRole> = new Set([IamRole.owner, IamRole.admin, IamRole.member]);
 
-/** The "In your app" tab's body: what puts the agent's chat in the builder's app, for the server it runs on. */
-export function InAppTab({ agent, links, onOpenChannels }: InAppTabProps) {
+/** The In your app room's body: what puts the agent's chat in the builder's app, for the server it runs on. */
+export function InAppTab({ agent, links, onOpenChannels, versions }: InAppTabProps) {
   const orgId = agent.metadata?.org ?? "";
   const name = agent.metadata?.name || agent.metadata?.slug || "this agent";
+  const ownVersions = useNamedVersions(
+    versions ? null : orgId || null,
+    versions ? null : agent.metadata?.slug || null,
+    agent.status?.versionHash ?? "",
+    NO_NAMED_REFS,
+  );
+  const named = versions ?? ownVersions;
+  // The tag the app's code asks for; empty for the current version.
+  const [agentVersion, setAgentVersion] = useState("");
+  const versionRow = <ChatVersionRow named={named} value={agentVersion} onChange={setAgentVersion} />;
+  const publicLinks = publicChatLinksAvailable(useDeploymentMode());
   const server = useServerInfo();
   const org = useOrganization(orgId || null);
   const baseUrl = usePublicBaseUrl();
@@ -128,7 +157,16 @@ export function InAppTab({ agent, links, onOpenChannels }: InAppTabProps) {
   } else if (baseUrl === null) {
     body = <UnknownPublicAddressNotice subject="the code for your app" />;
   } else if (server.serverInfo.authenticationRequired === false) {
-    body = <LocalHandover agent={agent} organization={org.organization} baseUrl={baseUrl} renderLink={links.renderLink ?? anchorLink} />;
+    body = (
+      <LocalHandover
+        agent={agent}
+        organization={org.organization}
+        baseUrl={baseUrl}
+        renderLink={links.renderLink ?? anchorLink}
+        agentVersion={agentVersion}
+        versionRow={versionRow}
+      />
+    );
   } else {
     // A server that predates the posture field is offered the signed-in way:
     // its own answer to a mint decides, as `useServerInfo` says.
@@ -141,7 +179,9 @@ export function InAppTab({ agent, links, onOpenChannels }: InAppTabProps) {
         baseUrl={baseUrl}
         sdkVersion={RELEASE.test(version) ? version : undefined}
         links={links}
-        onOpenChannels={onOpenChannels}
+        onOpenChannels={publicLinks ? onOpenChannels : undefined}
+        agentVersion={agentVersion}
+        versionRow={versionRow}
       />
     );
   }
@@ -150,7 +190,10 @@ export function InAppTab({ agent, links, onOpenChannels }: InAppTabProps) {
     <div className="stg:flex stg:max-w-3xl stg:flex-col stg:gap-4">
       <div>
         <h3 className="stg:m-0 stg:text-base stg:font-semibold stg:text-foreground">Put {name} in your app</h3>
-        <p className="stg:m-0 stg:mt-0.5 stg:text-sm stg:text-muted-foreground">Your organization and agent are already filled in.</p>
+        <p className="stg:m-0 stg:mt-0.5 stg:text-sm stg:text-muted-foreground">
+          Your organization and agent are already filled in. Rows marked &ldquo;your organization&rdquo; are done once for every agent; the rest
+          are this agent&apos;s.
+        </p>
       </div>
       {body}
     </div>
@@ -166,11 +209,15 @@ function LocalHandover({
   organization,
   baseUrl,
   renderLink,
+  agentVersion,
+  versionRow,
 }: {
   readonly agent: Agent;
   readonly organization: Organization;
   readonly baseUrl: string;
   readonly renderLink: RenderJourneyLink;
+  readonly agentVersion: string;
+  readonly versionRow: ReactNode;
 }) {
   const handover = buildAppHandover({
     mode: "local",
@@ -178,6 +225,7 @@ function LocalHandover({
     baseUrl,
     org: organization.metadata?.slug ?? "",
     agent: agent.metadata?.slug ?? "",
+    agentVersion,
   });
   const { chat } = handover;
   return (
@@ -193,8 +241,11 @@ function LocalHandover({
         </p>
       </Notice>
       <section aria-label="Show the chat in your app" className={cn(cardClasses(), "stg:flex stg:flex-col stg:gap-3")}>
-        <h4 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">Show the chat in your app</h4>
+        <h4 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">
+          Show the chat in your app<Whose>this agent&apos;s</Whose>
+        </h4>
         <HandedOverFile file={chat} install="own" />
+        {versionRow}
         <TryItPage handover={handover} />
       </section>
     </>
@@ -213,6 +264,8 @@ function SignInHandover({
   sdkVersion,
   links,
   onOpenChannels,
+  agentVersion,
+  versionRow,
 }: {
   readonly agent: Agent;
   readonly organization: Organization;
@@ -221,6 +274,8 @@ function SignInHandover({
   readonly sdkVersion: string | undefined;
   readonly links: InAppLinks;
   readonly onOpenChannels: (() => void) | undefined;
+  readonly agentVersion: string;
+  readonly versionRow: ReactNode;
 }) {
   const orgId = organization.metadata?.id ?? agent.metadata?.org ?? "";
   const [stack, pickStack] = useRememberedStack();
@@ -232,9 +287,10 @@ function SignInHandover({
         baseUrl,
         org: organization.metadata?.slug ?? "",
         agent: agent.metadata?.slug ?? "",
+        agentVersion,
         sdkVersion,
       }),
-    [stack, baseUrl, organization.metadata?.slug, agent.metadata?.slug, sdkVersion],
+    [stack, baseUrl, organization.metadata?.slug, agent.metadata?.slug, agentVersion, sdkVersion],
   );
   // Row 5 asks again on a timer only while it waits for a first app user.
   const [waiting, setWaiting] = useState(false);
@@ -264,8 +320,9 @@ function SignInHandover({
         <Row number={3} state="todo" title="Add a token route to your backend">
           {backend && <HandedOverFile file={backend} install={handover.oneApp ? "once" : "own"} />}
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-            Return your signed-in user from <code className="stg:font-mono stg:text-xs">currentUser</code>. Until then it signs in the
-            email in <code className="stg:font-mono stg:text-xs">STIGMER_DEV_USER</code>, and nobody when that is unset.
+            Return a user your backend has verified from <code className="stg:font-mono stg:text-xs">currentUser</code>: a session it
+            looked up, or a token whose signature and expiry it checked. Until then it signs in the email in{" "}
+            <code className="stg:font-mono stg:text-xs">STIGMER_DEV_USER</code>, and nobody when that is unset.
           </p>
         </Row>
         <Row number={4} state="todo" title="Show the chat in your app">
@@ -277,6 +334,7 @@ function SignInHandover({
             </p>
           )}
           <HandedOverFile file={handover.chat} install={handover.oneApp ? "none" : "own"} />
+          {versionRow}
           <TryItPage handover={handover} />
         </Row>
         <FirstUserRow access={access} />
@@ -314,7 +372,29 @@ function StackPicker({ stack, onPick }: { readonly stack: AppHandoverStack; read
 
 type RowState = "done" | "todo" | "waiting";
 
-function Row({ number, state, title, children }: { readonly number: number; readonly state: RowState; readonly title: string; readonly children: ReactNode }) {
+/** Whose a row is: the organization's, the app's, or this agent's. */
+const WHOSE: Readonly<Record<1 | 2 | 3 | 4 | 5, string>> = {
+  1: "your organization\u2019s, once",
+  2: "your organization\u2019s, once",
+  3: "your app\u2019s, once",
+  4: "this agent\u2019s",
+  5: "your organization\u2019s",
+};
+
+function Whose({ children }: { readonly children: ReactNode }) {
+  // The space is the gap, so the row's text reads "…your backend your
+  // organization's, once" and never runs the two together.
+  return (
+    <>
+      {" "}
+      <span className="stg:rounded-full stg:bg-muted stg:px-2 stg:py-0.5 stg:align-middle stg:text-xs stg:font-normal stg:text-muted-foreground">
+        {children}
+      </span>
+    </>
+  );
+}
+
+function Row({ number, state, title, children }: { readonly number: 1 | 2 | 3 | 4 | 5; readonly state: RowState; readonly title: string; readonly children: ReactNode }) {
   return (
     <li className="stg:flex stg:gap-4 stg:px-4 stg:py-4">
       <span
@@ -336,6 +416,7 @@ function Row({ number, state, title, children }: { readonly number: number; read
         <p className="stg:m-0 stg:text-sm stg:font-medium stg:text-foreground">
           {title}
           {state === "done" && <span className="stg:sr-only"> (done)</span>}
+          <Whose>{WHOSE[number]}</Whose>
         </p>
         {children}
       </div>

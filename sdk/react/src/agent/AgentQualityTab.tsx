@@ -37,7 +37,7 @@ import {
 } from "./quality/quality-words.js";
 import { RunsRoom } from "./quality/RunsRoom.js";
 import { usePluginCases } from "./quality/useCaseReads.js";
-import { useQualityViewer } from "./quality/useQualityViewer.js";
+import { useAgentViewer } from "./useAgentViewer.js";
 import { CompareVersionsDialog } from "./versions/CompareVersionsDialog.js";
 import { useCompareWords } from "./versions/useCompareWords.js";
 import { useVersionResultsFrom } from "./versions/useVersionResults.js";
@@ -154,7 +154,7 @@ export function QualityRoomsView({
   const org = agent.metadata?.org ?? "";
   const slug = agent.metadata?.slug ?? "";
   const current = agent.status?.versionHash ?? "";
-  const viewer = useQualityViewer(agent);
+  const viewer = useAgentViewer(agent);
   const canEdit = editable && !viewer.guest;
 
   // The reads every room shares.

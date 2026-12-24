@@ -140,6 +140,13 @@ export interface AppHandoverInput {
   /** The agent's slug. */
   readonly agent: string;
   /**
+   * The tag of the agent the chat asks for (`"stable"`): each new
+   * conversation starts on the version holding it then. Empty or absent,
+   * the chat asks for the agent's current version and the code is exactly
+   * as without this field.
+   */
+  readonly agentVersion?: string;
+  /**
    * A published release of the SDKs (`"0.1.3"`), named in Java's Maven
    * dependency. Without one, the dependency takes the newest 0.x release and
    * says where to find it to pin it.
@@ -220,7 +227,20 @@ export function appSettingsText(values: AppSettingsValues = {}): string {
  */
 export function buildAppHandover(input: AppHandoverInput): AppHandover {
   const server = serverOf(input.baseUrl);
-  const code: Code = { org: lit(input.org), agentRef: lit(`${input.org}/${input.agent}`), server };
+  const version = input.agentVersion?.trim() ?? "";
+  const code: Code =
+    version === ""
+      ? { org: lit(input.org), agentRef: lit(`${input.org}/${input.agent}`), agentDeclaration: "", server }
+      : {
+          org: lit(input.org),
+          agentRef: "AGENT",
+          agentDeclaration: `
+// The agent at its tag ${lit(version)}: each new conversation starts on the
+// version holding the tag then. Delete version to follow its current version.
+const AGENT = { org: ${lit(input.org)}, slug: ${lit(input.agent)}, version: ${lit(version)} };
+`,
+          server,
+        };
   const app = APPS[input.stack];
   const where = { page: app.page, pagePath: app.pagePath, oneApp: app.oneApp };
   if (input.mode === "local") return { chat: localChat(code, app.chatFile), ...where };
@@ -236,7 +256,10 @@ export function buildAppHandover(input: AppHandoverInput): AppHandover {
 /** What every file is written from, each value already a string literal. */
 interface Code {
   readonly org: string;
+  /** What the chat's `agent` names: the `"org/slug"` literal, or `AGENT` when a version is asked for. */
   readonly agentRef: string;
+  /** The chat file's `AGENT` constant, with the version it asks for; empty when it asks for none. */
+  readonly agentDeclaration: string;
   readonly server: Server;
 }
 
@@ -744,7 +767,7 @@ const COLOR_MODE = `// "light" fits most apps. Use "dark", "system" to follow th
     // computer, or your app's own theme value if it switches.
     <StigmerProvider client={stigmer} colorMode="light">`;
 
-function signInChat({ agentRef, server }: Code, file: string): AppHandoverFile {
+function signInChat({ agentRef, agentDeclaration, server }: Code, file: string): AppHandoverFile {
   return {
     install: CHAT_INSTALL,
     installLanguage: "bash",
@@ -774,7 +797,7 @@ const stigmer = new Stigmer({
   baseUrl: ${server.url},
   getAccessToken: tokens.getAccessToken,
 });
-
+${agentDeclaration}
 export function ${APP_CHAT_COMPONENT}() {
   return (
     ${COLOR_MODE}
@@ -786,7 +809,7 @@ export function ${APP_CHAT_COMPONENT}() {
   };
 }
 
-function localChat({ agentRef, server }: Code, file: string): AppHandoverFile {
+function localChat({ agentRef, agentDeclaration, server }: Code, file: string): AppHandoverFile {
   return {
     install: CHAT_INSTALL,
     installLanguage: "bash",
@@ -808,7 +831,7 @@ const stigmer = new Stigmer({
   baseUrl: ${server.url},
   getAccessToken: () => null,
 });
-
+${agentDeclaration}
 export function ${APP_CHAT_COMPONENT}() {
   return (
     ${COLOR_MODE}

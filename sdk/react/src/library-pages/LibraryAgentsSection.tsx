@@ -12,13 +12,12 @@
 // Start session, at the row's end when it is pointed at (always on a phone)
 // and first in its menu, opens a new session with that agent chosen, where
 // the host offers it; its other acts copy its reference and, only on the
-// server's yes for that agent, delete it after a confirmation in the agent
-// page's words. A
-// delete refused because other agents list it as a subagent names each of
-// them with a link (agentStillInUse.tsx), reading their names once, only
-// after that refusal.
+// server's yes for that agent, delete it through the agent page's own
+// delete (`../agent/useAgentDelete.tsx`): one confirmation, and a delete
+// refused because other agents list it as a subagent naming each of them
+// with a link.
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 import { Bot, Plus } from "lucide-react";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
@@ -31,11 +30,8 @@ import { ResourceWorkbench } from "../resource-workbench/components/ResourceWork
 import { useActiveOrgId, useOptionalOrg } from "../organization/OrgProvider.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { useCanCreateAgent } from "../agent/useCanCreateAgent.js";
-import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
-import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
-import { AGENT_DELETE_DESCRIPTION } from "./agentDeleteDescription.js";
-import { agentStillInUse, stillListedBy, type ListingAgent } from "./agentStillInUse.js";
-import { toast } from "../feedback/toast.js";
+import { useAgentDelete } from "../agent/useAgentDelete.js";
+import type { ListingAgent } from "./agentStillInUse.js";
 import { LIBRARY_HREFS, type LibraryResourceRef, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
@@ -84,7 +80,6 @@ export function LibraryAgentsSection({ onOpen, onStartSession, renderLink, creat
   const slugForOrg = useOrgSlugForId();
   const orgName = useOptionalOrg()?.activeOrg?.metadata?.name || slugForOrg(org ?? "");
   const stigmer = useStigmer();
-  const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmAction();
   const [refetchToken, refreshList] = useRefetchToken();
 
   const open = useCallback((item: SearchResult) => onOpen({ kind: "agents", org: item.org, slug: item.slug }), [onOpen]);
@@ -92,52 +87,17 @@ export function LibraryAgentsSection({ onOpen, onStartSession, renderLink, creat
     () => (onStartSession ? (item: SearchResult) => onStartSession({ kind: "agents", org: item.org, slug: item.slug }) : undefined),
     [onStartSession],
   );
-  // The names of the agents a refused delete names, read once after the refusal.
-  const listers = useRef<readonly ListingAgent[]>([]);
   const agentHref = useCallback(
     (agent: ListingAgent) => `${LIBRARY_HREFS.agents}/${encodeURIComponent(slugForOrg(agent.org))}/${encodeURIComponent(agent.slug)}`,
     [slugForOrg],
   );
+  const { remove, dialog } = useAgentDelete(agentHref, renderLink);
 
   const handleDeleteItem = useCallback(
     async (item: SearchResult) => {
-      const name = item.name || item.slug;
-      // The dialog deletes: it waits while the server answers and says a refusal in place.
-      const deleted = await confirm({
-        title: `Delete ${name}?`,
-        description: AGENT_DELETE_DESCRIPTION,
-        confirmLabel: "Delete",
-        variant: "destructive",
-        action: async () => {
-          try {
-            await stigmer.agent.delete(item.id);
-          } catch (error) {
-            const named = stillListedBy(error);
-            if (named !== null) {
-              // Each agent by its name where it can be read; by its slug where it can't.
-              listers.current = await Promise.all(
-                named.map(async (agent) => {
-                  try {
-                    const found = await stigmer.agent.getByReference({ org: agent.org, slug: agent.slug });
-                    return { ...agent, name: found.metadata?.name };
-                  } catch {
-                    return agent;
-                  }
-                }),
-              );
-            }
-            throw error;
-          }
-        },
-        failureTitle: `Couldn't delete ${name}.`,
-        refusal: (error) =>
-          stillListedBy(error) === null ? null : agentStillInUse(name, listers.current, agentHref, renderLink),
-      });
-      if (!deleted) return;
-      toast.success(`${name} deleted`);
-      refreshList();
+      if (await remove({ id: item.id, name: item.name || item.slug })) refreshList();
     },
-    [confirm, stigmer, refreshList, agentHref, renderLink],
+    [remove, refreshList],
   );
 
   // The organization's agents, newest first, while the search box is
@@ -216,7 +176,7 @@ export function LibraryAgentsSection({ onOpen, onStartSession, renderLink, creat
         aria-label="Agent workbench"
       />
 
-      <ConfirmDialog state={confirmState} onConfirm={handleConfirm} onCancel={handleCancel} />
+      {dialog}
     </LibrarySectionFrame>
   );
 }

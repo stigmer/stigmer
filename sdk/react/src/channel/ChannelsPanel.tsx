@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, MessagesSquare, Plus } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import { chatPath } from "@stigmer/client";
@@ -31,13 +31,19 @@ import {
   CHANNEL_PROVIDERS,
   channelInstallsAvailable,
   channelProviderOf,
+  publicChatLinksAvailable,
   type ChannelProviderDescriptor,
 } from "./providers.js";
+import { RoomHead } from "../agent/quality/RoomHead.js";
+import { ChangeVersionDialog } from "../agent/where/ChangeVersionDialog.js";
+import { channelPlace, namedRefsOf } from "../agent/where/places.js";
+import { useNamedVersions, type NamedVersions } from "../agent/where/useNamedVersions.js";
 import {
   channelPresentationOf,
   DEFAULT_CHANNEL_PRESENTATION,
 } from "./providerPresentation.js";
 import {
+  ADD_CHANNEL_NEEDS_CLOUD,
   useAddChannelOptions,
   type AddChannelOption,
 } from "./useAddChannelOptions.js";
@@ -89,6 +95,14 @@ export interface ChannelsPanelProps {
    * refetches it. Absent, the panel reads its own.
    */
   readonly channelList?: UseChannelListReturn;
+  /**
+   * The agent's versions, named, as the host already reads them (Where it
+   * runs passes its one read). Absent, the panel reads its own. Each card
+   * says which version it runs from them.
+   */
+  readonly versions?: NamedVersions;
+  /** The id of the channel to draw marked, as a row under Everywhere opened it. */
+  readonly focus?: string;
   /** Additional CSS class names. */
   readonly className?: string;
 }
@@ -96,23 +110,25 @@ export interface ChannelsPanelProps {
 /**
  * Every channel of an agent in one list — its chat links, Slack
  * workspaces and WhatsApp numbers — rendered as the agent detail view's
- * Channels tab.
+ * Where it runs → Channels.
  *
  * One card per channel, in the frame every type shares: the type's mark
  * and label, the channel's name, its state, its on/off switch where it can
  * serve, and its menu. A chat link ({@link ChatLinkCard}) shows its link,
  * audience and Active/Paused; a Slack or WhatsApp channel
  * ({@link VendorChannelCard}) shows its install state and serving app, and
- * serves only when installed and on.
+ * serves only when installed and on. Every card says which version of the
+ * agent each new conversation starts on, and offers Change version to
+ * someone the server lets edit that channel.
  *
  * Adding runs through one affordance for every type
  * ({@link useAddChannelOptions}): with channels listed, one "Add channel"
  * menu; on an empty tab, one visible button per type, where a newcomer
  * chooses. A chat link opens the chat-link dialog ({@link ChatLinkDialog});
  * Slack and WhatsApp open their connect dialogs. Vendor installs need
- * Stigmer Cloud ({@link channelInstallsAvailable}); elsewhere those options
- * say so, and a notice explains only when the list holds a vendor channel
- * this edition cannot connect. Channels always live in the agent's own
+ * Stigmer Cloud ({@link channelInstallsAvailable}), and so do public chat
+ * links ({@link publicChatLinksAvailable}); elsewhere one notice says what
+ * this server can do instead. Channels always live in the agent's own
  * org, so no org selector is needed.
  *
  * Self-contained: owns its dialogs, its confirmation prompts, and its
@@ -128,6 +144,8 @@ export function ChannelsPanel({
   channelAppsHref,
   sessionHref,
   channelList,
+  versions,
+  focus,
   className,
 }: ChannelsPanelProps) {
   const agentId = agent.metadata?.id ?? "";
@@ -146,7 +164,21 @@ export function ChannelsPanel({
   const { canAdd, options: addOptions } = useAddChannelOptions(agent, {
     onConnectExternal,
   });
-  const installsAvailable = channelInstallsAvailable(useDeploymentMode());
+  const mode = useDeploymentMode();
+  const installsAvailable = channelInstallsAvailable(mode);
+  const publicLinks = publicChatLinksAvailable(mode);
+
+  // Which version each channel runs: the host's read of the versions, or
+  // the panel's own, naming the tags and versions its channels name.
+  const named = useMemo(() => namedRefsOf(channels.map(channelPlace)), [channels]);
+  const ownVersions = useNamedVersions(
+    versions ? null : agent.metadata?.org || null,
+    versions ? null : agent.metadata?.slug || null,
+    agent.status?.versionHash ?? "",
+    named,
+  );
+  const namedVersions = versions ?? ownVersions;
+  const [changingVersion, setChangingVersion] = useState<Channel | null>(null);
 
   const { deleteChannel } = useDeleteChannel();
   const { confirmState, confirm, handleConfirm, handleCancel } =
@@ -269,29 +301,47 @@ export function ChannelsPanel({
     [installsAvailable, onConnectExternal],
   );
 
-  // The notice explains only what the list shows: a vendor channel this
-  // edition cannot connect. A tab of chat links carries no banner about
-  // features it isn't using.
-  const showCloudNotice = useMemo(
-    () =>
+  // Off Stigmer Cloud one notice says what this server can do instead, to
+  // someone who may add a channel, or when the list holds a vendor channel
+  // this edition can't connect; a reader of a tab of chat links reads no
+  // reasons about what they can't add.
+  const showOffCloudNotice =
+    !publicLinks &&
+    (canAdd ||
       channels.some((c) => {
         const typeCase = c.spec?.type?.case;
         if (typeCase === "web") return false;
         const provider = channelProviderOf(typeCase) ?? CHANNEL_PROVIDERS[0];
-        return (
-          installStateOf(c) !== ChannelInstallState.installed &&
-          !connectAvailableFor(provider)
-        );
-      }),
-    [channels, connectAvailableFor],
+        return installStateOf(c) !== ChannelInstallState.installed && !connectAvailableFor(provider);
+      }));
+
+  // The types this edition can't add, named in the notice's first sentence.
+  const needCloud = addOptions.filter((o) => o.reason === ADD_CHANNEL_NEEDS_CLOUD).map((o) => o.type.label);
+
+  const head = (
+    <RoomHead
+      title={!isLoading && !error && channels.length > 0 ? `${channels.length} ${channels.length === 1 ? "channel" : "channels"}` : "Channels"}
+      line="Each new conversation in a channel starts on the version the channel names. Conversations under way keep theirs."
+      {...(!isLoading && !error && channels.length > 0 && canAdd ? { aside: <AddChannelMenu options={addOptions} onAddClick={handleAdd} /> } : {})}
+    />
   );
 
   if (isLoading) {
-    return <LoadingSkeleton />;
+    return (
+      <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+        {head}
+        <LoadingSkeleton />
+      </div>
+    );
   }
 
   if (error) {
-    return <ErrorMessage error={error} title="Couldn't load the channels." retry={refetch} className={className} />;
+    return (
+      <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+        {head}
+        <ErrorMessage error={error} title="Couldn't load the channels." retry={refetch} />
+      </div>
+    );
   }
 
   // The provider of the in-flight connect flow: chosen by the user in
@@ -307,11 +357,12 @@ export function ChannelsPanel({
 
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
-      {showCloudNotice && (
+      {head}
+      {showOffCloudNotice && (
+        // One string, so the notice heads it with what needs the cloud and
+        // says below what this server does instead.
         <CloudFeatureNotice>
-          Channel installs require Stigmer Cloud — connecting an agent to
-          Slack or WhatsApp runs through the platform&apos;s hosted webhook
-          infrastructure. Channel configuration still works here.
+          {`${needCloud.length > 0 ? `${needCloud.join(" and ")} ${needCloud.length === 1 ? "needs" : "need"} Stigmer Cloud. ` : ""}This server can make chat links. A chat link here is for ${mode === "local" ? "people signed in to this server" : "the organization\u2019s members"}; it can\u2019t be opened by anyone with the link, so it offers no embed line.`}
         </CloudFeatureNotice>
       )}
 
@@ -319,28 +370,29 @@ export function ChannelsPanel({
         <ChannelEmptyState
           options={canAdd ? addOptions : []}
           onAddClick={handleAdd}
+          cloudSaid={showOffCloudNotice}
         />
       ) : (
         <>
-          <div className="stg:flex stg:items-center stg:justify-between stg:gap-2">
-            <h3 className="stg:text-sm stg:font-medium stg:text-foreground">
-              {channels.length} {channels.length === 1 ? "channel" : "channels"}
-            </h3>
-            {canAdd && <AddChannelMenu options={addOptions} onAddClick={handleAdd} />}
-          </div>
-
           <div className="stg:flex stg:flex-col stg:gap-2">
             {channels.map((channel) => {
+              const id = channel.metadata?.id ?? "";
+              const placed = (card: ReactNode) => (
+                <div key={id} id={`where-place-${id}`} className={cn("stg:rounded-xl", focus === id && "stg:ring-2 stg:ring-ring")}>
+                  {card}
+                </div>
+              );
               if (channel.spec?.type?.case === "web") {
-                return (
+                return placed(
                   <ChatLinkCard
-                    key={channel.metadata?.id}
                     channel={channel}
                     buildChatLinkUrl={buildChatLinkUrl}
                     onEditClick={() => setChatLinkEditor({ mode: "edit", channel })}
                     onDeleteClick={() => void handleDelete(channel)}
                     refetch={refetch}
-                  />
+                    versions={namedVersions}
+                    onChangeVersion={() => setChangingVersion(channel)}
+                  />,
                 );
               }
               // A type this UI does not know yet (a newer server) renders
@@ -348,9 +400,8 @@ export function ChannelsPanel({
               const cardProvider =
                 channelProviderOf(channel.spec?.type?.case) ??
                 CHANNEL_PROVIDERS[0];
-              return (
+              return placed(
                 <VendorChannelCard
-                  key={channel.metadata?.id}
                   agent={agent}
                   channel={channel}
                   channelApps={channelApps}
@@ -363,7 +414,9 @@ export function ChannelsPanel({
                   onEditYaml={() => setEditingYaml(channel)}
                   onEditRunConfig={() => setEditingRunConfig(channel)}
                   refetch={refetch}
-                />
+                  versions={namedVersions}
+                  onChangeVersion={() => setChangingVersion(channel)}
+                />,
               );
             })}
           </div>
@@ -470,6 +523,19 @@ export function ChannelsPanel({
         />
       )}
 
+      {changingVersion && (
+        <ChangeVersionDialog
+          agent={agent}
+          place={channelPlace(changingVersion)}
+          named={namedVersions}
+          onClose={() => setChangingVersion(null)}
+          onSaved={() => {
+            setChangingVersion(null);
+            refetch();
+          }}
+        />
+      )}
+
       <ConfirmDialog
         state={confirmState}
         onConfirm={handleConfirm}
@@ -543,16 +609,23 @@ function AddChannelMenu({
 function ChannelEmptyState({
   options,
   onAddClick,
+  cloudSaid,
 }: {
   /** Every type with its availability; empty when the viewer may add none. */
   readonly options: readonly AddChannelOption[];
   readonly onAddClick: (option: AddChannelOption) => void;
+  /** The panel's notice already says what needs Stigmer Cloud: not said twice. */
+  readonly cloudSaid: boolean;
 }) {
   const available = options.filter((o) => o.available);
   // Unavailable types are named in one sentence per reason, never as
   // disabled buttons: a newcomer reads what exists and what it needs.
   const unavailableNotes = [
-    ...new Set(options.filter((o) => !o.available).map((o) => o.reason)),
+    ...new Set(
+      options
+        .filter((o) => !o.available && !(cloudSaid && o.reason === ADD_CHANNEL_NEEDS_CLOUD))
+        .map((o) => o.reason),
+    ),
   ].map((reason) => {
     const labels = options
       .filter((o) => !o.available && o.reason === reason)
@@ -565,12 +638,8 @@ function ChannelEmptyState({
     <EmptyState
       variant="first-use"
       icon={<MessagesSquare />}
-      title="No channels yet"
-      description={
-        "Give this agent a chat link to send or embed, or connect it to " +
-        "Slack or WhatsApp so people chat with it right where they work — " +
-        "with policy, rate limits, and billing enforced by Stigmer."
-      }
+      title="No channels yet."
+      description="A channel lets people chat with it where they already are: a chat link to send or embed, Slack, or WhatsApp. Each one names the version it runs."
     >
       {/* Rendered via the children slot (not `action`) so each button can
           carry its docs-demo cursor target, which EmptyState's action

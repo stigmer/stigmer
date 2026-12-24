@@ -52,7 +52,7 @@ import {
   squaresOf,
   type CaseMark,
 } from "./quality-words.js";
-import type { QualityViewer } from "./useQualityViewer.js";
+import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 
 /** The report's state, as the picture's top half draws it. */
@@ -78,7 +78,7 @@ export type PictureCasesState =
 
 /** Props for {@link QualityPicture}. */
 export interface QualityPictureProps {
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   readonly editable: boolean;
   readonly report: PictureReportState;
   readonly cases: PictureCasesState;

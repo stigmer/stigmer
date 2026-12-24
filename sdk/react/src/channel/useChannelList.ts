@@ -29,12 +29,12 @@ export interface UseChannelListReturn {
 /**
  * Data hook that loads an agent's {@link Channel} resources of every type —
  * its chat links (`web`), its Slack workspaces and its WhatsApp numbers.
- * One list for the one kind: the Channels tab renders every type in it,
+ * One list for the one kind: Where it runs → Channels renders every type in it,
  * and a surface that needs one type filters it by `spec.type.case`.
  *
  * A Slack or WhatsApp channel serves traffic only when its provider install
  * completed (`status.installState === installed`) AND the owner's serving
- * switch is on (`spec.enabled`) — the two axes the Channels tab renders. A
+ * switch is on (`spec.enabled`) — the two axes Where it runs → Channels renders. A
  * web channel serves while `spec.enabled` is on.
  *
  * Pass `org` to scope the list to one organization's channels — the

@@ -1,6 +1,6 @@
 "use client";
 
-// The backend a person last picked on the "In your app" tab, remembered in
+// The backend a person last picked in Where it runs → In your app, remembered in
 // this browser, so every agent's tab opens on their stack. One choice for
 // every organization: a person's backend is theirs, not an organization's.
 // A per-viewer convenience and nothing more, the shape of the journey's

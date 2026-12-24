@@ -20,7 +20,7 @@
 // Every other line runs in bash as written, `cd` carried to the next.
 //
 // The same Vite app and processes serve a second reader: a builder who copies
-// what the console's "In your app" tab hands over (`runHandedOverApp`). A
+// what the console's Where it runs → In your app hands over (`runHandedOverApp`). A
 // third is that builder on Next.js (`runHandedOverNextApp`): a stock
 // create-next-app, the handed-over files at the paths the tab names, and the
 // settings file it hands over, with nothing set in the environment; or, in
@@ -388,7 +388,7 @@ export async function prepareReader(page: Page, apiUrl: string, keyName = "repor
   return { org: orgSlug, apiKey: key.spec?.keyHash ?? "" };
 }
 
-/** What the console's "In your app" tab handed over, as read from its code blocks. */
+/** What the console's Where it runs → In your app handed over, as read from its code blocks. */
 export interface HandedOver {
   /** The Node token route, `server.ts`. */
   readonly route: string;

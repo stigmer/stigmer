@@ -1,5 +1,5 @@
 // The app a developer already had: a Next.js product with Tailwind 3, its own
-// sign-in and its own top bar, as pure files, so the "In your app" handover is
+// sign-in and its own top bar, as pure files, so the Where it runs → In your app handover is
 // proven where it is hardest and not only on a new app's empty page.
 //
 // What makes it that developer's app rather than a stock one:

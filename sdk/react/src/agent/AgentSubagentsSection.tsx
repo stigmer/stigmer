@@ -28,7 +28,7 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { PartRead } from "./overview/useAgentParts.js";
 import { PartStandingRow, readOf, standingOf } from "./overview/part-rows.js";
-import { keptReference } from "../internal/kept-reference.js";
+import { keptReference, withPinCleared } from "../internal/kept-reference.js";
 import { Button } from "../button/Button.js";
 import { countedReferences } from "./overview/references.js";
 import { usePinWords } from "./versions/useSubagentReads.js";
@@ -118,9 +118,7 @@ export function AgentSubagentsSection({
   // only this reference goes without its pin.
   const handleUpdate = useCallback(
     async (index: number) => {
-      await onSave?.(
-        refs.map((r, i) => (i === index ? { ...keptReference(r), version: "" } : keptRef(r))),
-      );
+      await onSave?.(withPinCleared(refs, index));
     },
     [refs, onSave],
   );

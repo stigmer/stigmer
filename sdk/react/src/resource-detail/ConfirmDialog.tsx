@@ -30,7 +30,9 @@ export interface ConfirmDialogProps {
  * under it when given) with the confirm button reading "Try again"; the
  * dialog closes once the act succeeds. A failure the confirmation's
  * `refusal` names is said as that answer instead (its title, sentence and
- * content), with Close as the only act.
+ * content), with Close as the only act; so is a confirmation given
+ * `refused`, from the moment it opens. A confirmation's `content` is drawn
+ * under its sentence.
  *
  * @example
  * ```tsx
@@ -75,7 +77,7 @@ export function ConfirmDialog({
 
   const isDestructive = state.variant === "destructive";
   const failure = !busy && state.error ? state.error : null;
-  const refusal = failure && state.refusal ? state.refusal(failure) : null;
+  const refusal = (failure && state.refusal ? state.refusal(failure) : null) ?? state.refused ?? null;
 
   if (refusal) {
     return (
@@ -94,9 +96,10 @@ export function ConfirmDialog({
   return (
     <DialogShell open onOpenChange={handleOpenChange} width="sm">
       <DialogHeader title={state.title} description={state.description} onClose={onCancel} closeDisabled={busy} />
-      {failure && (
-        <DialogBody>
-          <ErrorMessage error={failure} title={state.failureTitle} comfort={state.failureComfort} />
+      {(failure || state.content != null) && (
+        <DialogBody className="stg:flex stg:flex-col stg:gap-3">
+          {state.content}
+          {failure && <ErrorMessage error={failure} title={state.failureTitle} comfort={state.failureComfort} />}
         </DialogBody>
       )}
       <DialogFooter>

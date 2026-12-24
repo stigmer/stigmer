@@ -11,7 +11,9 @@
 // line whose files run `@stigmer/client/node` installs the Node transport, a
 // rule derived from the code rather than listed. The chat is bare: its
 // users get a message box and Send, and each of the developer's own controls
-// is one line they delete to offer it. That the text
+// is one line they delete to offer it. A chat asks for a tag of the agent
+// only when one is given, in one constant it mounts with; without one it is
+// byte for byte as before. That the text
 // compiles in its language is the docs snippet gate's
 // (scripts/lib/docs-snippets/handover-snippets.mjs); that each route answers
 // a real token is the SDK quickstart smoke's.
@@ -359,6 +361,35 @@ describe("buildAppHandover, local", () => {
     expect(local.chat.code).toContain("Development only.");
     expect(local.chat.code).not.toContain("createTokenCache");
     expect(local.chat.code).toContain(BARE_CHAT);
+  });
+});
+
+describe("buildAppHandover, the version the chat asks for", () => {
+  it.each(["sign-in", "local"] as const)("%s: without one, the chat is exactly as before, naming the agent's current version", (mode) => {
+    const input = { ...CLOUD, mode, stack: "node" as const, baseUrl: mode === "local" ? "http://localhost:7234" : CLOUD.baseUrl };
+    const plain = buildAppHandover(input).chat.code;
+    expect(buildAppHandover({ ...input, agentVersion: "" }).chat.code).toBe(plain);
+    expect(buildAppHandover({ ...input, agentVersion: "  " }).chat.code).toBe(plain);
+    expect(plain).toContain(BARE_CHAT);
+    expect(plain).not.toContain("const AGENT");
+  });
+
+  it.each(["sign-in", "local"] as const)("%s: a tag is named once, in a constant the chat mounts with", (mode) => {
+    const input = { ...CLOUD, mode, stack: "nextjs" as const, baseUrl: mode === "local" ? "http://localhost:7234" : CLOUD.baseUrl };
+    const { chat, backend: route } = buildAppHandover({ ...input, agentVersion: "stable" });
+    expect(chat.code).toContain('const AGENT = { org: "acme", slug: "variance-reporter", version: "stable" };');
+    expect(chat.code).toContain(BARE_CHAT.replace('agent={"acme/variance-reporter"}', "agent={AGENT}"));
+    expect(chat.code).toContain('// The agent at its tag "stable": each new conversation starts on the');
+    // Declared before the component that mounts it, at the module's top level.
+    expect(chat.code.indexOf("const AGENT")).toBeLessThan(chat.code.indexOf(`export function ${APP_CHAT_COMPONENT}()`));
+    // The token route signs a user in; which version runs is the chat's alone.
+    expect(route?.code ?? "").toBe(buildAppHandover(input).backend?.code ?? "");
+  });
+
+  it("a tag holding quotes stays inside its literal", () => {
+    const { chat } = buildAppHandover({ ...CLOUD, stack: "node", agentVersion: 'v"1' });
+    expect(chat.code).toContain(`version: ${JSON.stringify('v"1')} }`);
+    expect(chat.code).not.toContain('"v"1"');
   });
 });
 

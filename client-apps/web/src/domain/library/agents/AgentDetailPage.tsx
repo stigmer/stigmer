@@ -5,9 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AgentDetailView,
   useCopyResource,
-  useConfirmAction,
-  useDeleteResource,
-  ConfirmDialog,
   useBreadcrumbOverride,
   type DetailAction,
 } from "@stigmer/react-sdk";
@@ -19,7 +16,6 @@ import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam"
 import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { getAgentSessionUrl } from "@/domain/session/session-url";
 import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
-import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
 import { useJourneyLinks, renderJourneyLink } from "@/domain/journey/journey-links";
 
 /**
@@ -58,10 +54,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
   const { navigateToDetail, canonicalSlug } = useLibraryNavigation();
   const { navigateToRun } = useRunNavigation();
   const [resourceId, setResourceId] = useState<string | null>(null);
-  const [resourceName, setResourceName] = useState<string>("Agent");
   const { copyId, copyQualifiedSlug } = useCopyResource();
-  const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmAction();
-  const { deleteResource, isDeleting } = useDeleteResource("agent", resourceId, resourceName);
 
   // Controlled tab state, seeded from the ?tab= deep link so cross-surface
   // handoffs land on the right tab.
@@ -101,28 +94,10 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
     ({ name, id, slug: loadedSlug }: { name: string; id: string; slug: string }) => {
       setLabel(name);
       setResourceId(id);
-      setResourceName(name);
       if (loadedSlug !== "" && loadedSlug !== slug) canonicalSlug(loadedSlug);
     },
     [setLabel, slug, canonicalSlug],
   );
-
-  const handleDelete = useCallback(async () => {
-    const confirmed = await confirm({
-      title: `Delete ${resourceName}?`,
-      description: AGENT_DELETE_DESCRIPTION,
-      confirmLabel: "Delete",
-      variant: "destructive",
-    });
-    if (confirmed) {
-      try {
-        await deleteResource();
-        router.push("/library/agents");
-      } catch {
-        // error toast handled by useDeleteResource
-      }
-    }
-  }, [confirm, deleteResource, router, resourceName]);
 
   const primaryAction: DetailAction = useMemo(
     () => ({
@@ -148,63 +123,49 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
         group: "clipboard",
         onAction: () => copyQualifiedSlug(org, slug),
       },
-      {
-        id: "delete",
-        requires: "can_delete",
-        label: "Delete",
-        variant: "destructive" as const,
-        group: "danger",
-        onAction: handleDelete,
-        disabled: isDeleting,
-      },
     ],
-    [resourceId, copyId, copyQualifiedSlug, org, slug, handleDelete, isDeleting],
+    [resourceId, copyId, copyQualifiedSlug, org, slug],
   );
 
   return (
-    <>
-      <AgentDetailView headingLevel={1}
-        listHref="/library/agents"
-        renderLink={renderJourneyLink}
-        org={org}
-        slug={slug}
-        onResourceLoad={handleResourceLoad}
-        onSkillClick={({ org: o, slug: s }) =>
-          navigateToDetail("skills", o, s)
-        }
-        onPluginClick={({ org: o, slug: s }) =>
-          navigateToDetail("plugins", o, s)
-        }
-        onAgentClick={({ org: o, slug: s }) =>
-          navigateToDetail("agents", o, s)
-        }
-        onNavigateToRun={navigateToRun}
-        onRenamed={(renamed) => {
-          if (renamed.metadata?.slug) canonicalSlug(renamed.metadata.slug);
-        }}
-        editable
-        primaryAction={primaryAction}
-        actions={actions}
-        yamlActions
-        buildChatLinkUrl={chatLinkUrlFor}
-        channelAppsHref="/settings/channel-apps"
-        marketplaceHref="/marketplace"
-        // Channel conversations open in the standard session route;
-        // SessionViewer renders them read-only (observer audience).
-        sessionHref={(id) => `/sessions/${id}`}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        initialEvalRunId={evalRunId}
-        // The journey's tab, for an agent the journey made.
-        makeItYours={journeyLinks}
-        inApp={journeyLinks}
-      />
-      <ConfirmDialog
-        state={confirmState}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
-    </>
+    <AgentDetailView headingLevel={1}
+      listHref="/library/agents"
+      renderLink={renderJourneyLink}
+      org={org}
+      slug={slug}
+      onResourceLoad={handleResourceLoad}
+      onSkillClick={({ org: o, slug: s }) =>
+        navigateToDetail("skills", o, s)
+      }
+      onPluginClick={({ org: o, slug: s }) =>
+        navigateToDetail("plugins", o, s)
+      }
+      onAgentClick={({ org: o, slug: s }) =>
+        navigateToDetail("agents", o, s)
+      }
+      onNavigateToRun={navigateToRun}
+      onRenamed={(renamed) => {
+        if (renamed.metadata?.slug) canonicalSlug(renamed.metadata.slug);
+      }}
+      editable
+      primaryAction={primaryAction}
+      actions={actions}
+      // The view's own Delete names what goes with the agent; then the list.
+      onDeleted={() => router.push("/library/agents")}
+      yamlActions
+      buildChatLinkUrl={chatLinkUrlFor}
+      channelAppsHref="/settings/channel-apps"
+      marketplaceHref="/marketplace"
+      // Channel conversations open in the standard session route;
+      // SessionViewer renders them read-only (observer audience).
+      sessionHref={(id) => `/sessions/${id}`}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      initialEvalRunId={evalRunId}
+      // The journey's tab, for an agent the journey made.
+      makeItYours={journeyLinks}
+      inApp={journeyLinks}
+    />
   );
 }
 
