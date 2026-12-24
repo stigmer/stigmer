@@ -917,7 +917,7 @@ describe("LibraryFilesSection", () => {
   });
 });
 
-describe("the agents list's row", () => {
+describe("the rows the sections draw", () => {
   const DAY = 86_400_000;
   const made = (ms: number) => timestampFromDate(new Date(Date.now() - ms));
   const madeBy = (by: { displayName?: string; email?: string }) => create(ApiResourceAuditActorSchema, { id: "usr_ada", ...by });
@@ -983,6 +983,42 @@ describe("the agents list's row", () => {
     expect(robot.container.querySelector("[data-testid='row'] img")).toBeNull();
     expect(robot.container.querySelector("[data-testid='row'] svg.lucide-bot")).not.toBeNull();
   });
+  it("draws an Environment with the form's words for its network, and its packages when it has no description", () => {
+    page.row = {
+      metadata: { id: "env_1", org: "org_shared", slug: "python", name: "python" },
+      spec: { networking: { type: NetworkingType.limited, allowedHosts: ["api.github.com"] } },
+    };
+    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
+
+    expect(screen.getByTestId("row").textContent).toBe("pythonListed websites4 packages");
+    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
+    expect(copied).toEqual(["shared-team/python"]);
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  it("draws an Environment that may reach any website, with its own description", () => {
+    page.row = { metadata: { id: "env_2", org: "org_acme", slug: "open" }, spec: { description: "Anything goes" } };
+    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
+
+    expect(screen.getByTestId("row").textContent).toBe("openAny websiteAnything goes");
+  });
+
+  it("reads a routine as a row when narrow: its name, its state beside it, when it runs under it", () => {
+    page.row = { metadata: { id: "rtn_1", org: "org_shared", slug: "nightly" } };
+    render(<LibraryRoutinesSection onOpen={onOpen} />);
+
+    expect(workbench().narrowViewMode).toBe("list");
+    expect(workbench().itemsLabel).toBe("routines");
+    expect(screen.getByTestId("row").textContent).toBe("daily-reportActiveEvery day at 09:00");
+  });
+
+  it("reads a File as a row when narrow", () => {
+    page.row = { metadata: { id: "file_1", org: "org_acme" }, spec: { filename: "ledger.csv" } };
+    render(<LibraryFilesSection onOpen={onOpen} />);
+
+    expect(workbench().narrowViewMode).toBe("list");
+    expect(workbench().itemsLabel).toBe("files");
+  });
 });
 
 describe("LibraryAgentsSection: Start session", () => {
@@ -1021,44 +1057,5 @@ describe("LibraryAgentsSection: Start session", () => {
     expect(started).toEqual([agent, agent]);
     expect(opened).toEqual([]);
     expect(rowClicks).toEqual([]);
-  });
-});
-
-describe("the rows the other sections draw", () => {
-  it("draws an Environment with the form's words for its network, and its packages when it has no description", () => {
-    page.row = {
-      metadata: { id: "env_1", org: "org_shared", slug: "python", name: "python" },
-      spec: { networking: { type: NetworkingType.limited, allowedHosts: ["api.github.com"] } },
-    };
-    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
-
-    expect(screen.getByTestId("row").textContent).toBe("pythonListed websites4 packages");
-    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
-    expect(copied).toEqual(["shared-team/python"]);
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-  });
-
-  it("draws an Environment that may reach any website, with its own description", () => {
-    page.row = { metadata: { id: "env_2", org: "org_acme", slug: "open" }, spec: { description: "Anything goes" } };
-    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
-
-    expect(screen.getByTestId("row").textContent).toBe("openAny websiteAnything goes");
-  });
-
-  it("reads a routine as a row when narrow: its name, its state beside it, when it runs under it", () => {
-    page.row = { metadata: { id: "rtn_1", org: "org_shared", slug: "nightly" } };
-    render(<LibraryRoutinesSection onOpen={onOpen} />);
-
-    expect(workbench().narrowViewMode).toBe("list");
-    expect(workbench().itemsLabel).toBe("routines");
-    expect(screen.getByTestId("row").textContent).toBe("daily-reportActiveEvery day at 09:00");
-  });
-
-  it("reads a File as a row when narrow", () => {
-    page.row = { metadata: { id: "file_1", org: "org_acme" }, spec: { filename: "ledger.csv" } };
-    render(<LibraryFilesSection onOpen={onOpen} />);
-
-    expect(workbench().narrowViewMode).toBe("list");
-    expect(workbench().itemsLabel).toBe("files");
   });
 });
