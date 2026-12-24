@@ -27,7 +27,6 @@ test.describe("A row of the agents list", () => {
       org: freshOrg.slug,
       instructions: "Check each refund against the policy and draft the reply.",
     });
-    const slug = agent.metadata!.slug;
     const prefix = madePrefix(agent.status?.audit?.specAudit?.createdBy);
     try {
       await page.goto("/library/agents");
@@ -41,8 +40,8 @@ test.describe("A row of the agents list", () => {
 
       await row.hover();
       await page.getByRole("button", { name: `Start session with ${name}`, exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`[?&]agent=${encodeURIComponent(`${freshOrg.slug}/${slug}`)}`), { timeout: 15_000 });
-      await expect(page.getByRole("form", { name: "Start a new session" })).toBeVisible({ timeout: 15_000 });
+      // The launcher reads the agent from the address, then takes it off; the form names the agent it chose.
+      await expect(page.getByRole("form", { name: "Start a new session" })).toContainText(name, { timeout: 15_000 });
     } finally {
       await stigmerClient.agent.delete(agent.metadata!.id).catch(() => {});
     }
