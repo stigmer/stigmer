@@ -159,4 +159,30 @@ java.lang.String defaultValue);
    */
   java.lang.String getLabelsOrThrow(
       java.lang.String key);
+
+  /**
+   * <pre>
+   * Only the grades of runs of this agent version, by its content hash
+   * (QualityVersion.agent_version_hash). Empty lists every version. Like
+   * labels, a version with few failed grades may answer short pages, even
+   * empty ones, that still carry a token.
+   * </pre>
+   *
+   * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+   * @return The agentVersionHash.
+   */
+  java.lang.String getAgentVersionHash();
+  /**
+   * <pre>
+   * Only the grades of runs of this agent version, by its content hash
+   * (QualityVersion.agent_version_hash). Empty lists every version. Like
+   * labels, a version with few failed grades may answer short pages, even
+   * empty ones, that still carry a token.
+   * </pre>
+   *
+   * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for agentVersionHash.
+   */
+  com.google.protobuf.ByteString
+      getAgentVersionHashBytes();
 }

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/score/v1/io.proto.
  */
 export const file_ai_stigmer_agentic_score_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvc2NvcmUvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MSIgCgdTY29yZUlkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi6wEKFkxpc3RTY29yZXNCeVJ1blJlcXVlc3QSFwoGcnVuX2lkGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJPCgZsYWJlbHMYBCADKAsyPy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuTGlzdFNjb3Jlc0J5UnVuUmVxdWVzdC5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIvcBChpMaXN0U2NvcmVzQnlTZXNzaW9uUmVxdWVzdBIbCgpzZXNzaW9uX2lkGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJTCgZsYWJlbHMYBCADKAsyQy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuTGlzdFNjb3Jlc0J5U2Vzc2lvblJlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJZCglTY29yZUxpc3QSMwoHZW50cmllcxgCIAMoCzIiLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5TY29yZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiaAocR2V0QWdlbnRRdWFsaXR5UmVwb3J0UmVxdWVzdBIUCgNvcmcYASABKAlCB7pIBHICEAESGQoIYWdlbnRfaWQYAiABKAlCB7pIBHICEAESFwoEZGF5cxgDIAEoBUIJukgGGgQYWigAIqoCChJBZ2VudFF1YWxpdHlSZXBvcnQSEQoJZnJvbV9kYXRlGAEgASgJEg8KB3RvX2RhdGUYAiABKAkSOgoFdG90YWwYAyABKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuUXVhbGl0eVN1bW1hcnkSNQoEZGF5cxgEIAMoCzInLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5RdWFsaXR5RGF5Ej0KCHZlcnNpb25zGAUgAygLMisuYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLlF1YWxpdHlWZXJzaW9uEj4KCWFncmVlbWVudBgGIAMoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5KdWRnZUFncmVlbWVudCKVAQoOSnVkZ2VBZ3JlZW1lbnQSGQoRZXZhbHVhdG9yX3ZlcnNpb24YASABKAkSDAoEcnVucxgCIAEoBRIfChd0aHVtYnNfZG93bl9ub25lX2ZhaWxlZBgDIAEoBRI5CgVydWxlcxgEIAMoCzIqLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5SdWxlQWdyZWVtZW50IokBCg1SdWxlQWdyZWVtZW50EgwKBG5hbWUYASABKAkSGgoSZmFpbGVkX3RodW1ic19kb3duGAIgASgFEhgKEGZhaWxlZF90aHVtYnNfdXAYAyABKAUSGgoScGFzc2VkX3RodW1ic19kb3duGAQgASgFEhgKEHBhc3NlZF90aHVtYnNfdXAYBSABKAUibwoOUXVhbGl0eVN1bW1hcnkSDAoEcnVucxgBIAEoBRI5CgdtZXRyaWNzGAIgAygLMiguYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLk1ldHJpY1RhbGx5EhQKDGZsYWdnZWRfcnVucxgDIAEoBSK8AQoLTWV0cmljVGFsbHkSDgoGbWV0cmljGAEgASgJEhkKEWV2YWx1YXRvcl92ZXJzaW9uGAIgASgJEg4KBnBhc3NlZBgDIAEoBRIOCgZmYWlsZWQYBCABKAUSEgoKbm90X2dyYWRlZBgFIAEoBRIPCgdwZW5kaW5nGAYgASgFEj0KCGNyaXRlcmlhGAcgAygLMisuYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLkNyaXRlcmlvblRhbGx5IlYKDkNyaXRlcmlvblRhbGx5EgwKBG5hbWUYASABKAkSDgoGcGFzc2VkGAIgASgFEg4KBmZhaWxlZBgDIAEoBRIWCg5ub3RfYXBwbGljYWJsZRgEIAEoBSJYCgpRdWFsaXR5RGF5EgwKBGRhdGUYASABKAkSPAoHc3VtbWFyeRgCIAEoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5RdWFsaXR5U3VtbWFyeSKRAQoOUXVhbGl0eVZlcnNpb24SGgoSYWdlbnRfdmVyc2lvbl9oYXNoGAEgASgJEhIKCmZpcnN0X2RhdGUYAiABKAkSEQoJbGFzdF9kYXRlGAMgASgJEjwKB3N1bW1hcnkYBCABKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuUXVhbGl0eVN1bW1hcnkirgIKH0xpc3RGbGFnZ2VkU2NvcmVzQnlBZ2VudFJlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhkKCGFnZW50X2lkGAIgASgJQge6SARyAhABEhcKBGRheXMYAyABKAVCCbpIBhoEGFooABIaCglwYWdlX3NpemUYBCABKAVCB7pIBBoCKAASHAoKcGFnZV90b2tlbhgFIAEoCUIIukgFcgMYgAgSWAoGbGFiZWxzGAYgAygLMkguYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLkxpc3RGbGFnZ2VkU2NvcmVzQnlBZ2VudFJlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLJAgoQVXBkYXRlU2NvcmVJbnB1dBI8CghyZXNvdXJjZRgBIAEoCzIiLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5TY29yZUIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOr0Buki5ARq2AQoXdXBkYXRlX25hbWVzX2l0c190YXJnZXQSRXJlc291cmNlLm1ldGFkYXRhLmlkIGlzIHJlcXVpcmVkOiBhbiB1cGRhdGUgbmFtZXMgdGhlIHNjb3JlIGJ5IGl0cyBpZBpUaGFzKHRoaXMucmVzb3VyY2UpICYmIGhhcyh0aGlzLnJlc291cmNlLm1ldGFkYXRhKSAmJiB0aGlzLnJlc291cmNlLm1ldGFkYXRhLmlkICE9ICcnYgZwcm90bzM", [file_ai_stigmer_agentic_score_v1_api, file_buf_validate_validate, file_google_protobuf_field_mask]);
+  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvc2NvcmUvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MSIgCgdTY29yZUlkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi6wEKFkxpc3RTY29yZXNCeVJ1blJlcXVlc3QSFwoGcnVuX2lkGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJPCgZsYWJlbHMYBCADKAsyPy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuTGlzdFNjb3Jlc0J5UnVuUmVxdWVzdC5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIvcBChpMaXN0U2NvcmVzQnlTZXNzaW9uUmVxdWVzdBIbCgpzZXNzaW9uX2lkGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJTCgZsYWJlbHMYBCADKAsyQy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuTGlzdFNjb3Jlc0J5U2Vzc2lvblJlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJZCglTY29yZUxpc3QSMwoHZW50cmllcxgCIAMoCzIiLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5TY29yZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiaAocR2V0QWdlbnRRdWFsaXR5UmVwb3J0UmVxdWVzdBIUCgNvcmcYASABKAlCB7pIBHICEAESGQoIYWdlbnRfaWQYAiABKAlCB7pIBHICEAESFwoEZGF5cxgDIAEoBUIJukgGGgQYWigAIqoCChJBZ2VudFF1YWxpdHlSZXBvcnQSEQoJZnJvbV9kYXRlGAEgASgJEg8KB3RvX2RhdGUYAiABKAkSOgoFdG90YWwYAyABKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuUXVhbGl0eVN1bW1hcnkSNQoEZGF5cxgEIAMoCzInLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5RdWFsaXR5RGF5Ej0KCHZlcnNpb25zGAUgAygLMisuYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLlF1YWxpdHlWZXJzaW9uEj4KCWFncmVlbWVudBgGIAMoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5KdWRnZUFncmVlbWVudCKVAQoOSnVkZ2VBZ3JlZW1lbnQSGQoRZXZhbHVhdG9yX3ZlcnNpb24YASABKAkSDAoEcnVucxgCIAEoBRIfChd0aHVtYnNfZG93bl9ub25lX2ZhaWxlZBgDIAEoBRI5CgVydWxlcxgEIAMoCzIqLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5SdWxlQWdyZWVtZW50IokBCg1SdWxlQWdyZWVtZW50EgwKBG5hbWUYASABKAkSGgoSZmFpbGVkX3RodW1ic19kb3duGAIgASgFEhgKEGZhaWxlZF90aHVtYnNfdXAYAyABKAUSGgoScGFzc2VkX3RodW1ic19kb3duGAQgASgFEhgKEHBhc3NlZF90aHVtYnNfdXAYBSABKAUihAEKDlF1YWxpdHlTdW1tYXJ5EgwKBHJ1bnMYASABKAUSOQoHbWV0cmljcxgCIAMoCzIoLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5NZXRyaWNUYWxseRIUCgxmbGFnZ2VkX3J1bnMYAyABKAUSEwoLZmFpbGVkX3J1bnMYBCABKAUivAEKC01ldHJpY1RhbGx5Eg4KBm1ldHJpYxgBIAEoCRIZChFldmFsdWF0b3JfdmVyc2lvbhgCIAEoCRIOCgZwYXNzZWQYAyABKAUSDgoGZmFpbGVkGAQgASgFEhIKCm5vdF9ncmFkZWQYBSABKAUSDwoHcGVuZGluZxgGIAEoBRI9Cghjcml0ZXJpYRgHIAMoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5Dcml0ZXJpb25UYWxseSJWCg5Dcml0ZXJpb25UYWxseRIMCgRuYW1lGAEgASgJEg4KBnBhc3NlZBgCIAEoBRIOCgZmYWlsZWQYAyABKAUSFgoObm90X2FwcGxpY2FibGUYBCABKAUiWAoKUXVhbGl0eURheRIMCgRkYXRlGAEgASgJEjwKB3N1bW1hcnkYAiABKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuUXVhbGl0eVN1bW1hcnkikQEKDlF1YWxpdHlWZXJzaW9uEhoKEmFnZW50X3ZlcnNpb25faGFzaBgBIAEoCRISCgpmaXJzdF9kYXRlGAIgASgJEhEKCWxhc3RfZGF0ZRgDIAEoCRI8CgdzdW1tYXJ5GAQgASgLMisuYWkuc3RpZ21lci5hZ2VudGljLnNjb3JlLnYxLlF1YWxpdHlTdW1tYXJ5IuQCCh9MaXN0RmxhZ2dlZFNjb3Jlc0J5QWdlbnRSZXF1ZXN0EhQKA29yZxgBIAEoCUIHukgEcgIQARIZCghhZ2VudF9pZBgCIAEoCUIHukgEcgIQARIXCgRkYXlzGAMgASgFQgm6SAYaBBhaKAASGgoJcGFnZV9zaXplGAQgASgFQge6SAQaAigAEhwKCnBhZ2VfdG9rZW4YBSABKAlCCLpIBXIDGIAIElgKBmxhYmVscxgGIAMoCzJILmFpLnN0aWdtZXIuYWdlbnRpYy5zY29yZS52MS5MaXN0RmxhZ2dlZFNjb3Jlc0J5QWdlbnRSZXF1ZXN0LkxhYmVsc0VudHJ5EjQKEmFnZW50X3ZlcnNpb25faGFzaBgHIAEoCUIYukgVchMyEV4kfF5bMC05YS1mXXs2NH0kGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiyQIKEFVwZGF0ZVNjb3JlSW5wdXQSPAoIcmVzb3VyY2UYASABKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuc2NvcmUudjEuU2NvcmVCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATq9AbpIuQEatgEKF3VwZGF0ZV9uYW1lc19pdHNfdGFyZ2V0EkVyZXNvdXJjZS5tZXRhZGF0YS5pZCBpcyByZXF1aXJlZDogYW4gdXBkYXRlIG5hbWVzIHRoZSBzY29yZSBieSBpdHMgaWQaVGhhcyh0aGlzLnJlc291cmNlKSAmJiBoYXModGhpcy5yZXNvdXJjZS5tZXRhZGF0YSkgJiYgdGhpcy5yZXNvdXJjZS5tZXRhZGF0YS5pZCAhPSAnJ2IGcHJvdG8z", [file_ai_stigmer_agentic_score_v1_api, file_buf_validate_validate, file_google_protobuf_field_mask]);
 
 /**
  * ScoreId wraps a score identifier.
@@ -201,7 +201,8 @@ export const GetAgentQualityReportRequestSchema: GenMessage<GetAgentQualityRepor
 
 /**
  * AgentQualityReport counts one agent's grades in one organization, in
- * total, per day and per agent version.
+ * total, per day and per agent version, and the runs that ended with no
+ * answer to grade.
  *
  * @generated from message ai.stigmer.agentic.score.v1.AgentQualityReport
  */
@@ -228,16 +229,17 @@ export type AgentQualityReport = Message<"ai.stigmer.agentic.score.v1.AgentQuali
   total?: QualitySummary;
 
   /**
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    *
    * @generated from field: repeated ai.stigmer.agentic.score.v1.QualityDay days = 4;
    */
   days: QualityDay[];
 
   /**
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    *
    * @generated from field: repeated ai.stigmer.agentic.score.v1.QualityVersion versions = 5;
    */
@@ -383,6 +385,17 @@ export type QualitySummary = Message<"ai.stigmer.agentic.score.v1.QualitySummary
    * @generated from field: int32 flagged_runs = 3;
    */
   flaggedRuns: number;
+
+  /**
+   * Runs that ended with no answer, so nothing was graded: runs that
+   * failed, and runs stopped by a limit (the cost cap, the tool-call limit,
+   * or a turn grown too long). A run a person stopped or cancelled is not
+   * counted, nor an eval's try, an AI judge's run or a file review. Counted
+   * apart from runs: a run counted here has no grade.
+   *
+   * @generated from field: int32 failed_runs = 4;
+   */
+  failedRuns: number;
 };
 
 /**
@@ -542,16 +555,16 @@ export type QualityVersion = Message<"ai.stigmer.agentic.score.v1.QualityVersion
   agentVersionHash: string;
 
   /**
-   * First UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * First UTC day in the window with a grade of this version, or a run of
+   * it that ended with no answer, as YYYY-MM-DD.
    *
    * @generated from field: string first_date = 2;
    */
   firstDate: string;
 
   /**
-   * Last UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * Last UTC day in the window with a grade of this version, or a run of it
+   * that ended with no answer, as YYYY-MM-DD.
    *
    * @generated from field: string last_date = 3;
    */
@@ -626,6 +639,16 @@ export type ListFlaggedScoresByAgentRequest = Message<"ai.stigmer.agentic.score.
    * @generated from field: map<string, string> labels = 6;
    */
   labels: { [key: string]: string };
+
+  /**
+   * Only the grades of runs of this agent version, by its content hash
+   * (QualityVersion.agent_version_hash). Empty lists every version. Like
+   * labels, a version with few failed grades may answer short pages, even
+   * empty ones, that still carry a token.
+   *
+   * @generated from field: string agent_version_hash = 7;
+   */
+  agentVersionHash: string;
 };
 
 /**

@@ -269,10 +269,16 @@ public final class ScoreQueryControllerGrpc {
     /**
      * <pre>
      * Get how one agent's runs in an organization went: grades counted in
-     * total, per day and per agent version.
+     * total, per day and per agent version, and the runs that ended with no
+     * answer to grade.
      * Counts every run of the agent in the organization, including runs the
      * caller cannot open, and returns no text from any of them. Requires
      * can_view on the organization named in org and on the agent.
+     * A window holding more grades, or more runs that ended with no answer,
+     * than one read counts is refused with FAILED_PRECONDITION naming a
+     * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"):
+     *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
      * </pre>
      */
     default void getAgentQualityReport(ai.stigmer.agentic.score.v1.GetAgentQualityReportRequest request,
@@ -284,8 +290,9 @@ public final class ScoreQueryControllerGrpc {
      * <pre>
      * List the failed grades of one agent's runs in an organization, newest
      * first: a failed health check, a failed judge verdict or a thumbs down.
-     * Lists only the runs the caller can open. Requires can_view on the
-     * organization named in org and on the agent.
+     * Lists only the runs the caller can open, and only one agent version's
+     * when agent_version_hash names it. Requires can_view on the organization
+     * named in org and on the agent.
      * </pre>
      */
     default void listFlaggedByAgent(ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest request,
@@ -363,10 +370,16 @@ public final class ScoreQueryControllerGrpc {
     /**
      * <pre>
      * Get how one agent's runs in an organization went: grades counted in
-     * total, per day and per agent version.
+     * total, per day and per agent version, and the runs that ended with no
+     * answer to grade.
      * Counts every run of the agent in the organization, including runs the
      * caller cannot open, and returns no text from any of them. Requires
      * can_view on the organization named in org and on the agent.
+     * A window holding more grades, or more runs that ended with no answer,
+     * than one read counts is refused with FAILED_PRECONDITION naming a
+     * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"):
+     *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
      * </pre>
      */
     public void getAgentQualityReport(ai.stigmer.agentic.score.v1.GetAgentQualityReportRequest request,
@@ -379,8 +392,9 @@ public final class ScoreQueryControllerGrpc {
      * <pre>
      * List the failed grades of one agent's runs in an organization, newest
      * first: a failed health check, a failed judge verdict or a thumbs down.
-     * Lists only the runs the caller can open. Requires can_view on the
-     * organization named in org and on the agent.
+     * Lists only the runs the caller can open, and only one agent version's
+     * when agent_version_hash names it. Requires can_view on the organization
+     * named in org and on the agent.
      * </pre>
      */
     public void listFlaggedByAgent(ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest request,
@@ -442,10 +456,16 @@ public final class ScoreQueryControllerGrpc {
     /**
      * <pre>
      * Get how one agent's runs in an organization went: grades counted in
-     * total, per day and per agent version.
+     * total, per day and per agent version, and the runs that ended with no
+     * answer to grade.
      * Counts every run of the agent in the organization, including runs the
      * caller cannot open, and returns no text from any of them. Requires
      * can_view on the organization named in org and on the agent.
+     * A window holding more grades, or more runs that ended with no answer,
+     * than one read counts is refused with FAILED_PRECONDITION naming a
+     * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"):
+     *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
      * </pre>
      */
     public ai.stigmer.agentic.score.v1.AgentQualityReport getAgentQualityReport(ai.stigmer.agentic.score.v1.GetAgentQualityReportRequest request) throws io.grpc.StatusException {
@@ -457,8 +477,9 @@ public final class ScoreQueryControllerGrpc {
      * <pre>
      * List the failed grades of one agent's runs in an organization, newest
      * first: a failed health check, a failed judge verdict or a thumbs down.
-     * Lists only the runs the caller can open. Requires can_view on the
-     * organization named in org and on the agent.
+     * Lists only the runs the caller can open, and only one agent version's
+     * when agent_version_hash names it. Requires can_view on the organization
+     * named in org and on the agent.
      * </pre>
      */
     public ai.stigmer.agentic.score.v1.ScoreList listFlaggedByAgent(ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest request) throws io.grpc.StatusException {
@@ -519,10 +540,16 @@ public final class ScoreQueryControllerGrpc {
     /**
      * <pre>
      * Get how one agent's runs in an organization went: grades counted in
-     * total, per day and per agent version.
+     * total, per day and per agent version, and the runs that ended with no
+     * answer to grade.
      * Counts every run of the agent in the organization, including runs the
      * caller cannot open, and returns no text from any of them. Requires
      * can_view on the organization named in org and on the agent.
+     * A window holding more grades, or more runs that ended with no answer,
+     * than one read counts is refused with FAILED_PRECONDITION naming a
+     * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"):
+     *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
      * </pre>
      */
     public ai.stigmer.agentic.score.v1.AgentQualityReport getAgentQualityReport(ai.stigmer.agentic.score.v1.GetAgentQualityReportRequest request) {
@@ -534,8 +561,9 @@ public final class ScoreQueryControllerGrpc {
      * <pre>
      * List the failed grades of one agent's runs in an organization, newest
      * first: a failed health check, a failed judge verdict or a thumbs down.
-     * Lists only the runs the caller can open. Requires can_view on the
-     * organization named in org and on the agent.
+     * Lists only the runs the caller can open, and only one agent version's
+     * when agent_version_hash names it. Requires can_view on the organization
+     * named in org and on the agent.
      * </pre>
      */
     public ai.stigmer.agentic.score.v1.ScoreList listFlaggedByAgent(ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest request) {
@@ -599,10 +627,16 @@ public final class ScoreQueryControllerGrpc {
     /**
      * <pre>
      * Get how one agent's runs in an organization went: grades counted in
-     * total, per day and per agent version.
+     * total, per day and per agent version, and the runs that ended with no
+     * answer to grade.
      * Counts every run of the agent in the organization, including runs the
      * caller cannot open, and returns no text from any of them. Requires
      * can_view on the organization named in org and on the agent.
+     * A window holding more grades, or more runs that ended with no answer,
+     * than one read counts is refused with FAILED_PRECONDITION naming a
+     * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"):
+     *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.score.v1.AgentQualityReport> getAgentQualityReport(
@@ -615,8 +649,9 @@ public final class ScoreQueryControllerGrpc {
      * <pre>
      * List the failed grades of one agent's runs in an organization, newest
      * first: a failed health check, a failed judge verdict or a thumbs down.
-     * Lists only the runs the caller can open. Requires can_view on the
-     * organization named in org and on the agent.
+     * Lists only the runs the caller can open, and only one agent version's
+     * when agent_version_hash names it. Requires can_view on the organization
+     * named in org and on the agent.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.score.v1.ScoreList> listFlaggedByAgent(

@@ -79,8 +79,9 @@ public interface AgentQualityReportOrBuilder extends
 
   /**
    * <pre>
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityDay days = 4 [json_name = "days"];</code>
@@ -89,8 +90,9 @@ public interface AgentQualityReportOrBuilder extends
       getDaysList();
   /**
    * <pre>
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityDay days = 4 [json_name = "days"];</code>
@@ -98,8 +100,9 @@ public interface AgentQualityReportOrBuilder extends
   ai.stigmer.agentic.score.v1.QualityDay getDays(int index);
   /**
    * <pre>
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityDay days = 4 [json_name = "days"];</code>
@@ -107,8 +110,9 @@ public interface AgentQualityReportOrBuilder extends
   int getDaysCount();
   /**
    * <pre>
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityDay days = 4 [json_name = "days"];</code>
@@ -117,8 +121,9 @@ public interface AgentQualityReportOrBuilder extends
       getDaysOrBuilderList();
   /**
    * <pre>
-   * One entry per UTC day that has a grade, oldest first. A grade counts on
-   * the day it was given.
+   * One entry per UTC day that has a grade or a run that ended with no
+   * answer, oldest first. A grade counts on the day it was given, such a
+   * run on the day it was started.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityDay days = 4 [json_name = "days"];</code>
@@ -128,8 +133,8 @@ public interface AgentQualityReportOrBuilder extends
 
   /**
    * <pre>
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityVersion versions = 5 [json_name = "versions"];</code>
@@ -138,8 +143,8 @@ public interface AgentQualityReportOrBuilder extends
       getVersionsList();
   /**
    * <pre>
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityVersion versions = 5 [json_name = "versions"];</code>
@@ -147,8 +152,8 @@ public interface AgentQualityReportOrBuilder extends
   ai.stigmer.agentic.score.v1.QualityVersion getVersions(int index);
   /**
    * <pre>
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityVersion versions = 5 [json_name = "versions"];</code>
@@ -156,8 +161,8 @@ public interface AgentQualityReportOrBuilder extends
   int getVersionsCount();
   /**
    * <pre>
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityVersion versions = 5 [json_name = "versions"];</code>
@@ -166,8 +171,8 @@ public interface AgentQualityReportOrBuilder extends
       getVersionsOrBuilderList();
   /**
    * <pre>
-   * One entry per agent version that has a grade in the window, most
-   * recently seen first.
+   * One entry per agent version that has a grade or a run that ended with
+   * no answer in the window, most recently seen first.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.score.v1.QualityVersion versions = 5 [json_name = "versions"];</code>

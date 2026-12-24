@@ -69,7 +69,7 @@
           "inputFullType": "ai.stigmer.agentic.score.v1.GetAgentQualityReportRequest",
           "outputType": "AgentQualityReport",
           "outputFullType": "ai.stigmer.agentic.score.v1.AgentQualityReport",
-          "description": "Get how one agent's runs in an organization went: grades counted in\n total, per day and per agent version.\n\n Counts every run of the agent in the organization, including runs the\n caller cannot open, and returns no text from any of them. Requires\n can_view on the organization named in org and on the agent."
+          "description": "Get how one agent's runs in an organization went: grades counted in\n total, per day and per agent version, and the runs that ended with no\n answer to grade.\n\n Counts every run of the agent in the organization, including runs the\n caller cannot open, and returns no text from any of them. Requires\n can_view on the organization named in org and on the agent.\n\n A window holding more grades, or more runs that ended with no answer,\n than one read counts is refused with FAILED_PRECONDITION naming a\n shorter window and carrying a google.rpc.ErrorInfo detail (domain\n \"stigmer.ai\"):\n\n   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata."
         },
         {
           "name": "ListFlaggedByAgent",
@@ -77,7 +77,7 @@
           "inputFullType": "ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest",
           "outputType": "ScoreList",
           "outputFullType": "ai.stigmer.agentic.score.v1.ScoreList",
-          "description": "List the failed grades of one agent's runs in an organization, newest\n first: a failed health check, a failed judge verdict or a thumbs down.\n\n Lists only the runs the caller can open. Requires can_view on the\n organization named in org and on the agent."
+          "description": "List the failed grades of one agent's runs in an organization, newest\n first: a failed health check, a failed judge verdict or a thumbs down.\n\n Lists only the runs the caller can open, and only one agent version's\n when agent_version_hash names it. Requires can_view on the organization\n named in org and on the agent."
         }
       ]
     }
@@ -317,7 +317,7 @@
     },
     {
       "name": "AgentQualityReport",
-      "description": "AgentQualityReport counts one agent's grades in one organization, in\n total, per day and per agent version.",
+      "description": "AgentQualityReport counts one agent's grades in one organization, in\n total, per day and per agent version, and the runs that ended with no\n answer to grade.",
       "protoType": "ai.stigmer.agentic.score.v1.AgentQualityReport",
       "protoFile": "apis/ai/stigmer/agentic/score/v1/io.proto",
       "fields": [
@@ -363,7 +363,7 @@
               "messageType": "QualityDay"
             }
           },
-          "description": "One entry per UTC day that has a grade, oldest first. A grade counts on\n the day it was given.",
+          "description": "One entry per UTC day that has a grade or a run that ended with no\n answer, oldest first. A grade counts on the day it was given, such a\n run on the day it was started.",
           "required": false
         },
         {
@@ -377,7 +377,7 @@
               "messageType": "QualityVersion"
             }
           },
-          "description": "One entry per agent version that has a grade in the window, most\n recently seen first.",
+          "description": "One entry per agent version that has a grade or a run that ended with\n no answer in the window, most recently seen first.",
           "required": false
         },
         {
@@ -479,6 +479,19 @@
           },
           "description": "Only resources carrying every label given, each matched exactly (AND).\n A selective filter may answer short pages, even empty ones, that still\n carry a token.",
           "required": false
+        },
+        {
+          "name": "AgentVersionHash",
+          "jsonName": "agentVersionHash",
+          "protoField": "agent_version_hash",
+          "type": {
+            "kind": "string"
+          },
+          "description": "Only the grades of runs of this agent version, by its content hash\n (QualityVersion.agent_version_hash). Empty lists every version. Like\n labels, a version with few failed grades may answer short pages, even\n empty ones, that still carry a token.",
+          "required": false,
+          "validation": {
+            "pattern": "^$|^[0-9a-f]{64}$"
+          }
         }
       ]
     }

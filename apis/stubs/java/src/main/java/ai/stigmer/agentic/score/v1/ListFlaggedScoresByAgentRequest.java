@@ -36,6 +36,7 @@ private static final long serialVersionUID = 0L;
     org_ = "";
     agentId_ = "";
     pageToken_ = "";
+    agentVersionHash_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -348,6 +349,59 @@ java.lang.String defaultValue) {
     return map.get(key);
   }
 
+  public static final int AGENT_VERSION_HASH_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object agentVersionHash_ = "";
+  /**
+   * <pre>
+   * Only the grades of runs of this agent version, by its content hash
+   * (QualityVersion.agent_version_hash). Empty lists every version. Like
+   * labels, a version with few failed grades may answer short pages, even
+   * empty ones, that still carry a token.
+   * </pre>
+   *
+   * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+   * @return The agentVersionHash.
+   */
+  @java.lang.Override
+  public java.lang.String getAgentVersionHash() {
+    java.lang.Object ref = agentVersionHash_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      agentVersionHash_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * Only the grades of runs of this agent version, by its content hash
+   * (QualityVersion.agent_version_hash). Empty lists every version. Like
+   * labels, a version with few failed grades may answer short pages, even
+   * empty ones, that still carry a token.
+   * </pre>
+   *
+   * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for agentVersionHash.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getAgentVersionHashBytes() {
+    java.lang.Object ref = agentVersionHash_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      agentVersionHash_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -383,6 +437,9 @@ java.lang.String defaultValue) {
         internalGetLabels(),
         LabelsDefaultEntryHolder.defaultEntry,
         6);
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(agentVersionHash_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 7, agentVersionHash_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -419,6 +476,9 @@ java.lang.String defaultValue) {
       size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(6, labels__);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(agentVersionHash_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, agentVersionHash_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -446,6 +506,8 @@ java.lang.String defaultValue) {
         .equals(other.getPageToken())) return false;
     if (!internalGetLabels().equals(
         other.internalGetLabels())) return false;
+    if (!getAgentVersionHash()
+        .equals(other.getAgentVersionHash())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -471,6 +533,8 @@ java.lang.String defaultValue) {
       hash = (37 * hash) + LABELS_FIELD_NUMBER;
       hash = (53 * hash) + internalGetLabels().hashCode();
     }
+    hash = (37 * hash) + AGENT_VERSION_HASH_FIELD_NUMBER;
+    hash = (53 * hash) + getAgentVersionHash().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -635,6 +699,7 @@ java.lang.String defaultValue) {
       pageSize_ = 0;
       pageToken_ = "";
       internalGetMutableLabels().clear();
+      agentVersionHash_ = "";
       return this;
     }
 
@@ -687,6 +752,9 @@ java.lang.String defaultValue) {
         result.labels_ = internalGetLabels();
         result.labels_.makeImmutable();
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.agentVersionHash_ = agentVersionHash_;
+      }
     }
 
     @java.lang.Override
@@ -725,6 +793,11 @@ java.lang.String defaultValue) {
       internalGetMutableLabels().mergeFrom(
           other.internalGetLabels());
       bitField0_ |= 0x00000020;
+      if (!other.getAgentVersionHash().isEmpty()) {
+        agentVersionHash_ = other.agentVersionHash_;
+        bitField0_ |= 0x00000040;
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -785,6 +858,11 @@ java.lang.String defaultValue) {
               bitField0_ |= 0x00000020;
               break;
             } // case 50
+            case 58: {
+              agentVersionHash_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1348,6 +1426,113 @@ java.lang.String defaultValue) {
       internalGetMutableLabels().getMutableMap()
           .putAll(values);
       bitField0_ |= 0x00000020;
+      return this;
+    }
+
+    private java.lang.Object agentVersionHash_ = "";
+    /**
+     * <pre>
+     * Only the grades of runs of this agent version, by its content hash
+     * (QualityVersion.agent_version_hash). Empty lists every version. Like
+     * labels, a version with few failed grades may answer short pages, even
+     * empty ones, that still carry a token.
+     * </pre>
+     *
+     * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+     * @return The agentVersionHash.
+     */
+    public java.lang.String getAgentVersionHash() {
+      java.lang.Object ref = agentVersionHash_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        agentVersionHash_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * Only the grades of runs of this agent version, by its content hash
+     * (QualityVersion.agent_version_hash). Empty lists every version. Like
+     * labels, a version with few failed grades may answer short pages, even
+     * empty ones, that still carry a token.
+     * </pre>
+     *
+     * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for agentVersionHash.
+     */
+    public com.google.protobuf.ByteString
+        getAgentVersionHashBytes() {
+      java.lang.Object ref = agentVersionHash_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        agentVersionHash_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * Only the grades of runs of this agent version, by its content hash
+     * (QualityVersion.agent_version_hash). Empty lists every version. Like
+     * labels, a version with few failed grades may answer short pages, even
+     * empty ones, that still carry a token.
+     * </pre>
+     *
+     * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+     * @param value The agentVersionHash to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAgentVersionHash(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      agentVersionHash_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Only the grades of runs of this agent version, by its content hash
+     * (QualityVersion.agent_version_hash). Empty lists every version. Like
+     * labels, a version with few failed grades may answer short pages, even
+     * empty ones, that still carry a token.
+     * </pre>
+     *
+     * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAgentVersionHash() {
+      agentVersionHash_ = getDefaultInstance().getAgentVersionHash();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Only the grades of runs of this agent version, by its content hash
+     * (QualityVersion.agent_version_hash). Empty lists every version. Like
+     * labels, a version with few failed grades may answer short pages, even
+     * empty ones, that still carry a token.
+     * </pre>
+     *
+     * <code>string agent_version_hash = 7 [json_name = "agentVersionHash", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for agentVersionHash to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAgentVersionHashBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      agentVersionHash_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
       return this;
     }
 

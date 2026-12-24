@@ -110,8 +110,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object firstDate_ = "";
   /**
    * <pre>
-   * First UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * First UTC day in the window with a grade of this version, or a run of
+   * it that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -132,8 +132,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * First UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * First UTC day in the window with a grade of this version, or a run of
+   * it that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -159,8 +159,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object lastDate_ = "";
   /**
    * <pre>
-   * Last UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * Last UTC day in the window with a grade of this version, or a run of it
+   * that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -181,8 +181,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Last UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * Last UTC day in the window with a grade of this version, or a run of it
+   * that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -732,8 +732,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object firstDate_ = "";
     /**
      * <pre>
-     * First UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * First UTC day in the window with a grade of this version, or a run of
+     * it that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -753,8 +753,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * First UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * First UTC day in the window with a grade of this version, or a run of
+     * it that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -775,8 +775,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * First UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * First UTC day in the window with a grade of this version, or a run of
+     * it that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -793,8 +793,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * First UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * First UTC day in the window with a grade of this version, or a run of
+     * it that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -808,8 +808,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * First UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * First UTC day in the window with a grade of this version, or a run of
+     * it that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -829,8 +829,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object lastDate_ = "";
     /**
      * <pre>
-     * Last UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * Last UTC day in the window with a grade of this version, or a run of it
+     * that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -850,8 +850,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Last UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * Last UTC day in the window with a grade of this version, or a run of it
+     * that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -872,8 +872,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Last UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * Last UTC day in the window with a grade of this version, or a run of it
+     * that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -890,8 +890,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Last UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * Last UTC day in the window with a grade of this version, or a run of it
+     * that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -905,8 +905,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Last UTC day in the window with a grade of this version, as
-     * YYYY-MM-DD.
+     * Last UTC day in the window with a grade of this version, or a run of it
+     * that ended with no answer, as YYYY-MM-DD.
      * </pre>
      *
      * <code>string last_date = 3 [json_name = "lastDate"];</code>

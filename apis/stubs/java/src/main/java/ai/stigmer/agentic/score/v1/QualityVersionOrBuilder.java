@@ -34,8 +34,8 @@ public interface QualityVersionOrBuilder extends
 
   /**
    * <pre>
-   * First UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * First UTC day in the window with a grade of this version, or a run of
+   * it that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -44,8 +44,8 @@ public interface QualityVersionOrBuilder extends
   java.lang.String getFirstDate();
   /**
    * <pre>
-   * First UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * First UTC day in the window with a grade of this version, or a run of
+   * it that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string first_date = 2 [json_name = "firstDate"];</code>
@@ -56,8 +56,8 @@ public interface QualityVersionOrBuilder extends
 
   /**
    * <pre>
-   * Last UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * Last UTC day in the window with a grade of this version, or a run of it
+   * that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string last_date = 3 [json_name = "lastDate"];</code>
@@ -66,8 +66,8 @@ public interface QualityVersionOrBuilder extends
   java.lang.String getLastDate();
   /**
    * <pre>
-   * Last UTC day in the window with a grade of this version, as
-   * YYYY-MM-DD.
+   * Last UTC day in the window with a grade of this version, or a run of it
+   * that ended with no answer, as YYYY-MM-DD.
    * </pre>
    *
    * <code>string last_date = 3 [json_name = "lastDate"];</code>
