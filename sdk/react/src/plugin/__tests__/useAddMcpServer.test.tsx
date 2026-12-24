@@ -109,7 +109,26 @@ describe("useAddMcpServer", () => {
     expect(hook.result.current.error?.message).toMatch(/installed already/);
   });
 
-  it("holds the reader's refusal without pushing", async () => {
+  it("adds a server whose name contains a dot, checking the installed slug", async () => {
+      const { hook, pushes } = setup([]);
+      await act(async () => {
+        await hook.result.current.add({ name: "docs.example", url: "https://mcp.example.com/mcp" }, { org: "acme" });
+      });
+      expect(pushes).toHaveLength(1);
+      expect(hook.result.current.error).toBeNull();
+    });
+  
+    it("refuses a dotted name whose slug is already installed, naming the slug", async () => {
+      const { hook, pushes } = setup(["docs-example"]);
+      await act(async () => {
+        await expect(
+          hook.result.current.add({ name: "docs.example", url: "https://mcp.example.com/mcp" }, { org: "acme" }),
+        ).rejects.toThrow(/a plugin named 'docs-example' is installed already/);
+      });
+      expect(pushes).toEqual([]);
+    });
+  
+    it("holds the reader's refusal without pushing", async () => {
     const { hook, pushes } = setup([]);
     await act(async () => {
       await expect(hook.result.current.add({ name: "", url: "https://mcp.linear.app/mcp" }, { org: "acme" })).rejects.toBeInstanceOf(PluginReadRefusal);
