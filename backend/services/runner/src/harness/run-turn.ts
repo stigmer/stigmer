@@ -961,7 +961,9 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
   }
 
   /**
-   * Tier 1 + 1.5: JSON.parse, code-fence extraction, heuristic brace match.
+   * Tier 1 + 1.5: JSON.parse, code-fence extraction, heuristic brace match,
+   * what they find checked against that schema too: a value that breaks it
+   * is refused and counts as no JSON found.
    * Tier 2: LLM extraction through one tool whose input is the person's
    * schema, its answer checked against that schema
    * (`shared/extract-structured-output.ts`). Each tier logs its verdict; a
@@ -970,17 +972,24 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
   async function extractStructuredOutputFromText(turn: TurnInput, finalText: string): Promise<unknown> {
     const { extractJsonFromText } = await import("../shared/extract-json.js");
     const fromText = extractJsonFromText(finalText);
-    if (fromText !== undefined) {
-      console.log(
-        `${activityName} structured output extracted (text): execution=${executionId}, finalTextLength=${finalText.length}`,
-      );
-      return fromText;
-    }
-    console.log(
-      `${activityName} text extraction failed, trying LLM extraction: execution=${executionId}, ` +
-        `finalTextLength=${finalText.length}`,
-    );
     try {
+      if (fromText !== undefined) {
+        const errors = await schemaErrorsOf(turn.structuredOutputSchema!, fromText);
+        if (errors.length === 0) {
+          console.log(
+            `${activityName} structured output extracted (text): execution=${executionId}, finalTextLength=${finalText.length}`,
+          );
+          return fromText;
+        }
+        console.log(
+          `${activityName} structured output refused (text): execution=${executionId}, ` +
+            `errors=${errors.slice(0, 5).join("; ")}`,
+        );
+      }
+      console.log(
+        `${activityName} text extraction failed, trying LLM extraction: execution=${executionId}, ` +
+          `finalTextLength=${finalText.length}`,
+      );
       const { extractStructuredOutput } = await import("../shared/extract-structured-output.js");
       const extracted = await extractStructuredOutput(
         finalText,
@@ -1001,6 +1010,17 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
       );
       return undefined;
     }
+  }
+
+  /**
+   * Where a value found in the text breaks the person's schema, by the check
+   * the LLM tier's answer gets. The form wraps a root that is not an object,
+   * so the value is wrapped to match; what is stored is the value as found.
+   */
+  async function schemaErrorsOf(schema: Readonly<Record<string, unknown>>, found: unknown): Promise<string[]> {
+    const { answerFormErrors, answerFormOf, WRAPPED_ANSWER_KEY } = await import("../shared/answer-form.js");
+    const answer = schema.type === "object" ? found : { [WRAPPED_ANSWER_KEY]: found };
+    return answerFormErrors(answerFormOf(schema), answer);
   }
 
   // ── Something threw ───────────────────────────────────────────────────────
