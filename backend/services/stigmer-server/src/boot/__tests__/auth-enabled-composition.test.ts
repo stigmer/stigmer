@@ -702,7 +702,7 @@ describe("someone who signs in a new way with an email that already has an accou
     const madeAt = timestampDate(createdAt).toISOString();
     expect(refusal.code).toBe(Code.FailedPrecondition);
     expect(refusal.rawMessage).toBe(
-      `This email already has a Stigmer account, made on ${madeAt.slice(0, 10)}. Sign in the way you did then, for example with Google. To start a separate account instead, open the console.`,
+      `This email already has a Stigmer account, made on ${madeAt.slice(0, 10)}. Sign in the way you did then, for example with Google or a password. To start a separate account instead, open the console.`,
     );
     expect(refusal.findDetails(ErrorInfoSchema)).toEqual([
       expect.objectContaining({

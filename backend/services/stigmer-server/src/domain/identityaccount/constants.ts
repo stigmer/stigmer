@@ -295,7 +295,7 @@ export const EMAIL_HAS_ACCOUNT = "EMAIL_HAS_ACCOUNT";
 export function emailHasAccountMessage(createdAt: string | undefined): string {
   const made =
     createdAt === undefined ? "" : `, made on ${createdAt.slice(0, 10)}`;
-  return `This email already has a Stigmer account${made}. Sign in the way you did then, for example with Google. To start a separate account instead, open the console.`;
+  return `This email already has a Stigmer account${made}. Sign in the way you did then, for example with Google or a password. To start a separate account instead, open the console.`;
 }
 
 /** provisionMyAccount when the issuer's userinfo cannot be read (UNAVAILABLE); the cause follows. */

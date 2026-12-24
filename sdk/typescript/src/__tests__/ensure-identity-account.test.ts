@@ -15,12 +15,17 @@
  *   4. a provisionMyAccount failure propagates untouched (UNAVAILABLE when
  *      the issuer's userinfo is down is the documented arm).
  *
+ * And `getExistingAccount`, the one reader of the refusal a person whose email
+ * already has an account gets: the account's date when the server gave one,
+ * and null for every other error.
+ *
  * The doubles reject with `StigmerError`, the vocabulary the real
  * `IdentityAccountClient` speaks (every RPC failure passes through
  * `wrapError`), so `isNotFound` — the SDK's one classifier — is what the
  * helper is proven against.
  */
-import { Code } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { create } from "@bufbuild/protobuf";
 import {
   IdentityAccountSchema,
@@ -30,9 +35,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   ensureMyIdentityAccount,
+  getExistingAccount,
   type IdentityAccountLane,
 } from "../ensure-identity-account";
-import { StigmerError } from "../gen/errors";
+import { StigmerError, wrapError } from "../gen/errors";
 
 interface Calls {
   whoAmI: number;
@@ -142,5 +148,37 @@ describe("ensureMyIdentityAccount", () => {
       provisionMyAccount: () => Promise.reject(unavailable),
     });
     await expect(ensureMyIdentityAccount(client)).rejects.toBe(unavailable);
+  });
+});
+
+describe("getExistingAccount", () => {
+  /** The refusal as the SDK's client throws it: the server's error, wrapped. */
+  const refusal = (reason: string, metadata: Record<string, string>) =>
+    wrapError(
+      new ConnectError("This email already has a Stigmer account", Code.FailedPrecondition, undefined, [
+        { desc: ErrorInfoSchema, value: { reason, domain: "stigmer.ai", metadata } },
+      ]),
+    );
+
+  it("answers when the older account was made", () => {
+    expect(
+      getExistingAccount(refusal("EMAIL_HAS_ACCOUNT", { created_at: "2026-11-24T10:11:12.000Z" })),
+    ).toEqual({ createdAt: new Date("2026-11-24T10:11:12.000Z") });
+  });
+
+  it.each([[{}], [{ created_at: "" }], [{ created_at: "last month" }]])(
+    "still recognizes the refusal when the server gave no date it can read: %j",
+    (metadata: Record<string, string>) => {
+      expect(getExistingAccount(refusal("EMAIL_HAS_ACCOUNT", metadata))).toEqual({});
+    },
+  );
+
+  it.each([
+    ["another reason", refusal("ORGANIZATION_LIMIT_REACHED", {})],
+    ["a refusal with no reason", new StigmerError("failed-precondition", "no", Code.FailedPrecondition)],
+    ["a transport fault", new TypeError("Load failed")],
+    ["nothing", undefined],
+  ])("answers null for %s", (_case, error) => {
+    expect(getExistingAccount(error)).toBeNull();
   });
 });
