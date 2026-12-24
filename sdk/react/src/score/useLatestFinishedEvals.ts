@@ -1,10 +1,17 @@
 "use client";
 
 /**
- * A single-case rerun can leave the other cases on earlier pages.
- * Read every page, retaining results only for the displayed versions.
+ * Each agent version's latest graded result per case, read for Quality's
+ * picture and Compare, and for Versions' "how it did".
  *
- * @internal
+ * A single case run again leaves the version's other cases on earlier
+ * eval runs, so the hook walks the agent's eval runs newest first, folding
+ * each into `VersionEvals` (quality-view.ts) for the versions shown, and
+ * stops once each of them has been run whole (every source, no case
+ * filter), when older runs can change nothing, or the list ends. A version
+ * with none is simply absent.
+ *
+ * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 import { create } from "@bufbuild/protobuf";
 import { ListEvalRunsByAgentRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/io_pb";
@@ -56,6 +63,7 @@ export function useLatestFinishedEvalsRead(
             ),
           )) {
             if (displayed.has(evalRunVersionOf(evalRun))) scores.add(evalRun);
+            if (scores.complete(displayed)) break;
           }
           return scores.results();
         }

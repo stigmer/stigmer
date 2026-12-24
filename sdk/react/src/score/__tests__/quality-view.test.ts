@@ -4,10 +4,11 @@
  * evaluator version; daily series that leave a gap on a day graded only
  * under other rules and skip a day with no grade; the days the agent's
  * version changed, the window's first version excluded; a flagged grade in
- * words that never carries a reason or a comment; and the latest finished
- * eval run per version with its case pass rate, one that compared a plugin
- * the agent does not attach left out, since it did not measure the
- * version as it is.
+ * words that never carries a reason or a comment; and each version's
+ * latest graded result per case: a case run again alone updates only that
+ * case, an ungraded retry keeps the earlier result, a run on other models
+ * or comparing a plugin the agent does not attach is left out, and a case
+ * deleted or renamed stops counting once its source is run whole again.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
@@ -194,7 +195,7 @@ describe("evals by version", () => {
     const retry = agentEvalRunWith(cases, { id: "retry", version: "v" });
     retry.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!.tries = [];
     const previous = agentEvalRunWith(cases, { id: "previous", version: "v" });
-    expect(latestFinishedEvalByVersion([retry, previous]).get("v")).toEqual({
+    expect(latestFinishedEvalByVersion([retry, previous]).get("v")).toMatchObject({
       rate: { rate: 1, count: 1 },
       runId: "previous",
     });
@@ -204,10 +205,46 @@ describe("evals by version", () => {
     const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
     const latest = latestFinishedEvalByVersion([
       agentEvalRunWith(cases, { id: "model", version: "v", targets: [create(EvalRunTargetSchema, { modelName: "other" })] }),
-      agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "retry", version: "v" }),
+      agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "retry", version: "v", caseGlob: "a" }),
       agentEvalRunWith(cases, { id: "all", version: "v", evals: cases }),
     ]);
-    expect(latest.get("v")).toEqual({ rate: { rate: 0.5, count: 2 }, runId: "" });
+    expect(latest.get("v")).toMatchObject({ rate: { rate: 0.5, count: 2 }, runId: "" });
+    expect(latest.get("v")?.cases.map((result) => [result.set, result.caseName, result.passed, result.runId])).toEqual([
+      ["agent", "a", true, "all"],
+      ["plugin", "a", false, "retry"],
+    ]);
+  });
+
+  it("stops counting a case deleted or renamed once its source is run whole again", () => {
+    const before = agentEvalRunWith([], {
+      id: "before",
+      version: "v",
+      evals: [{ slug: "own", cases: [{ name: "a", score: 1 }, { name: "e", score: 0 }, { name: "old", score: 1 }] }],
+    });
+    const after = agentEvalRunWith([], {
+      id: "after",
+      version: "v",
+      evals: [{ slug: "own", cases: [{ name: "a", score: 1 }, { name: "new", score: 1 }] }],
+    });
+    const latest = latestFinishedEvalByVersion([after, before]).get("v");
+    expect(latest?.cases.map((result) => result.caseName)).toEqual(["a", "new"]);
+    expect(latest?.rate).toEqual({ rate: 1, count: 2 });
+    expect(latest?.runId).toBe("after");
+  });
+
+  it("lets a filtered run fill no case past its source's newest whole run", () => {
+    const one = agentEvalRunWith([{ slug: "p", cases: [{ name: "b", score: 0 }] }], { id: "one", version: "v", caseGlob: "b" });
+    const whole = agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 1 }, { name: "b", score: 1 }] }], { id: "whole", version: "v" });
+    const older = agentEvalRunWith([{ slug: "p", cases: [{ name: "gone", score: 0 }] }], { id: "older", version: "v" });
+    const scores = new VersionEvals();
+    for (const run of [one, whole]) scores.add(run);
+    expect(scores.complete(["v"])).toBe(true);
+    expect(scores.complete(["v", "w"])).toBe(false);
+    scores.add(older);
+    expect(scores.results().get("v")?.cases.map((result) => [result.caseName, result.passed])).toEqual([
+      ["b", false],
+      ["a", true],
+    ]);
   });
 
   it("keeps each version's newest finished eval, partial included, running and failed left out", () => {
@@ -222,7 +259,7 @@ describe("evals by version", () => {
     expect(latest.get("v1")?.runId).toBe("evr_partial");
     expect(latest.has("v2")).toBe(false);
     expect(latest.get("v1")?.rate).toEqual({ rate: 0.5, count: 2 });
-    expect(latestFinishedEvalByVersion([older]).get("v1")?.rate).toBeNull();
+    expect(latestFinishedEvalByVersion([older]).has("v1")).toBe(false);
   });
 
   it("leaves out an eval run that compared a plugin the agent does not attach, and keeps one comparing an attached plugin", () => {

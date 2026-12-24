@@ -4,7 +4,7 @@
 // quality report over the last 90 days for the viewer's organization (its
 // per-version answers and runs with any problem), and, for someone in the
 // agent's own organization, the agent's cases and each shown version's
-// latest finished eval run (the kit's per-version case read, the Quality
+// latest result per case (the kit's per-version case read, the Quality
 // tab's own). The words are `version-results.ts`'s.
 // Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
@@ -90,11 +90,11 @@ export function useVersionResults(
     return {
       of: (hash: string): VersionResult => {
         const summary = byHash.get(hash);
-        // The eval run's case counts, as the Quality tab's pass rate reads them.
-        const aggregates = latest.get(hash)?.status?.aggregates;
+        // Each case's latest result on the version, as Quality's picture reads them.
+        const results = latest.get(hash)?.cases ?? [];
         const cases =
-          aggregates !== undefined && aggregates.casesTotal > 0
-            ? { passed: aggregates.casesPassed, ran: aggregates.casesTotal }
+          results.length > 0
+            ? { passed: results.filter((result) => result.passed).length, ran: results.length }
             : undefined;
         if (summary === undefined && cases === undefined) return NO_RESULT;
         return {
