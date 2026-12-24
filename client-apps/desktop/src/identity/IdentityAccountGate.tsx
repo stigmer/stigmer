@@ -27,7 +27,9 @@ import { GateHeader, GateMark } from "../shell/GateHeader";
  */
 export function IdentityAccountGate({ children }: { children: ReactNode }) {
   const { isAuthEnabled, user, login, logout } = useAuth();
-  const { state, retry, startSeparateAccount } = useIdentityAccountGate({ isEnabled: isAuthEnabled });
+  const { state, retry, startSeparateAccount } = useIdentityAccountGate({
+    isEnabled: isAuthEnabled,
+  });
 
   return (
     <IdentityAccountGateView

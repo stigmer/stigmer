@@ -318,10 +318,20 @@ describe("provisionDirectAccount, when the email already has an account", () => 
   function held(idpId: string, madeOn?: string): IdentityAccount {
     return create(IdentityAccountSchema, {
       metadata: { id: accountIdFor(idpId) },
-      spec: { idpId, email: PROFILE.email, provisioningMode: IdentityAccountProvisioningMode.direct },
+      spec: {
+        idpId,
+        email: PROFILE.email,
+        provisioningMode: IdentityAccountProvisioningMode.direct,
+      },
       ...(madeOn === undefined
         ? {}
-        : { status: { audit: { specAudit: { createdAt: timestampFromDate(new Date(madeOn)) } } } }),
+        : {
+            status: {
+              audit: {
+                specAudit: { createdAt: timestampFromDate(new Date(madeOn)) },
+              },
+            },
+          }),
     });
   }
 
@@ -339,7 +349,8 @@ describe("provisionDirectAccount, when the email already has an account", () => 
       accounts,
       createAccount: path.createAccount,
       userInfo: fakeUserInfo(options.profile ?? CONFIRMED),
-      holdsOrganizationRole: async (accountId) => accountId === options.roleWaitsFor,
+      holdsOrganizationRole: async (accountId) =>
+        accountId === options.roleWaitsFor,
     });
     return { provisioner, path };
   }
@@ -349,7 +360,9 @@ describe("provisionDirectAccount, when the email already has an account", () => 
       held: held("auth0|alice", "2026-11-24T10:11:12.000Z"),
     });
     const refusal = ConnectError.from(
-      await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB)).catch((e: unknown) => e),
+      await provisioner
+        .provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB))
+        .catch((e: unknown) => e),
     );
     expect(refusal.code).toBe(Code.FailedPrecondition);
     expect(refusal.rawMessage).toContain("made on 2026-11-24.");
@@ -363,21 +376,46 @@ describe("provisionDirectAccount, when the email already has an account", () => 
   it("still refuses when the older account carries no creation stamp, naming no date", async () => {
     const { provisioner } = provisionerOver({ held: held("auth0|alice") });
     const refusal = ConnectError.from(
-      await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB)).catch((e: unknown) => e),
+      await provisioner
+        .provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB))
+        .catch((e: unknown) => e),
     );
-    expect(refusal.rawMessage).toMatch(/^This email already has a Stigmer account\. /);
+    expect(refusal.rawMessage).toMatch(
+      /^This email already has a Stigmer account\. /,
+    );
     expect(refusal.findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({});
   });
 
   it.each([
-    ["the email is not confirmed", { profile: PROFILE, held: held("auth0|alice") }],
-    ["the profile has no email", { profile: { ...CONFIRMED, email: "" }, held: create(IdentityAccountSchema, { metadata: { id: "ida_no_email" }, spec: { idpId: "auth0|no-email" } }) }],
+    [
+      "the email is not confirmed",
+      { profile: PROFILE, held: held("auth0|alice") },
+    ],
+    [
+      "the profile has no email",
+      {
+        profile: { ...CONFIRMED, email: "" },
+        held: create(IdentityAccountSchema, {
+          metadata: { id: "ida_no_email" },
+          spec: { idpId: "auth0|no-email" },
+        }),
+      },
+    ],
     ["no account has the email", {}],
-    ["the older account is a laptop's own, which nobody signs in as", { held: held("local|alice@example.com") }],
-    ["the account about to be made already holds a role on an organization", { held: held("auth0|alice"), roleWaitsFor: accountIdFor(NEW_SUB) }],
+    [
+      "the older account is a laptop's own, which nobody signs in as",
+      { held: held("local|alice@example.com") },
+    ],
+    [
+      "the account about to be made already holds a role on an organization",
+      { held: held("auth0|alice"), roleWaitsFor: accountIdFor(NEW_SUB) },
+    ],
   ])("creates when %s", async (_case, options) => {
     const { provisioner } = provisionerOver(options);
-    const { created } = await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB));
+    const { created } = await provisioner.provisionDirectAccount(
+      NEW_SUB,
+      oidcCaller(NEW_SUB),
+    );
     expect(created).toBe(true);
   });
 
@@ -407,7 +445,10 @@ describe("provisionDirectAccount, when the email already has an account", () => 
       },
       holdsOrganizationRole: async () => false,
     });
-    const { account, created } = await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB));
+    const { account, created } = await provisioner.provisionDirectAccount(
+      NEW_SUB,
+      oidcCaller(NEW_SUB),
+    );
     expect(account.metadata?.id).toBe(accountIdFor(NEW_SUB));
     expect(created).toBe(false);
   });

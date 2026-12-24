@@ -155,27 +155,44 @@ describe("getExistingAccount", () => {
   /** The refusal as the SDK's client throws it: the server's error, wrapped. */
   const refusal = (reason: string, metadata: Record<string, string>) =>
     wrapError(
-      new ConnectError("This email already has a Stigmer account", Code.FailedPrecondition, undefined, [
-        { desc: ErrorInfoSchema, value: { reason, domain: "stigmer.ai", metadata } },
-      ]),
+      new ConnectError(
+        "This email already has a Stigmer account",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: { reason, domain: "stigmer.ai", metadata },
+          },
+        ],
+      ),
     );
 
   it("answers when the older account was made", () => {
     expect(
-      getExistingAccount(refusal("EMAIL_HAS_ACCOUNT", { created_at: "2026-11-24T10:11:12.000Z" })),
+      getExistingAccount(
+        refusal("EMAIL_HAS_ACCOUNT", {
+          created_at: "2026-11-24T10:11:12.000Z",
+        }),
+      ),
     ).toEqual({ createdAt: new Date("2026-11-24T10:11:12.000Z") });
   });
 
   it.each([[{}], [{ created_at: "" }], [{ created_at: "last month" }]])(
     "still recognizes the refusal when the server gave no date it can read: %j",
     (metadata: Record<string, string>) => {
-      expect(getExistingAccount(refusal("EMAIL_HAS_ACCOUNT", metadata))).toEqual({});
+      expect(
+        getExistingAccount(refusal("EMAIL_HAS_ACCOUNT", metadata)),
+      ).toEqual({});
     },
   );
 
   it.each([
     ["another reason", refusal("ORGANIZATION_LIMIT_REACHED", {})],
-    ["a refusal with no reason", new StigmerError("failed-precondition", "no", Code.FailedPrecondition)],
+    [
+      "a refusal with no reason",
+      new StigmerError("failed-precondition", "no", Code.FailedPrecondition),
+    ],
     ["a transport fault", new TypeError("Load failed")],
     ["nothing", undefined],
   ])("answers null for %s", (_case, error) => {
