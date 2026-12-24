@@ -69,7 +69,7 @@ export function checkWordsOf(grader: EvalGrader): string {
   switch (check.type) {
     case "regex": {
       const what = focusWords(check.target);
-      const many = check.target.kind === "files";
+      const many = check.target.kind === "files" || check.target.kind === "mock_calls";
       const has = many ? "have" : "has";
       if (check.match.kind === "not_contains") return `${what} ${many ? "don\u2019t" : "doesn\u2019t"} have the text \u201c${check.pattern}\u201d.`;
       if (check.match.kind === "count") return `${what} ${has} the text \u201c${check.pattern}\u201d exactly ${check.match.count} ${check.match.count === 1 ? "time" : "times"}.`;

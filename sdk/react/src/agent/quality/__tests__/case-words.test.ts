@@ -96,6 +96,9 @@ describe("a check in words", () => {
       checkWordsOf(grader("i", { type: "regex", pattern: "4100", flags: "", match: { kind: "count", count: 1 }, target: { kind: "file", path: "report.md" } })),
     ).toBe("The file report.md has the text \u201c4100\u201d exactly 1 time.");
     expect(
+      checkWordsOf(grader("k", { type: "regex", pattern: "refund", flags: "", match: { kind: "contains" }, target: { kind: "mock_calls" } })),
+    ).toBe("Its calls to the stand-ins have the text \u201crefund\u201d.");
+    expect(
       checkWordsOf(grader("j", { type: "llm", criteria: "PASS if it posts one entry.", focus: { kind: "mock_calls" } })),
     ).toBe("An AI judge reads its calls to the stand-ins. It passes if it posts one entry.");
   });
