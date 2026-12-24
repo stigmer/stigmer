@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   FilterValue,
   FilterDef,
@@ -147,6 +147,7 @@ export function useResourceFilters(
     },
     [queryDebounceMs],
   );
+  useEffect(() => () => clearTimeout(debounceTimerRef.current), []);
 
   // Refs for latest state (used in debounce callback).
   const filtersRef = useRef(filters);
