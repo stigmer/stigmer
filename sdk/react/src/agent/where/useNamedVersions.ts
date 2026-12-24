@@ -73,12 +73,14 @@ export function useNamedVersions(
   const { versions, hasMore, loadMore, isLoadingMore, loadMoreError, isLoading, error, refetch, getSpec } = history;
 
   // A save moves the current version: read the history again so the
-  // numbers, tags and Update's newer version follow.
+  // numbers, tags and Update's newer version follow. The first version
+  // known (the agent read) is no move: the first read already holds it.
   const seenCurrent = useRef(current);
   useEffect(() => {
-    if (seenCurrent.current === current) return;
+    const before = seenCurrent.current;
+    if (before === current) return;
     seenCurrent.current = current;
-    refetch();
+    if (before !== "") refetch();
   }, [current, refetch]);
 
   const byHash = useMemo(() => new Map(versions.map((version) => [version.id, version])), [versions]);

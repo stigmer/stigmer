@@ -74,9 +74,10 @@ describe("useNamedVersions", () => {
     expect(listVersions).toHaveBeenCalledTimes(3);
   });
 
-  it("reads the history again when the current version moves, and not before", async () => {
-    const { result, rerender, listVersions } = renderNamed({ tags: [], hashes: [] }, hash(8));
+  it("reads the history again when the current version moves, and not when it first becomes known", async () => {
+    const { result, rerender, listVersions } = renderNamed({ tags: [], hashes: [] }, "");
     await waitFor(() => expect(result.current.isLoading).toBe(false));
+    rerender({ now: hash(8) });
     rerender({ now: hash(8) });
     expect(listVersions).toHaveBeenCalledTimes(1);
     rerender({ now: hash(9) });
