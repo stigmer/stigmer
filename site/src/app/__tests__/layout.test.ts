@@ -9,6 +9,8 @@
  * data name the site's one preview image, and that the font loaders'
  * variables sit on <html>, where globals.css and the product theme resolve
  * their font stacks (on <body>, the theme's root-level stacks would miss them).
+ * It also pins the Google Search Console verification token on every page,
+ * which keeps the site's search numbers readable.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -21,6 +23,14 @@ vi.mock("next/font/local", () => ({
 }));
 
 describe("the site's root metadata", () => {
+  it("carries the Google Search Console verification token", async () => {
+    const { metadata } = await import("../layout");
+
+    expect(metadata.verification).toEqual({
+      google: "3pJDl_A2xdiTn8WOpnxZPZoxEhJSWQ6tJpaJA3CLFpE",
+    });
+  });
+
   it("titles and describes every page with the headline and the one sentence", async () => {
     const { metadata } = await import("../layout");
     const title = `Stigmer — ${POSITIONING.headline}`;

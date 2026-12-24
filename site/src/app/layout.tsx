@@ -60,6 +60,13 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  // Proves to Google Search Console that stigmer.ai is ours (a URL-prefix
+  // property for https://stigmer.ai/). The token is public by design: Google
+  // reads it from the page source. Bing Webmaster Tools imports the verified
+  // property, so it needs no tag of its own.
+  verification: {
+    google: "3pJDl_A2xdiTn8WOpnxZPZoxEhJSWQ6tJpaJA3CLFpE",
+  },
   other: {
     "github:repository": SITE_CONFIG.githubUrl,
     "license": SITE_CONFIG.copyright.license,
