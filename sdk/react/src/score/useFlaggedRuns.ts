@@ -80,7 +80,7 @@ const NO_SCORES: readonly Score[] = [];
  * @example
  * ```tsx
  * const { items, hasMore, loadMore } = useFlaggedRuns("agt_01jabc", 30);
- * const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: hash });
+ * const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: "c883f1e2" });
  * ```
  */
 export function useFlaggedRuns(

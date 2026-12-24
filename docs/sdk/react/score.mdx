@@ -84,7 +84,7 @@ function useFlaggedRuns(agentId: string, days: number, options?: UseFlaggedRunsO
 
 ```tsx
 const { items, hasMore, loadMore } = useFlaggedRuns("agt_01jabc", 30);
-const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: hash });
+const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: "c883f1e2" });
 ```
 
 
@@ -313,6 +313,17 @@ A person's rating of one run.
     org: { type: "string", description: "The run's organization (its `metadata.org`).", required: true },
     passed: { type: "boolean", description: "`true` for thumbs up, `false` for thumbs down.", required: true },
     runId: { type: "string", description: "The rated run's id.", required: true },
+  }}
+/>
+
+
+### UseFlaggedRunsOptions
+
+Options of [`useFlaggedRuns`](#useflaggedruns).
+
+<TypeTable
+  type={{
+    agentVersionHash: { type: "string", description: "Only this agent version's flagged grades (its content hash). Omitted or empty, every version's." },
   }}
 />
 

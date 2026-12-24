@@ -124,7 +124,7 @@ export function useDetailRoom(
  *     { label: "Evals", rooms: [{ id: "cases", label: "Cases", mark: { kind: "count", text: "1 fail", say: "1 case fails" } }] },
  *   ]}
  * >
- *   {(room) => (room === "cases" ? <Cases /> : <Overview />)}
+ *   {(room) => (room === "cases" ? <p>The cases</p> : <p>The overview</p>)}
  * </DetailRooms>
  * ```
  */
