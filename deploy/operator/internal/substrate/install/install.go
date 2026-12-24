@@ -367,6 +367,34 @@ func controlPlaneObjects(r *release, s Settings, envHash string) ([]*unstructure
 	return out, nil
 }
 
+// retired names what an earlier Agent Substrate release this operator
+// carried installed and the embedded one no longer does. A cluster first
+// installed at that release still holds it, stamped, so the janitor removes
+// it too (Retired). A release dropped from here may leave its objects behind
+// on a cluster that skipped every operator release carrying this list.
+var retired = []struct{ apiVersion, kind, name string }{
+	// v1.0.x's external-volume driver configuration; v1.1.0 dropped its
+	// definition and keeps the API server's and atelet's grants on it only
+	// for the roll (manifests/substrate/ate-api-server.yaml, atelet.yaml).
+	{"apiextensions.k8s.io/v1", "CustomResourceDefinition", "csidriverconfigs.ate.dev"},
+}
+
+// Retired is every object an earlier release installed that the embedded
+// one does not, by kind and name: what the janitor also removes once no
+// Stigmer remains, so a Substrate the operator installed at that release
+// leaves nothing behind.
+func Retired() []*unstructured.Unstructured {
+	out := make([]*unstructured.Unstructured, 0, len(retired))
+	for _, r := range retired {
+		u := &unstructured.Unstructured{}
+		u.SetAPIVersion(r.apiVersion)
+		u.SetKind(r.kind)
+		u.SetName(r.name)
+		out = append(out, u)
+	}
+	return out
+}
+
 // Objects is every object an install applies, by kind and name: what the
 // janitor may remove once no Stigmer remains. The trust bundles Substrate's
 // controllers create are not here; they go with their namespaces.

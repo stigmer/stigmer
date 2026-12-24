@@ -19,4 +19,8 @@ All five are vendored unmodified. To move one, change its version in the
 operator's install test: a new Temporal chart must still render the stores, the
 namespace and the images the tests assert, and a new Substrate release must keep
 every anchor `internal/substrate/install` patches, which its unit tests check,
-and the major and minor the server's Substrate driver speaks.
+and the server's Substrate driver must run against it: its major, and its minor
+equal to the driver's or one ahead, the driver's served range
+(`TestTheReleaseMatchesTheServerAndTheMakefile`). An object the new release no
+longer installs goes on `internal/substrate/install`'s retired list, so the
+janitor still removes it from a cluster installed at the old one.
