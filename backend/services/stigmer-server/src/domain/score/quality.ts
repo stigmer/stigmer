@@ -18,6 +18,19 @@
  * run holds several grades, so failed grades can't be added up into runs.
  * It is isFlagged's rule, the flagged list's, counted once per run.
  *
+ * And the runs that ended with no answer (failed_runs), which grading
+ * never sees: it starts only on a completed run (grading-observer.ts).
+ * endedWithNoAnswer is the rule: a run that failed, or one a limit stopped
+ * (terminated with the `budget_reached` cause: the cost cap, the tool-call
+ * limit, a turn grown too long), never one a person stopped, and never the
+ * runs the grading observer leaves out (an eval's try, a judge run, a file
+ * review). They are read from the run list index's `ended_unanswered` key,
+ * which holds the agent only while a run is failed or terminated, so the
+ * read decodes those runs and no others; a run row carries its every
+ * message, many times a grade's size, so the read has its own batch and
+ * bound (QUALITY_REPORT_RUN_BATCH, QUALITY_REPORT_MAX_UNANSWERED_RUNS).
+ * The two reads run side by side into one tally.
+ *
  * The report counts every run of the agent in the organization, the
  * conversations the caller cannot open included, because runs are private
  * to their conversation's viewers and an owner would otherwise see only
@@ -26,8 +39,10 @@
  * comment or a judge's model, so it quotes no conversation. It is counted
  * on read from the score list index's agent key (list-index.ts), batch by
  * batch so memory stays flat, and refused past QUALITY_REPORT_MAX_SCORES
- * rather than keep a page waiting; the wire carries totals only, so a stored
- * table can replace the read without a client change.
+ * rather than keep a page waiting, with the reason QUALITY_REPORT_TOO_LARGE
+ * so a client can offer a shorter window without reading the sentence; the
+ * wire carries totals only, so a stored table can replace the read without
+ * a client change.
  *
  * The flagged list returns whole scores, so it is narrowed per row. It
  * asks the list read scope about each score's SESSION, not the score: a
@@ -43,12 +58,20 @@
  * tries' sessions. An `eval` score is skipped by source as well, so the
  * rule holds even for a row written before the label was stamped.
  *
+ * The flagged list can be narrowed to one agent version
+ * (agent_version_hash), matched on the decoded score as labels are.
+ *
  * Proven by __tests__/quality.test.ts (the tally, the agreement, the
- * window, the bound, both lanes composed, the session scope, the no-text
- * proof) and the run-scores conformance suite's two-people arm.
+ * window, both bounds and their reason, the runs with no answer, both lanes
+ * composed, the version filter, the session scope, the no-text proof) and
+ * the run-scores conformance suite.
  */
 import { create, fromBinary } from "@bufbuild/protobuf";
+import type { ConnectError } from "@connectrpc/connect";
 
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import {
@@ -99,9 +122,13 @@ import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import {
   listIndexInstantOfMillis,
+  type ListIndexDeclaration,
   type ListIndexQuery,
 } from "../../store/list-index.js";
+import { isEvalRun } from "../eval-run/run-label.js";
+import { agentExecutionListIndex } from "../run/list-index.js";
 import { FEEDBACK_METRIC, JUDGE_METRIC } from "./constants.js";
+import { isJudgeRun } from "./judge/judge-run.js";
 import { scoreListIndex } from "./list-index.js";
 import { matchesAllLabels, sortedLabels } from "../../pipeline/steps/helpers.js";
 
@@ -132,10 +159,58 @@ const DAY_MILLIS = 86_400_000;
 export const QUALITY_AGENT_DENIED_MESSAGE =
   "unauthorized to view agent quality report";
 
-/** The refusal for a window holding more grades than one read counts. */
-export function qualityReportTooLargeMessage(days: number): string {
+/**
+ * How many runs one store read of the runs with no answer hands back.
+ * Measured on Postgres 16 with 2,500 failed runs of about 37 KB each (the
+ * hosted edition's average run row of 2026-09, when every message rode the
+ * row; today's rows are lighter) and as many eval tries the index leaves
+ * out: 1.21 s in batches of 200, 1.17 s in batches of 500, 1.16 s in
+ * batches of 1,000 or 2,000. Decoding is the cost, not the round trips, so
+ * the batch stays small enough to keep a read near 18 MB
+ * (`quality-unanswered.load.test.ts`).
+ */
+export const QUALITY_REPORT_RUN_BATCH = 500;
+
+/**
+ * The most runs with no answer one report counts. Measured as above: 0.64 s
+ * for 1,000, 1.17 s for 2,500 and 2.17 s for 5,000, so 2,500 keeps this
+ * read within the grades' 1.3 s (QUALITY_REPORT_MAX_SCORES), and the two
+ * run side by side. That is about 80 such runs a day over 30 days. Past it
+ * the read is refused as the grades' is, with the same reason.
+ */
+export const QUALITY_REPORT_MAX_UNANSWERED_RUNS = 2_500;
+
+/**
+ * The reason both bounds refuse with (an ErrorInfo detail, domain
+ * stigmer.ai, no metadata), documented on getAgentQualityReport: a client
+ * offers a shorter window from it without reading the sentence.
+ */
+export const QUALITY_REPORT_TOO_LARGE = "QUALITY_REPORT_TOO_LARGE";
+
+/** What a bound counts, as its refusal names it. */
+type QualityBound = "grades" | "runs that ended with no answer";
+
+/** The refusal's sentence for a window holding more than one read counts. */
+export function qualityReportTooLargeMessage(
+  days: number,
+  counted: QualityBound = "grades",
+): string {
   const shorter = Math.max(1, Math.floor(days / 3));
-  return `this agent has more than ${QUALITY_REPORT_MAX_SCORES.toLocaleString("en-US")} grades in the last ${days} days; ask for a shorter window, for example ${shorter} days`;
+  const bound =
+    counted === "grades"
+      ? QUALITY_REPORT_MAX_SCORES
+      : QUALITY_REPORT_MAX_UNANSWERED_RUNS;
+  return `this agent has more than ${bound.toLocaleString("en-US")} ${counted} in the last ${days} days; ask for a shorter window, for example ${shorter} days`;
+}
+
+/** The refusal itself: FAILED_PRECONDITION with the reason a client reads. */
+export function qualityReportTooLargeError(
+  days: number,
+  counted: QualityBound,
+): ConnectError {
+  return failedPreconditionError(qualityReportTooLargeMessage(days, counted), {
+    reason: QUALITY_REPORT_TOO_LARGE,
+  });
 }
 
 // =============================================================================
@@ -170,9 +245,9 @@ export function qualityWindowOf(days: number, now: Date): QualityWindow {
   };
 }
 
-/** The UTC instant a score was created, or undefined for a stampless row. */
-function createdInstantOf(score: Score): string | undefined {
-  const created = score.status?.audit?.specAudit?.createdAt;
+/** The UTC instant a score or a run was created, or undefined for a stampless row. */
+function createdInstantOf(resource: Score | Run): string | undefined {
+  const created = resource.status?.audit?.specAudit?.createdAt;
   if (created === undefined) {
     return undefined;
   }
@@ -236,7 +311,14 @@ class SummaryCounts {
   private readonly runs = new Set<string>();
   /** Runs with any flagged grade, each once however many it has. */
   private readonly flaggedRuns = new Set<string>();
+  /** Runs that ended with no answer (endedWithNoAnswer), each once. */
+  private readonly failedRuns = new Set<string>();
   private readonly metrics = new Map<string, MetricCounts>();
+
+  /** A run that ended with no answer: counted apart, it has no grade. */
+  addUnanswered(runId: string): void {
+    this.failedRuns.add(runId);
+  }
 
   add(score: Score, instant: string): void {
     const spec = score.spec;
@@ -305,6 +387,7 @@ class SummaryCounts {
     return create(QualitySummarySchema, {
       runs: this.runs.size,
       flaggedRuns: this.flaggedRuns.size,
+      failedRuns: this.failedRuns.size,
       metrics: metrics.map((m) =>
         create(MetricTallySchema, {
           metric: m.metric,
@@ -460,10 +543,38 @@ interface VersionCounts {
 }
 
 /**
- * The report's accumulator: grades in, the wire report out. Pure over the
- * scores it is given, in any order; a score with no creation stamp (which
- * the index's window read also returns) and an eval run's score are
- * skipped, and nothing but counts, names, hashes and dates leaves it.
+ * RunStatus.stop_cause when a limit stopped the turn: the cost cap, the
+ * tool-call limit (runner's terminal table) or a turn grown too long
+ * (temporal/agentexecution/turn-length.ts). Wire value.
+ */
+const LIMIT_STOP_CAUSE = "budget_reached";
+
+/**
+ * Whether a run ended with no answer to grade (the module header): it
+ * failed, or a limit stopped it (terminated with the `budget_reached`
+ * cause), and it is none of the runs grading leaves out. A run a person
+ * stopped or cancelled is not counted: a person chose that ending.
+ */
+export function endedWithNoAnswer(run: Run): boolean {
+  if (isEvalRun(run) || isJudgeRun(run) || run.spec?.reconcileFileReview === true) {
+    return false;
+  }
+  switch (run.status?.phase) {
+    case RunPhase.RUN_FAILED:
+      return true;
+    case RunPhase.RUN_TERMINATED:
+      return run.status?.stopCause === LIMIT_STOP_CAUSE;
+    default:
+      return false;
+  }
+}
+
+/**
+ * The report's accumulator: grades and runs with no answer in, the wire
+ * report out. Pure over what it is given, in any order; a row with no
+ * creation stamp (which the index's window read also returns), an eval
+ * run's score and a run endedWithNoAnswer refuses are skipped, and nothing
+ * but counts, names, hashes and dates leaves it.
  */
 export class QualityTally {
   private readonly total = new SummaryCounts();
@@ -487,15 +598,45 @@ export class QualityTally {
     }
     this.total.add(score, instant);
     this.agreement.add(score, instant);
+    this.dayOf(date).add(score, instant);
+    this.versionOf(score.status?.agentVersionHash ?? "", instant).add(
+      score,
+      instant,
+    );
+  }
 
+  /** A run of the agent from the run index's `ended_unanswered` read. */
+  addRun(run: Run): void {
+    if (!endedWithNoAnswer(run)) {
+      return;
+    }
+    const instant = createdInstantOf(run);
+    if (instant === undefined) {
+      return;
+    }
+    const date = instant.slice(0, 10);
+    if (date < this.window.fromDate) {
+      return;
+    }
+    const runId = run.metadata?.id ?? "";
+    this.total.addUnanswered(runId);
+    this.dayOf(date).addUnanswered(runId);
+    this.versionOf(run.status?.agentVersionHash ?? "", instant).addUnanswered(
+      runId,
+    );
+  }
+
+  private dayOf(date: string): SummaryCounts {
     let day = this.days.get(date);
     if (day === undefined) {
       day = new SummaryCounts();
       this.days.set(date, day);
     }
-    day.add(score, instant);
+    return day;
+  }
 
-    const hash = score.status?.agentVersionHash ?? "";
+  /** The version's counts, its first and last days widened to `instant`. */
+  private versionOf(hash: string, instant: string): SummaryCounts {
     let version = this.versions.get(hash);
     if (version === undefined) {
       version = {
@@ -511,7 +652,7 @@ export class QualityTally {
     if (instant > version.lastSeen) {
       version.lastSeen = instant;
     }
-    version.summary.add(score, instant);
+    return version.summary;
   }
 
   build(): AgentQualityReport {
@@ -608,10 +749,87 @@ function decodeScore(data: Uint8Array, logger: Logger): Score | undefined {
   }
 }
 
+/** One agent's runs that ended failed or terminated, in one organization, since the window's first day. */
+function agentUnansweredRunsQuery(
+  org: string,
+  agentId: string,
+  window: QualityWindow,
+): ListIndexQuery<keyof typeof agentExecutionListIndex.keys & string> {
+  return {
+    org,
+    anyKey: [{ name: "ended_unanswered", value: agentId }],
+    // An eval's tries and the AI judge's runs carry these labels, the very
+    // runs the grading observer leaves out; the index drops them unread.
+    withoutKeys: ["eval_run", "grades"],
+    createdAtOrAfter: window.since,
+  };
+}
+
+function decodeRun(data: Uint8Array, logger: Logger): Run | undefined {
+  try {
+    return fromBinary(RunSchema, data);
+  } catch (error) {
+    logger.warn("Failed to unmarshal run, skipping", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return undefined;
+  }
+}
+
+/** How one bounded read pages and when it refuses. */
+interface ReadBounds {
+  readonly batch: number;
+  readonly max: number;
+  /** The internal error's words when the store fails the read. */
+  readonly failure: string;
+  /** The refusal past `max` rows. */
+  readonly tooLarge: () => ConnectError;
+}
+
 /**
- * TallyAgentQuality: reads the agent's scores in batches through the
- * index's cursor and tallies each batch as it goes, refusing past the
- * bound.
+ * One bounded read through an index's cursor: each row handed to `each` as
+ * its batch comes, so memory stays flat, refused once more than `max` rows
+ * have been read.
+ */
+async function readBounded<K extends string>(
+  store: Store,
+  declaration: ListIndexDeclaration<K>,
+  query: ListIndexQuery<K>,
+  bounds: ReadBounds,
+  each: (data: Uint8Array) => void,
+): Promise<void> {
+  let after: ListIndexQuery["after"];
+  let read = 0;
+  for (;;) {
+    let rows;
+    try {
+      rows = await store.queryResources(declaration, {
+        ...query,
+        ...(after === undefined ? {} : { after }),
+        limit: bounds.batch,
+      });
+    } catch (error) {
+      throw internalError(error, bounds.failure);
+    }
+    read += rows.length;
+    if (read > bounds.max) {
+      throw bounds.tooLarge();
+    }
+    for (const row of rows) {
+      each(row.data);
+    }
+    const last = rows[rows.length - 1];
+    if (rows.length < bounds.batch || last === undefined) {
+      return;
+    }
+    after = last.cursor;
+  }
+}
+
+/**
+ * TallyAgentQuality: reads the agent's scores and its runs with no answer
+ * side by side, each in batches through its index's cursor under its own
+ * bound, and tallies each batch as it goes.
  */
 export function newTallyAgentQualityStep(
   deps: QualityLaneDeps,
@@ -620,39 +838,48 @@ export function newTallyAgentQualityStep(
     name: "TallyAgentQuality",
     async execute(ctx: RequestContext<ReportDesc>): Promise<void> {
       const window = qualityWindowOf(ctx.input.days, deps.now());
-      const query = agentScoresQuery(ctx.input.org, ctx.input.agentId, window);
+      const { org, agentId } = ctx.input;
       const tally = new QualityTally(window);
-      let after: ListIndexQuery["after"];
-      let read = 0;
-      for (;;) {
-        let rows;
-        try {
-          rows = await deps.store.queryResources(scoreListIndex, {
-            ...query,
-            ...(after === undefined ? {} : { after }),
-            limit: QUALITY_REPORT_BATCH,
-          });
-        } catch (error) {
-          throw internalError(error, "failed to read the agent's scores");
-        }
-        read += rows.length;
-        if (read > QUALITY_REPORT_MAX_SCORES) {
-          throw failedPreconditionError(
-            qualityReportTooLargeMessage(window.days),
-          );
-        }
-        for (const row of rows) {
-          const score = decodeScore(row.data, deps.logger);
-          if (score !== undefined) {
-            tally.add(score);
-          }
-        }
-        const last = rows[rows.length - 1];
-        if (rows.length < QUALITY_REPORT_BATCH || last === undefined) {
-          break;
-        }
-        after = last.cursor;
-      }
+      await Promise.all([
+        readBounded(
+          deps.store,
+          scoreListIndex,
+          agentScoresQuery(org, agentId, window),
+          {
+            batch: QUALITY_REPORT_BATCH,
+            max: QUALITY_REPORT_MAX_SCORES,
+            failure: "failed to read the agent's scores",
+            tooLarge: () => qualityReportTooLargeError(window.days, "grades"),
+          },
+          (data) => {
+            const score = decodeScore(data, deps.logger);
+            if (score !== undefined) {
+              tally.add(score);
+            }
+          },
+        ),
+        readBounded(
+          deps.store,
+          agentExecutionListIndex,
+          agentUnansweredRunsQuery(org, agentId, window),
+          {
+            batch: QUALITY_REPORT_RUN_BATCH,
+            max: QUALITY_REPORT_MAX_UNANSWERED_RUNS,
+            failure: "failed to read the agent's runs",
+            tooLarge: () =>
+              qualityReportTooLargeError(
+                window.days,
+                "runs that ended with no answer",
+              ),
+          },
+          (data) => {
+            const run = decodeRun(data, deps.logger);
+            if (run !== undefined) {
+              tally.addRun(run);
+            }
+          },
+        ),
+      ]);
       ctx.set(QUALITY_REPORT_KEY, tally.build());
     },
   };
@@ -700,10 +927,17 @@ export function newListFlaggedScoresStep(
           agentId: input.agentId,
           days: window.days,
           labels: sortedLabels(input.labels),
+          // Only when set, so a token issued before the filter existed
+          // still continues its list.
+          ...(input.agentVersionHash === ""
+            ? {}
+            : { agentVersionHash: input.agentVersionHash }),
         }),
         decode: (data) => decodeScore(data, deps.logger),
         keep: (score) =>
           isFlagged(score) &&
+          (input.agentVersionHash === "" ||
+            score.status?.agentVersionHash === input.agentVersionHash) &&
           matchesAllLabels(score.metadata?.labels ?? {}, input.labels),
         scope: bySession,
         failure: "failed to list the agent's flagged scores",

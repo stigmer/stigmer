@@ -563,12 +563,11 @@ export const SHOWN: readonly Shown[] = [
   },
   {
     name: "eval-run-form",
-    scene: "agent-profile-variance-reporter-evals",
-    title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and This agent's cases (3) and ledger under Whose cases run",
-    // Tall enough for the whole form: it ends at y 1283.
-    viewport: { width: 1280, height: 1340 },
-    // The Run evals section: x 216 to 1064, y 547 to 1283.
-    clip: { x: 200, y: 531, width: 880, height: 768 },
+    scene: "agent-quality-variance-reporter-run",
+    title: "The variance reporter's Quality tab, Run evals: This agent's cases (3) and ledger under Whose cases run, the run it starts in a sentence, More options and Run evals",
+    viewport: { width: 1280, height: 900 },
+    // The pop-up, centred on the page: x 352 to 928, y 279 to 621.
+    clip: { x: 336, y: 263, width: 608, height: 374 },
   },
   // The start-from-another-system page (docs/routines/start-a-routine-from-another-system.mdx).
   {

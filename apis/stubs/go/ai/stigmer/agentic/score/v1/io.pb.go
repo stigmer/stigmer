@@ -349,7 +349,8 @@ func (x *GetAgentQualityReportRequest) GetDays() int32 {
 }
 
 // AgentQualityReport counts one agent's grades in one organization, in
-// total, per day and per agent version.
+// total, per day and per agent version, and the runs that ended with no
+// answer to grade.
 type AgentQualityReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// First day counted (UTC), as YYYY-MM-DD.
@@ -358,11 +359,12 @@ type AgentQualityReport struct {
 	ToDate string `protobuf:"bytes,2,opt,name=to_date,json=toDate,proto3" json:"to_date,omitempty"`
 	// Every grade in the window.
 	Total *QualitySummary `protobuf:"bytes,3,opt,name=total,proto3" json:"total,omitempty"`
-	// One entry per UTC day that has a grade, oldest first. A grade counts on
-	// the day it was given.
+	// One entry per UTC day that has a grade or a run that ended with no
+	// answer, oldest first. A grade counts on the day it was given, such a
+	// run on the day it was started.
 	Days []*QualityDay `protobuf:"bytes,4,rep,name=days,proto3" json:"days,omitempty"`
-	// One entry per agent version that has a grade in the window, most
-	// recently seen first.
+	// One entry per agent version that has a grade or a run that ended with
+	// no answer in the window, most recently seen first.
 	Versions []*QualityVersion `protobuf:"bytes,5,rep,name=versions,proto3" json:"versions,omitempty"`
 	// Where people's thumbs and the AI judge disagree, one entry per judge
 	// rubric version, most recently seen first. Only runs with both a judge
@@ -613,7 +615,13 @@ type QualitySummary struct {
 	Metrics []*MetricTally `protobuf:"bytes,2,rep,name=metrics,proto3" json:"metrics,omitempty"`
 	// Distinct runs with any problem: a failed check, a failed judge verdict
 	// or a person's thumbs down. A run with several is counted once.
-	FlaggedRuns   int32 `protobuf:"varint,3,opt,name=flagged_runs,json=flaggedRuns,proto3" json:"flagged_runs,omitempty"`
+	FlaggedRuns int32 `protobuf:"varint,3,opt,name=flagged_runs,json=flaggedRuns,proto3" json:"flagged_runs,omitempty"`
+	// Runs that ended with no answer, so nothing was graded: runs that
+	// failed, and runs stopped by a limit (the cost cap, the tool-call limit,
+	// or a turn grown too long). A run a person stopped or cancelled is not
+	// counted, nor an eval's try, an AI judge's run or a file review. Counted
+	// apart from runs: a run counted here has no grade.
+	FailedRuns    int32 `protobuf:"varint,4,opt,name=failed_runs,json=failedRuns,proto3" json:"failed_runs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -665,6 +673,13 @@ func (x *QualitySummary) GetMetrics() []*MetricTally {
 func (x *QualitySummary) GetFlaggedRuns() int32 {
 	if x != nil {
 		return x.FlaggedRuns
+	}
+	return 0
+}
+
+func (x *QualitySummary) GetFailedRuns() int32 {
+	if x != nil {
+		return x.FailedRuns
 	}
 	return 0
 }
@@ -905,11 +920,11 @@ type QualityVersion struct {
 	// Content hash of the agent version. Empty for runs of an agent with no
 	// recorded version.
 	AgentVersionHash string `protobuf:"bytes,1,opt,name=agent_version_hash,json=agentVersionHash,proto3" json:"agent_version_hash,omitempty"`
-	// First UTC day in the window with a grade of this version, as
-	// YYYY-MM-DD.
+	// First UTC day in the window with a grade of this version, or a run of
+	// it that ended with no answer, as YYYY-MM-DD.
 	FirstDate string `protobuf:"bytes,2,opt,name=first_date,json=firstDate,proto3" json:"first_date,omitempty"`
-	// Last UTC day in the window with a grade of this version, as
-	// YYYY-MM-DD.
+	// Last UTC day in the window with a grade of this version, or a run of it
+	// that ended with no answer, as YYYY-MM-DD.
 	LastDate string `protobuf:"bytes,3,opt,name=last_date,json=lastDate,proto3" json:"last_date,omitempty"`
 	// The version's grades.
 	Summary       *QualitySummary `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
@@ -996,9 +1011,14 @@ type ListFlaggedScoresByAgentRequest struct {
 	// Only resources carrying every label given, each matched exactly (AND).
 	// A selective filter may answer short pages, even empty ones, that still
 	// carry a token.
-	Labels        map[string]string `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Labels map[string]string `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Only the grades of runs of this agent version, by its content hash
+	// (QualityVersion.agent_version_hash). Empty lists every version. Like
+	// labels, a version with few failed grades may answer short pages, even
+	// empty ones, that still carry a token.
+	AgentVersionHash string `protobuf:"bytes,7,opt,name=agent_version_hash,json=agentVersionHash,proto3" json:"agent_version_hash,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListFlaggedScoresByAgentRequest) Reset() {
@@ -1071,6 +1091,13 @@ func (x *ListFlaggedScoresByAgentRequest) GetLabels() map[string]string {
 		return x.Labels
 	}
 	return nil
+}
+
+func (x *ListFlaggedScoresByAgentRequest) GetAgentVersionHash() string {
+	if x != nil {
+		return x.AgentVersionHash
+	}
+	return ""
 }
 
 // The changes an update makes to a score: the fields update_mask names,
@@ -1183,11 +1210,13 @@ const file_ai_stigmer_agentic_score_v1_io_proto_rawDesc = "" +
 	"\x12failed_thumbs_down\x18\x02 \x01(\x05R\x10failedThumbsDown\x12(\n" +
 	"\x10failed_thumbs_up\x18\x03 \x01(\x05R\x0efailedThumbsUp\x12,\n" +
 	"\x12passed_thumbs_down\x18\x04 \x01(\x05R\x10passedThumbsDown\x12(\n" +
-	"\x10passed_thumbs_up\x18\x05 \x01(\x05R\x0epassedThumbsUp\"\x8b\x01\n" +
+	"\x10passed_thumbs_up\x18\x05 \x01(\x05R\x0epassedThumbsUp\"\xac\x01\n" +
 	"\x0eQualitySummary\x12\x12\n" +
 	"\x04runs\x18\x01 \x01(\x05R\x04runs\x12B\n" +
 	"\ametrics\x18\x02 \x03(\v2(.ai.stigmer.agentic.score.v1.MetricTallyR\ametrics\x12!\n" +
-	"\fflagged_runs\x18\x03 \x01(\x05R\vflaggedRuns\"\x84\x02\n" +
+	"\fflagged_runs\x18\x03 \x01(\x05R\vflaggedRuns\x12\x1f\n" +
+	"\vfailed_runs\x18\x04 \x01(\x05R\n" +
+	"failedRuns\"\x84\x02\n" +
 	"\vMetricTally\x12\x16\n" +
 	"\x06metric\x18\x01 \x01(\tR\x06metric\x12+\n" +
 	"\x11evaluator_version\x18\x02 \x01(\tR\x10evaluatorVersion\x12\x16\n" +
@@ -1211,7 +1240,7 @@ const file_ai_stigmer_agentic_score_v1_io_proto_rawDesc = "" +
 	"\n" +
 	"first_date\x18\x02 \x01(\tR\tfirstDate\x12\x1b\n" +
 	"\tlast_date\x18\x03 \x01(\tR\blastDate\x12E\n" +
-	"\asummary\x18\x04 \x01(\v2+.ai.stigmer.agentic.score.v1.QualitySummaryR\asummary\"\xeb\x02\n" +
+	"\asummary\x18\x04 \x01(\v2+.ai.stigmer.agentic.score.v1.QualitySummaryR\asummary\"\xb3\x03\n" +
 	"\x1fListFlaggedScoresByAgentRequest\x12\x19\n" +
 	"\x03org\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03org\x12\"\n" +
 	"\bagent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aagentId\x12\x1d\n" +
@@ -1219,7 +1248,8 @@ const file_ai_stigmer_agentic_score_v1_io_proto_rawDesc = "" +
 	"\tpage_size\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\bpageSize\x12'\n" +
 	"\n" +
 	"page_token\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\tpageToken\x12`\n" +
-	"\x06labels\x18\x06 \x03(\v2H.ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\x06 \x03(\v2H.ai.stigmer.agentic.score.v1.ListFlaggedScoresByAgentRequest.LabelsEntryR\x06labels\x12F\n" +
+	"\x12agent_version_hash\x18\a \x01(\tB\x18\xbaH\x15r\x132\x11^$|^[0-9a-f]{64}$R\x10agentVersionHash\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xdf\x02\n" +

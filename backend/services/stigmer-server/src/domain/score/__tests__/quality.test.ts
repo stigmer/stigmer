@@ -14,9 +14,16 @@
  *     grade before the window count nothing; a thumbs down where no rubric
  *     failed is counted apart;
  *   - the window: 0 is 30 days, ending on today's UTC day;
- *   - the bound: a read past QUALITY_REPORT_MAX_SCORES is refused with
- *     FAILED_PRECONDITION naming a shorter window; an undecodable row is
- *     skipped and a store fault is INTERNAL;
+ *   - the runs that ended with no answer: a failed run and one a limit
+ *     stopped counted per version, per day and overall, apart from runs;
+ *     a person's stop, a cancel, a completed run, an eval's try, a judge
+ *     run, a file review, a stampless run and one before the window not;
+ *     a version that only fails still listed;
+ *   - the bounds: a read past QUALITY_REPORT_MAX_SCORES, or past
+ *     QUALITY_REPORT_MAX_UNANSWERED_RUNS, is refused with
+ *     FAILED_PRECONDITION naming a shorter window and the reason
+ *     QUALITY_REPORT_TOO_LARGE; the two reads go to their own indexes; an
+ *     undecodable row is skipped and a store fault is INTERNAL;
  *   - the session scope: one store read per session per request, one
  *     scope question per session, a refused or vanished session's scores
  *     dropped, nothing read without a scope, for the server itself or for
@@ -32,8 +39,10 @@
  *   - the report counts the agent's live runs only, never a try's thumbs
  *     or an eval score, and its bytes carry no reason, comment or judge
  *     model (the no-text proof);
+ *   - the report counts a failed run and a limit-stopped run of the agent
+ *     on their version and day, and leaves out a person's stop and a try;
  *   - the flagged list keeps every failed grade on trusted local and pages
- *     with a token;
+ *     with a token, and narrows to one agent version when asked;
  *   - an empty agent id and a window past 90 days are INVALID_ARGUMENT;
  *   - a person's thumbs naming an evaluator version is INVALID_ARGUMENT:
  *     thumbs are tallied per version, so one forged version would split
@@ -51,6 +60,7 @@ import { createGrpcTransport } from "@connectrpc/connect-node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
@@ -71,6 +81,7 @@ import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_p
 import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { OrganizationCommandController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/command_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
 import { loadConfig } from "../../../boot/config.js";
 import { composeServer } from "../../../boot/compose.js";
@@ -88,14 +99,23 @@ import { RequestContext } from "../../../pipeline/request-context.js";
 import { generateId } from "../../../pipeline/steps/defaults.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
 import type { Store } from "../../../store/interface.js";
-import type { ListIndexRow } from "../../../store/list-index.js";
+import type {
+  ListIndexDeclaration,
+  ListIndexQuery,
+  ListIndexRow,
+} from "../../../store/list-index.js";
 import { EVAL_RUN_LABEL } from "../../eval-run/constants.js";
+import { GRADES_RUN_LABEL } from "../judge/judge-run.js";
 import { SCORE_EVALUATOR_VERSION_NOT_HUMAN_MESSAGE } from "../constants.js";
 import {
   QUALITY_REPORT_BATCH,
   QUALITY_REPORT_KEY,
   QUALITY_REPORT_MAX_SCORES,
+  QUALITY_REPORT_MAX_UNANSWERED_RUNS,
+  QUALITY_REPORT_RUN_BATCH,
+  QUALITY_REPORT_TOO_LARGE,
   QualityTally,
+  endedWithNoAnswer,
   isFlagged,
   newTallyAgentQualityStep,
   qualityReportTooLargeMessage,
@@ -169,6 +189,97 @@ function scoreOf(fixture: ScoreFixture): Score {
 
 function tallyOf(summary: QualitySummary | undefined, metric: string) {
   return summary?.metrics.filter((m) => m.metric === metric) ?? [];
+}
+
+interface RunFixture {
+  readonly id?: string;
+  readonly phase?: RunPhase;
+  readonly stopCause?: string;
+  readonly at?: string;
+  readonly agentVersionHash?: string;
+  readonly labels?: Readonly<Record<string, string>>;
+  readonly fileReview?: boolean;
+}
+
+/** A stored run as an engine leaves it, built by hand: failed by default. */
+function runOf(fixture: RunFixture): Run {
+  return create(RunSchema, {
+    metadata: {
+      id: fixture.id ?? generateId("run"),
+      org: "org_a",
+      labels: { ...(fixture.labels ?? {}) },
+    },
+    spec: {
+      target: { case: "sessionId", value: "ses_one" },
+      ...(fixture.fileReview === true ? { reconcileFileReview: true } : {}),
+    },
+    status: {
+      phase: fixture.phase ?? RunPhase.RUN_FAILED,
+      stopCause: fixture.stopCause ?? "",
+      agentId: "agt_one",
+      agentVersionHash: fixture.agentVersionHash ?? "hash-a",
+      ...(fixture.at === undefined
+        ? {}
+        : {
+            audit: {
+              specAudit: {
+                createdAt: timestampFromMs(Date.parse(fixture.at)),
+              },
+            },
+          }),
+    },
+  });
+}
+
+/** The report step over `store`, for one agent over `days`. */
+function reportStepOver(store: Store, days = 30) {
+  const step = newTallyAgentQualityStep({
+    store,
+    logger: silentLogger,
+    listReadScope: undefined,
+    now: () => NOW,
+  });
+  const ctx = new RequestContext(
+    ScoreQueryController.method.getAgentQualityReport.input,
+    create(ScoreQueryController.method.getAgentQualityReport.input, {
+      org: "org_a",
+      agentId: "agt_one",
+      days,
+    }),
+    PERSON,
+    ApiResourceKind.score,
+  );
+  return { step, ctx };
+}
+
+/** A fake store answering each index from its own rows, recording every query. */
+function storeByKind(rows: {
+  readonly score?: (query: ListIndexQuery) => ListIndexRow[];
+  readonly run?: (query: ListIndexQuery) => ListIndexRow[];
+}): { store: Store; queries: Array<[ApiResourceKind, ListIndexQuery]> } {
+  const queries: Array<[ApiResourceKind, ListIndexQuery]> = [];
+  const store = {
+    queryResources: (declaration: ListIndexDeclaration, query: ListIndexQuery) => {
+      queries.push([declaration.kind, query]);
+      const answer =
+        declaration.kind === ApiResourceKind.run ? rows.run : rows.score;
+      return Promise.resolve(answer === undefined ? [] : answer(query));
+    },
+  } as unknown as Store;
+  return { store, queries };
+}
+
+/** The refusal's ErrorInfo reason under stigmer.ai, or undefined. */
+function reasonOf(failure: ConnectError | undefined): string | undefined {
+  const [info] = failure?.findDetails(ErrorInfoSchema) ?? [];
+  return info?.domain === "stigmer.ai" ? info.reason : undefined;
+}
+
+async function failureOfStep(promise: Promise<void> | void): Promise<ConnectError | undefined> {
+  return Promise.resolve(promise).then(
+    () => undefined,
+    (error: unknown) => ConnectError.from(error),
+  );
 }
 
 describe("the window", () => {
@@ -511,69 +622,160 @@ describe("the tally", () => {
   });
 });
 
-describe("the bound", () => {
-  it("refuses a window holding more grades than one read counts", async () => {
-    const row = (i: number): ListIndexRow => ({
-      id: `scr_${i}`,
-      data: new Uint8Array(),
-      cursor: { createdAt: "2026-10-12T00:00:00.000000000Z", id: `scr_${i}` },
-    });
-    const batch = Array.from({ length: QUALITY_REPORT_BATCH }, (_, i) =>
-      row(i),
-    );
-    let reads = 0;
-    const store = {
-      queryResources: () => {
-        reads += 1;
-        return Promise.resolve(batch);
-      },
-    } as unknown as Store;
-    const step = newTallyAgentQualityStep({
-      store,
-      logger: silentLogger,
-      listReadScope: undefined,
-      now: () => NOW,
-    });
-    const ctx = new RequestContext(
-      ScoreQueryController.method.getAgentQualityReport.input,
-      create(ScoreQueryController.method.getAgentQualityReport.input, {
-        org: "org_a",
-        agentId: "agt_one",
-        days: 90,
+describe("the runs that ended with no answer", () => {
+  const at = "2026-10-12T10:00:00Z";
+
+  it("counts a failed run and one a limit stopped, never one a person stopped or grading leaves out", () => {
+    const counted = [
+      runOf({}),
+      runOf({ phase: RunPhase.RUN_TERMINATED, stopCause: "budget_reached" }),
+    ];
+    const left = [
+      runOf({ phase: RunPhase.RUN_TERMINATED, stopCause: "user" }),
+      runOf({ phase: RunPhase.RUN_TERMINATED }),
+      runOf({ phase: RunPhase.RUN_CANCELLED, stopCause: "user" }),
+      runOf({ phase: RunPhase.RUN_COMPLETED }),
+      runOf({ labels: { [EVAL_RUN_LABEL]: "evr_x" } }),
+      runOf({ labels: { [GRADES_RUN_LABEL]: "run_judged" } }),
+      runOf({ fileReview: true }),
+    ];
+    expect(counted.map(endedWithNoAnswer)).toEqual([true, true]);
+    expect(left.map(endedWithNoAnswer)).toEqual(left.map(() => false));
+  });
+
+  it("counts them per version, per day and overall, apart from the graded runs", () => {
+    const tally = new QualityTally(qualityWindowOf(7, NOW));
+    tally.add(scoreOf({ runId: "r1", agentVersionHash: "v2", at }));
+    tally.addRun(runOf({ id: "r2", agentVersionHash: "v2", at }));
+    tally.addRun(
+      runOf({
+        id: "r3",
+        agentVersionHash: "v1",
+        phase: RunPhase.RUN_TERMINATED,
+        stopCause: "budget_reached",
+        at: "2026-10-11T10:00:00Z",
       }),
-      PERSON,
-      ApiResourceKind.score,
     );
-    const failure = await Promise.resolve(step.execute(ctx)).then(
-      () => undefined,
-      (error: unknown) => ConnectError.from(error),
+    // A person's force stop counts nowhere, and the same run twice once.
+    tally.addRun(
+      runOf({ id: "r4", agentVersionHash: "v2", phase: RunPhase.RUN_TERMINATED, stopCause: "user", at }),
     );
+    tally.addRun(runOf({ id: "r2", agentVersionHash: "v2", at }));
+    const report = tally.build();
+    expect([report.total?.runs, report.total?.failedRuns]).toEqual([1, 2]);
+    expect(
+      report.versions.map((v) => [v.agentVersionHash, v.summary?.runs, v.summary?.failedRuns]),
+    ).toEqual([
+      ["v2", 1, 1],
+      ["v1", 0, 1],
+    ]);
+    expect(report.days.map((d) => [d.date, d.summary?.runs, d.summary?.failedRuns])).toEqual([
+      ["2026-10-11", 0, 1],
+      ["2026-10-12", 1, 1],
+    ]);
+  });
+
+  it("lists a version that only fails, with its first and last days", () => {
+    const tally = new QualityTally(qualityWindowOf(7, NOW));
+    tally.addRun(runOf({ agentVersionHash: "v3", at: "2026-10-09T08:00:00Z" }));
+    tally.addRun(runOf({ agentVersionHash: "v3", at: "2026-10-12T08:00:00Z" }));
+    expect(
+      tally
+        .build()
+        .versions.map((v) => [v.agentVersionHash, v.firstDate, v.lastDate, v.summary?.failedRuns]),
+    ).toEqual([["v3", "2026-10-09", "2026-10-12", 2]]);
+  });
+
+  it("skips a stampless run and one before the window", () => {
+    const tally = new QualityTally(qualityWindowOf(7, NOW));
+    tally.addRun(runOf({}));
+    tally.addRun(runOf({ at: "2026-10-05T23:59:59Z" }));
+    const report = tally.build();
+    expect(report.total?.failedRuns).toBe(0);
+    expect(report.days).toEqual([]);
+    expect(report.versions).toEqual([]);
+  });
+
+  it("reads them from the run index's ended_unanswered key, leaving tries and judge runs to the index", async () => {
+    const failed = runOf({ at });
+    const { store, queries } = storeByKind({
+      run: () => [
+        {
+          id: failed.metadata!.id,
+          data: toBinary(RunSchema, failed),
+          cursor: { createdAt: at, id: failed.metadata!.id },
+        },
+      ],
+    });
+    const { step, ctx } = reportStepOver(store, 7);
+    await step.execute(ctx);
+    const report = ctx.get(QUALITY_REPORT_KEY) as AgentQualityReport;
+    expect(report.total?.failedRuns).toBe(1);
+    const runQuery = queries.find(([kind]) => kind === ApiResourceKind.run)?.[1];
+    expect(runQuery).toEqual({
+      org: "org_a",
+      anyKey: [{ name: "ended_unanswered", value: "agt_one" }],
+      withoutKeys: ["eval_run", "grades"],
+      createdAtOrAfter: qualityWindowOf(7, NOW).since,
+      limit: QUALITY_REPORT_RUN_BATCH,
+    });
+  });
+});
+
+describe("the bounds", () => {
+  const row = (i: number): ListIndexRow => ({
+    id: `row_${i}`,
+    data: new Uint8Array(),
+    cursor: { createdAt: "2026-10-12T00:00:00.000000000Z", id: `row_${i}` },
+  });
+  const batchOf = (size: number) => Array.from({ length: size }, (_, i) => row(i));
+
+  it("refuses a window holding more grades than one read counts, with the reason", async () => {
+    let reads = 0;
+    const { store } = storeByKind({
+      score: () => {
+        reads += 1;
+        return batchOf(QUALITY_REPORT_BATCH);
+      },
+    });
+    const { step, ctx } = reportStepOver(store, 90);
+    const failure = await failureOfStep(step.execute(ctx));
     expect(failure?.code).toBe(Code.FailedPrecondition);
     expect(failure?.rawMessage).toBe(qualityReportTooLargeMessage(90));
+    expect(failure?.rawMessage).toContain("grades");
+    expect(reasonOf(failure)).toBe(QUALITY_REPORT_TOO_LARGE);
     expect(reads).toBe(
       Math.floor(QUALITY_REPORT_MAX_SCORES / QUALITY_REPORT_BATCH) + 1,
+    );
+  });
+
+  it("refuses a window holding more runs with no answer than one read counts, naming them", async () => {
+    let reads = 0;
+    const { store } = storeByKind({
+      run: () => {
+        reads += 1;
+        return batchOf(QUALITY_REPORT_RUN_BATCH);
+      },
+    });
+    const { step, ctx } = reportStepOver(store, 30);
+    const failure = await failureOfStep(step.execute(ctx));
+    expect(failure?.code).toBe(Code.FailedPrecondition);
+    expect(failure?.rawMessage).toBe(
+      qualityReportTooLargeMessage(30, "runs that ended with no answer"),
+    );
+    expect(failure?.rawMessage).toContain(
+      `more than ${QUALITY_REPORT_MAX_UNANSWERED_RUNS.toLocaleString("en-US")} runs that ended with no answer in the last 30 days`,
+    );
+    expect(reasonOf(failure)).toBe(QUALITY_REPORT_TOO_LARGE);
+    expect(reads).toBe(
+      Math.floor(QUALITY_REPORT_MAX_UNANSWERED_RUNS / QUALITY_REPORT_RUN_BATCH) + 1,
     );
   });
 });
 
 describe("the report's faults", () => {
   function stepOver(store: Store) {
-    const step = newTallyAgentQualityStep({
-      store,
-      logger: silentLogger,
-      listReadScope: undefined,
-      now: () => NOW,
-    });
-    const ctx = new RequestContext(
-      ScoreQueryController.method.getAgentQualityReport.input,
-      create(ScoreQueryController.method.getAgentQualityReport.input, {
-        org: "org_a",
-        agentId: "agt_one",
-      }),
-      PERSON,
-      ApiResourceKind.score,
-    );
-    return { step, ctx };
+    return reportStepOver(store);
   }
 
   it("skips a row it cannot decode and counts the rest", async () => {
@@ -590,12 +792,30 @@ describe("the report's faults", () => {
         cursor: { createdAt: "2026-10-12T10:00:00Z", id: good.metadata!.id },
       },
     ];
-    const { step, ctx } = stepOver({
-      queryResources: () => Promise.resolve(rows),
-    } as unknown as Store);
+    const { step, ctx } = stepOver(storeByKind({ score: () => rows }).store);
     await step.execute(ctx);
     const report = ctx.get(QUALITY_REPORT_KEY) as AgentQualityReport;
     expect(report.total?.runs).toBe(1);
+  });
+
+  it("skips a run row it cannot decode and counts the other runs with no answer", async () => {
+    const good = runOf({ agentVersionHash: "v3", at: "2026-10-12T08:00:00Z" });
+    const rows: ListIndexRow[] = [
+      {
+        id: "run_bad",
+        data: new Uint8Array([0xff, 0xff, 0xff]),
+        cursor: { createdAt: "2026-10-12T08:00:00Z", id: "run_bad" },
+      },
+      {
+        id: good.metadata!.id,
+        data: toBinary(RunSchema, good),
+        cursor: { createdAt: "2026-10-12T08:00:00Z", id: good.metadata!.id },
+      },
+    ];
+    const { step, ctx } = stepOver(storeByKind({ run: () => rows }).store);
+    await step.execute(ctx);
+    const report = ctx.get(QUALITY_REPORT_KEY) as AgentQualityReport;
+    expect(report.total?.failedRuns).toBe(1);
   });
 
   it("answers a store fault as INTERNAL", async () => {
@@ -739,9 +959,15 @@ describe("an agent's quality, composed (trusted local)", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  /** A completed run of the agent in a fresh session, as an engine leaves it. */
+  /** A run of the agent in a fresh session, as an engine leaves it: completed unless named. */
   async function seedRun(
-    opts: { version?: string; evalTry?: boolean } = {},
+    opts: {
+      version?: string;
+      evalTry?: boolean;
+      phase?: RunPhase;
+      stopCause?: string;
+      at?: number;
+    } = {},
   ): Promise<string> {
     const sessionId = generateId("ses");
     await server.store.saveResource(
@@ -771,9 +997,13 @@ describe("an agent's quality, composed (trusted local)", () => {
         },
         spec: { target: { case: "sessionId", value: sessionId } },
         status: {
-          phase: RunPhase.RUN_COMPLETED,
+          phase: opts.phase ?? RunPhase.RUN_COMPLETED,
+          stopCause: opts.stopCause ?? "",
           agentId,
           agentVersionHash: opts.version ?? "hash-1",
+          ...(opts.at === undefined
+            ? {}
+            : { audit: { specAudit: { createdAt: timestampFromMs(opts.at) } } }),
         },
       }),
     );
@@ -887,6 +1117,36 @@ describe("an agent's quality, composed (trusted local)", () => {
     expect(toJsonString(AgentQualityReportSchema, report)).not.toContain(
       MARKER,
     );
+  });
+
+  it("counts the runs that failed or hit a limit on their version and day, never a person's stop or a try", async () => {
+    const version = "hash-unanswered";
+    const at = Date.now();
+    await seedRun({ version, phase: RunPhase.RUN_FAILED, stopCause: "model_error", at });
+    await seedRun({ version, phase: RunPhase.RUN_TERMINATED, stopCause: "budget_reached", at });
+    await seedRun({ version, phase: RunPhase.RUN_TERMINATED, stopCause: "user", at });
+    await seedRun({ version, phase: RunPhase.RUN_CANCELLED, stopCause: "user", at });
+    await seedRun({ version, phase: RunPhase.RUN_FAILED, evalTry: true, at });
+
+    const report = await query.getAgentQualityReport({ org, agentId, days: 7 });
+    const only = report.versions.find((v) => v.agentVersionHash === version);
+    expect([only?.summary?.runs, only?.summary?.failedRuns]).toEqual([0, 2]);
+    const today = new Date(at).toISOString().slice(0, 10);
+    expect(report.days.find((d) => d.date === today)?.summary?.failedRuns).toBe(2);
+    expect(report.total?.failedRuns).toBe(2);
+  });
+
+  it("narrows the flagged list to one agent version", async () => {
+    const [mine, other] = ["a".repeat(64), "b".repeat(64)];
+    const kept = await wire.create(thumbs(await seedRun({ version: mine }), false));
+    await wire.create(thumbs(await seedRun({ version: other }), false));
+
+    const page = await query.listFlaggedByAgent({ org, agentId, agentVersionHash: mine });
+    expect(page.entries.map((score) => score.metadata?.id)).toEqual([kept.metadata?.id]);
+    expect(
+      (await failureOf(query.listFlaggedByAgent({ org, agentId, agentVersionHash: "not-a-hash" })))
+        .code,
+    ).toBe(Code.InvalidArgument);
   });
 
   it("lists every failed grade on trusted local, newest first, paged with a token", async () => {

@@ -1,0 +1,319 @@
+/**
+ * Pins Quality's Runs room, rendered with its props:
+ * - `runWhatOf`: what a run ran ("All 3 cases", "All 1 case", "Its cases",
+ *   "The case late-invoice", "The cases a and b", "4 picked cases",
+ *   "Cases matching review-*", "Cases tagged …"),
+ *   with what it compared and on another model or other models;
+ * - `runEndedOf`: running (pending too), couldn't start, cancelled,
+ *   stopped at its limit, and nothing for a run that simply finished;
+ * - the room: runs under the version each ran on, the current one marked
+ *   "current"; a row's time, how it ended, "not counted for this version"
+ *   for a run on another model, its cases passed or tries done, its cost;
+ *   twenty first, then Show older runs, reading the next page only when
+ *   the loaded ones run out; Run evals for an editor while none goes;
+ * - a guest's words, loading, a read that failed (with and without runs
+ *   from before), an older page that failed, and "No eval runs yet.";
+ * - a row opening the "Eval run" pop-up through `onOpenRun`, which
+ *   `openRunId` draws with that run's results.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { create } from "@bufbuild/protobuf";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunTargetSchema, type EvalRunTarget } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
+import { EvalRunPartialReason, EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import type { UseEvalRunsReturn } from "../../../eval-run/useEvalRuns";
+import { agentEvalRunWith } from "../../../eval-run/__tests__/eval-fixture.agent";
+import { ACME_ID } from "../../../organization/__tests__/org-fixture";
+import { RUNS_FIRST, RunsRoom, runEndedOf, runWhatOf, type RunsRoomProps } from "../RunsRoom";
+
+vi.mock("../../../eval-run/EvalRunResults.js", () => ({
+  EvalRunResults: ({ evalRunId, subjectSlug, canEdit }: { evalRunId: string; subjectSlug: string; canEdit: boolean }) => (
+    <p>{`Results of ${evalRunId} about ${subjectSlug}${canEdit ? ", editable" : ""}`}</p>
+  ),
+}));
+
+afterEach(cleanup);
+
+const V1 = "1".repeat(64);
+const V2 = "2".repeat(64);
+const V3 = "3".repeat(64);
+const NAMES: Readonly<Record<string, string>> = { [V1]: "Version 1", [V2]: "Version 2", [V3]: "Version 3" };
+const labelOf = (hash: string) => NAMES[hash] ?? hash.slice(0, 8);
+
+function ranOn(id: string, hash: string, opts: { readonly phase?: EvalRunPhase; readonly lateInvoice?: number } = {}): EvalRun {
+  return agentEvalRunWith([], {
+    id,
+    version: hash,
+    phase: opts.phase ?? EvalRunPhase.completed,
+    evals: [
+      {
+        slug: "ledger",
+        cases: [
+          { name: "late-invoice", score: opts.lateInvoice ?? 0 },
+          { name: "two-currencies", score: 1 },
+        ],
+      },
+    ],
+  });
+}
+
+function runsOf(evalRuns: readonly EvalRun[], more: Partial<UseEvalRunsReturn> = {}): UseEvalRunsReturn {
+  return {
+    evalRuns,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+    hasMore: false,
+    loadMore: vi.fn(),
+    isLoadingMore: false,
+    loadMoreError: null,
+    ...more,
+  };
+}
+
+function renderRoom(props: Partial<RunsRoomProps> = {}) {
+  const onOpenRun = vi.fn();
+  const onRunEvals = vi.fn();
+  const all: RunsRoomProps = {
+    agent: create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "ledger", name: "ledger" } }),
+    viewer: { guest: false },
+    runs: runsOf([ranOn("evr_3", V3), ranOn("evr_2", V2, { lateInvoice: 1 }), ranOn("evr_1", V3, { lateInvoice: 1 })]),
+    current: V3,
+    labelOf,
+    canEdit: true,
+    onOpenRun,
+    onRunEvals,
+    ...props,
+  };
+  const view = render(<RunsRoom {...all} />);
+  return { ...view, onOpenRun, onRunEvals, props: all };
+}
+
+function model(modelName: string): EvalRunTarget {
+  return create(EvalRunTargetSchema, { modelName });
+}
+
+function bareRun(spec: Record<string, unknown>, status: Record<string, unknown> = {}): EvalRun {
+  return create(EvalRunSchema, {
+    metadata: { id: "evr_9" },
+    spec: { subject: { case: "agentId", value: "agt_1" }, ...spec },
+    status,
+  });
+}
+
+describe("runWhatOf", () => {
+  it("counts every case the run held, its own and its plugins'", () => {
+    const run = agentEvalRunWith([{ slug: "payroll", cases: [{ name: "pays-on-friday" }] }], {
+      evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }, { name: "two-currencies" }] }],
+    });
+    expect(runWhatOf(run)).toBe("All 3 cases");
+  });
+
+  it("says one case in the singular, and Its cases when the run lists none", () => {
+    expect(runWhatOf(agentEvalRunWith([], { evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }] }] }))).toBe("All 1 case");
+    expect(runWhatOf(bareRun({}))).toBe("Its cases");
+  });
+
+  it("names the one case a run asked for, and the pattern a run matched", () => {
+    expect(runWhatOf(agentEvalRunWith([], { caseGlob: "late-invoice" }))).toBe("The case late-invoice");
+    expect(runWhatOf(agentEvalRunWith([], { caseGlob: "review-*" }))).toBe("Cases matching review-*");
+    expect(runWhatOf(bareRun({ caseGlob: "late-?" }))).toBe("Cases matching late-?");
+    expect(runWhatOf(bareRun({ caseGlob: "[ab]-case" }))).toBe("Cases matching [ab]-case");
+  });
+
+  it("names up to three picked cases, and counts more", () => {
+    expect(runWhatOf(bareRun({ caseGlob: "{late-invoice,two-currencies}" }))).toBe("The cases late-invoice and two-currencies");
+    expect(runWhatOf(bareRun({ caseGlob: "{a,b,c}" }))).toBe("The cases a, b and c");
+    expect(runWhatOf(bareRun({ caseGlob: "{a,b,c,d}" }))).toBe("4 picked cases");
+  });
+
+  it("reads a brace pattern with other text, or with wildcards inside, as a pattern matched", () => {
+    expect(runWhatOf(bareRun({ caseGlob: "review-{a,b}" }))).toBe("Cases matching review-{a,b}");
+    expect(runWhatOf(bareRun({ caseGlob: "{a,b*}" }))).toBe("Cases matching {a,b*}");
+  });
+
+  it("names the tags a run asked for", () => {
+    expect(runWhatOf(bareRun({ caseTags: ["smoke", "billing"] }))).toBe("Cases tagged smoke, billing");
+  });
+
+  it("adds the plugin it compared and the models it ran on", () => {
+    const compared = agentEvalRunWith([{ slug: "payroll", cases: [{ name: "pays-on-friday" }] }], { compared: "payroll" });
+    expect(runWhatOf(compared)).toBe("All 1 case with and without payroll");
+    const oneModel = agentEvalRunWith([], { targets: [model("gpt-5")], evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }] }] });
+    expect(runWhatOf(oneModel)).toBe("All 1 case, on another model");
+    const twoModels = agentEvalRunWith([], { targets: [model("gpt-5"), model("gemini-3")], caseGlob: "late-invoice" });
+    expect(runWhatOf(twoModels)).toBe("The case late-invoice, on other models");
+  });
+});
+
+describe("runEndedOf", () => {
+  it("says running while a run is pending or running", () => {
+    expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.running }))).toBe("running");
+    expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.pending }))).toBe("running");
+  });
+
+  it("says a failed run couldn't start", () => {
+    expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.failed }))).toBe("couldn\u2019t start");
+  });
+
+  it("tells a cancelled run from one stopped at its cost limit", () => {
+    expect(runEndedOf(bareRun({ maxCostUsd: 5 }, { phase: EvalRunPhase.partial, partialReason: EvalRunPartialReason.cancelled }))).toBe("cancelled");
+    expect(runEndedOf(bareRun({ maxCostUsd: 5 }, { phase: EvalRunPhase.partial, partialReason: EvalRunPartialReason.cost_ceiling }))).toBe(
+      "stopped at the $5.00 limit",
+    );
+    expect(runEndedOf(bareRun({ maxCostUsd: 2.5 }, { phase: EvalRunPhase.partial }))).toBe("stopped at the $2.50 limit");
+  });
+
+  it("says nothing for a run that simply finished", () => {
+    expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.completed }))).toBe("");
+    expect(runEndedOf(bareRun({}))).toBe("");
+  });
+});
+
+describe("the Runs room", () => {
+  it("groups the runs under the version each ran on, marking the current one", () => {
+    renderRoom();
+    const v3 = screen.getByRole("region", { name: "Version 3" });
+    const v2 = screen.getByRole("region", { name: "Version 2" });
+    expect(within(v3).getByText("current")).toBeTruthy();
+    expect(within(v2).queryByText("current")).toBeNull();
+    expect(within(v3).getAllByRole("button")).toHaveLength(2);
+    expect(within(v2).getAllByRole("button")).toHaveLength(1);
+    const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+    expect(regions).toEqual(["Version 3", "Version 2"]);
+  });
+
+  it("says on a row what ran, when, how it ended, its cases passed and its cost", () => {
+    renderRoom();
+    const row = within(screen.getByRole("region", { name: "Version 2" })).getByRole("button");
+    expect(row.textContent).toContain("All 2 cases");
+    expect(row.textContent).toContain("2026-10-10 05:40 UTC");
+    expect(row.textContent).toContain("2 of 2");
+    expect(row.textContent).toContain("$1.50");
+  });
+
+  it("says a run on another model isn't counted for the version, and how a run ended", () => {
+    const otherModel = agentEvalRunWith([], { id: "evr_5", version: V3, targets: [model("gpt-5")], evals: [{ slug: "ledger", cases: [{ name: "late-invoice", score: 1 }] }] });
+    const stopped = ranOn("evr_4", V3, { phase: EvalRunPhase.partial });
+    renderRoom({ runs: runsOf([otherModel, stopped]) });
+    const rows = within(screen.getByRole("region", { name: "Version 3" })).getAllByRole("button");
+    expect(rows[0]?.textContent).toContain("All 1 case, on another model");
+    expect(rows[0]?.textContent).toContain("2026-10-10 05:40 UTC \u00b7 not counted for this version");
+    expect(rows[1]?.textContent).toContain("2026-10-10 05:40 UTC \u00b7 stopped at the $5.00 limit");
+    expect(rows[1]?.textContent).not.toContain("not counted");
+  });
+
+  it("counts a running run's tries, and offers no Run evals while one goes", () => {
+    const going = ranOn("evr_4", V3, { phase: EvalRunPhase.running });
+    if (going.status !== undefined) going.status.triesFinished = 1;
+    renderRoom({ runs: runsOf([going]) });
+    const row = within(screen.getByRole("region", { name: "Version 3" })).getByRole("button");
+    expect(row.textContent).toContain("1 of 4 tries");
+    expect(row.textContent).toContain("running");
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+  });
+
+  it("says none ran for a finished run that graded no case", () => {
+    renderRoom({ runs: runsOf([agentEvalRunWith([], { id: "evr_7", version: V3 })]) });
+    expect(within(screen.getByRole("region", { name: "Version 3" })).getByRole("button").textContent).toContain("none ran");
+  });
+
+  it("offers an editor Run evals, and a reader none", () => {
+    const { onRunEvals, unmount } = renderRoom();
+    fireEvent.click(screen.getByRole("button", { name: "Run evals" }));
+    expect(onRunEvals).toHaveBeenCalledTimes(1);
+    unmount();
+    renderRoom({ canEdit: false });
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+  });
+
+  it("shows twenty runs, then the rest on Show older runs without reading another page when none follows", () => {
+    const many = Array.from({ length: RUNS_FIRST + 1 }, (_, index) => ranOn(`evr_${index + 1}`, V3));
+    const runs = runsOf(many);
+    renderRoom({ runs });
+    const region = screen.getByRole("region", { name: "Version 3" });
+    expect(within(region).getAllByRole("button")).toHaveLength(RUNS_FIRST);
+    fireEvent.click(screen.getByRole("button", { name: "Show older runs" }));
+    expect(within(screen.getByRole("region", { name: "Version 3" })).getAllByRole("button")).toHaveLength(RUNS_FIRST + 1);
+    expect(runs.loadMore).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Show older runs" })).toBeNull();
+  });
+
+  it("reads the next page on Show older runs when the server holds more", () => {
+    const runs = runsOf([ranOn("evr_3", V3)], { hasMore: true });
+    renderRoom({ runs });
+    fireEvent.click(screen.getByRole("button", { name: "Show older runs" }));
+    expect(runs.loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it is reading older runs, and why an older page failed", () => {
+    renderRoom({ runs: runsOf([ranOn("evr_3", V3)], { hasMore: true, isLoadingMore: true, loadMoreError: new Error("the page token expired") }) });
+    const reading = screen.getByRole("button", { name: "Reading\u2026" }) as HTMLButtonElement;
+    expect(reading.disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe("Couldn\u2019t read older runs: the page token expired");
+  });
+
+  it("tells a guest the eval runs are the owner's, offering nothing to run", () => {
+    renderRoom({ viewer: { guest: true, owner: "globex", here: "acme" } });
+    expect(screen.getByText("Eval runs are shown only in globex, which owns the agent.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Version 3" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+  });
+
+  it("names the owner generally when a guest's organizations don't hold it", () => {
+    renderRoom({ viewer: { guest: true } });
+    expect(screen.getByText("Eval runs are shown only in the organization that owns the agent.")).toBeTruthy();
+  });
+
+  it("says it is loading the eval runs", () => {
+    const { container } = renderRoom({ runs: runsOf([], { isLoading: true }) });
+    expect(screen.getByText("Loading the eval runs")).toBeTruthy();
+    expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
+  });
+
+  it("shows a failed read with Try again when no runs came before", () => {
+    const runs = runsOf([], { error: new Error("the server is away") });
+    renderRoom({ runs });
+    expect(screen.getByRole("alert").textContent).toContain("the server is away");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(runs.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the runs from the last read when a later read fails, saying so", () => {
+    renderRoom({ runs: runsOf([ranOn("evr_3", V3)], { error: new Error("the server is away") }) });
+    expect(screen.getByRole("status").textContent).toBe("Couldn\u2019t read the eval runs again just now; these are from the last read.");
+    expect(screen.getByRole("region", { name: "Version 3" })).toBeTruthy();
+  });
+
+  it("says there are no eval runs yet, and who can run them", () => {
+    const { unmount } = renderRoom({ runs: runsOf([]) });
+    expect(screen.getByText("No eval runs yet.")).toBeTruthy();
+    expect(screen.getByText("Run evals asks its cases again, on the current version.")).toBeTruthy();
+    unmount();
+    renderRoom({ runs: runsOf([]), canEdit: false });
+    expect(screen.getByText("People who can edit this agent can run its cases.")).toBeTruthy();
+  });
+
+  it("opens a row's eval run through onOpenRun", () => {
+    const { onOpenRun } = renderRoom();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(within(screen.getByRole("region", { name: "Version 2" })).getByRole("button"));
+    expect(onOpenRun).toHaveBeenCalledWith("evr_2");
+  });
+
+  it("draws the open eval run's results in the Eval run pop-up, and closes it through onOpenRun", () => {
+    const { onOpenRun } = renderRoom({ openRunId: "evr_2" });
+    const dialog = screen.getByRole("dialog", { name: "Eval run" });
+    expect(within(dialog).getByText("Results of evr_2 about ledger, editable")).toBeTruthy();
+    const closes = within(dialog).getAllByRole("button", { name: "Close" });
+    fireEvent.click(closes[closes.length - 1] as HTMLElement);
+    expect(onOpenRun).toHaveBeenCalledWith(undefined);
+  });
+
+  it("opens a guest's results as a reader's", () => {
+    renderRoom({ openRunId: "evr_2", viewer: { guest: true, owner: "globex" } });
+    expect(within(screen.getByRole("dialog", { name: "Eval run" })).getByText("Results of evr_2 about ledger")).toBeTruthy();
+  });
+});

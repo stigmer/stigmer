@@ -3,7 +3,7 @@
  * Quality tab: pass rates, the evaluator version each metric is read at,
  * the daily series the trend charts draw, the days the agent's version
  * changed, why a run was flagged and how a version is named, and the
- * latest finished eval run per agent version. Kept apart from the
+ * latest graded result per case and agent version. Kept apart from the
  * components so the rules are unit-testable without React.
  *
  * A rate never travels without its count: a pass rate is passed over
@@ -18,7 +18,7 @@
  * `__tests__/quality-view.test.ts`.
  */
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import type {
@@ -343,35 +343,190 @@ export function isFinishedEval(evalRun: EvalRun): boolean {
 }
 
 /**
- * Whether a finished eval run measures its agent version as it is: one
- * that compares a plugin the agent does not attach ran its with-plugin
- * tries on the agent plus that plugin, so its score is not the version's.
+ * Whether a finished eval run measures its agent version as it is. A run
+ * on named targets ran other models than the agent's own, and one that
+ * compares a plugin the agent does not attach ran its with-plugin tries on
+ * the agent plus that plugin: neither score is the version's.
  */
 export function measuresVersion(evalRun: EvalRun): boolean {
-  return isFinishedEval(evalRun) && comparedPluginOf(evalRun)?.attached !== false;
+  return (
+    isFinishedEval(evalRun) &&
+    (evalRun.spec?.targets.length ?? 0) === 0 &&
+    comparedPluginOf(evalRun)?.attached !== false
+  );
+}
+
+/** Which set a case belongs to: the agent's own evals, or a plugin's. */
+export type CaseSet = "agent" | "plugin";
+
+/** One case's latest graded result on one agent version. */
+export interface VersionCaseResult {
+  /** The agent's own case, or a plugin's. */
+  readonly set: CaseSet;
+  /** The plugin's id (else its slug) for a plugin's case; empty for the agent's own. */
+  readonly plugin: string;
+  /** The plugin's slug, the name a person knows it by, for a plugin's case; absent for the agent's own. */
+  readonly pluginSlug?: string;
+  /** The case's name, as its folder names it. */
+  readonly caseName: string;
+  /** Every target that graded it passed. */
+  readonly passed: boolean;
+  /** The eval run that graded it. */
+  readonly runId: string;
+}
+
+/** A version's eval results, case by case. */
+export interface VersionEval {
+  /** Cases passing of the cases graded; `null` when none was. */
+  readonly rate: PassRate | null;
+  /** The one eval run every result came from; empty when they came from several, which no single run's page shows. */
+  readonly runId: string;
+  /** Each case's latest graded result, the agent's own first, in the order first met. */
+  readonly cases: readonly VersionCaseResult[];
+}
+
+/** The key a case is known by within a version: its set, its plugin, its name. */
+export function caseKeyOf(set: CaseSet, plugin: string, caseName: string): string {
+  return JSON.stringify([set, plugin, caseName]);
+}
+
+interface SourceFold {
+  readonly set: CaseSet;
+  readonly plugin: string;
+  /** The case names of the source's newest run that listed every case; `null` until one is met. */
+  closed: Set<string> | null;
+}
+
+interface VersionFold {
+  readonly cases: Map<string, VersionCaseResult>;
+  readonly sources: Map<string, SourceFold>;
+  /** A run that ran every case of every source has been folded. */
+  everySource: boolean;
+}
+
+/** The run named no case filter: every case of each source it ran is listed. */
+function listsEveryCase(run: EvalRun): boolean {
+  return (run.spec?.caseGlob ?? "") === "" && (run.spec?.caseTags.length ?? 0) === 0;
 }
 
 /**
- * The latest finished eval run of each agent version that measures it
- * ({@link measuresVersion}), by version hash. `evals` is newest first, as
- * the agent's eval runs list pages them.
+ * The run ran every source the version has: no source named and no plugin
+ * compared, so its own cases and every attached plugin's, unfiltered.
  */
-export function latestFinishedEvalByVersion(
-  evals: readonly EvalRun[],
-): ReadonlyMap<string, EvalRun> {
-  const latest = new Map<string, EvalRun>();
-  for (const evalRun of evals) {
-    if (!measuresVersion(evalRun)) continue;
-    const version = evalRunVersionOf(evalRun);
-    if (!latest.has(version)) latest.set(version, evalRun);
-  }
-  return latest;
+function runsEverySource(run: EvalRun): boolean {
+  return (
+    listsEveryCase(run) &&
+    (run.spec?.cases.length ?? 0) === 0 &&
+    (run.spec?.comparedPluginId ?? "") === ""
+  );
 }
 
-/** An eval run's case pass rate; `null` when it graded no case. */
-export function evalPassRateOf(evalRun: EvalRun): PassRate | null {
-  const aggregates = evalRun.status?.aggregates;
-  const passed = aggregates?.casesPassed ?? 0;
-  const total = aggregates?.casesTotal ?? 0;
-  return passRateOf(passed, total - passed);
+/** Every source is closed and every case its list names has a result: older runs change nothing. */
+function foldComplete(fold: VersionFold): boolean {
+  if (!fold.everySource) return false;
+  for (const source of fold.sources.values()) {
+    if (source.closed === null) return false;
+    for (const caseName of source.closed) {
+      if (!fold.cases.has(caseKeyOf(source.set, source.plugin, caseName))) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Each agent version's latest graded result per case, folded from the
+ * agent's eval runs newest first, keeping no run itself (a run carries
+ * its tries, which can be large). One case run again updates only that
+ * case; a try that was not graded leaves the case's earlier result. Runs
+ * that don't measure the version ({@link measuresVersion}) are skipped.
+ *
+ * A case that is gone stops counting: per source (the agent's own evals,
+ * or one plugin), the newest run that listed every case closes the
+ * source's case list, and no older run adds a case missing from it, so a
+ * deleted case, a renamed case's old name, or a case an unpinned plugin
+ * update dropped, falls out once the source is run whole again. A version
+ * is complete ({@link VersionEvals.complete}) once a run of every source
+ * has been folded and every case it listed has a result: older runs then
+ * change nothing, so a reader may stop paging.
+ */
+export class VersionEvals {
+  private readonly versions = new Map<string, VersionFold>();
+
+  /** Folds the next eval run, newest first. */
+  add(run: EvalRun): void {
+    if (!measuresVersion(run) || run.status === undefined) return;
+    const version = evalRunVersionOf(run);
+    const fold = this.versions.get(version) ?? { cases: new Map(), sources: new Map(), everySource: false };
+    this.versions.set(version, fold);
+    if (foldComplete(fold)) return;
+    const runId = run.metadata?.id ?? "";
+    const whole = listsEveryCase(run);
+    const sources = [
+      ...run.status.evals.map((source) => ({ set: "agent" as const, plugin: "", slug: "", source })),
+      ...run.status.plugins.map((source) => ({
+        set: "plugin" as const,
+        plugin: source.pluginId || source.pluginSlug,
+        slug: source.pluginSlug,
+        source,
+      })),
+    ];
+    for (const { set, plugin, slug, source } of sources) {
+      const sourceKey = JSON.stringify([set, plugin]);
+      const sourceFold = fold.sources.get(sourceKey) ?? { set, plugin, closed: null };
+      fold.sources.set(sourceKey, sourceFold);
+      const closed = sourceFold.closed;
+      for (const test of source.cases) {
+        const key = caseKeyOf(set, plugin, test.caseName);
+        if (test.notRunReason !== "" || fold.cases.has(key)) continue;
+        if (closed !== null && !closed.has(test.caseName)) continue;
+        // As the server's totals count: a target graded at least once.
+        const graded = test.targets.filter(
+          (target) =>
+            target.notRunReason === "" &&
+            target.withPlugin?.tries.some((attempt) => attempt.state === EvalRunTryState.graded) === true,
+        );
+        if (graded.length === 0) continue;
+        fold.cases.set(key, {
+          set,
+          plugin,
+          ...(slug !== "" && { pluginSlug: slug }),
+          caseName: test.caseName,
+          passed: graded.every((target) => target.passed),
+          runId,
+        });
+      }
+      if (closed === null && whole && source.notRunReason === "") {
+        sourceFold.closed = new Set(source.cases.map((test) => test.caseName));
+      }
+    }
+    if (runsEverySource(run)) fold.everySource = true;
+  }
+
+  /** Whether every version named has been folded whole: older runs change none of them. */
+  complete(versions: Iterable<string>): boolean {
+    for (const version of versions) {
+      const fold = this.versions.get(version);
+      if (fold === undefined || !foldComplete(fold)) return false;
+    }
+    return true;
+  }
+
+  /** Each version's results, by version hash; a version no run measured is absent. */
+  results(): ReadonlyMap<string, VersionEval> {
+    const scores = new Map<string, VersionEval>();
+    for (const [version, fold] of this.versions) {
+      const cases = [...fold.cases.values()].sort(
+        (a, b) => (a.set === b.set ? 0 : a.set === "agent" ? -1 : 1),
+      );
+      if (cases.length === 0) continue;
+      const passed = cases.filter((result) => result.passed).length;
+      const runIds = new Set(cases.map((result) => result.runId));
+      scores.set(version, {
+        rate: passRateOf(passed, cases.length - passed),
+        runId: runIds.size === 1 ? (cases[0]?.runId ?? "") : "",
+        cases,
+      });
+    }
+    return scores;
+  }
 }

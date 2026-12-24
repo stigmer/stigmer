@@ -87,6 +87,18 @@ export function isWaitingPhase(phase: RunPhase): boolean {
 export const PAUSED_PHASES: ReadonlyArray<RunPhase> = [RunPhase.RUN_PAUSED];
 
 /**
+ * The endings that can leave a run with no answer: failed, and terminated
+ * (a limit stopped it, or a person did). The run list index keeps a run's
+ * agent under these alone (run/list-index.ts `ended_unanswered`), and the
+ * agent quality report then tells a limit from a person by the stop cause
+ * (domain/score/quality.ts). Not cancelled: a person chose that ending.
+ */
+export const ENDED_UNANSWERED_PHASES: ReadonlyArray<RunPhase> = [
+  RunPhase.RUN_FAILED,
+  RunPhase.RUN_TERMINATED,
+];
+
+/**
  * Whether a run in this phase keeps its session's sandbox awake (module
  * header): only while it is working. A parked run's sandbox may sleep; the
  * hosted edition reads the same rule from this export.

@@ -97,7 +97,7 @@ Score score = client.score.get("scr_01j5q3k7m8r2s4tnz2hfp0q0c3");
 | Method | Description |
 |--------|-------------|
 | [`get`](#get) | Get a single score by ID. |
-| [`getAgentQualityReport`](#getagentqualityreport) | Get how one agent's runs in an organization went: grades counted in total, per day and per agent version. |
+| [`getAgentQualityReport`](#getagentqualityreport) | Get how one agent's runs in an organization went: grades counted in total, per day and per agent version, and the runs that ended with no answer to grade. |
 | [`listByRun`](#listbyrun) | List the scores of a run, newest first. |
 | [`listBySession`](#listbysession) | List the scores of every run in a session, newest first. |
 | [`listFlaggedByAgent`](#listflaggedbyagent) | List the failed grades of one agent's runs in an organization, newest first: a failed health check, a failed judge verdict or a thumbs down. |
@@ -142,9 +142,13 @@ Score score = client.score.get("scr_01j5q3k7m8r2s4tnz2hfp0q0c3");
 
 ### getAgentQualityReport
 
-Get how one agent's runs in an organization went: grades counted in total, per day and per agent version.
+Get how one agent's runs in an organization went: grades counted in total, per day and per agent version, and the runs that ended with no answer to grade.
 
 Counts every run of the agent in the organization, including runs the caller cannot open, and returns no text from any of them. Requires can_view on the organization named in org and on the agent.
+
+A window holding more grades, or more runs that ended with no answer, than one read counts is refused with FAILED_PRECONDITION naming a shorter window and carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+
+- QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -291,7 +295,7 @@ ScoreList result = client.score.listBySession(ListScoresBySessionRequest.newBuil
 
 List the failed grades of one agent's runs in an organization, newest first: a failed health check, a failed judge verdict or a thumbs down.
 
-Lists only the runs the caller can open. Requires can_view on the organization named in org and on the agent.
+Lists only the runs the caller can open, and only one agent version's when agent_version_hash names it. Requires can_view on the organization named in org and on the agent.
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -302,17 +306,19 @@ const result = await stigmer.score.listFlaggedByAgent({
   days: 0,
   pageSize: 0,
   labels: {},
+  agentVersionHash: "...",
 });
 ```
 </Tab>
 <Tab value="Go">
 ```go
 result, err := client.Score.ListFlaggedByAgent(ctx, &scorev1.ListFlaggedScoresByAgentRequest{
-  Org:      "acme",
-  AgentId:  "...",
-  Days:     0,
-  PageSize: 0,
-  Labels:   map[string]string{},
+  Org:              "acme",
+  AgentId:          "...",
+  Days:             0,
+  PageSize:         0,
+  Labels:           map[string]string{},
+  AgentVersionHash: "...",
 })
 ```
 </Tab>
@@ -324,6 +330,7 @@ result = client.scores.list_flagged_by_agent(io_pb2.ListFlaggedScoresByAgentRequ
     days=0,
     page_size=0,
     labels={},
+    agent_version_hash="...",
 ))
 ```
 </Tab>
@@ -335,6 +342,7 @@ ScoreList result = client.score.listFlaggedByAgent(ListFlaggedScoresByAgentReque
     .setDays(0)
     .setPageSize(0)
     .putAllLabels(Map.of())
+    .setAgentVersionHash("...")
     .build());
 ```
 </Tab>
@@ -620,15 +628,15 @@ GetAgentQualityReportRequest asks how one agent's runs in one organization went 
 
 ### AgentQualityReport
 
-AgentQualityReport counts one agent's grades in one organization, in total, per day and per agent version.
+AgentQualityReport counts one agent's grades in one organization, in total, per day and per agent version, and the runs that ended with no answer to grade.
 
 <TypeTable
   type={{
     fromDate: { type: "string", description: "First day counted (UTC), as YYYY-MM-DD." },
     toDate: { type: "string", description: "Last day counted (UTC, today), as YYYY-MM-DD." },
     total: { type: "QualitySummaryInput", description: "Every grade in the window." },
-    days: { type: "QualityDayInput[]", description: "One entry per UTC day that has a grade, oldest first." },
-    versions: { type: "QualityVersionInput[]", description: "One entry per agent version that has a grade in the window, most recently seen first." },
+    days: { type: "QualityDayInput[]", description: "One entry per UTC day that has a grade or a run that ended with no answer, oldest first." },
+    versions: { type: "QualityVersionInput[]", description: "One entry per agent version that has a grade or a run that ended with no answer in the window, most recently seen first." },
     agreement: { type: "JudgeAgreementInput[]", description: "Where people's thumbs and the AI judge disagree, one entry per judge rubric version, most recently seen first." },
   }}
 />
@@ -645,6 +653,7 @@ ListFlaggedScoresByAgentRequest lists the failed grades of one agent's runs in o
     pageSize: { type: "number", description: "The most entries to return: 0 asks for the default page of 50, and a size above 100 is read as 100." },
     pageToken: { type: "string", description: "The previous response's next_page_token, to continue that list; every other field must equal that request's, or the call is refused." },
     labels: { type: "Record<string, string>", description: "Only resources carrying every label given, each matched exactly (AND)." },
+    agentVersionHash: { type: "string", description: "Only the grades of runs of this agent version, by its content hash (QualityVersion.agent_version_hash)." },
   }}
 />
 

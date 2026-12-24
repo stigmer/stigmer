@@ -25,5 +25,6 @@ export {
 export {
   FLAGGED_PAGE_SIZE,
   useFlaggedRuns,
+  type UseFlaggedRunsOptions,
   type UseFlaggedRunsReturn,
 } from "./useFlaggedRuns.js";

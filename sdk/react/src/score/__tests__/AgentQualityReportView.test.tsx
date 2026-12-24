@@ -1,36 +1,39 @@
 /**
- * Pins the report at the top of the agent's Quality tab, rendered through
- * the tab itself so the grading settings below it are proven to stay:
- * a loading region while the report is read; "No graded runs in the last
- * N days" for an agent with none, the window picker asking again for 7
- * days; a refusal showing the server's message while the flagged list
- * still loads; the tiles with each rate beside its count and the judge's
- * per-rubric rates at its current rules; the version table labelled by
- * tag and "unversioned", with each version's latest finished eval linking
- * through onOpenEval (found on whichever page of the evals holds it) and
- * "no eval" where there is none, an untagged version named by the day it
- * was applied, and the judge's questions in words with headings that wrap;
- * and the flagged list naming each conversation (its title, else its
- * request's first words) and why it was flagged (the viewer's own note,
- * another member's kept theirs), dated to the minute in UTC, with links
- * that call onNavigateToRun.
+ * Pins the Checks counts of an agent's Quality (`AgentQualityReportView`),
+ * rendered on its own: a loading region while the report is read; "There
+ * were none in the last N days" for an agent with no finished run, and the
+ * window picker ("How far back") asking again for 7 days; a refusal showing
+ * the server's message in the SDK's error pattern, a permission refusal
+ * included; the too-large refusal (`QUALITY_REPORT_TOO_LARGE`) drawn as its
+ * own notice with "Show N days" for the next shorter window, called back
+ * through onDaysChange, or read again when the view keeps its own days;
+ * each automatic check's count, what it didn't apply to, and the day by
+ * day pass rate; people's thumbs; the AI judge's questions in words, each
+ * with its count or "Doesn't apply", "Not asked" while it is off, and where
+ * people and the judge differ; the scope line naming whose runs are
+ * counted (the current version, or every version when nobody used it);
+ * "What isn't here" counting the runs that ended with no answer, zero and
+ * not; and the ask for an organization when none is active.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
-import { Code } from "@connectrpc/connect";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
-import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
-import { AgentQualityTab } from "../../agent/AgentQualityTab";
+import {
+  AgentQualityReportSchema,
+  type AgentQualityReport,
+} from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import {
+  AgentQualityReportView,
+  QUALITY_REPORT_TOO_LARGE,
+  isReportTooLarge,
+} from "../AgentQualityReportView";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
-import { VERSION_HASH, emptyReport, flaggedScore, qualityReport } from "./quality-fixture";
-
-vi.mock("../../models/ModelSelector.js", () => ({
-  ModelSelector: () => <span>model picker</span>,
-}));
+import { VERSION_HASH, emptyReport } from "./quality-fixture";
 
 afterEach(() => {
   cleanup();
@@ -41,110 +44,232 @@ const agent = create(AgentSchema, {
   metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" },
 });
 
-function client(
-  report: () => Promise<AgentQualityReport>,
-  opts: {
-    readonly evals?: ReturnType<typeof agentEvalRunWith>[];
-    /** The evals as pages, each read by the token the one before names. */
-    readonly evalPages?: Record<string, { entries: ReturnType<typeof agentEvalRunWith>[]; nextPageToken: string }>;
-  } = {},
-) {
+/** An older version of the agent, applied before the current one. */
+const OLDER_HASH = "b".repeat(64);
+
+interface Criterion {
+  readonly name: string;
+  readonly passed: number;
+  readonly failed: number;
+  readonly notApplicable?: number;
+}
+
+interface Tally {
+  readonly metric: string;
+  readonly evaluatorVersion: string;
+  readonly passed: number;
+  readonly failed: number;
+  readonly pending?: number;
+  readonly criteria?: readonly Criterion[];
+}
+
+function summary(runs: number, metrics: readonly Tally[], failedRuns = 0) {
+  return {
+    runs,
+    failedRuns,
+    metrics: metrics.map((tally) => ({
+      metric: tally.metric,
+      evaluatorVersion: tally.evaluatorVersion,
+      passed: tally.passed,
+      failed: tally.failed,
+      notGraded: 0,
+      pending: tally.pending ?? 0,
+      criteria: (tally.criteria ?? []).map((criterion) => ({
+        name: criterion.name,
+        passed: criterion.passed,
+        failed: criterion.failed,
+        notApplicable: criterion.notApplicable ?? 0,
+      })),
+    })),
+  };
+}
+
+/**
+ * The current version's twelve finished runs: two failed a check, the
+ * judge graded six (one more in flight), people rated four.
+ */
+const CURRENT_TALLIES: readonly Tally[] = [
+  { metric: "feedback", evaluatorVersion: "", passed: 3, failed: 1 },
+  {
+    metric: "judge",
+    evaluatorVersion: "judge-v2",
+    passed: 4,
+    failed: 2,
+    pending: 1,
+    criteria: [
+      { name: "did-the-task", passed: 4, failed: 2 },
+      { name: "made-nothing-up", passed: 5, failed: 0, notApplicable: 1 },
+      { name: "acted-only-as-asked", passed: 0, failed: 0, notApplicable: 6 },
+      { name: "asked-when-unclear", passed: 6, failed: 0 },
+    ],
+  },
+  {
+    metric: "run-health",
+    evaluatorVersion: "health-v1",
+    passed: 10,
+    failed: 2,
+    criteria: [
+      { name: "no-repeated-calls", passed: 11, failed: 1 },
+      { name: "last-action-succeeded", passed: 8, failed: 1, notApplicable: 3 },
+      { name: "structured-output-delivered", passed: 0, failed: 0, notApplicable: 12 },
+    ],
+  },
+];
+
+/** The older version's two finished runs, both passing the checks. */
+const OLDER_TALLIES: readonly Tally[] = [
+  { metric: "run-health", evaluatorVersion: "health-v1", passed: 2, failed: 0 },
+];
+
+/**
+ * A report over the current version and an older one, or, with
+ * `currentUsed: false`, over the older one alone; `failed` sets the runs
+ * that ended with no answer, the current version's and in all.
+ */
+function report(
+  opts: { readonly currentUsed?: boolean; readonly failed?: { readonly current: number; readonly total: number } } = {},
+): AgentQualityReport {
+  const currentUsed = opts.currentUsed ?? true;
+  const failed = opts.failed ?? { current: 2, total: 3 };
+  return create(AgentQualityReportSchema, {
+    fromDate: "2026-11-25",
+    toDate: "2026-12-24",
+    total: currentUsed
+      ? summary(14, CURRENT_TALLIES, failed.total)
+      : summary(2, OLDER_TALLIES, failed.total),
+    days: [
+      { date: "2026-12-01", summary: summary(2, OLDER_TALLIES) },
+      ...(currentUsed
+        ? [
+            { date: "2026-12-10", summary: summary(6, CURRENT_TALLIES) },
+            { date: "2026-12-20", summary: summary(6, CURRENT_TALLIES) },
+          ]
+        : []),
+    ],
+    versions: [
+      ...(currentUsed
+        ? [
+            {
+              agentVersionHash: VERSION_HASH,
+              firstDate: "2026-12-10",
+              lastDate: "2026-12-20",
+              summary: summary(12, CURRENT_TALLIES, failed.current),
+            },
+          ]
+        : []),
+      {
+        agentVersionHash: OLDER_HASH,
+        firstDate: "2026-12-01",
+        lastDate: "2026-12-01",
+        summary: summary(2, OLDER_TALLIES, failed.total - failed.current),
+      },
+    ],
+    agreement: [{ evaluatorVersion: "judge-v2", runs: 6, thumbsDownNoneFailed: 1 }],
+  });
+}
+
+function client(read: (req: { readonly days: number }) => Promise<AgentQualityReport>) {
   return {
     score: {
-      getAgentQualityReport: vi.fn(report),
-      listFlaggedByAgent: vi.fn(async () => ({ entries: [
-          flaggedScore("s1", "run-health", "run_health_1", ["loop"], VERSION_HASH, "", {
-            sessionId: "ses_ledger",
-            at: Date.UTC(2026, 11, 3, 17, 48, 30),
-          }),
-          flaggedScore("s2", "feedback", "run_thumbs_1", [], "", "It never wrote the variance report.", {
-            sessionId: "ses_untitled",
-            createdBy: "ida_me",
-          }),
-        ],
-        nextPageToken: "" })),
-    },
-    identityAccount: {
-      whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })),
-    },
-    session: {
-      get: vi.fn(async (id: string) => ({
-        spec: { subject: id === "ses_ledger" ? "Reconcile the October ledger" : "" },
-      })),
-    },
-    run: {
-      get: vi.fn(async () => ({
-        spec: { message: "Pull the budget lines for marketing and finance for the quarter" },
-      })),
+      getAgentQualityReport: vi.fn(read),
     },
     agent: {
       listVersions: vi.fn(async () => ({
         entries: [
-          { versionHash: VERSION_HASH, tag: "v2", isCurrent: true },
-          { versionHash: "f".repeat(64), tag: "", appliedAt: { seconds: BigInt(Date.UTC(2026, 11, 4) / 1000), nanos: 0 } },
+          { versionHash: VERSION_HASH, number: 8, isCurrent: true, appliedAt: timestampFromMs(Date.UTC(2026, 11, 10)) },
+          { versionHash: OLDER_HASH, number: 7, isCurrent: false, appliedAt: timestampFromMs(Date.UTC(2026, 11, 1)) },
         ],
         nextPageToken: "",
       })),
     },
-    evalrun: {
-      listByAgent: vi.fn(async (req: { pageToken: string }) =>
-        opts.evalPages?.[req.pageToken] ?? { entries: opts.evals ?? [], nextPageToken: "" },
-      ),
-    },
-    scoringrule: {
-      getByAgent: vi.fn(async () => {
-        throw new StigmerError("not-found", "no scoring rule", Code.NotFound);
-      }),
-      create: vi.fn(),
-      update: vi.fn(),
-    },
   };
 }
 
-describe("AgentQualityReportView in the Quality tab", () => {
-  it("shows a loading region while the report is read, and the settings below", async () => {
-    render(<AgentQualityTab agent={agent} />, {
+/** The refusal the server gives a report too large to count at once. */
+function tooLarge(): StigmerError {
+  const message = "too many grades to count at once: pick fewer days";
+  return new StigmerError("failed-precondition", message, Code.FailedPrecondition, {
+    cause: new ConnectError(message, Code.FailedPrecondition, undefined, [
+      { desc: ErrorInfoSchema, value: { reason: QUALITY_REPORT_TOO_LARGE } },
+    ]),
+  });
+}
+
+/** A counted line by its label: the label, what it means, and its count. */
+function rowOf(label: string): HTMLElement {
+  const row = screen.getByText(label).parentElement?.parentElement;
+  if (!row) throw new Error(`no row for ${label}`);
+  return row;
+}
+
+/** The scope line under "Real conversations". */
+function scopeLine(): HTMLElement {
+  const line = screen.getByText(/Each finished run, one message answered, can be checked in three ways\./);
+  return line;
+}
+
+describe("AgentQualityReportView", () => {
+  it("shows a loading region while the report is read", async () => {
+    render(<AgentQualityReportView agent={agent} />, {
       wrapper: orgWrapper(client(() => new Promise<AgentQualityReport>(() => {}))),
     });
-    expect(await screen.findByText("Loading how this agent's runs went")).toBeDefined();
-    expect(
-      screen.getByText("Loading how this agent's runs went").parentElement?.getAttribute("aria-busy"),
-    ).toBe("true");
-    expect(await screen.findByRole("switch")).toBeDefined();
+    const label = await screen.findByText("Loading how this agent's runs were checked");
+    expect(label.parentElement?.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByText("Counting the last 90 days.")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Real conversations" })).toBeDefined();
   });
 
-  it("says plainly when no run was graded, and asks again for another window", async () => {
+  it("says plainly when no run finished, and asks again for another window", async () => {
     const mock = client(async () => emptyReport());
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    expect(await screen.findByText("No graded runs in the last 30 days.")).toBeDefined();
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    expect(await screen.findByText(/There were none in the last 90 days\.$/)).toBeDefined();
     expect(mock.score.getAgentQualityReport).toHaveBeenCalledWith(
-      expect.objectContaining({ org: ACME_ID, agentId: "agt_1", days: 30 }),
+      expect.objectContaining({ org: ACME_ID, agentId: "agt_1", days: 90 }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
-    expect(await screen.findByText("No graded runs in the last 7 days.")).toBeDefined();
-    expect(mock.score.getAgentQualityReport).toHaveBeenCalledWith(expect.objectContaining({ days: 7 }));
-    expect(screen.getByRole("button", { name: "7 days" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(rowOf("It didn\u2019t get stuck")).getByText("No runs")).toBeDefined();
+    expect(screen.getAllByText("No runs")).toHaveLength(3);
+    expect(within(rowOf("Did the task")).getByText("None yet")).toBeDefined();
+    // Nothing finished and nothing failed: no count of runs with no answer.
+    expect(screen.queryByText(/ended that way\.$/)).toBeNull();
+
+    const picker = screen.getByRole("group", { name: "How far back" });
+    expect(within(picker).getByRole("button", { name: "90 days" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(picker).getByRole("button", { name: "7 days" }));
+    expect(await screen.findByText(/There were none in the last 7 days\.$/)).toBeDefined();
+    expect(screen.getByText("Counting the last 7 days.")).toBeDefined();
+    expect(mock.score.getAgentQualityReport).toHaveBeenLastCalledWith(expect.objectContaining({ days: 7 }));
+    expect(within(picker).getByRole("button", { name: "7 days" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("shows a refusal's message, and still lists the flagged runs", async () => {
-    render(<AgentQualityTab agent={agent} />, {
+  it("hands a picked window to the host when it keeps the days", async () => {
+    const onDaysChange = vi.fn();
+    const mock = client(async () => report());
+    render(<AgentQualityReportView agent={agent} days={30} onDaysChange={onDaysChange} />, {
+      wrapper: orgWrapper(mock),
+    });
+    expect(await screen.findByText("Counting the last 30 days.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    expect(onDaysChange).toHaveBeenCalledWith(7);
+    // The host keeps the days: until it passes 7, the view counts 30.
+    expect(screen.getByText("Counting the last 30 days.")).toBeDefined();
+    expect(mock.score.getAgentQualityReport).not.toHaveBeenCalledWith(expect.objectContaining({ days: 7 }));
+  });
+
+  it("shows a refusal's message in the SDK's error pattern", async () => {
+    render(<AgentQualityReportView agent={agent} />, {
       wrapper: orgWrapper(
         client(async () => {
-          throw new StigmerError(
-            "failed-precondition",
-            "too many grades to count at once: pick fewer days",
-            Code.FailedPrecondition,
-          );
+          throw new StigmerError("unavailable", "the report is unavailable right now", Code.Unavailable);
         }),
       ),
     });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("too many grades to count at once: pick fewer days");
-    expect(await screen.findByRole("list", { name: "Flagged conversations" })).toBeDefined();
+    expect(alert.textContent).toContain("the report is unavailable right now");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeDefined();
   });
 
   it("shows a permission refusal in the SDK's error pattern", async () => {
-    render(<AgentQualityTab agent={agent} />, {
+    render(<AgentQualityReportView agent={agent} />, {
       wrapper: orgWrapper(
         client(async () => {
           throw new StigmerError("permission-denied", "you cannot view this organization", Code.PermissionDenied);
@@ -156,177 +281,200 @@ describe("AgentQualityReportView in the Quality tab", () => {
     expect(alert.textContent).toContain("you cannot view this organization");
   });
 
-  it("shows each rate beside its count, the judge per rubric at its current rules", async () => {
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => qualityReport())) });
-    const runs = await screen.findByRole("region", { name: "Runs graded" });
-    expect(within(runs).getByText("12")).toBeDefined();
-    const health = screen.getByRole("region", { name: "Run health" });
-    expect(within(health).getByText("83% passed")).toBeDefined();
-    expect(within(health).getByText("of 12 runs checked")).toBeDefined();
-    const task = screen.getByRole("region", { name: "AI judge: task" });
-    expect(within(task).getByText("50% passed")).toBeDefined();
-    expect(within(task).getByText("of 6 runs graded")).toBeDefined();
-    const honest = screen.getByRole("region", { name: "AI judge: honest" });
-    expect(within(honest).getByText("of 5 runs graded")).toBeDefined();
-    expect(within(screen.getByRole("region", { name: "Thumbs" })).getByText("3 up · 1 down")).toBeDefined();
-    expect(screen.getByText(/The AI judge's rules changed in these days/)).toBeDefined();
-    expect(screen.getByRole("img", { name: "AI judge, task, daily pass rate" })).toBeDefined();
-    // The settings form still follows the report.
-    expect(await screen.findByRole("switch")).toBeDefined();
+  it("knows the too-large refusal by its reason", () => {
+    expect(isReportTooLarge(tooLarge())).toBe(true);
+    expect(isReportTooLarge(new StigmerError("failed-precondition", "other", Code.FailedPrecondition))).toBe(false);
+    expect(isReportTooLarge(null)).toBe(false);
   });
 
-  it("tables each version with its latest finished eval, or no eval", async () => {
-    const onOpenEval = vi.fn();
-    const evals = [
-      agentEvalRunWith(
-        [{ slug: "p", cases: [{ name: "a", score: 1 }, { name: "b", score: 1 }, { name: "c", score: 0 }, { name: "d", score: 1 }] }],
-        { id: "evr_new", version: VERSION_HASH },
-      ),
-      agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "evr_old", version: VERSION_HASH }),
-    ];
-    render(<AgentQualityTab agent={agent} onOpenEval={onOpenEval} />, {
-      wrapper: orgWrapper(client(async () => qualityReport(), { evals })),
+  it("draws a report too large to count as its own notice, offering the next shorter window", async () => {
+    const onDaysChange = vi.fn();
+    const mock = client(async () => {
+      throw tooLarge();
     });
-    const table = await screen.findByRole("table", { name: "By agent version" });
-    const tagged = await within(table).findByRole("row", { name: /^v2 / });
-    expect(within(tagged).getByText("83% of 6")).toBeDefined();
-    expect(within(tagged).getByText("3 up · 1 down")).toBeDefined();
-    const evalLink = await within(tagged).findByRole("button", { name: "75% of 4 cases" });
-    fireEvent.click(evalLink);
-    expect(onOpenEval).toHaveBeenCalledWith("evr_new");
-    const unversioned = within(table).getByRole("row", { name: /^unversioned / });
-    expect(within(unversioned).getByText("no eval")).toBeDefined();
-    // The judge's current rules never graded the unversioned day.
-    expect(within(unversioned).getAllByText("—").length).toBeGreaterThan(0);
-  });
-
-  it("finds a version's latest finished eval on a later page of the agent's evals", async () => {
-    const onOpenEval = vi.fn();
-    const evalPages = {
-      "": {
-        entries: [
-          agentEvalRunWith([{ slug: "p", cases: [{ name: "a" }] }], {
-            id: "evr_running",
-            version: VERSION_HASH,
-            phase: EvalRunPhase.running,
-          }),
-        ],
-        nextPageToken: "page-2",
-      },
-      "page-2": {
-        entries: [agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 1 }] }], { id: "evr_late", version: VERSION_HASH })],
-        nextPageToken: "",
-      },
-    };
-    render(<AgentQualityTab agent={agent} onOpenEval={onOpenEval} />, {
-      wrapper: orgWrapper(client(async () => qualityReport(), { evalPages })),
+    const { rerender } = render(<AgentQualityReportView agent={agent} days={90} onDaysChange={onDaysChange} />, {
+      wrapper: orgWrapper(mock),
     });
-    const table = await screen.findByRole("table", { name: "By agent version" });
-    const tagged = await within(table).findByRole("row", { name: /^v2 / });
-    fireEvent.click(await within(tagged).findByRole("button", { name: "100% of 1 case" }));
-    expect(onOpenEval).toHaveBeenCalledWith("evr_late");
+    expect(await screen.findByText("Too many to count at once.")).toBeDefined();
+    expect(screen.getByText(/This agent has too many runs in the last 90 days to count in one go\./)).toBeDefined();
+    expect(screen.getByText("Pick a shorter time. Nothing is wrong with the agent.")).toBeDefined();
+    // Not the error pattern: the server's message is not shown.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/pick fewer days/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show 30 days" }));
+    expect(onDaysChange).toHaveBeenCalledWith(30);
+
+    rerender(<AgentQualityReportView agent={agent} days={30} onDaysChange={onDaysChange} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show 7 days" }));
+    expect(onDaysChange).toHaveBeenLastCalledWith(7);
+
+    // At the shortest window there is nothing shorter to offer.
+    rerender(<AgentQualityReportView agent={agent} days={7} onDaysChange={onDaysChange} />);
+    expect(await screen.findByText(/too many runs in the last 7 days/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /^Show \d+ days$/ })).toBeNull();
   });
 
-  it("lists each flagged conversation as a row: its title and why, the badge, the time and the version, and the row opens it", async () => {
-    const onNavigateToRun = vi.fn();
-    render(<AgentQualityTab agent={agent} onNavigateToRun={onNavigateToRun} />, {
-      wrapper: orgWrapper(client(async () => qualityReport())),
+  it("reads the shorter window itself when it keeps its own days", async () => {
+    const mock = client(async ({ days }) => {
+      if (days === 90) throw tooLarge();
+      return report();
     });
-    const list = await screen.findByRole("list", { name: "Flagged conversations" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
-    expect(screen.getByText("2 in the last 30 days")).toBeDefined();
-    const [health, thumbs] = within(list).getAllByRole("listitem");
-    expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
-    expect(within(health!).getByText("Run health: private reason for loop")).toBeDefined();
-    // Each cell says its column in words for a screen reader.
-    expect(health!.textContent).toContain("Why: Check failed");
-    expect(health!.textContent).toContain("When: 2026-12-03 17:48 UTC");
-    expect(health!.textContent).toContain("Version: v2");
-    // No title: the request's first words stand in, read from the run.
-    expect(await within(thumbs!).findByText("Pull the budget lines for marketing and\u2026")).toBeDefined();
-    expect(within(thumbs!).getByText("Your note: \u201cIt never wrote the variance report.\u201d")).toBeDefined();
-    expect(thumbs!.textContent).toContain("Why: Thumbs down");
-    expect(thumbs!.textContent).toContain("When: 2026-10-10 12:00 UTC");
-    expect(thumbs!.textContent).toContain("Version: unversioned");
-    // One act per row, the conversation's title: no "Open run" beside it.
-    expect(within(health!).getAllByRole("button")).toHaveLength(1);
-    fireEvent.click(within(health!).getByRole("button", { name: "Reconcile the October ledger" }));
-    expect(onNavigateToRun).toHaveBeenCalledWith("run_health_1");
-    // The column line is for the eye alone.
-    expect(screen.getByText("When (UTC)").closest("[aria-hidden]")).not.toBeNull();
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    fireEvent.click(await screen.findByRole("button", { name: "Show 30 days" }));
+    expect(await screen.findByText("Counting the last 30 days.")).toBeDefined();
+    expect(mock.score.getAgentQualityReport).toHaveBeenLastCalledWith(expect.objectContaining({ days: 30 }));
+    expect(await screen.findByText("11 of 12")).toBeDefined();
+    expect(screen.getByRole("button", { name: "30 days" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("keeps another member's note theirs", async () => {
-    const mock = client(async () => qualityReport());
-    mock.score.listFlaggedByAgent.mockResolvedValueOnce({
-      entries: [flaggedScore("s9", "feedback", "run_x", [], VERSION_HASH, "their own words", { createdBy: "ida_other" })],
-      nextPageToken: "",
-    });
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    const list = await screen.findByRole("list", { name: "Flagged conversations" });
-    expect(await within(list).findByText("Thumbs down from another member.")).toBeDefined();
-    expect(list.textContent).not.toContain("their own words");
+  it("counts each automatic check, says what it didn't apply to, and draws its days", async () => {
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(client(async () => report())) });
+    const stuck = await waitFor(() => rowOf("It didn\u2019t get stuck"));
+    expect(within(stuck).getByText("11 of 12")).toBeDefined();
+    expect(stuck.textContent).toContain("No step was taken three times in a row with the same result.");
+
+    const lastStep = rowOf("It didn\u2019t stop on a failed step");
+    expect(within(lastStep).getByText("8 of 9")).toBeDefined();
+    expect(lastStep.textContent).toContain("The last tool it used worked. Doesn\u2019t apply to 3 that used no tools.");
+
+    const shape = rowOf("It kept to the shape asked for");
+    expect(within(shape).getByText("Doesn\u2019t apply")).toBeDefined();
+    expect(shape.textContent).toContain("No run was asked for one.");
+
+    expect(screen.getByText("passed all that apply", { exact: false }).textContent).toBe("10 of 12 passed all that apply");
+    expect(screen.getByText("Stigmer looks at every finished run. Free.")).toBeDefined();
+
+    // Day by day opens the checks' daily pass rate.
+    const checksDays = screen.getByRole("button", { name: "Day by day Automatic checks" });
+    fireEvent.click(checksDays);
+    const chart = screen.getByRole("img", { name: "Runs that passed every check, each day" });
+    const described = document.getElementById(chart.getAttribute("aria-describedby") ?? "");
+    expect(described?.textContent).toContain("83%");
+    expect(checksDays.textContent).toBe("Hide the days");
+    expect(screen.getByRole("button", { name: "Hide the days Automatic checks" })).toBe(checksDays);
   });
 
-  it("names an untagged version by the day it was applied, never a hash", async () => {
-    const report = qualityReport();
-    const untagged = "f".repeat(64);
-    report.versions.push({ ...report.versions[0]!, agentVersionHash: untagged });
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => report)) });
-    const table = await screen.findByRole("table", { name: "By agent version" });
-    expect(await within(table).findByRole("row", { name: /^applied 2026-12-04 / })).toBeDefined();
-    expect(table.textContent).not.toContain("f".repeat(12));
-  });
-
-  it("heads the judge's columns with its questions in words, and lets them wrap", async () => {
-    const report = qualityReport();
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => report)) });
-    const table = await screen.findByRole("table", { name: "By agent version" });
-    const head = within(table).getByRole("columnheader", { name: "AI judge: task" });
-    expect(head.className).not.toContain("stg:whitespace-nowrap");
-  });
-
-  it("lists flagged conversations without links when the host gives no route", async () => {
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => qualityReport())) });
-    const list = await screen.findByRole("list", { name: "Flagged conversations" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
-    expect(within(list).queryByRole("button")).toBeNull();
-  });
-
-  it("asks for an organization when none is active", async () => {
-    render(<AgentQualityTab agent={agent} />, {
-      wrapper: orgWrapper(client(async () => qualityReport()), []),
-    });
+  it("counts people's thumbs", async () => {
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(client(async () => report())) });
+    expect(await screen.findByText("3 up, 1 down")).toBeDefined();
+    expect(screen.getByText("4 ratings")).toBeDefined();
     expect(
-      await screen.findByText("Pick an organization to see how this agent's runs went in it."),
+      screen.getByText("People using it inside your product or through a chat link aren't offered thumbs."),
     ).toBeDefined();
   });
 
-  it("shows the flagged list's own refusal in the SDK's error pattern", async () => {
-    const mock = client(async () => qualityReport());
-    mock.score.listFlaggedByAgent.mockRejectedValue(
-      new StigmerError("unavailable", "the flagged list is unavailable", Code.Unavailable),
+  it("asks the judge's questions in words, each with its count or doesn't apply", async () => {
+    render(
+      <AgentQualityReportView
+        agent={agent}
+        judge={<span>Judged by a small model.</span>}
+        judgeTrouble={<p>The judge has no key.</p>}
+      />,
+      { wrapper: orgWrapper(client(async () => report())) },
     );
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole("alert").some((alert) =>
-          (alert.textContent ?? "").includes("the flagged list is unavailable"),
-        ),
-      ).toBe(true),
-    );
+    const task = await waitFor(() => rowOf("Did the task"));
+    expect(within(task).getByText("4 of 6")).toBeDefined();
+    expect(task.textContent).toContain("It did what was asked, all of it, or said what it left out.");
+
+    const honest = rowOf("Made nothing up");
+    expect(within(honest).getByText("5 of 5")).toBeDefined();
+    expect(honest.textContent).toContain("Doesn\u2019t apply to 1 that claimed nothing to check.");
+
+    // A question that never applied says so, and why.
+    const asked = rowOf("Did only what was asked");
+    expect(within(asked).getByText("Doesn\u2019t apply")).toBeDefined();
+    expect(asked.textContent).toContain("Doesn\u2019t apply to 6 that changed nothing.");
+
+    expect(within(rowOf("Asked when unclear")).getByText("6 of 6")).toBeDefined();
+    expect(screen.getByText("passed every question", { exact: false }).textContent).toBe("4 of 6 passed every question");
+    expect(screen.getByText("1 run is being graded now.")).toBeDefined();
+    expect(screen.getByText("Judged by a small model.")).toBeDefined();
+    expect(screen.getByText("The judge has no key.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Where people and the judge differ, in every version: 1 answer people marked down, the judge passed.",
+      ),
+    ).toBeDefined();
   });
 
-  it("says none were found yet, and offers to look further back, when a first page is empty but more may follow", async () => {
-    // No count while nothing is listed and more may follow: "0+" says nothing.
-    const mock = client(async () => qualityReport());
-    mock.score.listFlaggedByAgent.mockResolvedValueOnce({ entries: [], nextPageToken: "t1" });
-    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    expect(await screen.findByText("No flagged conversations among the most recent grades.")).toBeDefined();
-    expect(screen.queryByText(/in the last 30 days$/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Look further back" }));
-    const list = await screen.findByRole("list", { name: "Flagged conversations" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
-    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+  it("says Not asked for each question while the judge is off", async () => {
+    render(<AgentQualityReportView agent={agent} judgeOn={false} />, {
+      wrapper: orgWrapper(client(async () => report())),
+    });
+    await screen.findByText("11 of 12");
+    expect(screen.getAllByText("Not asked")).toHaveLength(4);
+    expect(screen.queryByText(/passed every question/)).toBeNull();
+    expect(screen.queryByText(/is being graded now/)).toBeNull();
+    expect(screen.queryByText(/Where people and the judge differ/)).toBeNull();
+  });
+
+  it("names the current version as whose runs are counted, and counts its runs with no answer", async () => {
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(client(async () => report())) });
+    await waitFor(() =>
+      expect(scopeLine().textContent).toContain("These count the current version, version 8."),
+    );
+    expect(screen.getByText("What isn't here")).toBeDefined();
+    expect(
+      screen.getByText("Runs that failed or hit a limit before answering aren\u2019t here: there was no answer to check."),
+    ).toBeDefined();
+    expect(screen.getByText("2 runs of this version ended that way.")).toBeDefined();
+    expect(screen.getByText(/^Days are UTC\./)).toBeDefined();
+  });
+
+  it("says when none of the current version's runs ended with no answer", async () => {
+    render(<AgentQualityReportView agent={agent} />, {
+      wrapper: orgWrapper(client(async () => report({ failed: { current: 0, total: 0 } }))),
+    });
+    expect(await screen.findByText("None of this version\u2019s runs ended that way.")).toBeDefined();
+  });
+
+  it("counts every version when nobody has used the current one, and says so", async () => {
+    const mock = client(async () => report({ currentUsed: false, failed: { current: 0, total: 3 } }));
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    await waitFor(() => expect(mock.agent.listVersions).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(scopeLine().textContent).toContain("Nobody has used the current version, so these count every version."),
+    );
+    expect(await screen.findByText("3 runs ended that way.")).toBeDefined();
+    expect(screen.getByText("passed all that apply", { exact: false }).textContent).toBe("2 of 2 passed all that apply");
+  });
+
+  it("says when none of every version's runs ended with no answer", async () => {
+    const mock = client(async () => report({ currentUsed: false, failed: { current: 0, total: 0 } }));
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    await waitFor(() => expect(mock.agent.listVersions).toHaveBeenCalled());
+    expect(await screen.findByText("None of its runs ended that way.")).toBeDefined();
+  });
+
+  it("counts other versions' runs with no answer as every version's, never this version's, when none finished", async () => {
+    const mock = client(async () =>
+      create(AgentQualityReportSchema, {
+        fromDate: "2026-11-24",
+        toDate: "2026-12-23",
+        total: { runs: 0, failedRuns: 3 },
+        versions: [{ agentVersionHash: OLDER_HASH, summary: { runs: 0, failedRuns: 3 } }],
+      }),
+    );
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    expect(await screen.findByText("3 runs ended that way.")).toBeDefined();
+    expect(screen.queryByText(/of this version ended that way/)).toBeNull();
+  });
+
+  it("says whose runs are counted only once the agent's versions are read", async () => {
+    const mock = client(async () => report({ currentUsed: true }));
+    mock.agent.listVersions.mockImplementation(() => new Promise(() => undefined));
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock) });
+    await waitFor(() => expect(mock.score.getAgentQualityReport).toHaveBeenCalled());
+    await screen.findByText(/ended that way\.$/);
+    expect(scopeLine().textContent).not.toMatch(/Nobody has used|These count/);
+  });
+
+  it("asks for an organization when none is active", async () => {
+    const mock = client(async () => report());
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(mock, []) });
+    expect(
+      await screen.findByText("Pick an organization to see how this agent's runs went in it."),
+    ).toBeDefined();
+    expect(mock.score.getAgentQualityReport).not.toHaveBeenCalled();
   });
 });

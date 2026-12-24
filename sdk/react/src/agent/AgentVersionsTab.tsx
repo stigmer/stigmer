@@ -18,7 +18,7 @@ import { plural } from "./overview/anatomy-words.js";
 import { CompareVersionsDialog } from "./versions/CompareVersionsDialog.js";
 import { GoBackDialog } from "./versions/GoBackDialog.js";
 import { TagVersionDialog } from "./versions/TagVersionDialog.js";
-import { usePinWords } from "./versions/useSubagentReads.js";
+import { useCompareWords } from "./versions/useCompareWords.js";
 import { useVersionResults } from "./versions/useVersionResults.js";
 import { VersionAsItWas } from "./versions/VersionAsItWas.js";
 import { VersionDetail } from "./versions/VersionDetail.js";
@@ -121,18 +121,7 @@ export function AgentVersionsTab({
   const currentLabel = wentBack ? "Current again" : "Current";
   const lastSave = lastSaveOf(agent, viewerId);
 
-  const subagentRefs = useMemo(() => {
-    const refs: ApiResourceReference[] = [...(agent.spec?.subagents ?? [])];
-    for (const entry of versions) refs.push(...(getSpec(entry.id)?.subagents ?? []));
-    return refs;
-  }, [agent.spec, versions, getSpec]);
-  const pinWords = usePinWords(subagentRefs);
-  // A model reads as the registry names it, as the header's facts and Run defaults do.
-  const { getModel } = useModelRegistry({ harness: agentHarnessOf(agent.spec) });
-  const words: CompareWords = useMemo(
-    () => ({ pin: pinWords, model: (name: string) => getModel(name)?.displayName ?? name }),
-    [pinWords, getModel],
-  );
+  const words = useCompareWords(agent, versions, getSpec);
   const results = useVersionResults(
     agent,
     useMemo(() => versions.map((entry) => entry.id), [versions]),
@@ -361,6 +350,7 @@ export function AgentVersionsTab({
           summaryOf={results.summaryOf}
           resultOf={results.of}
           context={results.context}
+          casesOf={results.casesOf}
           words={words}
         />
       )}

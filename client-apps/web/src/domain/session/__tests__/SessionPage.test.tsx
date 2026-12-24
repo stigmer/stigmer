@@ -7,8 +7,8 @@
  * where a session can be shared with people (not the open-source edition);
  * and the viewer's next step is the journey's line, for the session's agent
  * in the active organization, with the console's routes. A test made from
- * an answer opens its eval run on the conversation's agent's Evals tab
- * (`?tab=evals&evalRun=`), and each try its run. The hook's own behaviour is
+ * an answer opens its eval run on the conversation's agent's Quality tab, at Runs
+ * (`?tab=quality&evalRun=`), and each try its run. The hook's own behaviour is
  * pinned in @stigmer/react-sdk.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -129,12 +129,12 @@ describe("web SessionPage", () => {
     expect(agentHref({ org: "org_acme", slug: "fixer" })).toBe("/library/agents/acme/fixer");
   });
 
-  it("opens a test's eval run on the conversation's agent's Evals tab, and a try on its run", () => {
+  it("opens a case's eval run on the conversation's agent's Quality tab, and a try on its run", () => {
     render(<SessionPageInner id="ses_1" />);
 
     const props = page.viewer.at(-1)!;
     (props.onOpenEvalRun as (agentId: string, evalRunId: string) => void)("agt_1", "evr_1");
-    expect(page.pushed).toEqual(["/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1"]);
+    expect(page.pushed).toEqual(["/library/agents/acme/variance-reporter?tab=quality&evalRun=evr_1"]);
     (props.onNavigateToRun as (runId: string) => void)("run_try_1");
     expect(page.runs).toEqual(["run_try_1"]);
   });

@@ -114,14 +114,16 @@ class RuleAgreement(_message.Message):
     def __init__(self, name: _Optional[str] = ..., failed_thumbs_down: _Optional[int] = ..., failed_thumbs_up: _Optional[int] = ..., passed_thumbs_down: _Optional[int] = ..., passed_thumbs_up: _Optional[int] = ...) -> None: ...
 
 class QualitySummary(_message.Message):
-    __slots__ = ("runs", "metrics", "flagged_runs")
+    __slots__ = ("runs", "metrics", "flagged_runs", "failed_runs")
     RUNS_FIELD_NUMBER: _ClassVar[int]
     METRICS_FIELD_NUMBER: _ClassVar[int]
     FLAGGED_RUNS_FIELD_NUMBER: _ClassVar[int]
+    FAILED_RUNS_FIELD_NUMBER: _ClassVar[int]
     runs: int
     metrics: _containers.RepeatedCompositeFieldContainer[MetricTally]
     flagged_runs: int
-    def __init__(self, runs: _Optional[int] = ..., metrics: _Optional[_Iterable[_Union[MetricTally, _Mapping]]] = ..., flagged_runs: _Optional[int] = ...) -> None: ...
+    failed_runs: int
+    def __init__(self, runs: _Optional[int] = ..., metrics: _Optional[_Iterable[_Union[MetricTally, _Mapping]]] = ..., flagged_runs: _Optional[int] = ..., failed_runs: _Optional[int] = ...) -> None: ...
 
 class MetricTally(_message.Message):
     __slots__ = ("metric", "evaluator_version", "passed", "failed", "not_graded", "pending", "criteria")
@@ -174,7 +176,7 @@ class QualityVersion(_message.Message):
     def __init__(self, agent_version_hash: _Optional[str] = ..., first_date: _Optional[str] = ..., last_date: _Optional[str] = ..., summary: _Optional[_Union[QualitySummary, _Mapping]] = ...) -> None: ...
 
 class ListFlaggedScoresByAgentRequest(_message.Message):
-    __slots__ = ("org", "agent_id", "days", "page_size", "page_token", "labels")
+    __slots__ = ("org", "agent_id", "days", "page_size", "page_token", "labels", "agent_version_hash")
     class LabelsEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -188,13 +190,15 @@ class ListFlaggedScoresByAgentRequest(_message.Message):
     PAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
     PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
     LABELS_FIELD_NUMBER: _ClassVar[int]
+    AGENT_VERSION_HASH_FIELD_NUMBER: _ClassVar[int]
     org: str
     agent_id: str
     days: int
     page_size: int
     page_token: str
     labels: _containers.ScalarMap[str, str]
-    def __init__(self, org: _Optional[str] = ..., agent_id: _Optional[str] = ..., days: _Optional[int] = ..., page_size: _Optional[int] = ..., page_token: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    agent_version_hash: str
+    def __init__(self, org: _Optional[str] = ..., agent_id: _Optional[str] = ..., days: _Optional[int] = ..., page_size: _Optional[int] = ..., page_token: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., agent_version_hash: _Optional[str] = ...) -> None: ...
 
 class UpdateScoreInput(_message.Message):
     __slots__ = ("resource", "update_mask")

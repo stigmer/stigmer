@@ -1,14 +1,17 @@
 /**
- * Pins the agent detail view's Evals tab: it sits right after Quality,
- * built in; opening it lists the agent's evals through
- * `evalrun.listByAgent`, a try opens its run through the host's
- * `onNavigateToRun`; and for an agent with nothing to run, an editor's
- * way to the plugins opens the Overview at its Plugins section, where they
- * are attached.
+ * Pins where an agent's evals live on its page: no Evals tab, the tabs
+ * Overview, Channels, Quality, Versions; Quality's Cases lists the cases
+ * an attached plugin brings, read through `plugin.getByReference`; its
+ * Runs lists the agent's eval runs through `evalrun.listByAgent`, a run
+ * opens in a pop-up and a try opens its run through the host's
+ * `onNavigateToRun`; and the Evals tab's old id (`?tab=evals`) lands on
+ * Quality at its Cases.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
+import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { StigmerError } from "@stigmer/client";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
@@ -22,16 +25,43 @@ vi.mock("../../models/ModelSelector.js", () => ({
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
+beforeAll(() => {
+  // Base UI's positioners observe their anchors; happy-dom lacks ResizeObserver.
+  if (!("ResizeObserver" in globalThis)) {
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
 
-function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), editable = false) {
+function renderView(
+  plugins: readonly string[],
+  onNavigateToRun = vi.fn(),
+  editable = false,
+  tab: { readonly defaultTab?: string } = {},
+) {
   const agent = samples.agent({ name: "Reviewer", org: ACME_ID });
   agent.spec = { ...agent.spec!, plugins: plugins.map((slug) => ({ org: ACME_ID, slug })) } as typeof agent.spec;
   const latest = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "review-fires", score: 1 }] }]);
   const listByAgent = vi.fn(async () => ({ entries: [latest], nextPageToken: "" }));
-  render(<AgentDetailView org="acme" slug="reviewer" onNavigateToRun={onNavigateToRun} editable={editable} />, {
+  const pluginRecord = create(PluginSchema, {
+    metadata: { id: "plg_1", org: ACME_ID, slug: "thermos" },
+    status: { evals: { caseCount: 1, cases: [{ caseName: "review-fires", path: "evals/review-fires" }] } },
+  });
+  render(<AgentDetailView org="acme" slug="reviewer" onNavigateToRun={onNavigateToRun} editable={editable} {...tab} />, {
     wrapper: orgWrapper(
       {
-        agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+        agent: {
+          getByReference: vi.fn(async () => agent),
+          update: vi.fn(),
+          listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+        },
+        score: {
+          getAgentQualityReport: vi.fn(async () => ({})),
+          listFlaggedByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+        },
         evalrun: { listByAgent, get: vi.fn(async () => latest) },
         eval: {
           getByAgent: vi.fn(async () => {
@@ -43,7 +73,7 @@ function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), edita
             throw new StigmerError("not-found", "no scoring rule", Code.NotFound);
           }),
         },
-        plugin: { getByReference: vi.fn(async () => undefined) },
+        plugin: { getByReference: vi.fn(async () => pluginRecord) },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
         grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
       },
@@ -54,36 +84,37 @@ function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), edita
   return { agent, listByAgent, onNavigateToRun };
 }
 
-describe("AgentDetailView's Evals tab", () => {
-  it("sits after Quality and opens to the agent's evals, each try opening its run", async () => {
-    const { agent, listByAgent, onNavigateToRun } = renderView(["thermos"]);
+describe("an agent's evals, in Quality", () => {
+  it("draws no Evals tab: Quality holds the evals, between Channels and Versions", async () => {
+    renderView(["thermos"]);
     const tabs = (await screen.findAllByRole("tab")).map((tab) => tab.textContent);
-    expect(tabs.indexOf("Evals")).toBe(tabs.indexOf("Quality") + 1);
-    fireEvent.click(screen.getByRole("tab", { name: "Evals" }));
-    const plugin = await screen.findByRole("region", { name: "Plugin thermos" });
+    expect(tabs).not.toContain("Evals");
+    expect(tabs.indexOf("Versions")).toBe(tabs.indexOf("Quality") + 1);
+  });
+
+  it("lists a plugin's cases under Cases, and opens an eval run under Runs, each try opening its run", async () => {
+    const { agent, listByAgent, onNavigateToRun } = renderView(["thermos"]);
+    fireEvent.click(await screen.findByRole("tab", { name: "Quality" }));
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    fireEvent.click(within(rooms).getByRole("button", { name: /^Cases/ }));
+    const theirs = await screen.findByRole("region", { name: "Came with its plugins" });
+    expect(within(theirs).getByRole("button", { name: /review-fires/ })).toBeTruthy();
+    expect(within(theirs).getByText("Came with the plugin thermos")).toBeTruthy();
+
+    fireEvent.click(within(rooms).getByRole("button", { name: /^Runs/ }));
     expect(listByAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: agent.metadata!.id }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Its cases|^All 1 case/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
+    const plugin = await within(dialog).findByRole("region", { name: "Plugin thermos" });
     fireEvent.click(within(plugin).getByRole("button", { name: "review-fires" }));
     fireEvent.click(within(plugin).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_thermos_review-fires_1");
   });
 
-  it("takes an editor of an agent with no plugins to its Overview's Plugins section, where plugins are attached", async () => {
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
-    renderView([], vi.fn(), true);
-    fireEvent.click(await screen.findByRole("tab", { name: "Evals" }));
-    fireEvent.click(await screen.findByRole("button", { name: "The agent's plugins" }));
-    expect(
-      (await screen.findByRole("tab", { name: "Overview" })).getAttribute("aria-selected"),
-    ).toBe("true");
-    await vi.waitFor(() => expect(scrolled).toHaveBeenCalled());
-    expect(scrolled.mock.contexts[0]).toBe(document.querySelector('[data-scroll-target="agent-plugins"]'));
-  });
-
-  it("offers a reader no way to the plugins, which only an editor attaches", async () => {
-    renderView([]);
-    fireEvent.click(await screen.findByRole("tab", { name: "Evals" }));
-    await screen.findByRole("heading", { name: /^No tests for / });
-    expect(screen.queryByRole("button", { name: "The agent's plugins" })).toBeNull();
+  it("lands the Evals tab's old id on Quality at its Cases", async () => {
+    renderView(["thermos"], vi.fn(), false, { defaultTab: "evals" });
+    expect((await screen.findByRole("tab", { name: "Quality" })).getAttribute("aria-selected")).toBe("true");
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    expect(within(rooms).getByRole("button", { name: /^Cases/ }).getAttribute("aria-current")).toBe("page");
   });
 });

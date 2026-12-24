@@ -79,4 +79,18 @@ public interface QualitySummaryOrBuilder extends
    * @return The flaggedRuns.
    */
   int getFlaggedRuns();
+
+  /**
+   * <pre>
+   * Runs that ended with no answer, so nothing was graded: runs that
+   * failed, and runs stopped by a limit (the cost cap, the tool-call limit,
+   * or a turn grown too long). A run a person stopped or cancelled is not
+   * counted, nor an eval's try, an AI judge's run or a file review. Counted
+   * apart from runs: a run counted here has no grade.
+   * </pre>
+   *
+   * <code>int32 failed_runs = 4 [json_name = "failedRuns"];</code>
+   * @return The failedRuns.
+   */
+  int getFailedRuns();
 }

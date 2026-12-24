@@ -37,9 +37,10 @@ function initialTabFromUrl(): string | undefined {
 }
 
 /**
- * The `?evalRun=` deep-link target, beside `?tab=`: the eval run the Evals
- * tab opens on, as a conversation's test links to its run
- * (`?tab=evals&evalRun=<id>`). Read on every render, as `?tab=` is.
+ * The `?evalRun=` deep-link target, beside `?tab=`: the eval run the
+ * Quality tab opens at Runs, as a conversation's case links to its run
+ * (`?tab=quality&evalRun=<id>`; the Evals tab's old `?tab=evals&evalRun=`
+ * lands the same). Read on every render, as `?tab=` is.
  */
 function initialEvalRunFromUrl(): string | undefined {
   // The static-export prerender has no address to read: no run named.
@@ -81,7 +82,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
   // The eval run a `?evalRun=` link names, read as `?tab=` is: a
   // client-side arrival (a conversation's "See the run") first renders
   // before the address holds it, so each render reads it again, and one not
-  // seen before is the run the Evals tab opens on.
+  // seen before is the run the Quality tab opens at Runs.
   const linkedEvalRun = initialEvalRunFromUrl();
   const [seenEvalRun, setSeenEvalRun] = useState(linkedEvalRun);
   const [evalRunId, setEvalRunId] = useState(linkedEvalRun);

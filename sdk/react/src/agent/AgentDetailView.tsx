@@ -24,7 +24,6 @@ import { type AgentRunDefaultsSave } from "./AgentRunDefaultsSection.js";
 import { InlineEditImage } from "../inline-edit/InlineEditImage.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { AgentQualityTab } from "./AgentQualityTab.js";
-import { EvalRunsTab } from "../eval-run/EvalRunsTab.js";
 import { AgentVersionsTab } from "./AgentVersionsTab.js";
 import { useAgentVersionCount } from "./useAgentVersionCount.js";
 import { ResourceSlugField } from "../resource-detail/RenameSlugField.js";
@@ -35,9 +34,10 @@ import type { MakeItYoursLinks } from "../journey/MakeItYoursTab.js";
 import { isJourneyAgentSlug } from "@stigmer/examples/journey";
 import { InAppTab, type InAppLinks } from "../app-handover/InAppTab.js";
 import { DialogBody, DialogHeader, DialogShell } from "../internal/DialogShell.js";
-import { OVERVIEW_TAB_ID, resolveAgentTab } from "./agent-tabs.js";
+import { OVERVIEW_TAB_ID, QUALITY_TAB_ID, resolveAgentTab } from "./agent-tabs.js";
+import type { QualityPlace } from "./quality/quality-words.js";
 import { ANATOMY_GROUPS, type AnatomyGroupId } from "./overview/anatomy-words.js";
-import { AgentAnatomy, PLUGINS_SCROLL_TARGET, groupScrollTarget, type JourneyChange } from "./overview/AgentAnatomy.js";
+import { AgentAnatomy, groupScrollTarget, type JourneyChange } from "./overview/AgentAnatomy.js";
 import { AnatomyIndex } from "./overview/AnatomyIndex.js";
 import { MAKE_IT_YOURS_SCROLL_TARGET, MakeItYoursStrip } from "./overview/MakeItYoursStrip.js";
 import { useAgentParts } from "./overview/useAgentParts.js";
@@ -45,13 +45,12 @@ import { useAgentParts } from "./overview/useAgentParts.js";
 const OVERVIEW_TAB: TabItem = { id: OVERVIEW_TAB_ID, label: "Overview" };
 const IN_APP_TAB: TabItem = { id: "in-app", label: "In your app" };
 const CHANNELS_TAB: TabItem = { id: "channels", label: "Channels" };
-const QUALITY_TAB: TabItem = { id: "quality", label: "Quality" };
-const EVALS_TAB: TabItem = { id: "evals", label: "Evals" };
+const QUALITY_TAB: TabItem = { id: QUALITY_TAB_ID, label: "Quality" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
 
 const AGENT_NOUN: DetailNoun = { one: "agent", many: "agents" };
 /** The tabs every agent page has, as the outline draws them while it loads. */
-const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, EVALS_TAB, VERSIONS_TAB].map((tab) => tab.label);
+const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, VERSIONS_TAB].map((tab) => tab.label);
 /** Each part's row title, as the Overview draws it. */
 const OUTLINE_ROW: Readonly<Record<(typeof ANATOMY_GROUPS)[number]["parts"][number], string>> = {
   instructions: "Instructions",
@@ -146,10 +145,10 @@ export interface AgentDetailViewProps {
    */
   readonly activeTab?: string;
   /**
-   * An eval run the Evals tab opens on, as in a link from a conversation's
-   * test to its run (the console's `?tab=evals&evalRun=<id>`); a later
-   * value moves the tab to that run. The Quality tab's version table opens
-   * an eval run the same way.
+   * An eval run Quality opens on, in its Runs, as in a link from a
+   * conversation's case to its run (the console's
+   * `?tab=quality&evalRun=<id>`, or the older `?tab=evals&evalRun=<id>`);
+   * a later value moves Quality to that run.
    */
   readonly initialEvalRunId?: string;
   /**
@@ -238,8 +237,8 @@ export interface AgentDetailViewProps {
    */
   readonly onConnectExternal?: (channel: Channel | null) => void;
   /**
-   * Called with a run id when the user opens one of an eval's tries from
-   * the Evals tab, or a flagged conversation from the Quality tab; the host
+   * Called with a run id when the user opens one of an eval's tries, or an
+   * answer that needs a look, from the Quality tab; the host
    * owns the route. Tries and flagged conversations are listed without links
    * when omitted.
    */
@@ -288,9 +287,10 @@ export interface AgentDetailViewProps {
  * under the header counts each group and opens it. The MCP servers are
  * edited only by the organization's admins ({@link AgentMcpServersSection}).
  * The tab ids `make-it-yours` and `dependencies`, from before the
- * Overview held both, open the Overview.
- * The Evals tab runs test cases on the agent, with and without a plugin
- * when one is compared, and compares its versions ({@link EvalRunsTab}).
+ * Overview held both, open the Overview; `evals`, from before Quality held
+ * the agent's evals, opens Quality at its Cases.
+ * Quality is the agent's real answers and its evals, as rooms
+ * ({@link AgentQualityTab}).
  *
  * The action bar transforms this from a read-only view into an
  * operational hub. Actions are provided by the consumer via
@@ -439,20 +439,33 @@ export function AgentDetailView({
     [onRenamed, refetch],
   );
 
-  // The eval run the Quality tab's version table last opened, or the one a
-  // link named: the Evals tab mounts on it.
-  const [openEvalId, setOpenEvalId] = useState<string | null>(initialEvalRunId ?? null);
-  // A link that names another eval run once the view is drawn (a host's
-  // client-side arrival reads its address a render late) moves to it; set
-  // during render, as React allows for a component's own state.
+  // Where Quality is open: the room a link named (Cases for the Evals
+  // tab's old id), or Runs with the eval run a link named.
+  const linkedRoom = linkedTab !== undefined ? resolveAgentTab(linkedTab).room : undefined;
+  const [qualityPlace, setQualityPlace] = useState<QualityPlace>(() =>
+    initialEvalRunId !== undefined && initialEvalRunId !== ""
+      ? { room: "runs", evalRunId: initialEvalRunId }
+      : { room: linkedRoom ?? "overview" },
+  );
+  // A link that names another eval run, or the Evals tab's old id, once the
+  // view is drawn (a host's client-side arrival reads its address a render
+  // late) moves Quality to it; set during render, as React allows for a
+  // component's own state.
+  // A new eval run wins over a room named in the same render: an old
+  // `?tab=evals&evalRun=` link arriving late names both at once.
   const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
+  const evalRunMoved = initialEvalRunId !== linkedEvalRunId && initialEvalRunId !== undefined && initialEvalRunId !== "";
   if (initialEvalRunId !== linkedEvalRunId) {
     setLinkedEvalRunId(initialEvalRunId);
-    if (initialEvalRunId !== undefined) setOpenEvalId(initialEvalRunId);
+    if (evalRunMoved) setQualityPlace({ room: "runs", evalRunId: initialEvalRunId });
+  }
+  const [seenLinkedRoom, setSeenLinkedRoom] = useState(linkedRoom);
+  if (linkedRoom !== seenLinkedRoom) {
+    setSeenLinkedRoom(linkedRoom);
+    if (linkedRoom !== undefined && !evalRunMoved) setQualityPlace({ room: linkedRoom });
   }
   // A place on the Overview to scroll to once it is drawn: a group the
-  // index opened, the Plugins part the Evals tab's link opened, or the
-  // strip a Make it yours link opened.
+  // index opened, or the strip a Make it yours link opened.
   const [reveal, setReveal] = useState<string | null>(landsAtStrip ? MAKE_IT_YOURS_SCROLL_TARGET : null);
   // What the agent's plugins, skills and subagents are, read once for the
   // index and every group.
@@ -496,7 +509,6 @@ export function AgentDetailView({
       ...(offersInApp ? [IN_APP_TAB] : []),
       { ...CHANNELS_TAB, ...(channelCount > 0 && { badge: channelCount }) },
       QUALITY_TAB,
-      EVALS_TAB,
       {
         ...VERSIONS_TAB,
         ...(versionCount.count > 0 && {
@@ -683,35 +695,17 @@ export function AgentDetailView({
         channelList={channels}
       />
     );
-  } else if (effectiveActiveTab === "quality") {
-    // Grading is offered to whoever the server lets edit the agent.
+  } else if (effectiveActiveTab === QUALITY_TAB.id) {
+    // Its cases, its judge and its eval runs are offered to whoever the
+    // server lets edit the agent.
     tabContent = (
       <AgentQualityTab
         agent={agent}
         editable={editable}
         onNavigateToRun={onNavigateToRun}
-        onOpenEval={(evalId) => {
-          setOpenEvalId(evalId);
-          effectiveOnTabChange(EVALS_TAB.id);
-        }}
-      />
-    );
-  } else if (effectiveActiveTab === "evals") {
-    // Running test cases on the agent is not an edit of its definition:
-    // the tab gates its own form on can_edit.
-    tabContent = (
-      <EvalRunsTab
-        agent={agent}
-        onNavigateToRun={onNavigateToRun}
-        initialEvalRunId={openEvalId ?? undefined}
-        onOpenPlugins={
-          editable
-            ? () => {
-                setReveal(PLUGINS_SCROLL_TARGET);
-                effectiveOnTabChange(OVERVIEW_TAB.id);
-              }
-            : undefined
-        }
+        place={qualityPlace}
+        onPlaceChange={setQualityPlace}
+        onOpenVersions={() => effectiveOnTabChange(VERSIONS_TAB.id)}
       />
     );
   } else if (effectiveActiveTab === "versions") {
@@ -726,8 +720,14 @@ export function AgentDetailView({
           refetch();
         }}
         onStale={refetch}
-        onOpenAnswers={() => effectiveOnTabChange(QUALITY_TAB.id)}
-        onOpenCases={() => effectiveOnTabChange(EVALS_TAB.id)}
+        onOpenAnswers={(versionHash) => {
+          setQualityPlace({ room: "needs-a-look", ...(versionHash !== "" ? { version: versionHash } : {}) });
+          effectiveOnTabChange(QUALITY_TAB.id);
+        }}
+        onOpenCases={() => {
+          setQualityPlace({ room: "cases" });
+          effectiveOnTabChange(QUALITY_TAB.id);
+        }}
       />
     );
   } else if (effectiveActiveTab === IN_APP_TAB.id && inApp) {

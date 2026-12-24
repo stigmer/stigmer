@@ -40,7 +40,7 @@ import {
   EvalRunSchema,
   type EvalRun,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -87,7 +87,7 @@ export type VersionsState =
 export type VersionsViewer = "owner" | "reader" | "guest";
 
 /** A version's hash: 64 hex characters from its number, as the server's look. */
-function hashOf(n: number): string {
+export function hashOf(n: number): string {
   const head =
     DRAWN_CODES[n] ??
     `${((n * 2_654_435_761) >>> 0).toString(16)}00000000`.slice(0, 8);
@@ -365,7 +365,7 @@ function withDeleted(spec: AgentSpec, deleted: string | undefined): AgentSpec {
 }
 
 /** The world a state draws: its versions newest first, the current one, and the agent. */
-interface World {
+export interface World {
   readonly entries: readonly AgentVersionEntry[];
   readonly agent: Agent;
   /** The drawing's results table for it, and how many cases the agent has. */
@@ -427,7 +427,8 @@ function history(
     .reverse();
 }
 
-function worldOf(state: VersionsState): World {
+/** The versions world `state` draws; Quality draws its states on the same worlds. */
+export function worldOf(state: VersionsState): World {
   if (state === "none") {
     const agent = agentAt(bareAgent(), bareAgent().spec!, 0, {
       day: "2026-07-19",
@@ -668,12 +669,36 @@ function qualityOf(world: World) {
 }
 
 /** The agent's latest finished eval run on version `n`: `passed` of the `ran` cases. */
+/** The agent's own cases, in the order a version's eval run passes them: the ones that fail come last. */
+const RUN_CASES = ["rent-over-budget", "posted-without-asking", "never-wrote-the-report", "two-currencies", "late-invoice", "wrong-invoice-date"];
+
 function evalRun(
   agent: Agent,
   n: number,
   passed: number,
   ran: number,
 ): EvalRun {
+  // Each case's own result, as the server lists it: a version's score is
+  // read case by case (score/quality-view.ts), not from the totals.
+  const names = Array.from({ length: ran }, (_, index) => RUN_CASES[index] ?? `month-end-check-${index + 1}`);
+  const cases = names.map((caseName, index) => {
+    const ok = index < passed;
+    return {
+      caseName,
+      targets: [
+        {
+          passed: ok,
+          passK: ok,
+          withPlugin: {
+            score: ok ? 1 : 0,
+            gradedTries: 3,
+            perfectRuns: ok ? 3 : 0,
+            tries: [1, 2, 3].map((index) => ({ index, state: EvalRunTryState.graded, score: ok ? 1 : 0 })),
+          },
+        },
+      ],
+    };
+  });
   return create(EvalRunSchema, {
     metadata: {
       id: `evr_0000000000000000000000${String(n).padStart(4, "0")}`,
@@ -690,12 +715,13 @@ function evalRun(
         casesTotal: ran,
         overallScore: passed / ran,
       },
+      evals: [{ evalId: "evl_ledger", cases, aggregates: { casesPassed: passed, casesTotal: ran, overallScore: passed / ran } }],
     },
   });
 }
 
 /** Another organization the agent is shared with, the guest's own. */
-const GUEST_ORG = create(OrganizationSchema, {
+export const GUEST_ORG = create(OrganizationSchema, {
   metadata: {
     id: "org_01jguestguestguestguestgue",
     slug: "globex",

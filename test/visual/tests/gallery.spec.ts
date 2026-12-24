@@ -49,14 +49,15 @@ test.describe("KIT-03 the look changes only on purpose", () => {
   });
 });
 
-test("agent-profile-variance-reporter-evals-first keeps the command's slug whole at 390 px", async ({ page }) => {
-  const scene = SCENES.find(({ id }) => id === "agent-profile-variance-reporter-evals-first");
-  if (scene === undefined) throw new Error("Missing first-eval scene");
+test("agent-quality-new-cases keeps the command's slug whole at 390 px", async ({ page }) => {
+  const scene = SCENES.find(({ id }) => id === "agent-quality-new-cases");
+  if (scene === undefined) throw new Error("Missing the new agent's Cases scene");
   await draw(page, scene, "light", WIDTHS.narrow);
 
-  const slug = "variance-reporter";
-  const command = `stigmer push eval evals --agent ${slug}`;
-  const code = page.locator("code").filter({ hasText: command });
+  const slug = "ledger-reviewer";
+  const command = `stigmer push eval ./evals --agent ${slug}`;
+  // The Add a case pop-up holds the same command, drawn but closed; the room's own is the one shown.
+  const code = page.locator("code").filter({ hasText: command, visible: true });
   await expect(code).toBeVisible();
   expect(await code.textContent()).toBe(command);
   const slugFitsOnOneLine = await code.evaluate((element, slug) => {
@@ -68,7 +69,13 @@ test("agent-profile-variance-reporter-evals-first keeps the command's slug whole
       range.setStart(node, start);
       range.setEnd(node, start + slug.length);
       const rects = range.getClientRects();
-      return rects.length === 1 && rects[0]!.right <= element.getBoundingClientRect().right;
+      if (rects.length !== 1) return false;
+      // Whole on one line, and either inside the block or reached by
+      // scrolling it: the block keeps the command on one line and is a
+      // focusable scroll region, so a narrow screen scrolls it sideways.
+      const box = element.getBoundingClientRect();
+      const scrolls = element.scrollWidth > element.clientWidth && element.tabIndex === 0;
+      return rects[0]!.right <= box.right || (scrolls && rects[0]!.right - box.left <= element.scrollWidth);
     }
     return false;
   }, slug);

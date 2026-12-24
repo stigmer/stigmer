@@ -7,11 +7,15 @@
  * `score.listFlaggedByAgent()`.
  *
  * Unlike the quality report, the list holds whole scores, so the server
- * returns only the runs the viewer can open. A page may hold fewer scores
+ * returns only the runs the viewer can open. Given a version, only that
+ * agent version's flagged grades are listed, narrowed on the server, so a
+ * list read to its end holds every one of them the viewer can open. A
+ * page may hold fewer scores
  * than asked for, even none, and still carry a token: more may follow, so
  * `hasMore` follows the token, never the page's length. The first page is
  * read with `useFetch`; `loadMore` appends the pages after it, and a new
- * first page (another agent, window or organization, or a refetch) drops
+ * first page (another agent, window, version or organization, or a
+ * refetch) drops
  * them, so a page read for an earlier query is never shown under a later
  * one. Pinned by `__tests__/quality-hooks.test.tsx`.
  */
@@ -30,6 +34,12 @@ import { useActiveOrgId } from "../organization/OrgProvider.js";
 
 /** How many flagged scores one page asks for. */
 export const FLAGGED_PAGE_SIZE = 20;
+
+/** Options of {@link useFlaggedRuns}. */
+export interface UseFlaggedRunsOptions {
+  /** Only this agent version's flagged grades (its content hash). Omitted or empty, every version's. */
+  readonly agentVersionHash?: string;
+}
 
 /** Return value of {@link useFlaggedRuns}. */
 export interface UseFlaggedRunsReturn {
@@ -70,12 +80,15 @@ const NO_SCORES: readonly Score[] = [];
  * @example
  * ```tsx
  * const { items, hasMore, loadMore } = useFlaggedRuns("agt_01jabc", 30);
+ * const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: "c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2" });
  * ```
  */
 export function useFlaggedRuns(
   agentId: string,
   days: number,
+  options: UseFlaggedRunsOptions = {},
 ): UseFlaggedRunsReturn {
+  const agentVersionHash = options.agentVersionHash ?? "";
   const stigmer = useStigmer();
   const org = useActiveOrgId();
 
@@ -88,9 +101,10 @@ export function useFlaggedRuns(
           days,
           pageSize: FLAGGED_PAGE_SIZE,
           pageToken,
+          agentVersionHash,
         }),
       ),
-    [stigmer, org, agentId, days],
+    [stigmer, org, agentId, days, agentVersionHash],
   );
 
   const enabled = agentId !== "" && org !== "";
@@ -101,7 +115,7 @@ export function useFlaggedRuns(
     refetch,
   } = useFetch<ScoreList | null>(
     enabled ? () => readPage("") : null,
-    [org, agentId, days, stigmer],
+    [org, agentId, days, agentVersionHash, stigmer],
     null,
   );
   // Loading until the first page answers: the render that enables the read

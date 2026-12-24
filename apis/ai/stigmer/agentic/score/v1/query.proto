@@ -42,11 +42,19 @@ service ScoreQueryController {
   }
 
   // Get how one agent's runs in an organization went: grades counted in
-  // total, per day and per agent version.
+  // total, per day and per agent version, and the runs that ended with no
+  // answer to grade.
   //
   // Counts every run of the agent in the organization, including runs the
   // caller cannot open, and returns no text from any of them. Requires
   // can_view on the organization named in org and on the agent.
+  //
+  // A window holding more grades, or more runs that ended with no answer,
+  // than one read counts is refused with FAILED_PRECONDITION naming a
+  // shorter window and carrying a google.rpc.ErrorInfo detail (domain
+  // "stigmer.ai"):
+  //
+  //   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
   //
   // @internal
   // Org-scoped as getAgentUsageReport is (oss#389): agent can_view reaches
@@ -55,9 +63,9 @@ service ScoreQueryController {
   // asks can_view on the agent (AuthorizeResolvedTarget), so a caller who
   // cannot see the agent learns nothing about it. Runs are private to
   // their conversation's viewers, which is why the report carries counts
-  // and names only. Counted on read from the score list index's agent key;
-  // a window holding more grades than the server's bound is refused with
-  // FAILED_PRECONDITION naming a shorter window.
+  // and names only. Grades are counted on read from the score list index's
+  // agent key, and runs with no answer from the run list index's
+  // ended_unanswered key, each under its own bound.
   rpc getAgentQualityReport(GetAgentQualityReportRequest) returns (AgentQualityReport) {
     option (ai.stigmer.commons.rpc.config).resource_kind = organization;
     option (ai.stigmer.commons.rpc.config).permission = can_view;
@@ -68,11 +76,14 @@ service ScoreQueryController {
   // List the failed grades of one agent's runs in an organization, newest
   // first: a failed health check, a failed judge verdict or a thumbs down.
   //
-  // Lists only the runs the caller can open. Requires can_view on the
-  // organization named in org and on the agent.
+  // Lists only the runs the caller can open, and only one agent version's
+  // when agent_version_hash names it. Requires can_view on the organization
+  // named in org and on the agent.
   //
   // @internal
-  // Authorized as getAgentQualityReport is. Each page is narrowed by the
+  // Authorized as getAgentQualityReport is. The version is matched on each
+  // decoded score's status.agent_version_hash, as labels are, inside the
+  // same examine budget. Each page is narrowed by the
   // list read scope over the scores' sessions, not the scores themselves:
   // a score's own check walks score, run and session on the authorization
   // engine, the slow path that rolled back on 2026-09-14, while a

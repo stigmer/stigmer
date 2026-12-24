@@ -56,6 +56,8 @@ export function agentEvalRunWith(
     readonly compared?: string;
     /** The Evals whose cases ran, after the plugins; none when omitted. */
     readonly evals?: readonly FixturePlugin[];
+    /** The case filter the run named, as Run it now names its one case; none when omitted. */
+    readonly caseGlob?: string;
   } = {},
 ): EvalRun {
   const id = opts.id ?? "evr_1";
@@ -120,6 +122,7 @@ export function agentEvalRunWith(
       subject: { case: "agentId", value: "agt_1" },
       targets: [...specTargets],
       maxCostUsd: 5,
+      caseGlob: opts.caseGlob ?? "",
       ...(comparedIndex >= 0 && {
         comparedPluginId: `plg_${comparedIndex + 1}`,
         ablation: EvalRunAblation.with_without,

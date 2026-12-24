@@ -35,6 +35,15 @@ export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export { Section } from "./Section.js";
 export type { SectionProps } from "./Section.js";
 
+export { DetailRooms, useDetailRoom } from "./DetailRooms.js";
+export type {
+  DetailRoom,
+  DetailRoomGroup,
+  DetailRoomMark,
+  DetailRoomsProps,
+  UseDetailRoomReturn,
+} from "./DetailRooms.js";
+
 export { useRenameResource } from "./useRenameResource.js";
 export type {
   RenamableResourceKind,

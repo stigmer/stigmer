@@ -118,7 +118,7 @@ export const JUDGE_NOT_STARTED_REASON = "the judge could not start";
  * The judge's model needs a provider key the organization lacks; names no
  * model, so a month's reasons group as one. The console matches this exact
  * text to say so above the judge's settings
- * (`sdk/react/src/agent/AgentQualityTab.tsx`, its `JUDGE_NO_KEY_REASON`): a
+ * (`sdk/react/src/agent/quality/JudgeSettings.tsx`, its `JUDGE_NO_KEY_REASON`): a
  * change here changes that copy too.
  */
 export const JUDGE_NO_KEY_REASON =

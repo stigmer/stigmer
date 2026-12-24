@@ -464,7 +464,7 @@ function RunTheCase({
 
       {evalRunId !== "" && readError !== null && (view === null || view.kind === "running") ? (
         <FieldError>
-          The test's run could not be read: {readError.message}. It shows on {agentName}'s Evals tab.
+          The test's run could not be read: {readError.message}. It shows in {agentName}'s Quality tab, under Runs.
         </FieldError>
       ) : view === null || view.kind === "running" ? (
         evalRunId === "" ? (
@@ -479,7 +479,7 @@ function RunTheCase({
               </span>
             </div>
           ) : mayRun.isLoading ? null : (
-            <p className="stg:text-muted-foreground">An editor of {agentName} can run it from the agent's Evals tab.</p>
+            <p className="stg:text-muted-foreground">An editor of {agentName} can run it from the agent's Quality tab, under Cases.</p>
           )
         ) : (
           <div role="status" aria-live="polite" className="stg:flex stg:flex-col stg:gap-2">
@@ -541,7 +541,7 @@ function RunTheCase({
                 See the run
               </button>
             ) : (
-              <span className="stg:text-xs stg:text-muted-foreground">It also shows on {agentName}'s Evals tab.</span>
+              <span className="stg:text-xs stg:text-muted-foreground">It also shows in {agentName}'s Quality tab, under Runs.</span>
             )}
           </div>
         </div>

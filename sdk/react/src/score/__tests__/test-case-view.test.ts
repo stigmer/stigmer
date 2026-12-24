@@ -7,11 +7,14 @@
  * judge; an eval run's one case reads as running, ended or not run, each
  * try with its reason. The case is named after the conversation's title
  * when it has one and called by it; a running test shows one mark per try;
- * a finished one's first reason is its first failed try's.
+ * a finished one's first reason is its first failed try's. What a
+ * conversation holds up to a turn lists each file sent so far once, in the
+ * order sent, and counts the turns before it.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import {
   EvalRunPhase,
   EvalRunTryState,
@@ -19,6 +22,7 @@ import {
 import { PENDING_SUBJECT, StigmerError } from "@stigmer/client";
 import {
   caseNameAttempt,
+  conversationUpTo,
   defaultCaseNameOf,
   caseRunViewOf,
   firstReasonOf,
@@ -281,5 +285,16 @@ describe("a running test's marks", () => {
       "no report file",
     );
     expect(firstReasonOf([{ index: 1, verdict: "passed", why: "", runId: "" }])).toBe("");
+  });
+});
+
+describe("conversationUpTo", () => {
+  it("lists each file sent so far once, in the order sent, with the turns before each run", () => {
+    const run = (id: string, fileIds: string[]) => create(RunSchema, { metadata: { id }, spec: { fileIds } });
+    const map = conversationUpTo([run("run_1", ["f1"]), run("run_2", ["f2", "f1"]), run("", ["f3"]), run("run_4", [])]);
+    expect(map.get("run_1")).toEqual({ fileIds: ["f1"], earlierTurns: 0 });
+    expect(map.get("run_2")).toEqual({ fileIds: ["f1", "f2"], earlierTurns: 1 });
+    expect(map.get("run_4")).toEqual({ fileIds: ["f1", "f2", "f3"], earlierTurns: 3 });
+    expect(map.size).toBe(3);
   });
 });

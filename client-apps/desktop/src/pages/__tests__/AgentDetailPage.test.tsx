@@ -28,7 +28,7 @@
  * tab with the app's routes, opens on the tab a `?tab=` link names (as the
  * web page does), and moves to the tab a later link names.
  *
- * And pins how an eval try's run opens from the Evals tab: a run is viewed
+ * And pins how an eval try's run opens from Quality's Runs: a run is viewed
  * through its parent session, so the page resolves the run first and
  * navigates to `/sessions/<id>` only once the session is known; until then
  * it stays put, as the plugin page does.

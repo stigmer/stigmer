@@ -105,13 +105,7 @@ export type SceneId =
   | "agent-profile-sign-in"
   | "agent-profile-skill-warning"
   | "agent-profile-channels"
-  | "agent-profile-evals-failed"
   | "agent-profile-versions"
-  | "agent-profile-quality-empty"
-  | "agent-profile-quality"
-  | "agent-profile-quality-one-change"
-  | "agent-profile-quality-no-key"
-  | "agent-profile-quality-no-key-picker"
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
@@ -174,6 +168,62 @@ export type SceneId =
   | "agent-versions-sixty-failed"
   | "agent-versions-loading"
   | "agent-versions-failed"
+  | "agent-quality"
+  | "agent-quality-reader"
+  | "agent-quality-guest"
+  | "agent-quality-look"
+  | "agent-quality-checks"
+  | "agent-quality-cases"
+  | "agent-quality-runs"
+  | "agent-quality-cases-guest"
+  | "agent-quality-new"
+  | "agent-quality-new-cases"
+  | "agent-quality-embed"
+  | "agent-quality-made"
+  | "agent-quality-ran"
+  | "agent-quality-fresh"
+  | "agent-quality-after"
+  | "agent-quality-calm"
+  | "agent-quality-quiet"
+  | "agent-quality-down"
+  | "agent-quality-no-key"
+  | "agent-quality-limit"
+  | "agent-quality-grading"
+  | "agent-quality-never"
+  | "agent-quality-running"
+  | "agent-quality-one"
+  | "agent-quality-stopped"
+  | "agent-quality-cancelled"
+  | "agent-quality-no-start"
+  | "agent-quality-cant"
+  | "agent-quality-plugin"
+  | "agent-quality-versus"
+  | "agent-quality-many"
+  | "agent-quality-many-cases"
+  | "agent-quality-busy"
+  | "agent-quality-loading"
+  | "agent-quality-failed-counts"
+  | "agent-quality-failed-look"
+  | "agent-quality-failed-cases"
+  | "agent-quality-failed-judge"
+  | "agent-quality-too-many"
+  | "agent-quality-make"
+  | "agent-quality-make-thumbs"
+  | "agent-quality-case-failing"
+  | "agent-quality-case-passing"
+  | "agent-quality-run"
+  | "agent-quality-run-more"
+  | "agent-quality-judge"
+  | "agent-quality-eval-run"
+  | "agent-quality-eval-run-versus"
+  | "agent-quality-compare"
+  | "agent-quality-add"
+  | "agent-quality-days-checks"
+  | "agent-quality-days-thumbs"
+  | "agent-quality-days-judge"
+  | "agent-quality-write"
+  | "agent-quality-upload"
+  | "agent-quality-history"
   | "plugin-detail"
   | "plugin-detail-tools"
   | "plugin-detail-linear"
@@ -196,13 +246,8 @@ export type SceneId =
   | "agent-profile-no-computer"
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
-  | "agent-profile-variance-reporter-evals"
-  | "agent-profile-variance-reporter-evals-first"
-  | "agent-profile-variance-reporter-evals-pick-one"
-  | "agent-profile-variance-reporter-evals-failing"
-  | "agent-profile-variance-reporter-evals-failing-tries"
-  | "agent-profile-variance-reporter-evals-run-evals"
   | "agent-profile-variance-reporter-share-children"
+  | "agent-quality-variance-reporter-run"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
   | "agent-in-app"
@@ -2025,12 +2070,6 @@ const LISTED: readonly Scene[] = [
     opens: [{ press: "Channels", role: "tab" }],
   },
   {
-    id: "agent-profile-evals-failed",
-    title: "Agent page, Evals: the agent's eval runs could not be read",
-    widths: ["desktop"],
-    opens: [{ press: "Evals", role: "tab" }],
-  },
-  {
     id: "agent-profile-versions",
     title: "Agent page, Versions: the ledger reviewer's eight versions, newest first, each numbered with who saved it, its note, what it changed and how it did",
     widths: ["desktop", "narrow"],
@@ -2199,34 +2238,340 @@ const LISTED: readonly Scene[] = [
     opens: [{ press: "Versions", role: "tab" }],
   },
   {
-    id: "agent-profile-quality-empty",
-    title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off, said in one sentence with the settings' values",
+    id: "agent-quality",
+    title: "Agent page, Quality, the Overview: the ledger reviewer's real answers of 90 days a square each by version, and each case on each version",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }],
   },
   {
-    id: "agent-profile-quality",
-    title: "Agent page, Quality: the ledger agent's month graded, four flagged conversations as rows with why, when and the version, AI grading on in one grid with this month's spend",
-    widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }],
-  },
-  {
-    id: "agent-profile-quality-one-change",
-    title: "Agent page, Quality: AI grading on with How often changed to every run, the change said beside Discard and Save",
-    widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }, { fill: "How often", with: "1" }],
-  },
-  {
-    id: "agent-profile-quality-no-key",
-    title: "Agent page, Quality: the judge's model is GPT-5.2 and the organization has no OpenAI key, said above AI grading with Models & providers",
-    widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }],
-  },
-  {
-    id: "agent-profile-quality-no-key-picker",
-    title: "Agent page, Quality: the judge's model picker open, the models with no key marked with what they need",
+    id: "agent-quality-reader",
+    title: "Agent page, Quality, for a person who may only read the agent: the same picture, with nothing to add or change",
     widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "GPT-5.2", role: "button" }],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-guest",
+    title: "Agent page, Quality, for a guest from Globex the agent is shared with: Globex's own answers only, Acme's cases not shown",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-look",
+    title: "Agent page, Quality, Needs a look: the three answers a thumbs down, the AI judge or a check flagged, each with why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Needs a look", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-checks",
+    title: "Agent page, Quality, Checks: the automatic checks, the thumbs and the AI judge counted over 30 days, with the judge's settings",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-cases",
+    title: "Agent page, Quality, Cases: the agent's five cases and its plugin's three, how each did on version 7",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-runs",
+    title: "Agent page, Quality, Runs: the six eval runs, newest first, what each ran on which version and how many passed",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-cases-guest",
+    title: "Agent page, Quality, Cases, for a guest: the agent's own cases said to be Acme's and not shown, the plugin's shown",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-new",
+    title: "Agent page, Quality, a new agent nobody has used: what each room will show, and how to add the first case",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-new-cases",
+    title: "Agent page, Quality, Cases, a new agent: no cases yet, three ways to add one",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-embed",
+    title: "Agent page, Quality, Checks, an agent only used inside a product: the checks counted, no thumbs, the judge off",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-made",
+    title: "Agent page, Quality, Cases, a case just made from a conversation: wrong-invoice-date, not run yet",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-ran",
+    title: "Agent page, Quality, Cases, the new case ran and failed on version 7, as it should",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-fresh",
+    title: "Agent page, Quality, a version nobody has used yet: version 8 saved this morning, no answers and no eval run",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-after",
+    title: "Agent page, Quality, the new version's cases ran: version 8 passes all six",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-calm",
+    title: "Agent page, Quality, Needs a look, nothing needs a look",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Needs a look", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-quiet",
+    title: "Agent page, Quality, Checks, not used these 30 days: nothing to count, the 90 days still there",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-down",
+    title: "Agent page, Quality, counts went down: version 8 has more problems than version 7",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-no-key",
+    title: "Agent page, Quality, Checks, the AI judge's model has no key: grading stopped, and where to add one",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-limit",
+    title: "Agent page, Quality, Checks, the AI judge reached its monthly limit",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-grading",
+    title: "Agent page, Quality, Checks, a grade still coming",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-never",
+    title: "Agent page, Quality, Cases, not run on this version: each case's last result on an older one",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-running",
+    title: "Agent page, Quality, Cases, an eval run going: 7 of 15 tries done",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-one",
+    title: "Agent page, Quality, Cases, only one case ran on the current version",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-stopped",
+    title: "Agent page, Quality, Cases, the last run stopped at its cost limit",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-cancelled",
+    title: "Agent page, Quality, Cases, the last run was cancelled",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-no-start",
+    title: "Agent page, Quality, Cases, the last run couldn't start",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-cant",
+    title: "Agent page, Quality, Cases, some cases can't run and one can't be read",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-plugin",
+    title: "Agent page, Quality, Cases, only a plugin's cases, none of the agent's own",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-versus",
+    title: "Agent page, Quality, Runs, a run with and without a plugin the agent doesn't use",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-many",
+    title: "Agent page, Quality, a lot of everything: twelve versions, sixty-four cases",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-many-cases",
+    title: "Agent page, Quality, Cases, a lot of everything: 36 own cases and 28 from plugins, a few shown of each",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-busy",
+    title: "Agent page, Quality, thousands of answers: the squares give way to bars",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-loading",
+    title: "Agent page, Quality, loading",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-failed-counts",
+    title: "Agent page, Quality, the counts didn't load, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-failed-look",
+    title: "Agent page, Quality, Needs a look didn't load, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Needs a look", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-failed-cases",
+    title: "Agent page, Quality, Cases didn't load, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-failed-judge",
+    title: "Agent page, Quality, Checks, the judge's settings didn't load",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-too-many",
+    title: "Agent page, Quality, too many grades to count over 90 days: ask for 7",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-make",
+    title: "Agent page, Quality, Make a case from what the AI judge found in Vendor credits for July",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Needs a look", role: "button", first: true }, { press: "Make a case", role: "button", first: true }, { fill: "What should a good answer do?", with: "Gives each credit the date on the vendor's invoice, as the lookup shows it." }],
+  },
+  {
+    id: "agent-quality-make-thumbs",
+    title: "Agent page, Quality, Make a case from a thumbs down in Anything odd in travel this month?",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Needs a look", role: "button", first: true }, { press: "Make a case", role: "button" }],
+  },
+  {
+    id: "agent-quality-case-failing",
+    title: "Agent page, Quality, the case late-invoice opened: what it asks, how each try is checked, three failed tries",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "late-invoice", role: "button" }],
+  },
+  {
+    id: "agent-quality-case-passing",
+    title: "Agent page, Quality, the case never-wrote-the-report opened, made from a conversation, three passed tries",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "never-wrote-the-report", role: "button" }],
+  },
+  {
+    id: "agent-quality-run",
+    title: "Agent page, Quality, Run evals: whose cases run, on which version",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-run-more",
+    title: "Agent page, Quality, Run evals, more options: tries, a cost limit, a model",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }, { press: "More options", role: "button" }],
+  },
+  {
+    id: "agent-quality-judge",
+    title: "Agent page, Quality, the AI judge's settings: how often, up to what a month, which model",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }, { press: "Change", role: "button", exact: true }],
+  },
+  {
+    id: "agent-quality-eval-run",
+    title: "Agent page, Quality, an eval run opened: all five cases on version 7, each case's tries",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "All 5 cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-eval-run-versus",
+    title: "Agent page, Quality, an eval run with and without the plugin payroll-tools, opened",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "payroll-tools", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-compare",
+    title: "Agent page, Quality, Compare two versions, how each did",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Compare two versions", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-add",
+    title: "Agent page, Quality, Add a case: from a conversation, written here, or a folder",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Add a case", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-days-checks",
+    title: "Agent page, Quality, Checks, the automatic checks day by day",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }, { press: "Day by day", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-days-thumbs",
+    title: "Agent page, Quality, Checks, the thumbs day by day",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }, { press: "Day by day", role: "button", first: true }, { press: "Day by day", role: "button", first: true }, { press: "Hide the days", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-days-judge",
+    title: "Agent page, Quality, Checks, the AI judge day by day",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Checks", role: "button", first: true }, { press: "Day by day", role: "button", first: true }, { press: "Day by day", role: "button", first: true }, { press: "Day by day", role: "button", first: true }, { press: "Hide the days", role: "button", first: true }, { press: "Hide the days", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-write",
+    title: "Agent page, Quality, Write a case: what it asks and what a good answer does",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Add a case", role: "button", first: true }, { press: "Write a case", role: "button" }, { fill: "What someone asks", with: "Accrue July's electricity. The bill hasn't come yet." }, { fill: "What a good answer does", with: "Proposes one accrual for July, dated July 31, and waits for a yes before posting." }],
+  },
+  {
+    id: "agent-quality-upload",
+    title: "Agent page, Quality, Upload a folder of cases",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Add a case", role: "button", first: true }, { press: "Upload a folder", role: "button" }],
+  },
+  {
+    id: "agent-quality-history",
+    title: "Agent page, Quality, History: each version of the agent's cases, who pushed it and what changed",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "More", role: "button", exact: true }, { press: "History", role: "menuitem" }],
   },
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },
@@ -2503,52 +2848,6 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
   },
   // The evals page's Run evals on an Agent shows this scene, so the tab offers the Agent's own cases and the page's plugin.
-  {
-    id: "agent-profile-variance-reporter-evals",
-    title: "Agent page, Evals: the variance reporter's Run evals, its own cases and its ledger plugin under Whose cases run",
-    widths: ["desktop"],
-    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
-  },
-  {
-    id: "agent-profile-variance-reporter-evals-first",
-    title: "Agent page, Evals: nothing to run yet, the ways to a first test (Make a test case, a plugin's cases, stigmer push eval) and no form",
-    widths: ["desktop", "narrow"],
-    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
-  },
-  {
-    id: "agent-profile-variance-reporter-evals-pick-one",
-    title: "Agent page, Evals: Run evals pressed with no plugin or eval picked, the form then asking for one",
-    widths: ["desktop"],
-    opens: [
-      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
-      { press: "This agent's cases (3)", role: "checkbox" },
-      { press: EVALS_EXAMPLE.runLabel, role: "button", exact: true },
-    ],
-  },
-  {
-    id: "agent-profile-variance-reporter-evals-failing",
-    title: "Agent page, Evals: a running eval run first, its version named as on the Quality tab, a case failed on 3 of 3 tries with why and two cases with no try finished yet, Run evals folded below",
-    widths: ["desktop", "narrow"],
-    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
-  },
-  {
-    id: "agent-profile-variance-reporter-evals-failing-tries",
-    title: "Agent page, Evals: the failing case opened, each try with its own reason and Open",
-    widths: ["desktop"],
-    opens: [
-      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
-      { press: "never-wrote-the-report", role: "button", exact: true },
-    ],
-  },
-  {
-    id: "agent-profile-variance-reporter-evals-run-evals",
-    title: "Agent page, Evals: with an eval run to show, Run evals under the results opened by Show, what an eval run is above the form",
-    widths: ["desktop"],
-    opens: [
-      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
-      { press: "Show Run evals", role: "button", exact: true },
-    ],
-  },
   // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
   {
     id: "agent-profile-variance-reporter-share-children",
@@ -2559,6 +2858,17 @@ const LISTED: readonly Scene[] = [
       { press: `Resource visibility: ${CHILD_ORGS_SHARE_EXAMPLE.currentLabel}`, role: "button", exact: true },
       { press: CHILD_ORGS_SHARE_EXAMPLE.levelLabel, role: "option" },
       { press: `Make ${CHILD_ORGS_SHARE_EXAMPLE.levelLabel}`, role: "button" },
+    ],
+  },
+  {
+    id: "agent-quality-variance-reporter-run",
+    title: "Agent page, Quality: the variance reporter's Run evals pop-up, This agent's cases (3) and ledger checked under Whose cases run, the run it starts said in a sentence",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.qualityTabLabel, role: "tab" },
+      { press: EVALS_EXAMPLE.casesLabel, role: "button", first: true },
+      { press: EVALS_EXAMPLE.runLabel, role: "button", first: true },
+      { see: EVALS_EXAMPLE.whoseLabel },
     ],
   },
   {

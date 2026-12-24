@@ -382,8 +382,10 @@ export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
  * locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
  * `nameVersion` names a stamped version, its short hash by default; the
  * tab passes the Quality tab's namer (`useVersionName`), so a version
- * reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
- * not yet stamped reads "Version current" whatever the namer.
+ * reads "Version v3" or "Version applied 2026-12-09" on both tabs; a name
+ * that already says "Version" (the namer's "Version 8" for a numbered
+ * version) is used as it is, never "Version Version 8". A run not yet
+ * stamped reads "Version current" whatever the namer.
  */
 export function evalRunLabelOf(
   evalRun: EvalRun,
@@ -401,7 +403,8 @@ export function evalRunLabelOf(
   }
   const compared = comparedPluginOf(evalRun);
   const hash = evalRunVersionOf(evalRun);
-  const version = `Version ${hash === "" ? shortVersion(hash) : nameVersion(hash)}`;
+  const name = hash === "" ? shortVersion(hash) : nameVersion(hash);
+  const version = name.startsWith("Version ") ? name : `Version ${name}`;
   const comparing =
     compared === undefined
       ? ""
@@ -723,9 +726,9 @@ function isPhaseActive(phase: EvalRunPhase): boolean {
  * Why a graded try failed, as the CLI's NOTES says it: the server's
  * reading of its first failing check, else the mock that stopped it, else,
  * for a try that scored below 1, its run's error; empty for a try that
- * passed or when none is known.
+ * passed or when none is known. Exported for Quality's case pop-up.
  */
-function tryFailureOf(attempt: EvalRunTry): string {
+export function tryFailureOf(attempt: EvalRunTry): string {
   if (attempt.failure !== "") return failureReasonOf(attempt.failure);
   if (attempt.aborted !== undefined) {
     const { server, tool, reason } = attempt.aborted;
@@ -740,7 +743,7 @@ function tryFailureOf(attempt: EvalRunTry): string {
  * agent that timed out is graded on what it produced, and the server counts
  * such a try as passed when it scored 1.
  */
-function tryPassed(attempt: EvalRunTry): boolean {
+export function tryPassed(attempt: EvalRunTry): boolean {
   return (
     attempt.failure === "" &&
     attempt.aborted === undefined &&

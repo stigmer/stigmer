@@ -56,13 +56,14 @@ Pass an empty `agentId` to skip fetching, while the agent is loading.
 **Signature**
 
 ```tsx
-function useFlaggedRuns(agentId: string, days: number): UseFlaggedRunsReturn
+function useFlaggedRuns(agentId: string, days: number, options?: UseFlaggedRunsOptions): UseFlaggedRunsReturn
 ```
 
 <TypeTable
   type={{
     agentId: { type: "string", description: "", required: true },
     days: { type: "number", description: "", required: true },
+    options: { type: "UseFlaggedRunsOptions", description: "" },
   }}
 />
 
@@ -83,6 +84,7 @@ function useFlaggedRuns(agentId: string, days: number): UseFlaggedRunsReturn
 
 ```tsx
 const { items, hasMore, loadMore } = useFlaggedRuns("agt_01jabc", 30);
+const oneVersion = useFlaggedRuns("agt_01jabc", 90, { agentVersionHash: "c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2c883f1e2" });
 ```
 
 
@@ -201,9 +203,8 @@ function MarkPassed({ myRating }: { myRating: Score }) {
 
 ### AgentQualityReportView
 
-An agent's quality over the last 7, 30 or 90 days in the active
-organization: tiles, daily trends, a by-version table and the flagged
-conversations.
+How an agent's real conversations were checked over the last 7, 30 or
+90 days in the active organization.
 
 **Props** — `AgentQualityReportViewProps`
 
@@ -211,16 +212,19 @@ conversations.
   type={{
     agent: { type: "Agent", description: "The agent whose runs the report counts.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
     className: { type: "string", description: "Additional CSS class names for the root element." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged conversation (the flagged run's); the host owns the route. Flagged conversations are listed without links when omitted." },
-    onOpenEval: { type: "(evalId: string) => void", description: "Called with an eval run's id when the person opens a version's eval; `AgentDetailView` opens its Evals tab on it. The eval column is plain text when omitted." },
+    days: { type: "30 | 7 | 90", description: "The days counted; the view keeps its own, from 90, when omitted." },
+    judge: { type: "ReactNode", description: "The AI judge's line about its settings, and its acts, under its name." },
+    judgeOn: { type: "boolean", description: "Whether the AI judge is on: off, its questions read \"Not asked\"." },
+    judgeTrouble: { type: "ReactNode", description: "Trouble with the AI judge (no key, a limit reached), above its questions." },
+    onDaysChange: { type: "(days: 7 | 30 | 90) => void", description: "Called with the days the person picks, or the shorter window a too-large report offers." },
   }}
 />
 
 ```tsx
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 
-function AgentQuality({ agent, onOpenRun }: { agent: Agent; onOpenRun: (runId: string) => void }) {
-  return <AgentQualityReportView agent={agent} onNavigateToRun={onOpenRun} />;
+function AgentChecks({ agent }: { agent: Agent }) {
+  return <AgentQualityReportView agent={agent} />;
 }
 ```
 
@@ -309,6 +313,17 @@ A person's rating of one run.
     org: { type: "string", description: "The run's organization (its `metadata.org`).", required: true },
     passed: { type: "boolean", description: "`true` for thumbs up, `false` for thumbs down.", required: true },
     runId: { type: "string", description: "The rated run's id.", required: true },
+  }}
+/>
+
+
+### UseFlaggedRunsOptions
+
+Options of [`useFlaggedRuns`](#useflaggedruns).
+
+<TypeTable
+  type={{
+    agentVersionHash: { type: "string", description: "Only this agent version's flagged grades (its content hash). Omitted or empty, every version's." },
   }}
 />
 

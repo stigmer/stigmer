@@ -3,8 +3,10 @@
 // Compare two versions: pick any two loaded versions, then read What
 // changed (part by part, from the older to the newer, `PartChanges`) or
 // How each did (the quality report's checks, thumbs and judge counts for
-// each, and each one's cases passing). The Versions tab opens it at What
-// changed; the Quality tab opens the same pop-up at How each did.
+// each, and each one's cases passing, then each case's result on both,
+// the agent's own first, a case whose result differs first within each).
+// The Versions tab opens it at What changed; the Quality tab opens the
+// same pop-up at How each did.
 // Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
 import { useState } from "react";
@@ -20,7 +22,7 @@ import {
   DialogShell,
 } from "../../internal/DialogShell.js";
 import { Select } from "../../internal/form/index.js";
-import { metricTallyOf } from "../../score/quality-view.js";
+import { metricTallyOf, type VersionCaseResult } from "../../score/quality-view.js";
 import {
   FEEDBACK_METRIC,
   JUDGE_METRIC,
@@ -53,6 +55,8 @@ export interface CompareVersionsDialogProps {
   readonly resultOf: (hash: string) => VersionResult;
   readonly context: ResultContext;
   readonly words?: CompareWords;
+  /** Each case's latest result on the version with this hash; no per-case rows when omitted. */
+  readonly casesOf?: (hash: string) => readonly VersionCaseResult[];
 }
 
 /** A version's name in a picker and a heading. */
@@ -78,6 +82,7 @@ export function CompareVersionsDialog({
   resultOf,
   context,
   words,
+  casesOf,
 }: CompareVersionsDialogProps) {
   const fallback: [string, string] = [
     versions[0]?.id ?? "",
@@ -188,6 +193,7 @@ export function CompareVersionsDialog({
                 summaryOf={summaryOf}
                 resultOf={resultOf}
                 context={context}
+                {...(casesOf !== undefined ? { casesOf } : {})}
               />
             )}
           </DialogBody>
@@ -208,12 +214,14 @@ function Results({
   summaryOf,
   resultOf,
   context,
+  casesOf,
 }: {
   readonly first: VersionEntry | undefined;
   readonly second: VersionEntry | undefined;
   readonly summaryOf: (hash: string) => QualitySummary | undefined;
   readonly resultOf: (hash: string) => VersionResult;
   readonly context: ResultContext;
+  readonly casesOf?: (hash: string) => readonly VersionCaseResult[];
 }) {
   const counts = (entry: VersionEntry | undefined) => {
     const summary = entry !== undefined ? summaryOf(entry.id) : undefined;
@@ -272,11 +280,92 @@ function Results({
           )}
         </tbody>
       </table>
+      {casesOf !== undefined && (
+        <CaseRows first={first} second={second} casesOf={casesOf} />
+      )}
       <p className="stg:text-xs stg:text-muted-foreground">
         {unread
           ? `${ANSWERS_UNREAD}.`
           : "A few runs can go either way by chance. The counts are here so you can judge."}
       </p>
     </div>
+  );
+}
+
+/** "Passed", "Failed", or "Not run" for a case with no result on a version. */
+function caseCell(result: VersionCaseResult | undefined): string {
+  if (result === undefined) return "Not run";
+  return result.passed ? "Passed" : "Failed";
+}
+
+/** A case's row label: its name, with its plugin's slug for a plugin's (its id only when no slug was recorded). */
+function caseLabel(result: VersionCaseResult): string {
+  return result.set === "plugin" ? `${result.caseName} (${result.pluginSlug || result.plugin})` : result.caseName;
+}
+
+/** Each case's result on both versions: the agent's own first, a case whose result differs first within each. */
+export function compareCaseRowsOf(
+  a: readonly VersionCaseResult[],
+  b: readonly VersionCaseResult[],
+): readonly { readonly label: string; readonly first: string; readonly second: string; readonly differs: boolean; readonly own: boolean }[] {
+  const keyOf = (result: VersionCaseResult) => JSON.stringify([result.set, result.plugin, result.caseName]);
+  const byA = new Map(a.map((result) => [keyOf(result), result]));
+  const byB = new Map(b.map((result) => [keyOf(result), result]));
+  const seen = new Map<string, VersionCaseResult>();
+  for (const result of [...b, ...a]) if (!seen.has(keyOf(result))) seen.set(keyOf(result), result);
+  return [...seen.entries()]
+    .map(([key, result], index) => {
+      const first = caseCell(byA.get(key));
+      const second = caseCell(byB.get(key));
+      return { label: caseLabel(result), first, second, differs: first !== second, own: result.set === "agent", index };
+    })
+    .sort((x, y) => Number(y.own) - Number(x.own) || Number(y.differs) - Number(x.differs) || x.index - y.index)
+    .map(({ index: _index, ...row }) => row);
+}
+
+function CaseRows({
+  first,
+  second,
+  casesOf,
+}: {
+  readonly first: VersionEntry | undefined;
+  readonly second: VersionEntry | undefined;
+  readonly casesOf: (hash: string) => readonly VersionCaseResult[];
+}) {
+  const rows = compareCaseRowsOf(
+    first !== undefined ? casesOf(first.id) : [],
+    second !== undefined ? casesOf(second.id) : [],
+  );
+  if (rows.length === 0) return null;
+  return (
+    <table className="stg:w-full stg:text-sm">
+      <caption className="stg:pb-1 stg:text-left stg:text-xs stg:font-medium stg:text-muted-foreground">
+        Each case
+      </caption>
+      <thead>
+        <tr>
+          <th className="stg:sr-only">Case</th>
+          <th className="stg:sr-only">{nameOf(first)}</th>
+          <th className="stg:sr-only">{nameOf(second)}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="stg:border-t stg:border-border">
+            <th
+              scope="row"
+              className={cn(
+                "stg:break-words stg:py-1.5 stg:pr-3 stg:text-left stg:font-normal",
+                row.differs ? "stg:text-foreground" : "stg:text-muted-foreground",
+              )}
+            >
+              {row.label}
+            </th>
+            <td className={cn("stg:py-1.5", row.first === "Failed" && "stg:text-status-failed")}>{row.first}</td>
+            <td className={cn("stg:py-1.5", row.second === "Failed" && "stg:text-status-failed")}>{row.second}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

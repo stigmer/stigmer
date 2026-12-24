@@ -55,11 +55,19 @@ export const ScoreQueryController: GenService<{
   },
   /**
    * Get how one agent's runs in an organization went: grades counted in
-   * total, per day and per agent version.
+   * total, per day and per agent version, and the runs that ended with no
+   * answer to grade.
    *
    * Counts every run of the agent in the organization, including runs the
    * caller cannot open, and returns no text from any of them. Requires
    * can_view on the organization named in org and on the agent.
+   *
+   * A window holding more grades, or more runs that ended with no answer,
+   * than one read counts is refused with FAILED_PRECONDITION naming a
+   * shorter window and carrying a google.rpc.ErrorInfo detail (domain
+   * "stigmer.ai"):
+   *
+   *   - QUALITY_REPORT_TOO_LARGE — ask again for fewer days. No metadata.
    *
    * @generated from rpc ai.stigmer.agentic.score.v1.ScoreQueryController.getAgentQualityReport
    */
@@ -72,8 +80,9 @@ export const ScoreQueryController: GenService<{
    * List the failed grades of one agent's runs in an organization, newest
    * first: a failed health check, a failed judge verdict or a thumbs down.
    *
-   * Lists only the runs the caller can open. Requires can_view on the
-   * organization named in org and on the agent.
+   * Lists only the runs the caller can open, and only one agent version's
+   * when agent_version_hash names it. Requires can_view on the organization
+   * named in org and on the agent.
    *
    * @generated from rpc ai.stigmer.agentic.score.v1.ScoreQueryController.listFlaggedByAgent
    */
