@@ -7,10 +7,12 @@
  * could not check, and Try again asks again. The federation-issuer summary's
  * empty state follows the caller's rights, inviting a setup only on the
  * server's yes, and the slug is renamable by owners only, and never on a server
- * that holds one organization. A rename lands once: the Rename action stays
- * disabled until the panel shows the renamed slug. A save or a rename inside
- * an OrgProvider refreshes its organizations once, keeps the active one
- * selected, and lists the renamed one by its new slug. The organization
+ * that holds one organization. The hint under an owner's slug field keeps the
+ * 30 days old links work for and says that code naming the organization must
+ * change to the new slug within them. A rename lands once: the Rename action
+ * stays disabled until the panel shows the renamed slug. A save or a rename
+ * inside an OrgProvider refreshes its organizations once, keeps the active
+ * one selected, and lists the renamed one by its new slug. The organization
  * id's Copy action writes the id to the clipboard and reads "Copied".
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
@@ -444,6 +446,16 @@ describe("OrgProfilePanel rename", () => {
     expect(
       checkMyPermission.mock.calls.map(([i]) => [i.resource?.id, i.relation]),
     ).toContainEqual([ACME_ID, "can_delete"]);
+  });
+
+  it("tells an owner that code naming the organization must change to the new slug within the 30 days", async () => {
+    renderRenamable({ owner: true, singleOrg: false });
+
+    await screen.findByLabelText("Slug");
+    const hint = screen.getByText(/Links with the old slug keep working for 30 days/);
+    expect(hint.textContent).toMatch(
+      /code that names the organization, such as an app's token route and chat, must change to the new slug within those 30 days/i,
+    );
   });
 
   it("shows a non-owner the slug read-only", async () => {

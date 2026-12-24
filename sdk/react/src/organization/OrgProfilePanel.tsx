@@ -473,7 +473,7 @@ function OrganizationSlugField({
       error={error}
       clearError={clearError}
       onRenamed={onRenamed}
-      hint="The name in links to this organization. Links with the old slug keep working for 30 days after a rename."
+      hint="The name in links to this organization. Links with the old slug keep working for 30 days after a rename; code that names the organization, such as an app's token route and chat, must change to the new slug within those 30 days."
     />
   );
 }
