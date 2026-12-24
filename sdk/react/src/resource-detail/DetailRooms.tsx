@@ -174,7 +174,7 @@ export function DetailRooms({
   return (
     <div
       className={cn(
-        "stg:grid stg:grid-cols-[minmax(0,1fr)] stg:gap-4 stg:md:grid-cols-[212px_minmax(0,1fr)] stg:md:gap-0",
+        "stg:grid stg:grid-cols-1 stg:gap-4 stg:md:grid-cols-[212px_minmax(0,1fr)] stg:md:gap-0",
         className,
       )}
     >
@@ -243,7 +243,7 @@ function RoomGroup({
               "stg:md:border-0 stg:md:px-2 stg:md:py-1.5",
               "stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
               on &&
-                "stg:bg-accent stg:font-semibold stg:md:before:absolute stg:md:before:inset-y-1.5 stg:md:before:-left-2 stg:md:before:w-[3px] stg:md:before:rounded-sm stg:md:before:bg-foreground stg:md:before:content-['']",
+                "stg:bg-accent stg:font-semibold stg:md:before:absolute stg:md:before:inset-y-1.5 stg:md:before:-left-2 stg:md:before:w-[3px] stg:md:before:rounded-sm stg:md:before:bg-foreground",
             )}
           >
             {entry.icon !== undefined && (

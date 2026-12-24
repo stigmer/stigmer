@@ -435,7 +435,7 @@ export function CasesRoom({
                     <button
                       type="button"
                       onClick={() => onOpenCase(row.set === "agent" ? row.caseName : row.key)}
-                      className="stg:grid stg:w-full stg:grid-cols-1 stg:gap-1 stg:px-4 stg:py-2.5 stg:text-left stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] stg:sm:gap-4"
+                      className="stg:grid stg:w-full stg:grid-cols-1 stg:gap-1 stg:px-4 stg:py-2.5 stg:text-left stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:sm:grid-cols-2 stg:sm:gap-4"
                     >
                       <span className="stg:flex stg:min-w-0 stg:flex-col">
                         <span className="stg:break-words stg:text-sm stg:font-medium">{row.caseName}</span>
