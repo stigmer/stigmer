@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { cn } from "@stigmer/design-tokens";
 import {
   Annotation,
@@ -19,7 +19,7 @@ import {
   placeholder as placeholderText,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import type { BriefEditorProps } from "./BriefEditor.js";
+import type { BriefEditorProps, EditorProps } from "./BriefEditor.js";
 
 /**
  * The CodeMirror editor behind {@link BriefEditor}: plain text in and out,
@@ -58,21 +58,37 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   readOnly = false,
   className,
   reveal,
-}: BriefEditorProps) {
+  plainBox,
+}: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
   const attributesCompartment = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const pageValueRef = useRef(value);
+  // A line picked in an outline that the focused plain box already went to: the person may have moved on from it.
+  const answeredTurnRef = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
+  // Made before the browser can take another key: a passive effect would
+  // leave a moment with the plain box gone and nothing focused.
+  useLayoutEffect(() => {
     /* v8 ignore next -- @preserve: effects run after the commit that attaches the ref, so the container is always there */
     if (!containerRef.current) return;
+    const box = plainBox?.current;
+    const doc = box?.typed ?? value;
+    // The handover may be from an earlier mount whose text was longer than the page's value now.
+    const clamp = (at: number) => Math.min(at, doc.length);
     const view = new EditorView({
       parent: containerRef.current,
+      scrollTo: box?.focused
+        ? EditorView.scrollIntoView(clamp(box.head))
+        : undefined,
       state: EditorState.create({
-        doc: value,
+        doc,
+        selection: box
+          ? { anchor: clamp(box.anchor), head: clamp(box.head) }
+          : undefined,
         extensions: [
           history(),
           drawSelection(),
@@ -101,7 +117,29 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
       }),
     });
     viewRef.current = view;
+    if (box?.focused) {
+      answeredTurnRef.current = reveal?.turn;
+      view.focus();
+    }
+    if (box?.typed !== undefined) onChangeRef.current(box.typed);
     return () => {
+      // React runs this effect again when a shown tree suspends and comes back
+      // (and StrictMode runs it twice): the next mount continues from what this
+      // editor holds now, not from the plain box's text at the swap.
+      if (plainBox) {
+        const held = view.state.doc.toString();
+        const { anchor, head } = view.state.selection.main;
+        plainBox.current = {
+          // The editor holds every line ending as "\n"; the page's own "\r\n" is not an edit.
+          typed:
+            held === pageValueRef.current.replace(/\r\n?/g, "\n")
+              ? undefined
+              : held,
+          anchor,
+          head,
+          focused: view.hasFocus,
+        };
+      }
       view.destroy();
       viewRef.current = null;
     };
@@ -113,6 +151,9 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
     const view = viewRef.current;
     /* v8 ignore next -- @preserve: the first effect creates the view before this one runs */
     if (!view) return;
+    // Only a new value: the one the editor was made with may be older than what the plain box held.
+    if (pageValueRef.current === value) return;
+    pageValueRef.current = value;
     const current = view.state.doc.toString();
     if (current !== value) {
       view.dispatch({
@@ -141,6 +182,7 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view || reveal === undefined) return;
+    if (revealTurn === answeredTurnRef.current) return;
     const line = view.state.doc.line(
       Math.min(reveal.line + 1, view.state.doc.lines),
     );

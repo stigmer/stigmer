@@ -1,6 +1,14 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type ComponentType } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type RefObject,
+} from "react";
 import { cn } from "@stigmer/design-tokens";
 import { TextArea } from "../../internal/form/controls.js";
 
@@ -43,7 +51,23 @@ export function lineStart(text: string, line: number): number {
   return at;
 }
 
-type EditorComponent = ComponentType<BriefEditorProps>;
+/** What the plain box held as the editor took its place. */
+export interface PlainBoxState {
+  /** Text the box held that it was not given: typed, and never reached `value`. */
+  readonly typed?: string;
+  /** Where the selection started, and where the cursor was. */
+  readonly anchor: number;
+  readonly head: number;
+  readonly focused: boolean;
+}
+
+/** The editor's props: the box's own, and what it takes over from the plain box. */
+export type EditorProps = BriefEditorProps & {
+  /** Holds nothing when no plain box was drawn. */
+  readonly plainBox?: RefObject<PlainBoxState | null>;
+};
+
+type EditorComponent = ComponentType<EditorProps>;
 
 /** One import of the CodeMirror editor, shared by every brief; a failed import clears it, so the next mount tries again. */
 let editorImport: Promise<EditorComponent> | null = null;
@@ -70,7 +94,8 @@ function loadEditor(): Promise<EditorComponent> {
  *
  * Built on CodeMirror 6, loaded on first render. Until it arrives, and if
  * it can't load, the box is a plain text box holding the same text, so the
- * person can write at once and never meets a dead end.
+ * person can write at once and never meets a dead end. The editor takes over
+ * the plain box's focus, cursor and text, so writing goes on across the swap.
  *
  * @internal
  */
@@ -78,6 +103,8 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
   const [editor, setEditor] = useState<EditorComponent | undefined>(
     () => loadedEditor,
   );
+
+  const plainBox = useRef<PlainBoxState>(null);
 
   useEffect(() => {
     if (loadedEditor) return;
@@ -93,14 +120,42 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
 
   if (editor) {
     const Editor = editor;
-    return <Editor {...props} />;
+    return <Editor {...props} plainBox={plainBox} />;
   }
-  return <FallbackBox {...props} />;
+  return <FallbackBox {...props} plainBox={plainBox} />;
 });
 
 /** The plain text box drawn until CodeMirror loads, or when it can't. */
-function FallbackBox(props: BriefEditorProps) {
+function FallbackBox(
+  props: BriefEditorProps & {
+    readonly plainBox: RefObject<PlainBoxState | null>;
+  },
+) {
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  const givenRef = useRef(props.value);
+  useLayoutEffect(() => {
+    givenRef.current = props.value;
+  });
+  // A layout cleanup runs while the box is still on the page, so it can still be asked about focus.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    return () => {
+      /* v8 ignore next -- @preserve: the ref is attached before layout effects run */
+      if (!box) return;
+      const backward = box.selectionDirection === "backward";
+      // A text box and the editor hold every line ending as "\n"; that alone is not typing.
+      const lines = (text: string) => text.replace(/\r\n?/g, "\n");
+      const held = lines(box.value);
+      const start = Math.min(box.selectionStart, held.length);
+      const end = Math.min(box.selectionEnd, held.length);
+      props.plainBox.current = {
+        typed: held === lines(givenRef.current) ? undefined : held,
+        anchor: backward ? end : start,
+        head: backward ? start : end,
+        focused: box.ownerDocument.activeElement === box,
+      };
+    };
+  }, []);
   const turn = props.reveal?.turn;
   useEffect(() => {
     const box = boxRef.current;
