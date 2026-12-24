@@ -230,10 +230,15 @@ describe("the Overview", () => {
   it("draws each own case's result on each version, failing first, and opens a case", async () => {
     renderRooms();
     const grid = await screen.findByRole("list", { name: "Cases on each version" });
-    const rows = await within(grid).findAllByRole("button");
-    expect(rows[0]?.textContent).toContain("late-invoice");
-    expect(rows[0]?.textContent).toContain("Version 3: Failed");
-    expect(rows[0]?.textContent).toContain("Version 2: Passed");
+    // The rows are drawn before the versions, report and runs fill them in:
+    // wait for the whole row, not its first draw.
+    await waitFor(() => {
+      const first = within(grid).getAllByRole("button")[0]?.textContent;
+      expect(first).toContain("late-invoice");
+      expect(first).toContain("Version 3: Failed");
+      expect(first).toContain("Version 2: Passed");
+    });
+    const rows = within(grid).getAllByRole("button");
     fireEvent.click(rows[0] as HTMLElement);
     expect(within(await rooms()).getByRole("button", { name: /^Cases/ }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByRole("dialog", { name: "late-invoice" })).toBeTruthy();
