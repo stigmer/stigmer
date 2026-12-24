@@ -25,6 +25,7 @@ import {
 } from "./score-view.js";
 import { useSessionScores } from "./useSessionScores.js";
 import { testOfRun, useSessionTestCases } from "./useSessionTestCases.js";
+import { conversationUpTo } from "./test-case-view.js";
 
 /**
  * The thread's scores, shared by every {@link RunScores} it renders:
@@ -106,32 +107,6 @@ export const GRADING_REFETCH_DELAYS_MS: readonly number[] = [750, 1_500, 3_000];
 
 const NO_SCORES: readonly Score[] = [];
 const NO_FILES: readonly string[] = [];
-
-/** What the conversation holds up to one run: the files sent so far and the turns before it. */
-interface ConversationSoFar {
-  readonly fileIds: readonly string[];
-  readonly earlierTurns: number;
-}
-
-/** For each run, in the thread's order, the files sent in it and before it (each once) and its earlier turns. */
-function conversationUpTo(
-  runs: readonly Run[],
-): ReadonlyMap<string, ConversationSoFar> {
-  const map = new Map<string, ConversationSoFar>();
-  const sent: string[] = [];
-  const seen = new Set<string>();
-  runs.forEach((run, index) => {
-    for (const fileId of run.spec?.fileIds ?? []) {
-      if (!seen.has(fileId)) {
-        seen.add(fileId);
-        sent.push(fileId);
-      }
-    }
-    const id = run.metadata?.id ?? "";
-    if (id !== "") map.set(id, { fileIds: [...sent], earlierTurns: index });
-  });
-  return map;
-}
 
 /** Props for {@link RunScoresProvider}. @internal */
 export interface RunScoresProviderProps {

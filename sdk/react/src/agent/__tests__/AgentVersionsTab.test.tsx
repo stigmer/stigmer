@@ -8,13 +8,14 @@
  *   report's answers and problems, the latest eval run's cases);
  * - an opened version: when and by whom with its code, what it changed
  *   part by part (a model the registry doesn't know as written), its
- *   answers opening Quality and its cases Evals, Compare with… (against
+ *   answers opening Quality's Needs a look on that version and its cases
+ *   Quality's Cases, Compare with… (against
  *   the current version, or the one before for the current), See it as it
  *   was (the overview, read-only, on its definition, its index taking the
  *   reader to a group of that version); Tag it and Go back
  *   only for an editor, each closed on Escape with nothing saved;
  * - Compare two versions: What changed from the older to the newer, and
- *   How each did;
+ *   How each did, with each case's result on both;
  * - a quality report or cases read that fails says so in Quality's words
  *   in the rows, an opened version and Compare, never "not used";
  * - Tag it: the tag call, a tag that moves, and a refusal;
@@ -372,6 +373,11 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(within(thumbs).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0 up, 0 down", "2 up, 1 down"]);
     const cases = within(dialog).getByRole("row", { name: /Cases/ });
     expect(within(cases).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["4 of 6 cases pass", "No case ran on it"]);
+    // Each case's result on both, side by side.
+    const caseA = within(dialog).getByRole("row", { name: /^a / });
+    expect(within(caseA).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Passed", "Not run"]);
+    const caseE = within(dialog).getByRole("row", { name: /^e / });
+    expect(within(caseE).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Failed", "Not run"]);
   });
 
   it("says a version's counts couldn't be read when the quality report fails, never that it wasn't used", async () => {
@@ -640,7 +646,7 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("opens Quality from a version's answers, and Evals from its cases", async () => {
+  it("opens Quality's Needs a look on a version from its answers, and Quality's Cases from its cases", async () => {
     renderTab();
     await openTab();
     let heading = await openVersion(3);
@@ -648,13 +654,22 @@ describe("AgentDetailView — the Versions tab", () => {
       await within(heading.closest("[data-version]") as HTMLElement).findByRole("button", { name: "12 answers, 3 with a problem" }),
     );
     expect(screen.getByRole("tab", { name: /Quality/ }).getAttribute("aria-selected")).toBe("true");
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    expect(within(rooms).getByRole("button", { name: /^Needs a look/ }).getAttribute("aria-current")).toBe("page");
+    expect(await screen.findByText(/3 of 12 answers had a problem/)).toBeTruthy();
 
     await openTab();
     heading = await openVersion(3);
     fireEvent.click(
       await within(heading.closest("[data-version]") as HTMLElement).findByRole("button", { name: "4 of 6 cases pass" }),
     );
-    expect(screen.getByRole("tab", { name: /Evals/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /Quality/ }).getAttribute("aria-selected")).toBe("true");
+    expect(
+      within(await screen.findByRole("navigation", { name: "Quality" }))
+        .getByRole("button", { name: /^Cases/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(screen.queryByRole("tab", { name: /Evals/ })).toBeNull();
   });
 
   it("compares an opened version with the current one, and the current one with the one before it", async () => {

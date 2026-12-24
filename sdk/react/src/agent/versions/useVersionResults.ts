@@ -10,11 +10,12 @@
 
 import { useMemo } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import type { AgentQualityReport, QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { useAgentEvals } from "../../eval/useAgentEvals.js";
 import { useOrg } from "../../organization/OrgProvider.js";
 import { useAgentQualityReport } from "../../score/useAgentQualityReport.js";
 import { useLatestFinishedEvalsRead } from "../../score/useLatestFinishedEvals.js";
+import type { VersionCaseResult, VersionEval } from "../../score/quality-view.js";
 import {
   NO_RESULT,
   VERSION_RESULT_DAYS,
@@ -40,6 +41,8 @@ export interface VersionResults {
   readonly summaryOf: (hash: string) => QualitySummary | undefined;
   /** What the words need beyond one version's counts. */
   readonly context: ResultContext;
+  /** Each case's latest result on the version with this hash, for Compare's per-case rows. */
+  readonly casesOf: (hash: string) => readonly VersionCaseResult[];
 }
 
 /**
@@ -53,22 +56,52 @@ export function useVersionResults(
   count: number,
 ): VersionResults {
   const agentId = agent.metadata?.id ?? "";
-  const { activeOrg, orgs } = useOrg();
+  const { activeOrg } = useOrg();
   const guest =
     activeOrg !== null && activeOrg.metadata?.id !== agent.metadata?.org;
   const quality = useAgentQualityReport(agentId, VERSION_RESULT_DAYS);
-  const report = quality.report;
   // The cases are the agent's organization's: a guest reads none.
   const evals = useAgentEvals(guest ? "" : agentId);
-  const caseCount = evals.caseCount;
   const latestRead = useLatestFinishedEvalsRead(
-    guest || caseCount === 0 ? "" : agentId,
+    guest || evals.caseCount === 0 ? "" : agentId,
     versions,
   );
-  const latest = latestRead.latest;
+  return useVersionResultsFrom(agent, count, {
+    report: quality.report,
+    reportRead: quality,
+    caseCount: evals.caseCount,
+    evalsRead: evals,
+    latest: latestRead.latest,
+    latestRead,
+  });
+}
+
+/** The reads {@link useVersionResultsFrom} words, made once by a view that already holds them. */
+export interface VersionResultsInputs {
+  /** The quality report over {@link VERSION_RESULT_DAYS} days. */
+  readonly report: AgentQualityReport | null;
+  readonly reportRead: { readonly isLoading: boolean; readonly error: Error | null };
+  /** How many cases of its own the agent has. */
+  readonly caseCount: number;
+  readonly evalsRead: { readonly isLoading: boolean; readonly error: Error | null };
+  /** Each version's latest result per case. */
+  readonly latest: ReadonlyMap<string, VersionEval>;
+  readonly latestRead: { readonly isLoading: boolean; readonly error: Error | null };
+}
+
+/** {@link useVersionResults} over reads the caller made: Quality reads them once for every room. */
+export function useVersionResultsFrom(
+  agent: Agent,
+  count: number,
+  inputs: VersionResultsInputs,
+): VersionResults {
+  const { activeOrg, orgs } = useOrg();
+  const guest =
+    activeOrg !== null && activeOrg.metadata?.id !== agent.metadata?.org;
+  const { report, caseCount, latest } = inputs;
   // A failed or unanswered read says so; it never reads as "not used".
-  const answersRead = readOf(quality);
-  const casesRead = readOf(evals) ?? readOf(latestRead);
+  const answersRead = readOf(inputs.reportRead);
+  const casesRead = readOf(inputs.evalsRead) ?? readOf(inputs.latestRead);
 
   return useMemo(() => {
     const byHash = new Map(
@@ -104,6 +137,7 @@ export function useVersionResults(
         };
       },
       summaryOf: (hash: string) => byHash.get(hash),
+      casesOf: (hash: string) => latest.get(hash)?.cases ?? [],
       context: {
         versions: count,
         hasCases: caseCount > 0,

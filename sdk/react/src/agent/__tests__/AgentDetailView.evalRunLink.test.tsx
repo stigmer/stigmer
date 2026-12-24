@@ -1,9 +1,10 @@
 /**
  * Pins the agent detail view's `initialEvalRunId`: the eval run a link
- * names (a conversation's test, "See the run") is the one the Evals tab
- * opens on, not the agent's newest, and a link that names another eval run
- * while the view is already drawn moves the tab to it, as a client-side
- * arrival does once the address holds its `evalRun`.
+ * names (a conversation's case, "See the run") opens in Quality's Runs,
+ * not the agent's newest, whether the link names the Quality tab or the
+ * Evals tab's old id; and a link that names another eval run while the
+ * view is already drawn moves Runs to it, as a client-side arrival does
+ * once the address holds its `evalRun`.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -40,7 +41,15 @@ function wrapper() {
   const byId = new Map([NEWEST, LINKED, LATER].map((run) => [run.metadata?.id ?? "", run]));
   return orgWrapper(
     {
-      agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+      agent: {
+        getByReference: vi.fn(async () => agent),
+        update: vi.fn(),
+        listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+      },
+      score: {
+        getAgentQualityReport: vi.fn(async () => ({})),
+        listFlaggedByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+      },
       scoringrule: {
         getByAgent: vi.fn(async () => {
           throw new StigmerError("not-found", "no scoring rule", Code.NotFound);
@@ -65,32 +74,42 @@ function wrapper() {
   );
 }
 
-/** The past eval run the tab marks current. */
-async function currentRun(): Promise<string> {
-  const past = await screen.findByRole("list", { name: "Past eval runs" });
+/** The eval run open in Runs' pop-up: its results' heading names its version. */
+async function openRun(): Promise<string> {
+  const dialog = await screen.findByRole("dialog", { name: "Eval run" });
   let text = "";
   await waitFor(() => {
-    const current = within(past)
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-current") === "true");
-    text = current?.textContent ?? "";
-    expect(text).not.toBe("");
+    text = dialog.textContent ?? "";
+    expect(text).toMatch(/Version [0-9a-f]{8}/);
   });
   return text;
 }
 
 describe("AgentDetailView's initialEvalRunId", () => {
-  it("opens the Evals tab on the eval run a link names, and follows a link that names another", async () => {
+  it("opens Quality's Runs on the eval run a link names, and follows a link that names another", async () => {
     const Wrapper = wrapper();
     const view = (id: string) => (
       <Wrapper>
-        <AgentDetailView org="acme" slug="support-bot" activeTab="evals" onTabChange={() => undefined} initialEvalRunId={id} />
+        <AgentDetailView org="acme" slug="support-bot" activeTab="quality" onTabChange={() => undefined} initialEvalRunId={id} />
       </Wrapper>
     );
     const { rerender } = render(view("evr_linked"));
-    expect(await currentRun()).toContain("11111111");
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    expect(within(rooms).getByRole("button", { name: /^Runs/ }).getAttribute("aria-current")).toBe("page");
+    expect(await openRun()).toContain("11111111");
 
     rerender(view("evr_later"));
-    await waitFor(async () => expect(await currentRun()).toContain("22222222"));
+    await waitFor(async () => expect(await openRun()).toContain("22222222"));
+  });
+
+  it("lands the Evals tab's old link on Quality, at Runs with its eval run open", async () => {
+    const Wrapper = wrapper();
+    render(
+      <Wrapper>
+        <AgentDetailView org="acme" slug="support-bot" activeTab="evals" onTabChange={() => undefined} initialEvalRunId="evr_linked" />
+      </Wrapper>,
+    );
+    expect((await screen.findByRole("tab", { name: /Quality/ })).getAttribute("aria-selected")).toBe("true");
+    expect(await openRun()).toContain("11111111");
   });
 });

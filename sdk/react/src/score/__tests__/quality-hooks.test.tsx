@@ -4,8 +4,9 @@
  * keeps a refusal as its error with the server's message; the flagged list
  * reads one page, appends the next on loadMore by its token, keeps going
  * past an empty page that carries a token, stops when no token comes back,
- * keeps a failed further page as its own error, and drops the appended
- * pages when the window changes.
+ * keeps a failed further page as its own error, drops the appended pages
+ * when the window changes, and asks for one version's grades when given
+ * one.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -96,6 +97,20 @@ describe("useFlaggedRuns", () => {
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     expect(result.current.items.map((score) => score.metadata?.id)).toEqual(["s1", "s2"]);
     expect(result.current.hasMore).toBe(false);
+  });
+
+  it("asks for one version's flagged grades when given one, and every version's otherwise", async () => {
+    const listFlaggedByAgent = pages();
+    const hash = "a".repeat(64);
+    const { result } = renderHook(() => useFlaggedRuns("agt_1", 90, { agentVersionHash: hash }), {
+      wrapper: orgWrapper({ score: { listFlaggedByAgent } }),
+    });
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(listFlaggedByAgent).toHaveBeenCalledWith(expect.objectContaining({ days: 90, agentVersionHash: hash }));
+    renderHook(() => useFlaggedRuns("agt_2", 90), { wrapper: orgWrapper({ score: { listFlaggedByAgent } }) });
+    await waitFor(() =>
+      expect(listFlaggedByAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: "agt_2", agentVersionHash: "" })),
+    );
   });
 
   it("keeps a failed further page as its own error, the first page still shown", async () => {

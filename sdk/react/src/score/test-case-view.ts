@@ -2,7 +2,11 @@
  * Pure view logic for "Make a test case": the name a case gets and what it
  * is called, whether a conversation's test may join its agent's cases, a
  * refusal said as who may do the act, and an eval run's one case read as
- * tries, a mark per try while it runs, and a verdict with its first reason.
+ * tries, a mark per try while it runs, and a verdict with its first reason;
+ * and what a conversation holds up to one of its turns (the files sent so
+ * far and the turns before it), which a test made from that turn carries,
+ * read by the one rule both ways in use: under the answer, and from
+ * Quality's Needs a look.
  *
  * The case name is the server's suggestion, from the one rule every
  * surface names a case by (`@stigmer/plugin-package`, `suggestCaseName`,
@@ -21,6 +25,7 @@ import {
   EvalRunTryState,
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { failureReasonOf } from "../eval-run/eval-view.js";
 
 /** The longest slug a resource holds (`commons/apiresource/metadata.proto`). */
@@ -256,4 +261,30 @@ export function tryMarksLabel(marks: readonly TryMark[]): string {
  */
 export function firstReasonOf(tries: readonly TryView[]): string {
   return failureReasonOf(tries.find((entry) => entry.verdict !== "passed" && entry.why !== "")?.why ?? "");
+}
+
+/** What the conversation holds up to one run: the files sent so far and the turns before it. */
+export interface ConversationSoFar {
+  readonly fileIds: readonly string[];
+  readonly earlierTurns: number;
+}
+
+/** For each run, in the thread's order, the files sent in it and before it (each once) and its earlier turns. */
+export function conversationUpTo(
+  runs: readonly Run[],
+): ReadonlyMap<string, ConversationSoFar> {
+  const map = new Map<string, ConversationSoFar>();
+  const sent: string[] = [];
+  const seen = new Set<string>();
+  runs.forEach((run, index) => {
+    for (const fileId of run.spec?.fileIds ?? []) {
+      if (!seen.has(fileId)) {
+        seen.add(fileId);
+        sent.push(fileId);
+      }
+    }
+    const id = run.metadata?.id ?? "";
+    if (id !== "") map.set(id, { fileIds: [...sent], earlierTurns: index });
+  });
+  return map;
 }

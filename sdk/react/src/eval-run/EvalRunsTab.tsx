@@ -1,64 +1,29 @@
 "use client";
 
 /**
- * The Evals tab of an agent or of a plugin: test cases run on the agent,
- * or a plugin's own cases run on the built-in assistant, with and without
- * a plugin, and what came of each eval run.
+ * The Evals tab of an agent or of a plugin.
  *
- * Top to bottom. On a plugin: the suite as install read it (cases, tags,
+ * On an agent it is Quality's Cases and Runs (`QualityRoomsView` with only
+ * its evals): the agent's own cases and its plugins' cases with each
+ * one's result on the current version, Run evals, and every eval run
+ * under the version it ran on. The same component draws them inside the
+ * agent's Quality tab, so the two never differ.
+ *
+ * On a plugin, top to bottom: the suite as install read it (cases, tags,
  * findings, each shown by its message, which already starts with its
- * file's path, and the cases Stigmer does not run yet, the feature named).
- * On an agent: what an eval run on the agent is, and that a plugin's cases
- * were written for the plugin, so a case can fail because the agent was
- * told to do something else and the case filters leave such a case out;
- * that the agent also keeps cases of its own (its evals), saved from its
- * conversations or pushed with `stigmer push eval --agent`. An agent with
- * nothing to run yet (no plugin attached, and no cases of its own) shows
- * one block instead, in one text size: what an eval is for, and the ways
- * to a first one, the console's own first (an answer's Make a test case),
- * then a plugin that carries cases (a link to where the agent's plugins
- * are listed, when the host gives one), then an `evals/` folder pushed
- * with `stigmer push eval` for people who keep tests in git; no form and
- * no empty list of past eval runs under it.
- * Then the Run evals form, once there is something to run, for editors
- * only:
- * each case's own model (on an agent, the agent as it runs) or the models
- * picked, tries per case, the cost limit, tries at once, and the
- * comparison: on a plugin, whether each case also runs without it; on an
- * agent, a plugin to compare (attached or not, among the organization's
- * plugins), whether each case also runs without it, whose cases run (the
- * compared plugin's when one is picked, else every attached one's, and
- * "This agent's cases (N)" beside them, on by default, where the agent has
- * evals), the
- * case filters and the tools every try may use beyond its case's own,
- * since a try gets only those. A setting the server would refuse is named
- * under the form as it is typed; that nothing is picked to run is said
- * only once Run evals is pressed with none, never at rest. Then the past eval runs, newest first, each
- * labelled by the plugin, or by the agent version (named as the agent's
- * Quality tab names it, `useVersionName`: its tag, else "applied" and its
- * day) and the plugin it compared, and when it started in the Quality
- * tab's `YYYY-MM-DD HH:MM UTC`, listed again while any of them runs (a
- * read again that fails keeps the last list with a small notice; only a
- * first read that fails shows the error alone); the eval run opened
- * ({@link EvalRunResults}); and Compare, which puts two eval runs side by
- * side plugin by plugin, then the agent's own cases, and case by case, how a new
- * version is judged against the last, its columns named by version, or by
- * when each run started when both ran one version (by run id when both
- * started in one second); says in words that a source's version differs
- * between them ("After ran another version of the eval"), never as a hash;
- * names each case's model by the registry's name, with its harness when
- * the targets span harnesses; reads a case a run lacked as "Not in this
- * run" and one it held but did not run as "Not run"; and
- * shows a read that failed rather than loading forever.
- *
- * On an agent with eval runs to show, the order turns over, because a
- * builder who comes from an answer's Run it now comes for the result: the
- * eval run opened (the newest unless one was picked) first, then the past
- * eval runs and Compare, then Run evals, folded with what an eval run is
- * inside it for an editor (Show opens it), or what an eval run is alone
- * for a viewer. Picking a past eval run or starting one brings its results
- * into view. An agent with nothing run yet keeps the order above, and its
- * first-test block (stigmer/stigmer#3722) is unchanged.
+ * file's path, and the cases Stigmer does not run yet, the feature
+ * named); the Run evals form for editors (`RunEvalsForm`: each case's own
+ * model or the models picked, tries per case, the cost limit, tries at
+ * once, and whether each case also runs without the plugin); the past
+ * eval runs, newest first, each labelled by the plugin and when it
+ * started in Quality's `YYYY-MM-DD HH:MM UTC`, listed again while any of
+ * them runs (a read again that fails keeps the last list with a small
+ * notice; only a first read that fails shows the error alone); the eval
+ * run opened ({@link EvalRunResults}); and Compare, which puts two eval
+ * runs side by side case by case, names each case's model by the
+ * registry's name, reads a case a run lacked as "Not in this run" and one
+ * it held but did not run as "Not run", and shows a read that failed
+ * rather than loading forever.
  *
  * The form and an eval run's Cancel are gated on `can_edit` on the agent
  * or plugin, failing closed: they show only once the check answers yes,
@@ -69,7 +34,7 @@
  * All visual properties flow through `--stgm-*` tokens.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -80,56 +45,33 @@ import { ErrorMessage } from "../error/ErrorMessage.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
-import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js";
-import { usePluginList } from "../plugin/usePluginList.js";
 import { Section } from "../resource-detail/Section.js";
-import { Switch } from "../switch/Switch.js";
-import { useAgentEvals } from "../eval/useAgentEvals.js";
-import { prefersReducedMotion } from "../internal/motion-preference.js";
 import { utcMinuteOf } from "../score/quality-view.js";
 import { useVersionName, type VersionNamer } from "../score/useVersionName.js";
-import { Button } from "../button/Button.js";
 import {
-  DEFAULT_EVAL_FORM,
-  MAX_EVAL_CONCURRENCY,
-  MAX_EVAL_COST_USD,
-  MAX_EVAL_RUNS,
-  evalFormForAgent,
   compareEvalRuns,
   compareHeadingsOf,
   compareVersionNoteOf,
-  evalFormProblem,
-  PICK_A_CASE_SOURCE,
-  evalRunInputOf,
   evalRunLabelOf,
   formatDelta,
   formatScore,
   formatUsd,
   isComparing,
   isEvalActive,
-  parseAllowTools,
-  parseCaseTags,
   phaseLabel,
-  type EvalFormSettings,
   type EvalRunCompareSection,
   type EvalSubjectRef,
 } from "./eval-view.js";
-import {
-  EvalModelsField,
-  HINT_CLASS,
-  LABEL_CLASS,
-  NumberField,
-} from "./EvalFormFields.js";
+import { LABEL_CLASS } from "./EvalFormFields.js";
 import { EvalRunResults } from "./EvalRunResults.js";
+import { RunEvalsForm } from "./RunEvalsForm.js";
+import { QualityRoomsView } from "../agent/AgentQualityTab.js";
 import { useEvalRun } from "./useEvalRun.js";
 import { useTargetModelName } from "./useTargetModelName.js";
 import { useEvalRuns } from "./useEvalRuns.js";
-import { useStartEvalRun } from "./useStartEvalRun.js";
-import { Checkbox, FIELD_LABEL_CLASSES, FieldError, Select, TextArea, TextInput } from "../internal/form/index.js";
+import { Select } from "../internal/form/index.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
 
-/** The most of the organization's plugins the compare picker lists. */
-const COMPARE_PICKER_PAGE = 100;
 
 /** Props for {@link EvalRunsTab}: an agent's tab, or a plugin's. */
 export type EvalRunsTabProps = (
@@ -149,20 +91,6 @@ export type EvalRunsTabProps = (
    * route. Tries are listed without links when omitted.
    */
   readonly onNavigateToRun?: (runId: string) => void;
-  /**
-   * On an agent with nothing to run yet: opens where its plugins are
-   * listed, offered as a link beside "From a plugin that carries tests".
-   * `AgentDetailView` opens its Overview tab at the Plugins section, for a
-   * viewer who may edit the agent.
-   */
-  readonly onOpenPlugins?: () => void;
-  /**
-   * On an agent with nothing to run yet: opens the agent's conversations,
-   * where an answer's Make a test case starts a first case, offered as a
-   * link beside "From a conversation that went wrong". The step reads
-   * without a link when omitted.
-   */
-  readonly onOpenConversations?: () => void;
   /**
    * The eval run opened when the tab mounts, as when the Quality tab's
    * version table links one; the newest when omitted. A later value selects
@@ -187,31 +115,45 @@ export type EvalRunsTabProps = (
  * ```
  */
 export function EvalRunsTab(props: EvalRunsTabProps) {
-  const { onNavigateToRun, onOpenPlugins, onOpenConversations, initialEvalRunId, className } = props;
-  const meta = props.agent !== undefined ? props.agent.metadata : props.plugin.metadata;
-  const kind = props.agent !== undefined ? "agent" : "plugin";
+  if (props.agent !== undefined) return <AgentEvalRooms {...props} agent={props.agent} />;
+  return <PluginEvalRuns {...props} plugin={props.plugin} />;
+}
+
+/** An agent's Evals: Quality's Cases and Runs, the one component in both places. */
+function AgentEvalRooms({
+  agent,
+  onNavigateToRun,
+  initialEvalRunId,
+  className,
+}: EvalRunsTabProps & { readonly agent: Agent }) {
+  const id = agent.metadata?.id ?? "";
+  const { allowed } = useCheckPermission(id ? { kind: "agent", id } : null, "can_edit", { fail: "closed" });
+  return (
+    <QualityRoomsView
+      agent={agent}
+      editable={allowed === true}
+      evalsOnly
+      {...(onNavigateToRun !== undefined ? { onNavigateToRun } : {})}
+      {...(initialEvalRunId !== undefined ? { initialEvalRunId } : {})}
+      {...(className !== undefined ? { className } : {})}
+    />
+  );
+}
+
+/** A plugin's Evals: its suite, Run evals for editors, past eval runs with their results, and Compare. */
+function PluginEvalRuns({
+  plugin,
+  onNavigateToRun,
+  initialEvalRunId,
+  className,
+}: EvalRunsTabProps & { readonly plugin: Plugin }) {
+  const meta = plugin.metadata;
   const id = meta?.id ?? "";
-  const subject: EvalSubjectRef = { kind, id, org: meta?.org ?? "" };
+  const subject: EvalSubjectRef = { kind: "plugin", id, org: meta?.org ?? "" };
   const slug = meta?.slug || meta?.name || "";
-  // A plugin deleted since it was attached comes back with no slug, and no
-  // eval run can select it.
-  const attached =
-    props.agent === undefined
-      ? []
-      : (props.agent.spec?.plugins ?? [])
-          .map((ref) => ref.slug)
-          .filter((each) => each !== "");
-  const suite = props.plugin?.status?.evals;
-  // On an agent: its own cases (its evals), a source beside the plugins.
-  const {
-    evals: agentEvals,
-    caseCount: ownCaseCount,
-    isLoading: evalsLoading,
-    error: evalsError,
-  } = useAgentEvals(kind === "agent" ? id : "");
-  const hasEvals = agentEvals !== null;
+  const suite = plugin.status?.evals;
   const { allowed: canEdit } = useCheckPermission(
-    id ? { kind, id } : null,
+    id ? { kind: "plugin", id } : null,
     "can_edit",
     { fail: "closed" },
   );
@@ -224,87 +166,52 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     loadMore,
     isLoadingMore,
     loadMoreError,
-  } = useEvalRuns(kind === "agent" ? { agentId: id } : { pluginId: id });
-  const nameVersion = useVersionName(
-    kind === "agent" ? (meta?.org ?? null) : null,
-    kind === "agent" ? (meta?.slug ?? null) : null,
-  );
+  } = useEvalRuns({ pluginId: id });
+  // A plugin's eval runs name no agent version.
+  const nameVersion = useVersionName(null, null);
   const [selected, setSelected] = useState<string | null>(
     initialEvalRunId ?? null,
   );
-  // A host that names another eval run once the tab is drawn (a link from
-  // a conversation's test) selects it; set during render, as React allows.
+  // A host that names another eval run once the tab is drawn selects it;
+  // set during render, as React allows.
   const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
   if (initialEvalRunId !== linkedEvalRunId) {
     setLinkedEvalRunId(initialEvalRunId);
     if (initialEvalRunId !== undefined) setSelected(initialEvalRunId);
   }
   const shown = selected ?? evalRuns[0]?.metadata?.id ?? null;
-  const resultsRef = useRef<HTMLDivElement>(null);
-  // A run picked or started asks for its results to be brought into view
-  // once they are drawn on top (the effect below); jsdom has no scrolling,
-  // hence the optional call.
-  const wantsResultsInView = useRef(false);
-  // An editor of an agent with nothing to run may still try a plugin's cases
-  // on it without attaching the plugin: the form opens on asking.
-  const [comparing, setComparing] = useState(false);
-  // An agent has something to run once it attaches a plugin or has cases
-  // of its own. Until its evals are read, and when they could not be, the
-  // tab keeps its usual layout.
-  const nothingToRun =
-    kind === "agent" &&
-    attached.length === 0 &&
-    !hasEvals &&
-    !evalsLoading &&
-    evalsError === null;
-  const canRun =
-    canEdit &&
-    id !== "" &&
-    (kind === "agent"
-      ? attached.length > 0 || hasEvals || comparing
-      : suite !== undefined && suite.caseCount > 0);
-  const showPast = !(nothingToRun && !isLoading && error === null && evalRuns.length === 0);
-  // An agent with eval runs to show opens on the result (the module header).
-  const runsFirst = kind === "agent" && !nothingToRun && evalRuns.length > 0;
-  // Until the first reads answer, an agent's tab cannot know its order, so
-  // it draws neither and never turns over in front of the person.
-  const settling =
-    kind === "agent" && evalRuns.length === 0 && error === null && (isLoading || evalsLoading);
+  const canRun = canEdit && id !== "" && suite !== undefined && suite.caseCount > 0;
   const onStarted = (started: EvalRun): void => {
-    wantsResultsInView.current = true;
     setSelected(started.metadata?.id ?? null);
     refetch();
   };
-  const onSelect = (evalRunId: string): void => {
-    wantsResultsInView.current = true;
-    setSelected(evalRunId);
-  };
-  // Brought into view only where the results sit on top: an editor's first
-  // run turns the tab over and is scrolled to once it has; the plugin tab
-  // and an agent with nothing to run keep their order and scroll nothing.
-  useEffect(() => {
-    if (!wantsResultsInView.current || !runsFirst || shown === null) return;
-    wantsResultsInView.current = false;
-    resultsRef.current?.scrollIntoView?.({
-      block: "start",
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
-  }, [runsFirst, shown]);
 
-  if (settling) {
-    return (
-      <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-        <p className="stg:text-xs stg:text-muted-foreground">Loading eval runs…</p>
-      </div>
-    );
-  }
-
-  // One list of keyed parts, ordered for the layout: when an editor's first
-  // run turns the tab over, the form is the same element moved, so it keeps
-  // what was typed and stays open.
-  const results =
-    shown !== null ? (
-      <div key="results" ref={resultsRef}>
+  return (
+    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+      <SuiteSummary suite={suite} />
+      {canRun && (
+        <RunEvalsForm
+          subject={subject}
+          attached={[]}
+          ownCaseCount={null}
+          onStarted={onStarted}
+        />
+      )}
+      <PastEvalRuns
+        evalRuns={evalRuns}
+        pluginName={slug}
+        selected={shown}
+        onSelect={setSelected}
+        nameVersion={nameVersion}
+        isLoading={isLoading}
+        error={error}
+        refetch={refetch}
+        hasMore={hasMore}
+        loadMore={loadMore}
+        isLoadingMore={isLoadingMore}
+        loadMoreError={loadMoreError}
+      />
+      {shown !== null && (
         <EvalRunResults
           key={shown}
           evalRunId={shown}
@@ -314,72 +221,13 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
           onChanged={refetch}
           nameVersion={nameVersion}
         />
-      </div>
-    ) : null;
-  const pastSection = showPast ? (
-    <PastEvalRuns
-      key="past"
-      evalRuns={evalRuns}
-      pluginName={slug}
-      selected={shown}
-      onSelect={onSelect}
-      nameVersion={nameVersion}
-      isLoading={isLoading}
-      error={error}
-      refetch={refetch}
-      hasMore={hasMore}
-      loadMore={loadMore}
-      isLoadingMore={isLoadingMore}
-      loadMoreError={loadMoreError}
-    />
-  ) : null;
-  const compare =
-    evalRuns.length >= 2 ? (
-      <CompareEvalRuns key="compare" evalRuns={evalRuns} pluginName={slug} nameVersion={nameVersion} />
-    ) : null;
-  // What the tab is about: the plugin's suite, the ways to a first test, or
-  // what an eval run is (inside the folded form for an editor once runs
-  // show, so not here then).
-  const about =
-    kind === "plugin" ? (
-      <SuiteSummary key="about" suite={suite} />
-    ) : nothingToRun ? (
-      <FirstEval
-        key="about"
-        agentSlug={slug}
-        onOpenPlugins={onOpenPlugins}
-        onOpenConversations={onOpenConversations}
-        onCompare={
-          canEdit && id !== "" && !comparing
-            ? () => setComparing(true)
-            : undefined
-        }
-      />
-    ) : runsFirst && canRun ? null : (
-      <AboutEvalRunsOnAgent key="about" />
-    );
-  const form = canRun ? (
-    <RunEvalsForm
-      key="form"
-      subject={subject}
-      attached={attached}
-      ownCaseCount={hasEvals ? ownCaseCount : null}
-      onStarted={onStarted}
-      foldable={runsFirst}
-      intro={runsFirst ? <AboutEvalRunsText /> : undefined}
-    />
-  ) : null;
-  const parts = runsFirst
-    ? [results, pastSection, compare, about, form]
-    : [about, form, pastSection, results, compare];
-
-  return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-      {parts}
+      )}
+      {evalRuns.length >= 2 && (
+        <CompareEvalRuns evalRuns={evalRuns} pluginName={slug} nameVersion={nameVersion} />
+      )}
     </div>
   );
 }
-
 
 /** The past eval runs, newest first, with their load-more footer. */
 function PastEvalRuns({
@@ -456,153 +304,6 @@ function PastEvalRuns({
   );
 }
 
-function AboutEvalRunsOnAgent() {
-  return (
-    <Section title="About eval runs">
-      <AboutEvalRunsText />
-    </Section>
-  );
-}
-
-/** What an eval run on an agent is, and where its cases come from. */
-function AboutEvalRunsText() {
-  return (
-    <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
-      <p>
-        An eval run runs test cases on the agent itself: its instructions,
-        its tools and all its plugins, each plugin&apos;s cases at the
-        version the agent attaches. Compare a plugin to run each case with
-        and without it, and see whether the agent does better with it.
-        Every eval run is stamped with the agent version it ran, so two
-        versions compare side by side.
-      </p>
-      <p>
-        Cases live in plugins, or in this agent&apos;s own cases: tests
-        saved from its conversations, or an evals/ folder pushed with
-        stigmer push eval --agent.
-      </p>
-      <p>
-        A plugin&apos;s cases were written for the plugin, not for this
-        agent, so a case can fail because the agent was told to do
-        something else. The case filters leave such a case out.
-      </p>
-    </div>
-  );
-}
-
-/** Where the docs say how to write a test case. */
-const WRITE_CASES_DOCS_URL = "https://stigmer.ai/docs/guides/evals/test-with-evals";
-
-const INLINE_LINK =
-  "stg:text-foreground stg:underline stg:underline-offset-2 stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:rounded-sm";
-
-/**
- * An agent's Evals tab with nothing to run yet: what an eval is for, and
- * the three ways to a first one, in one text size.
- */
-function FirstEval({
-  agentSlug,
-  onOpenPlugins,
-  onOpenConversations,
-  onCompare,
-}: {
-  readonly agentSlug: string;
-  readonly onOpenPlugins?: () => void;
-  readonly onOpenConversations?: () => void;
-  /** Opens the form to try a plugin's cases without attaching it; editors only. */
-  readonly onCompare?: () => void;
-}) {
-  return (
-    <Section title={`No tests for ${agentSlug} yet`}>
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:text-sm">
-        <p className="stg:text-muted-foreground">
-          An eval is a set of test cases: a request, what a good answer
-          does, and how to grade it. Run it before you change the
-          agent&apos;s instructions or skills, and again after, to see the
-          change is not worse.
-        </p>
-        <ol className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-3")}>
-          <FirstEvalStep number={1} title="From a conversation that went wrong">
-            <p>
-              Give the answer a thumbs down, press Make a test case, and say
-              what a good answer does. It joins this agent&apos;s cases, and
-              you can run it from there.
-            </p>
-            {onOpenConversations !== undefined && (
-              <button type="button" onClick={onOpenConversations} className={cn(INLINE_LINK, "stg:self-start")}>
-                Open the agent&apos;s conversations
-              </button>
-            )}
-          </FirstEvalStep>
-          <FirstEvalStep number={2} title="From a plugin that carries tests">
-            <p>
-              A plugin with an evals/ folder brings its cases. Attach one to
-              the agent and its cases show here.
-            </p>
-            {onOpenPlugins !== undefined && (
-              <button type="button" onClick={onOpenPlugins} className={cn(INLINE_LINK, "stg:self-start")}>
-                The agent&apos;s plugins
-              </button>
-            )}
-            {onCompare !== undefined && (
-              <button type="button" onClick={onCompare} className={cn(INLINE_LINK, "stg:self-start")}>
-                Try a plugin&apos;s cases without attaching it
-              </button>
-            )}
-          </FirstEvalStep>
-          <FirstEvalStep number={3} title="From tests you keep in git">
-            <p>
-              Push an evals/ folder in Claude Code&apos;s plugin-eval format:
-            </p>
-            <code
-              {...scrollRegion("Eval push command")}
-              className={cn(
-                "stg:max-w-full stg:self-start stg:overflow-x-auto stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground",
-                SCROLL_REGION_FOCUS,
-              )}
-            >
-              stigmer push eval evals --agent <span className="stg:whitespace-nowrap">{agentSlug}</span>
-            </code>
-            <a
-              href={WRITE_CASES_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(INLINE_LINK, "stg:self-start")}
-            >
-              How to write test cases
-            </a>
-          </FirstEvalStep>
-        </ol>
-      </div>
-    </Section>
-  );
-}
-
-function FirstEvalStep({
-  number,
-  title,
-  children,
-}: {
-  readonly number: number;
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <li className="stg:flex stg:gap-3">
-      <span
-        aria-hidden
-        className="stg:flex stg:size-6 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:border stg:border-border stg:text-xs stg:text-muted-foreground"
-      >
-        {number}
-      </span>
-      <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-1 stg:text-muted-foreground">
-        <span className="stg:font-medium stg:text-foreground">{title}</span>
-        {children}
-      </div>
-    </li>
-  );
-}
-
 function SuiteSummary({
   suite,
 }: {
@@ -670,380 +371,6 @@ function SuiteSummary({
         )}
       </div>
     </Section>
-  );
-}
-
-function RunEvalsForm({
-  subject,
-  attached,
-  ownCaseCount,
-  onStarted,
-  foldable = false,
-  intro,
-}: {
-  readonly subject: EvalSubjectRef;
-  /** On an agent, the slugs of the plugins it attaches. */
-  readonly attached: readonly string[];
-  /** On an agent with cases of its own (its evals), how many; `null` when it has none. */
-  readonly ownCaseCount: number | null;
-  readonly onStarted: (started: EvalRun) => void;
-  /**
-   * Folds under its heading, Show and Hide toggling it; the form keeps what
-   * was typed while folded. It starts folded when it mounts foldable; a form
-   * already open when it becomes foldable (an editor's first run turning the
-   * tab over) stays open.
-   */
-  readonly foldable?: boolean;
-  /** Shown first inside the form, as what an eval run is when it is folded in with it. */
-  readonly intro?: ReactNode;
-}) {
-  const baseId = useId();
-  const [open, setOpen] = useState(!foldable);
-  const onAgent = subject.kind === "agent";
-  const { start, isStarting, error } = useStartEvalRun();
-  const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
-    pageSize: COMPARE_PICKER_PAGE,
-  });
-  const [settings, setSettings] = useState<EvalFormSettings>(() =>
-    onAgent ? evalFormForAgent(attached) : DEFAULT_EVAL_FORM,
-  );
-  const [costText, setCostText] = useState(String(settings.maxCostUsd));
-  // Empty is each case's own runs, sent as 0.
-  const [runsText, setRunsText] = useState("");
-  const [tagsText, setTagsText] = useState("");
-  const [toolsText, setToolsText] = useState("");
-  const comparedSlug =
-    orgPlugins.find((plugin) => plugin.id === settings.comparedPluginId)
-      ?.slug ?? "";
-  const defaultCaseSources =
-    comparedSlug === "" ? attached : [comparedSlug];
-  const sourceChoices = [
-    ...attached,
-    ...(comparedSlug === "" || attached.includes(comparedSlug)
-      ? []
-      : [comparedSlug]),
-  ];
-  const draft: EvalFormSettings = {
-    ...settings,
-    runs: runsText.trim() === "" ? 0 : Number(runsText),
-    maxCostUsd: Number(costText),
-    caseTags: parseCaseTags(tagsText),
-    allowTools: parseAllowTools(toolsText),
-  };
-  const hasEvals = ownCaseCount !== null;
-  const problem = evalFormProblem(draft, subject.kind, hasEvals);
-  // Nothing picked is the form's starting point when the agent attaches no
-  // plugin: said once Run evals is pressed, never at rest.
-  const [askedToRun, setAskedToRun] = useState(false);
-  const shownProblem =
-    problem === PICK_A_CASE_SOURCE && !askedToRun ? null : problem;
-
-  const pickCompared = (pluginId: string): void => {
-    const slug = orgPlugins.find((plugin) => plugin.id === pluginId)?.slug ?? "";
-    setSettings({
-      ...settings,
-      comparedPluginId: pluginId,
-      caseSources: slug === "" ? attached : [slug],
-    });
-  };
-
-  const toggleSource = (slug: string, on: boolean): void => {
-    setSettings({
-      ...settings,
-      caseSources: on
-        ? sourceChoices.filter(
-            (each) => each === slug || settings.caseSources.includes(each),
-          )
-        : settings.caseSources.filter((each) => each !== slug),
-    });
-  };
-
-  const onRun = async (): Promise<void> => {
-    setAskedToRun(true);
-    if (problem !== null) return;
-    try {
-      onStarted(await start(evalRunInputOf(subject, draft, defaultCaseSources, hasEvals)));
-    } catch {
-      // The hook keeps the error; the form shows it below.
-    }
-  };
-
-  const compareSwitch = (label: string) => (
-    <div className="stg:flex stg:items-center stg:gap-2">
-      <Switch
-        id={`${baseId}-compare`}
-        checked={settings.compare}
-        onCheckedChange={(compare) => setSettings({ ...settings, compare })}
-        disabled={isStarting}
-      />
-      <label
-        htmlFor={`${baseId}-compare`}
-        className={FIELD_LABEL_CLASSES}
-      >
-        {label}
-      </label>
-    </div>
-  );
-
-  return (
-    <Section
-      title="Run evals"
-      headerActions={
-        foldable ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-expanded={open}
-            aria-controls={`${baseId}-body`}
-            aria-label={open ? "Hide Run evals" : "Show Run evals"}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? "Hide" : "Show"}
-          </Button>
-        ) : undefined
-      }
-    >
-      {!open && (
-        <p className="stg:text-xs stg:text-muted-foreground">
-          Run the test cases again on the agent as it is now, or compare it
-          with a plugin.
-        </p>
-      )}
-      <div
-        id={`${baseId}-body`}
-        hidden={!open}
-        className={cn(open ? "stg:flex" : "stg:hidden", "stg:flex-col stg:gap-4")}
-      >
-        {intro}
-        <p className="stg:text-xs stg:text-muted-foreground">
-          {onAgent
-            ? "Every case runs on the agent as it runs, or on each model you pick, on the agent's current version."
-            : "Every case runs on its own model, or on each model you pick, with the plugin and without it."}{" "}
-          Every try is a real conversation, charged to this organization; the
-          cost limit stops new tries once it is reached.
-        </p>
-        <EvalModelsField
-          id={`${baseId}-models`}
-          switchLabel={
-            onAgent
-              ? "Run the agent as it runs, on its own harness and model"
-              : "Use each case's own model"
-          }
-          settings={settings}
-          disabled={isStarting}
-          onChange={setSettings}
-        />
-        {onAgent && (
-          <div className="stg:flex stg:flex-col stg:gap-1">
-            <label htmlFor={`${baseId}-compared`} className={LABEL_CLASS}>
-              Compare with a plugin
-            </label>
-            <Select
-              id={`${baseId}-compared`}
-              value={settings.comparedPluginId}
-              disabled={isStarting}
-              onChange={(event) => pickCompared(event.target.value)}
-            >
-              <option value="">No comparison</option>
-              {orgPlugins.map((plugin) => (
-                <option key={plugin.id} value={plugin.id}>
-                  {plugin.slug || plugin.name}
-                  {attached.includes(plugin.slug) ? " (attached)" : ""}
-                </option>
-              ))}
-            </Select>
-            <p className={HINT_CLASS}>
-              Each case runs on the agent with this plugin and without it,
-              whether the agent attaches it or not, so you see the difference
-              it makes.
-            </p>
-          </div>
-        )}
-        {onAgent && settings.comparedPluginId !== "" &&
-          compareSwitch("Also run each case without the plugin")}
-        {onAgent && (
-          <fieldset className="stg:m-0 stg:flex stg:min-w-0 stg:flex-col stg:gap-1 stg:border-0 stg:p-0">
-            <legend className={LABEL_CLASS}>Whose cases run</legend>
-            {sourceChoices.length === 0 && !hasEvals ? (
-              <p className={HINT_CLASS}>
-                Attach a plugin, compare one, or save a test from a
-                conversation, to run its cases.
-              </p>
-            ) : (
-              <div className="stg:flex stg:flex-wrap stg:gap-x-4 stg:gap-y-1">
-                {ownCaseCount !== null && (
-                  <label className="stg:inline-flex stg:cursor-pointer stg:items-center stg:gap-2 stg:text-xs stg:text-foreground">
-                    <Checkbox
-                      checked={settings.agentEvals}
-                      disabled={isStarting}
-                      onChange={(event) =>
-                        setSettings({ ...settings, agentEvals: event.target.checked })
-                      }
-                    />
-                    This agent&apos;s cases ({ownCaseCount})
-                  </label>
-                )}
-                {sourceChoices.map((slug) => (
-                  <label
-                    key={`plugin:${slug}`}
-                    className="stg:inline-flex stg:cursor-pointer stg:items-center stg:gap-2 stg:text-xs stg:text-foreground"
-                  >
-                    <Checkbox
-                      checked={settings.caseSources.includes(slug)}
-                      disabled={isStarting}
-                      onChange={(event) =>
-                        toggleSource(slug, event.target.checked)
-                      }
-                    />
-                    {slug}
-                  </label>
-                ))}
-              </div>
-            )}
-            <p className={HINT_CLASS}>
-              This agent&apos;s cases at their current version, with the
-              compared plugin&apos;s cases when you compare one, else every
-              plugin the agent attaches, unless you clear some.
-            </p>
-          </fieldset>
-        )}
-        {onAgent && (
-          <div className="stg:grid stg:grid-cols-1 stg:gap-4 stg:sm:grid-cols-2">
-            <TextField
-              id={`${baseId}-case-glob`}
-              label="Cases matching"
-              hint={'Only the cases whose name matches, as in "review-*"; empty for every case.'}
-              value={settings.caseGlob}
-              disabled={isStarting}
-              onChange={(caseGlob) => setSettings({ ...settings, caseGlob })}
-            />
-            <TextField
-              id={`${baseId}-case-tags`}
-              label="Case tags"
-              hint="Only the cases carrying one of these tags, comma-separated; empty for every case."
-              value={tagsText}
-              disabled={isStarting}
-              onChange={setTagsText}
-            />
-          </div>
-        )}
-        <div className="stg:grid stg:grid-cols-1 stg:gap-4 stg:sm:grid-cols-3">
-          <NumberField
-            id={`${baseId}-runs`}
-            label="Tries per case"
-            hint={`1 to ${MAX_EVAL_RUNS}, with and without the plugin each when compared; empty for each case's own, else 3.`}
-            value={runsText}
-            min={1}
-            max={MAX_EVAL_RUNS}
-            disabled={isStarting}
-            onChange={setRunsText}
-          />
-          <NumberField
-            id={`${baseId}-cost`}
-            label="Cost limit (USD)"
-            hint={`Estimated model spend, at most $${MAX_EVAL_COST_USD}.`}
-            value={costText}
-            min={0}
-            max={MAX_EVAL_COST_USD}
-            disabled={isStarting}
-            onChange={setCostText}
-          />
-          <NumberField
-            id={`${baseId}-concurrency`}
-            label="Tries at once"
-            hint={`1 to ${MAX_EVAL_CONCURRENCY}.`}
-            value={String(settings.concurrency)}
-            min={1}
-            max={MAX_EVAL_CONCURRENCY}
-            disabled={isStarting}
-            onChange={(text) =>
-              setSettings({ ...settings, concurrency: Number(text) })
-            }
-          />
-        </div>
-        {!onAgent &&
-          compareSwitch(
-            "Also run each case without the plugin, to see the difference it makes",
-          )}
-        {onAgent && (
-          <div className="stg:flex stg:flex-col stg:gap-1">
-            <label htmlFor={`${baseId}-allow-tools`} className={LABEL_CLASS}>
-              Allowed tools
-            </label>
-            <TextArea
-              id={`${baseId}-allow-tools`}
-              rows={2}
-              value={toolsText}
-              onChange={(event) => setToolsText(event.target.value)}
-              disabled={isStarting}
-              placeholder={"Skill\nAgent"}
-              className="stg:font-mono"
-            />
-            <p className={HINT_CLASS}>
-              A try gets only the tools its case and this list grant, within
-              the agent&apos;s own tool lists, so name the agent&apos;s
-              working tools here: Skill for its skills, Agent for its
-              hand-offs to subagents. One per line or comma-separated, in
-              Claude Code&apos;s names, as in Bash(npm test *) or
-              mcp__&lt;server&gt;__*.
-            </p>
-          </div>
-        )}
-        {shownProblem !== null && (
-          <p
-            role={shownProblem === PICK_A_CASE_SOURCE ? "alert" : undefined}
-            className="stg:text-xs stg:text-destructive"
-          >
-            {shownProblem}
-          </p>
-        )}
-        <div>
-          <Button
-            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting}
-            onClick={() => void onRun()}
-          >
-            {isStarting ? "Starting…" : "Run evals"}
-          </Button>
-        </div>
-        {error !== null && (
-          <FieldError>
-            {error.message}
-          </FieldError>
-        )}
-      </div>
-    </Section>
-  );
-}
-
-function TextField({
-  id,
-  label,
-  hint,
-  value,
-  disabled,
-  onChange,
-}: {
-  readonly id: string;
-  readonly label: string;
-  readonly hint: string;
-  readonly value: string;
-  readonly disabled: boolean;
-  readonly onChange: (text: string) => void;
-}) {
-  return (
-    <div className="stg:flex stg:flex-col stg:gap-1">
-      <label htmlFor={id} className={LABEL_CLASS}>
-        {label}
-      </label>
-      <TextInput
-        id={id}
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-      />
-      <p className={HINT_CLASS}>{hint}</p>
-    </div>
   );
 }
 
