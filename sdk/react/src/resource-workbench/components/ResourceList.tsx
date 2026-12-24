@@ -40,8 +40,8 @@ export interface ResourceListProps<TData> {
  * dividers, each row 40px for one line, as every settings list draws. Each
  * row supports selection, an action slot, and click handling. Row content
  * is customizable via the `renderRow` prop. Each row is the `row` group,
- * which a row's own act reads to show while the row is pointed at
- * (`ROW_ACT_REVEAL`).
+ * which a row's own act (the agents list's Start session) reads to show
+ * while the row is pointed at.
  *
  * This component renders **only the list**. Search, filters, and
  * pagination are handled by the parent `ResourceWorkbench`.
