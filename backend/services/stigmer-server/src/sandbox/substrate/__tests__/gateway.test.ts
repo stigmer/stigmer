@@ -364,10 +364,10 @@ describe("error translation", () => {
   // validation errors (internal/ateinterceptors/rejectunknown.go,
   // internal/resources/validate.go): a v1.1 precondition on a resume or a
   // revert is an unknown field of the request, and on a suspend one of its
-  // options.
+  // options. Both messages are v1.0.1's own, read from a live control plane.
   for (const message of [
     "request: Invalid value: unknown field with protobuf tag 2",
-    "options: Invalid value: unknown field with protobuf tag 3, options: Invalid value: unknown field with protobuf tag 2",
+    "options: Invalid value: unknown field with protobuf tag 2",
   ]) {
     it(`INVALID_ARGUMENT for an unknown field names the release skew (${message})`, async () => {
       const gateway = gatewayOver({
