@@ -378,9 +378,9 @@ describe("NeedsALookRoom", () => {
     const [health, thumbs] = await rows(2);
     fireEvent.click(await within(thumbs!).findByRole("button", { name: "Case: untitled-budget" }));
     expect(onOpenCase).toHaveBeenCalledWith("untitled-budget");
-    expect(within(thumbs!).queryByRole("button", { name: "Make a case" })).toBeNull();
+    expect(within(thumbs!).queryByRole("button", { name: /^Make a case from / })).toBeNull();
 
-    fireEvent.click(within(health!).getByRole("button", { name: "Make a case" }));
+    fireEvent.click(within(health!).getByRole("button", { name: /^Make a case from / }));
     const popup = screen.getByRole("region", { name: "Make a case from this answer" });
     expect(popup.textContent).toContain("run_health_1 in ses_ledger");
     fireEvent.click(within(popup).getByRole("button", { name: "Close" }));
@@ -392,7 +392,7 @@ describe("NeedsALookRoom", () => {
     render(<Room viewer={{ guest: true, owner: "Acme", here: "Globex" }} />, { wrapper: orgWrapper(mock) });
     await rows(2);
     expect(screen.getByText("Cases for this agent are made in Acme, where it belongs.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Make a case" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Make a case from / })).toBeNull();
     expect(mock.eval.listCasesBySession).not.toHaveBeenCalled();
   });
 
@@ -400,6 +400,6 @@ describe("NeedsALookRoom", () => {
     render(<Room editable={false} />, { wrapper: orgWrapper(client()) });
     await rows(2);
     expect(screen.getByText("Someone who can edit this agent\u2019s cases can make one from an answer.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Make a case" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Make a case from / })).toBeNull();
   });
 });

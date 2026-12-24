@@ -345,12 +345,13 @@ describe("AgentQualityReportView", () => {
     expect(screen.getByText("Stigmer looks at every finished run. Free.")).toBeDefined();
 
     // Day by day opens the checks' daily pass rate.
-    const [checksDays] = screen.getAllByRole("button", { name: "Day by day" });
-    fireEvent.click(checksDays!);
+    const checksDays = screen.getByRole("button", { name: "Day by day Automatic checks" });
+    fireEvent.click(checksDays);
     const chart = screen.getByRole("img", { name: "Runs that passed every check, each day" });
     const described = document.getElementById(chart.getAttribute("aria-describedby") ?? "");
     expect(described?.textContent).toContain("83%");
-    expect(checksDays!.textContent).toBe("Hide the days");
+    expect(checksDays.textContent).toBe("Hide the days");
+    expect(screen.getByRole("button", { name: "Hide the days Automatic checks" })).toBe(checksDays);
   });
 
   it("counts people's thumbs", async () => {

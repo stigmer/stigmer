@@ -31,7 +31,7 @@
  * Pinned by `__tests__/AgentQualityReportView.test.tsx`.
  */
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { AgentQualityReport, QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
@@ -323,17 +323,19 @@ function Way({
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const headingId = useId();
+  const daysId = useId();
   return (
     <div className="stg:grid stg:grid-cols-1 stg:gap-x-6 stg:gap-y-2 stg:border-t stg:border-border stg:p-4 stg:first:border-t-0 stg:md:grid-cols-[176px_minmax(0,1fr)]">
       <div className="stg:flex stg:flex-col stg:gap-1">
-        <h4 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">{name}</h4>
+        <h4 id={headingId} className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">{name}</h4>
         {total !== undefined && <p className="stg:m-0 stg:text-sm stg:tabular-nums">{total}</p>}
         <div className="stg:text-xs stg:text-muted-foreground">{who}</div>
         {(acts !== undefined || days !== undefined) && (
           <div className="stg:flex stg:flex-wrap stg:gap-2 stg:pt-1">
             {acts}
             {days !== undefined && (
-              <Button variant="outline" size="xs" aria-expanded={open} onClick={() => setOpen(!open)}>
+              <Button id={daysId} variant="outline" size="xs" aria-expanded={open} aria-labelledby={`${daysId} ${headingId}`} onClick={() => setOpen(!open)}>
                 {open ? "Hide the days" : "Day by day"}
               </Button>
             )}
@@ -436,7 +438,7 @@ function Ways({
         {checks}
       </Way>
       <Way
-        name="People\u2019s thumbs"
+        name={"People\u2019s thumbs"}
         who="People rate an answer with the thumbs under it, in the console. Free."
         days={empty || allThumbs === null ? undefined : chart("Thumbs up, each day", FEEDBACK_METRIC, allThumbs.evaluatorVersion)}
       >

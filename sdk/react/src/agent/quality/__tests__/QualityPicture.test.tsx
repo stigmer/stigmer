@@ -4,11 +4,13 @@
  * reach: more versions used than the picture shows, saying how many and
  * opening Versions from that line, and a version's head opening Versions at
  * it; past eight own cases, the first six with "Show all" and the rest in
- * words; and a case a going eval run on the current version hasn't
- * finished drawn as running in that column.
+ * words; a case a going eval run on the current version hasn't
+ * finished drawn as running in that column; and a picture that loads
+ * first still learns it is narrow once its reads answer.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { create } from "@bufbuild/protobuf";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -17,7 +19,11 @@ import { agentEvalRunWith } from "../../../eval-run/__tests__/eval-fixture.agent
 import type { VersionCaseResult, VersionEval } from "../../../score/quality-view";
 import { QualityPicture, type QualityPictureProps } from "../QualityPicture";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** Six versions, the sixth the current one. */
 const HASHES = ["1", "2", "3", "4", "5", "6"].map((digit) => digit.repeat(64));
@@ -110,5 +116,31 @@ describe("QualityPicture", () => {
     expect(row.textContent).toContain("Version 6: Running now");
     expect(row.textContent).toContain("Version 5: Passed");
     expect(screen.getByText(/^Running now: 4 of 4 tries done/)).toBeTruthy();
+  });
+
+  it("shows three versions on a narrow screen when the reads answer after it drew loading", () => {
+    // Every element is 390 px wide, as on a phone; no resize ever fires.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ width: 390, height: 600 }));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const picture = (ready: boolean): ReactElement => (
+      <QualityPicture
+        viewer={{ guest: false }}
+        editable
+        report={ready ? { kind: "ready", report: REPORT } : { kind: "loading" }}
+        cases={ready ? { kind: "ready", own: ["late-invoice"], plugins: false, results: new Map() } : { kind: "loading" }}
+        versions={VERSIONS}
+        current={CURRENT}
+        labelOf={labelOf}
+        onOpenAnswers={() => undefined}
+        onOpenCase={() => undefined}
+        onCompare={() => undefined}
+      />
+    );
+    const { rerender } = render(picture(false));
+    expect(screen.getByText("Loading the picture of every version")).toBeDefined();
+    rerender(picture(true));
+    expect(screen.getByText(/^The 3 newest of/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Version 3" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Version 4" })).toBeDefined();
   });
 });

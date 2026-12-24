@@ -395,7 +395,7 @@ function AnswerRow({
             Case: {made.caseName}
           </button>
         ) : makes ? (
-          <Button variant="outline" size="xs" onClick={onMake}>
+          <Button variant="outline" size="xs" onClick={onMake} aria-label={`Make a case from \u201c${title.text}\u201d`}>
             Make a case
           </Button>
         ) : null}

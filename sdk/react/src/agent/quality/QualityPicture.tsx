@@ -176,7 +176,7 @@ function Squares({
       <span
         role="img"
         aria-label={`${name}: ${ofWords(problems, answers)} answers had a problem`}
-        className="stg:flex stg:max-w-[81px] stg:flex-wrap-reverse stg:content-start stg:gap-[3px]"
+        className="stg:flex stg:max-w-[86px] stg:flex-wrap-reverse stg:content-start stg:gap-1"
       >
         {Array.from({ length: problem }, (_, index) => (
           <i key={`p${index}`} className="stg:size-[11px] stg:rounded-[2px] stg:bg-status-failed" />
@@ -268,12 +268,17 @@ export function QualityPicture({
     : { gridTemplateColumns: `152px repeat(${shown.length}, minmax(0, 1fr))` };
 
   if (report.kind === "loading" && cases.kind === "loading") {
+    // The width is measured on the same outer element the picture draws
+    // in (one div at the root, kept across both returns), so a picture that
+    // loads first still learns it is narrow.
     return (
-      <LoadingRegion label="Loading the picture of every version" className="stg:flex stg:flex-col stg:gap-2.5 stg:rounded-lg stg:border stg:border-border stg:p-4">
-        {["30%", "90%", "90%", "60%"].map((width, at) => (
-          <div key={`${at}:${width}`} className="stg:h-3 stg:animate-pulse stg:rounded stg:bg-muted" style={{ width }} />
-        ))}
-      </LoadingRegion>
+      <div ref={root}>
+        <LoadingRegion label="Loading the picture of every version" className="stg:flex stg:flex-col stg:gap-2.5 stg:rounded-lg stg:border stg:border-border stg:p-4">
+          {["30%", "90%", "90%", "60%"].map((width, at) => (
+            <div key={`${at}:${width}`} className="stg:h-3 stg:animate-pulse stg:rounded stg:bg-muted" style={{ width }} />
+          ))}
+        </LoadingRegion>
+      </div>
     );
   }
 
@@ -380,16 +385,17 @@ export function QualityPicture({
           <p className="stg:text-sm stg:font-medium stg:text-foreground">Evals</p>
           <p className="stg:text-xs stg:text-muted-foreground">The same questions, asked of each version.</p>
           {gridNote === "" && (
-            <p className="stg:flex stg:flex-wrap stg:items-center stg:gap-x-1.5 stg:gap-y-1 stg:text-xs stg:text-muted-foreground">
-              <CaseMarkBox mark="passed" small />
-              Passed
-              <span className="stg:ml-1" />
-              <CaseMarkBox mark="failed" small />
-              Failed
-              <span className="stg:ml-1" />
-              <CaseMarkBox mark="not-run" small />
-              Not run
-            </p>
+            <ul
+              aria-label="What the marks mean"
+              className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:items-center stg:gap-x-2.5 stg:gap-y-1 stg:text-xs stg:text-muted-foreground")}
+            >
+              {(["passed", "failed", "not-run"] as const).map((mark) => (
+                <li key={mark} className="stg:flex stg:items-center stg:gap-1.5">
+                  <CaseMarkBox mark={mark} small />
+                  {mark === "passed" ? "Passed" : mark === "failed" ? "Failed" : "Not run"}
+                </li>
+              ))}
+            </ul>
           )}
           {going !== undefined && (
             <p className="stg:flex stg:items-center stg:gap-1.5 stg:text-xs stg:text-muted-foreground">

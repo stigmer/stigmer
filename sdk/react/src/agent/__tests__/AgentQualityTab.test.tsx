@@ -230,7 +230,7 @@ describe("AgentQualityTab's moves between rooms", () => {
   it("opens in Runs the eval run the pop-up that makes a case started", async () => {
     renderWorld();
     fireEvent.click(await roomButton(/^Needs a look/));
-    fireEvent.click(await screen.findByRole("button", { name: "Make a case" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Make a case from / }));
     const making = await screen.findByRole("region", { name: "Make a case from this answer" });
     fireEvent.click(within(making).getByRole("button", { name: "See the run" }));
     await expectRoom(/^Runs/);
