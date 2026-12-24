@@ -50,7 +50,25 @@
  * this server runs against (release.ts): every method this server calls
  * exists on its own release and on the next, and Substrate has no version
  * call, so an unknown one means the control plane runs a release outside
- * that range. Every call has a deadline.
+ * that range. INVALID_ARGUMENT for a field the API server does not know
+ * (its RejectUnknownFields interceptor's "unknown field with protobuf tag
+ * N") becomes the same error, for the same reason: every field this server
+ * sets exists on its own release and the next, so a v1.0 control plane
+ * refusing the precondition a v1.1 call carries is named, not dumped. Every
+ * call has a deadline.
+ *
+ * A suspend, a resume and a revert can carry a precondition, Substrate's
+ * own (store.Precondition, from v1.1): act only if the actor still has the
+ * uid, and is still at the version, the caller read. Substrate checks it
+ * under the actor's lease before any side effect and answers a mismatch
+ * ABORTED, which the driver already answers by reading the actor again.
+ * So a sweep that read a sandbox idle never puts it to sleep after another
+ * server has put it to sleep and a turn has woken it again in between,
+ * and two servers never both count one wake, or one revert, as theirs. A
+ * resume or a revert given no precondition sends no options at all, and a
+ * suspend none beyond its mode, so each reads to an older API server as it
+ * always did. A move and a template's delete already act at the version
+ * read.
  *
  * An actor's state is Substrate's, read as an enum. A crashed actor's
  * reason is Substrate's free text (`ActorCrash.message`, no field a program
@@ -253,6 +271,24 @@ export interface SubstrateSuspendOptions {
   readonly durable?: boolean;
 }
 
+/**
+ * Act on the actor only if it is still the one read (module header): its
+ * uid, and its version when given. Named after Substrate's own
+ * store.Precondition. A SubstrateActorView satisfies it, so a caller that
+ * holds the view it just read passes the view; a caller that knows the
+ * version may move before its call for a reason of its own gives the uid
+ * alone.
+ */
+export interface SubstrateActorPrecondition {
+  readonly uid: string;
+  readonly version?: bigint;
+}
+
+/** A suspend as the gateway makes it: how it keeps its snapshot, and on which actor. */
+export interface SubstrateSuspendCall extends SubstrateSuspendOptions {
+  readonly precondition?: SubstrateActorPrecondition;
+}
+
 /** One template as the driver sees it. */
 export interface SubstrateTemplateView {
   readonly name: string;
@@ -291,18 +327,31 @@ export interface SubstrateGateway {
   getActor(name: string): Promise<SubstrateActorView | undefined>;
   listActors(): Promise<SubstrateActorView[]>;
   createActor(name: string, template: string): Promise<"created" | "exists">;
-  /** Repoint a SUSPENDED actor at another template; "refused" when Substrate will not. */
+  /**
+   * Repoint a SUSPENDED actor at another template, at the version read; the
+   * actor as Substrate stored it after the move, or "refused" when
+   * Substrate will not.
+   */
   moveActor(
     actor: SubstrateActorView,
     template: string,
-  ): Promise<"moved" | "refused">;
-  resumeActor(name: string): Promise<void>;
+  ): Promise<SubstrateActorView | "refused">;
+  /** Wakes the actor; with a precondition, only the actor read (module header). */
+  resumeActor(
+    name: string,
+    precondition?: SubstrateActorPrecondition,
+  ): Promise<void>;
   /**
    * Returns once the snapshot is on the actor's node, storage following in
-   * the background; a durable suspend, once it is in storage.
+   * the background; a durable suspend, once it is in storage. With a
+   * precondition, only the actor read (module header).
    */
-  suspendActor(name: string, options?: SubstrateSuspendOptions): Promise<void>;
-  revertActor(name: string): Promise<void>;
+  suspendActor(name: string, options?: SubstrateSuspendCall): Promise<void>;
+  /** Reverts a crashed actor; with a precondition, only the actor read (module header). */
+  revertActor(
+    name: string,
+    precondition?: SubstrateActorPrecondition,
+  ): Promise<void>;
   /** In any state; an absent actor is success. */
   deleteActor(name: string): Promise<void>;
   /**
@@ -753,18 +802,27 @@ export function newSubstrateGatewayOverTransport(
           }
           stored.actorTemplate = ref(template);
           stored.status = undefined;
-          await client.updateActor({ actor: stored }, call);
-          return "moved";
+          // Substrate's answer is the actor as stored, at its new version,
+          // which the caller's next call on it acts at.
+          return actorView(await client.updateActor({ actor: stored }, call));
         } catch (error) {
           if (hasCode(error, Code.FailedPrecondition)) return "refused";
           throw error;
         }
       }),
 
-    resumeActor: (name) =>
+    resumeActor: (name, precondition) =>
       translate(async () => {
         try {
-          await client.resumeActor({ actor: ref(name) }, lifecycle);
+          await client.resumeActor(
+            {
+              actor: ref(name),
+              ...(precondition !== undefined
+                ? { options: guardOf(precondition) }
+                : {}),
+            },
+            lifecycle,
+          );
         } catch (error) {
           if (
             hasCode(error, Code.FailedPrecondition) &&
@@ -787,14 +845,25 @@ export function newSubstrateGatewayOverTransport(
                 options?.durable === true
                   ? DurabilityMode.SYNCHRONOUS
                   : DurabilityMode.ASYNCHRONOUS,
+              ...(options?.precondition !== undefined
+                ? guardOf(options.precondition)
+                : {}),
             },
           },
           options?.durable === true ? durableSuspend : lifecycle,
         );
       }),
-    revertActor: (name) =>
+    revertActor: (name, precondition) =>
       translate(async () => {
-        await client.revertActor({ actor: ref(name) }, lifecycle);
+        await client.revertActor(
+          {
+            actor: ref(name),
+            ...(precondition !== undefined
+              ? { options: guardOf(precondition) }
+              : {}),
+          },
+          lifecycle,
+        );
       }),
 
     deleteActor: (name) =>
@@ -937,11 +1006,33 @@ function hasCode(error: unknown, code: Code): boolean {
 }
 
 /**
+ * A precondition in the fields Substrate's suspend, resume and revert
+ * options share: an empty uid and a zero version each skip their check,
+ * as Substrate reads them.
+ */
+function guardOf(precondition: SubstrateActorPrecondition): {
+  uid: string;
+  version: bigint;
+} {
+  return { uid: precondition.uid, version: precondition.version ?? 0n };
+}
+
+/**
  * gRPC's answer for a service or method the server does not serve, before
  * any interceptor runs: "unknown service <s>", "unknown method <m> for
  * service <s>" (measured against Substrate v1.0.0, 2026-11-06).
  */
 const UNKNOWN_CALL = /^unknown (?:service \S+|method \S+ for service \S+)$/;
+
+/**
+ * An API server's refusal of a field it has no descriptor for, from its
+ * RejectUnknownFields interceptor, under INVALID_ARGUMENT
+ * (`internal/ateinterceptors/rejectunknown.go` and
+ * `internal/resources/validate.go` at v1.0.1): "<path>: Invalid value:
+ * …: unknown field with protobuf tag N", as v1.0 answers the precondition
+ * a v1.1 suspend, resume or revert carries.
+ */
+const UNKNOWN_FIELD = "unknown field with protobuf tag";
 
 /**
  * Substrate's words, from v1.1, for an actor larger than every eligible,
@@ -956,17 +1047,15 @@ const DOES_NOT_FIT_WORDS = "larger than every eligible worker";
 const SIZE_SETTINGS =
   "STIGMER_SANDBOX_SUBSTRATE_CPU_MILLICORES and STIGMER_SANDBOX_SUBSTRATE_MEMORY_MIB";
 
-/** ABORTED, RESOURCE_EXHAUSTED, PERMISSION_DENIED and an unknown call into the driver's typed errors (module header). */
+/** ABORTED, RESOURCE_EXHAUSTED, PERMISSION_DENIED and an unknown call or field into the driver's typed errors (module header). */
 async function translate<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
   } catch (error) {
-    if (
-      hasCode(error, Code.Unimplemented) &&
-      UNKNOWN_CALL.test((error as ConnectError).rawMessage)
-    ) {
+    const unknown = unknownToControlPlane(error);
+    if (unknown !== undefined) {
       throw new SubstrateReleaseError(
-        `Substrate's Control API does not serve a call this server makes (${(error as ConnectError).rawMessage}): the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs an Agent Substrate release this server does not run against. This server runs against Agent Substrate ${servedSubstrateReleases()}; install one of those there, or run the Stigmer release that serves the installed one`,
+        `Substrate's Control API ${unknown} (${(error as ConnectError).rawMessage}): the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs an Agent Substrate release this server does not run against. This server runs against Agent Substrate ${servedSubstrateReleases()}; install one of those there, or run the Stigmer release that serves the installed one`,
       );
     }
     if (hasCode(error, Code.PermissionDenied)) {
@@ -982,6 +1071,23 @@ async function translate<T>(body: () => Promise<T>): Promise<T> {
     }
     throw error;
   }
+}
+
+/**
+ * What a control plane outside this server's range did not know, in the
+ * release error's words, or undefined for any other error (module
+ * header).
+ */
+function unknownToControlPlane(error: unknown): string | undefined {
+  if (!(error instanceof ConnectError)) return undefined;
+  if (error.code === Code.Unimplemented && UNKNOWN_CALL.test(error.rawMessage))
+    return "does not serve a call this server makes";
+  if (
+    error.code === Code.InvalidArgument &&
+    error.rawMessage.includes(UNKNOWN_FIELD)
+  )
+    return "does not know a field this server sends";
+  return undefined;
 }
 
 function actorView(actor: Actor): SubstrateActorView {

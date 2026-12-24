@@ -12,7 +12,15 @@
  *     UNIMPLEMENTED for an unknown service or method (gRPC's words, as
  *     Substrate v1.0.0 answers a v0.6 path or a removed method) one naming
  *     the releases this server runs against, any other UNIMPLEMENTED
- *     passed on;
+ *     passed on; INVALID_ARGUMENT for a field the API server does not
+ *     know (Substrate v1.0's RejectUnknownFields words, as it answers a
+ *     v1.1 precondition) the same release error, any other
+ *     INVALID_ARGUMENT passed on;
+ *   - a suspend, a resume and a revert given a precondition send its uid
+ *     and version (a uid alone sends no version), and given none send no
+ *     options at all (a suspend only its mode), so an older API server
+ *     reads them as before;
+ *   - a move answers the actor Substrate stored, at its new version;
  *   - FAILED_PRECONDITION on a resume, in Substrate v1.1's words for an
  *     actor larger than every worker, one naming the two settings that
  *     size a sandbox; any other FAILED_PRECONDITION on a resume, and those
@@ -352,6 +360,43 @@ describe("error translation", () => {
     });
   }
 
+  // Substrate v1.0.1's RejectUnknownFields interceptor, rendered by its
+  // validation errors (internal/ateinterceptors/rejectunknown.go,
+  // internal/resources/validate.go): a v1.1 precondition on a resume or a
+  // revert is an unknown field of the request, and on a suspend one of its
+  // options.
+  for (const message of [
+    "request: Invalid value: unknown field with protobuf tag 2",
+    "options: Invalid value: unknown field with protobuf tag 3, options: Invalid value: unknown field with protobuf tag 2",
+  ]) {
+    it(`INVALID_ARGUMENT for an unknown field names the release skew (${message})`, async () => {
+      const gateway = gatewayOver({
+        resumeActor() {
+          throw new ConnectError(message, Code.InvalidArgument);
+        },
+      });
+      const refusal = gateway.resumeActor("a", { uid: "uid-a", version: 3n });
+      await expect(refusal).rejects.toBeInstanceOf(SubstrateReleaseError);
+      await expect(refusal).rejects.toThrow(
+        `Substrate's Control API does not know a field this server sends (${message}): the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs an Agent Substrate release this server does not run against. This server runs against Agent Substrate ${servedSubstrateReleases(SUBSTRATE_RELEASE)}; install one of those there, or run the Stigmer release that serves the installed one`,
+      );
+    });
+  }
+
+  it("passes on any other INVALID_ARGUMENT", async () => {
+    const gateway = gatewayOver({
+      createActor() {
+        throw new ConnectError(
+          "metadata.name: Invalid value: \"A\": must be lowercase",
+          Code.InvalidArgument,
+        );
+      },
+    });
+    const other = gateway.createActor("A", "t");
+    await expect(other).rejects.not.toBeInstanceOf(SubstrateReleaseError);
+    await expect(other).rejects.toMatchObject({ code: Code.InvalidArgument });
+  });
+
   it("passes on any other UNIMPLEMENTED, and keeps the grant sentence for every PERMISSION_DENIED", async () => {
     const gateway = gatewayOver({
       createActor() {
@@ -370,6 +415,89 @@ describe("error translation", () => {
     await expect(gateway.deleteActor("a")).rejects.toThrow(
       /needs the editor role on its atespace/,
     );
+  });
+});
+
+describe("preconditions", () => {
+  /** Each lifecycle call's options as the server received them. */
+  function recording() {
+    const seen: Array<[string, unknown]> = [];
+    const gateway = gatewayOver({
+      resumeActor(request) {
+        seen.push(["resume", request.options]);
+        return {};
+      },
+      suspendActor(request) {
+        seen.push(["suspend", request.options]);
+        return {};
+      },
+      revertActor(request) {
+        seen.push(["revert", request.options]);
+        return {};
+      },
+    });
+    return { gateway, seen };
+  }
+
+  it("a call given none sends no options, and a suspend only its mode", async () => {
+    const { gateway, seen } = recording();
+    await gateway.resumeActor("a");
+    await gateway.suspendActor("a");
+    await gateway.revertActor("a");
+    expect(seen).toEqual([
+      ["resume", undefined],
+      [
+        "suspend",
+        expect.objectContaining({
+          mode: DurabilityMode.ASYNCHRONOUS,
+          uid: "",
+          version: 0n,
+        }),
+      ],
+      ["revert", undefined],
+    ]);
+  });
+
+  it("a call given the view it read sends the actor's uid and version", async () => {
+    const { gateway, seen } = recording();
+    const read = { uid: "uid-a", version: 7n };
+    await gateway.resumeActor("a", read);
+    await gateway.suspendActor("a", { durable: true, precondition: read });
+    await gateway.revertActor("a", read);
+    expect(seen).toEqual([
+      ["resume", expect.objectContaining({ uid: "uid-a", version: 7n })],
+      [
+        "suspend",
+        expect.objectContaining({
+          mode: DurabilityMode.SYNCHRONOUS,
+          uid: "uid-a",
+          version: 7n,
+        }),
+      ],
+      ["revert", expect.objectContaining({ uid: "uid-a", version: 7n })],
+    ]);
+  });
+
+  it("a uid alone sends no version, which Substrate reads as no version check", async () => {
+    const { gateway, seen } = recording();
+    await gateway.resumeActor("a", { uid: "uid-a" });
+    expect(seen).toEqual([
+      ["resume", expect.objectContaining({ uid: "uid-a", version: 0n })],
+    ]);
+  });
+
+  it("a refused precondition, ABORTED, is the driver's re-read", async () => {
+    const gateway = gatewayOver({
+      suspendActor() {
+        throw new ConnectError(
+          "Actor stigmer/a is not at version 7, please retry",
+          Code.Aborted,
+        );
+      },
+    });
+    await expect(
+      gateway.suspendActor("a", { precondition: { uid: "uid-a", version: 7n } }),
+    ).rejects.toBeInstanceOf(SubstrateAbortedError);
   });
 });
 
@@ -694,7 +822,10 @@ describe("fields a newer Substrate stored, which these stubs do not know", () =>
       },
     });
     const view = (await gateway.getActor("a"))!;
-    expect(await gateway.moveActor(view, "stigmer-runner-new")).toBe("moved");
+    expect(await gateway.moveActor(view, "stigmer-runner-new")).toMatchObject({
+      name: "a",
+      template: "stigmer-runner-new",
+    });
     expect(newerField(updated)).toEqual([[NEWER, [3]]]);
     expect((updated as { status?: unknown }).status).toBeUndefined();
   });
@@ -972,17 +1103,27 @@ describe("lists and moves", () => {
     expect(actors[0]?.updateTime).toEqual(new Date("2026-10-03T11:00:00Z"));
   });
 
-  it("a move replaces the stored actor with only its template changed", async () => {
+  it("a move replaces the stored actor with only its template changed, and answers the actor Substrate stored, at its new version", async () => {
     let updated: unknown;
     const gateway = gatewayOver({
       getActor: () => actor("a", ActorState.SUSPENDED),
       updateActor(request) {
         updated = request.actor;
-        return request.actor ?? actor("a", ActorState.SUSPENDED);
+        // Substrate's answer: the actor as stored, its version moved and
+        // its status kept.
+        const stored = actor("a", ActorState.SUSPENDED, 4n);
+        stored.actorTemplate = request.actor?.actorTemplate;
+        return stored;
       },
     });
     const view = (await gateway.getActor("a"))!;
-    expect(await gateway.moveActor(view, "stigmer-runner-new")).toBe("moved");
+    expect(await gateway.moveActor(view, "stigmer-runner-new")).toMatchObject({
+      name: "a",
+      uid: "uid-a",
+      version: 4n,
+      state: "suspended",
+      template: "stigmer-runner-new",
+    });
     expect(updated).toMatchObject({
       metadata: { name: "a", uid: "uid-a", version: 3n },
       actorTemplate: { atespace: "stigmer", name: "stigmer-runner-new" },

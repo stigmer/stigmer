@@ -26,6 +26,15 @@
  *     refused, and so is a state the driver has no word for; crashed for
  *     its memory → reverted, left asleep, unpushed and thrown as
  *     SandboxOutOfMemoryError (stigmer#3347), and the next ensure wakes it;
+ *   - every wake, suspend and revert acts only on the actor read
+ *     (Substrate's precondition, gateway.ts): a wake at the version the
+ *     move left; a sandbox another server woke between the read and the
+ *     wake is re-read and pushed, never counted as started here; a crash
+ *     another server reverted between the read and the revert is re-read
+ *     and woken; a guarded suspend acts at the version its guard judged,
+ *     and one another server put to sleep and woke since is refused and
+ *     thrown, left awake; its thaw names the uid alone, since this
+ *     server's own suspend moves the version;
  *   - ABORTED → re-read, whether contention or a crash; no free worker →
  *     thrown at once; a sandbox larger than every worker → thrown at once
  *     as itself, never as no room, so nothing waits for room or puts
@@ -1068,6 +1077,151 @@ describe("deprovision, probe, lifecycle", () => {
         "stigmer-runner-cccccccccccc",
       ].sort(),
     );
+  });
+});
+
+describe("acting only on the actor read (Substrate's precondition)", () => {
+  it("a wake acts at the version the move to the current template left", async () => {
+    const h = harness();
+    const stored = h.substrate.put({
+      name: ACTOR,
+      state: "suspended",
+      template: "stigmer-runner-old",
+    });
+    await h.driver.provisioner.ensureSessionSandbox(SESSION, facts);
+    const wake = h.substrate.preconditions.find(
+      (p) => p.call === "resumeActor",
+    );
+    expect(wake?.precondition).toMatchObject({ uid: stored.uid, version: 2n });
+    expect(stored.state).toBe("running");
+  });
+
+  it("a sandbox another server woke between the read and the wake: re-read and pushed, never counted as started here", async () => {
+    let reply: { status: number; body: Record<string, unknown> } = {
+      status: 200,
+      body: { started: false },
+    };
+    const h = harness(() => reply);
+    const stored = h.substrate.put({
+      name: ACTOR,
+      state: "suspended",
+      template: "stigmer-runner-old",
+    });
+    // The egress write is the last call before the wake: another server
+    // wakes the actor right after it.
+    const write = h.substrate.ensureEgressPolicy.bind(h.substrate);
+    let woken = false;
+    h.substrate.ensureEgressPolicy = async (name, rules) => {
+      const outcome = await write(name, rules);
+      if (!woken) {
+        woken = true;
+        stored.state = "running";
+        stored.version += 1n;
+      }
+      return outcome;
+    };
+    await h.driver.provisioner.ensureSessionSandbox(SESSION, facts);
+    expect(
+      h.substrate.calls.filter((c) => c.startsWith("resumeActor")),
+    ).toHaveLength(1);
+    expect(h.substrate.calls.at(-1)).toBe(`getActor ${ACTOR}`);
+    expect(h.router.pushes).toHaveLength(1);
+    // The runner is the other server's: a refusal of a later push as
+    // attached elsewhere is not this process's to stop.
+    reply = { status: 409, body: { code: "token_mismatch", error: "taken" } };
+    const reattached = await h.driver.lifecycle.reattach(
+      "session",
+      SESSION,
+      facts,
+    );
+    expect(reattached.pushed).toBe(true);
+    expect(stored.state).toBe("running");
+  });
+
+  it("a crash another server reverted between the read and the revert: re-read and woken", async () => {
+    const h = harness();
+    const stored = h.substrate.put({
+      name: ACTOR,
+      state: "crashed",
+      template: "stigmer-runner-old",
+      crash: { cause: "other", message: "gVisor sandbox exited" },
+    });
+    const read = h.substrate.getActor.bind(h.substrate);
+    let reverted = false;
+    h.substrate.getActor = async (name) => {
+      const view = await read(name);
+      if (!reverted) {
+        reverted = true;
+        stored.state = "suspended";
+        stored.version += 1n;
+        delete stored.crash;
+      }
+      return view;
+    };
+    await h.driver.provisioner.ensureSessionSandbox(SESSION, facts);
+    expect(h.substrate.calls.slice(0, 3)).toEqual([
+      `getActor ${ACTOR}`,
+      `revertActor ${ACTOR}`,
+      `getActor ${ACTOR}`,
+    ]);
+    expect(h.substrate.preconditions[0]).toMatchObject({
+      call: "revertActor",
+      precondition: { uid: stored.uid, version: 1n },
+    });
+    expect(stored.state).toBe("running");
+  });
+
+  it("a guarded suspend acts at the version its guard judged; one put to sleep and woken since is refused, thrown and left awake", async () => {
+    const h = harness();
+    const stored = h.substrate.put({ name: ACTOR, state: "running", template: "t" });
+    expect(
+      await h.driver.lifecycle.suspend("session", SESSION, {
+        proceed: async () => true,
+        stillIdle: async () => true,
+      }),
+    ).toBe("done");
+    expect(h.substrate.preconditions).toEqual([
+      {
+        call: "suspendActor",
+        name: ACTOR,
+        precondition: expect.objectContaining({ uid: stored.uid, version: 1n }),
+      },
+    ]);
+
+    stored.state = "running";
+    const outcome = h.driver.lifecycle.suspend("session", SESSION, {
+      proceed: async () => {
+        // Another server suspends it and a turn wakes it, while this
+        // sweep decides.
+        stored.version += 2n;
+        return true;
+      },
+      stillIdle: async () => true,
+    });
+    await expect(outcome).rejects.toBeInstanceOf(SubstrateAbortedError);
+    expect(stored.state).toBe("running");
+  });
+
+  it("a thaw names the uid alone: this server's own suspend moved the version", async () => {
+    const h = harness();
+    const stored = h.substrate.put({ name: ACTOR, state: "running", template: "t" });
+    await h.driver.lifecycle.suspend("session", SESSION, {
+      proceed: async () => true,
+      stillIdle: async () => false,
+    });
+    expect(h.substrate.preconditions.map((p) => [p.call, p.precondition])).toEqual([
+      ["suspendActor", expect.objectContaining({ uid: stored.uid, version: 1n })],
+      ["resumeActor", { uid: stored.uid }],
+    ]);
+  });
+
+  it("an unguarded suspend, and a runner attached elsewhere, act without one", async () => {
+    const h = harness();
+    h.substrate.put({ name: ACTOR, state: "running", template: "t" });
+    await h.driver.lifecycle.suspend("session", SESSION);
+    expect(h.substrate.preconditions).toEqual([
+      { call: "suspendActor", name: ACTOR, precondition: undefined },
+    ]);
   });
 });
 
