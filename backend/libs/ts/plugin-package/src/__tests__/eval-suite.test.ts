@@ -422,6 +422,15 @@ describe("precedence", () => {
     });
   });
 
+  it.each([
+    ["case.yaml", { "evals/c/case.yaml": "description: Run the pass: score\n", "evals/c/prompt.md": "Go." }],
+    ["prompt.md", { "evals/c/prompt.md": "---\ndescription: Run the pass: score\n---\nGo." }],
+  ])("refuses an unquoted colon in %s, which stays strict YAML", (name, files) => {
+    const { message } = onlyFinding(oneCase(files));
+    expect(message).toContain(`evals/c/${name}`);
+    expect(message).toContain("is not valid YAML");
+  });
+
   it("lists case.yaml's graders first, then graders/*.md in path order", () => {
     const suite = suiteOf({
       "evals/c/case.yaml": caseYaml,
