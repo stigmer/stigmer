@@ -160,19 +160,25 @@ export const QUALITY_AGENT_DENIED_MESSAGE =
   "unauthorized to view agent quality report";
 
 /**
- * How many runs one store read of the runs with no answer hands back. A
- * run row carries the turn's every message and tool call, so a batch is
- * counted in hundreds where grades are counted in thousands: measured on
- * Postgres 16 (the constant below records the numbers).
+ * How many runs one store read of the runs with no answer hands back.
+ * Measured on Postgres 16 with 2,500 failed runs of about 37 KB each (the
+ * hosted edition's average run row of 2026-09, when every message rode the
+ * row; today's rows are lighter) and as many eval tries the index leaves
+ * out: 1.21 s in batches of 200, 1.17 s in batches of 500, 1.16 s in
+ * batches of 1,000 or 2,000. Decoding is the cost, not the round trips, so
+ * the batch stays small enough to keep a read near 18 MB
+ * (`quality-unanswered.load.test.ts`).
  */
 export const QUALITY_REPORT_RUN_BATCH = 500;
 
 /**
- * The most runs with no answer one report counts. Measured on Postgres 16
- * with failed runs the size of a long failed turn; past it the read is
- * refused as the grades' is, with the same reason.
+ * The most runs with no answer one report counts. Measured as above: 0.64 s
+ * for 1,000, 1.17 s for 2,500 and 2.17 s for 5,000, so 2,500 keeps this
+ * read within the grades' 1.3 s (QUALITY_REPORT_MAX_SCORES), and the two
+ * run side by side. That is about 80 such runs a day over 30 days. Past it
+ * the read is refused as the grades' is, with the same reason.
  */
-export const QUALITY_REPORT_MAX_UNANSWERED_RUNS = 5_000;
+export const QUALITY_REPORT_MAX_UNANSWERED_RUNS = 2_500;
 
 /**
  * The reason both bounds refuse with (an ErrorInfo detail, domain
