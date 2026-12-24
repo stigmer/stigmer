@@ -66,7 +66,7 @@ describe("VisibilitySelector — create mode (inline list)", () => {
     expect(radios).toHaveLength(2);
     expect(within(group).getByText("Private")).toBeTruthy();
     expect(within(group).getByText("Organization")).toBeTruthy();
-    expect(within(group).getByText("Only you can access")).toBeTruthy();
+    expect(within(group).getByText("Only people with access")).toBeTruthy();
   });
 
   it("applies any selection immediately, with no confirmation", () => {

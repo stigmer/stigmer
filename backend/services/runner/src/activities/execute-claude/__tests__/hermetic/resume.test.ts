@@ -28,6 +28,7 @@ import { ScriptedClock, createHermeticEnvironment } from "../../../../__test-uti
 import { getClaudeEngineDir, getClaudeTranscriptDir } from "../../../../shared/workspace/platform-dir.js";
 import { anthropicText, saidByUser } from "../../__test-utils__/claude-wire.js";
 import { FIXTURE, claudeExecutionRecord, claudeScenarioFile } from "../../__test-utils__/hermetic-claude.js";
+import { FileTranscripts } from "../../file-store.js";
 
 const env = createHermeticEnvironment();
 const clock = new ScriptedClock();
@@ -41,7 +42,7 @@ describe("ExecuteClaude hermetic — a session resumes from its store", () => {
   beforeAll(() => file.start());
   afterAll(() => file.stop());
 
-  it("the next message resumes the conversation with the engine's configuration gone and the workspace moved", async () => {
+  it("the next message resumes the conversation with the engine's configuration gone and the workspace moved", async ({ onTestFinished }) => {
     const first = claudeExecutionRecord({ message: FIRST });
     const one = await file.run(first, () => anthropicText(FIRST_ANSWER));
     expect((one.outcome as { value: Record<string, unknown> }).value.phase).toBe("RUN_COMPLETED");
@@ -50,7 +51,11 @@ describe("ExecuteClaude hermetic — a session resumes from its store", () => {
 
     const second = claudeExecutionRecord({ message: SECOND, executionId: "run_claude_0002" });
     const before = file.wire().conversations.length;
+    const loads = vi.spyOn(FileTranscripts.prototype, "load");
+    onTestFinished(() => { loads.mockRestore(); });
     const two = await file.resume(second, () => anthropicText("You gave me heron."), {}, { workspaceRootDir: join(env.workspaceRootDir, "moved") });
+    const mainReads = loads.mock.calls.filter(([thread, path]) => thread === FIXTURE.threadId && path === undefined);
+    expect(mainReads).toHaveLength(1);
 
     expect((two.outcome as { value: Record<string, unknown> }).value.phase).toBe("RUN_COMPLETED");
     const resumed = file.wire().conversations[before]!;

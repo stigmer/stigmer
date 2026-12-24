@@ -401,7 +401,8 @@ async function engineTurn(input: ComputerTurnInput, sink: TurnSink, config: Clau
 
   // The conversation so far, and the call it left pending.
   const backing = backingFor(config, input.sessionId);
-  const facts = transcriptFactsOf(await backing.load(input.threadId, undefined));
+  const transcript = await backing.load(input.threadId, undefined);
+  const facts = transcriptFactsOf(transcript);
   const waiting = waitingRowsOf(sink);
   const pending = pendingCallOf(input, facts, waiting);
   const customTools = offeredCustomTools(input);
@@ -511,7 +512,7 @@ async function engineTurn(input: ComputerTurnInput, sink: TurnSink, config: Clau
       thinking: thinkingOf(input.model.thinkingMode, model.thinking),
       hooks: { ...gateHooks(gate), ...feedback.callbacks() },
       canUseTool: canUseToolOf(gate),
-      sessionStore: sessionStoreFor(input.threadId, backing, mirrored),
+      sessionStore: sessionStoreFor(input.threadId, backing, mirrored, transcript),
       session: facts.exists ? { resume: sessionId } : { start: sessionId },
       abortController: abort,
       structuredOutputSchema: input.structuredOutputSchema,

@@ -197,6 +197,8 @@
     // Its marketplace tests and the docs' goldens read the official catalogue,
     // which from a checkout is the repository's plugins/ tree, so a catalogue
     // change reruns them rather than replaying a pass that predates it.
+    // Its docs-commands test holds the docs' shell examples to its commands,
+    // so a change to a page alone runs it.
     "@stigmer/cli#test": {
       "dependsOn": ["^build"],
       "outputs": [],
@@ -205,6 +207,7 @@
         "$TURBO_ROOT$/sdk/ink/src/__tests__/__recordings__/**",
         "$TURBO_ROOT$/backend/services/stigmer-server/package.json",
         "$TURBO_ROOT$/coding-agents/plugin/**",
+        "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/brand/**",
         "$TURBO_ROOT$/plugins/**"
       ]

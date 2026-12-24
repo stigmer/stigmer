@@ -56,7 +56,7 @@ export interface VisibilityLevelOption {
 const PRIVATE_OPTION: VisibilityLevelOption = {
   value: ApiResourceVisibility.visibility_private,
   label: "Private",
-  description: "Only you can access",
+  description: "Only people with access",
   tone: "private",
 };
 
