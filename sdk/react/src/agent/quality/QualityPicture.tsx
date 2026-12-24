@@ -270,8 +270,8 @@ export function QualityPicture({
   if (report.kind === "loading" && cases.kind === "loading") {
     return (
       <LoadingRegion label="Loading the picture of every version" className="stg:flex stg:flex-col stg:gap-2.5 stg:rounded-lg stg:border stg:border-border stg:p-4">
-        {["30%", "90%", "90%", "60%"].map((width) => (
-          <div key={width} className="stg:h-3 stg:animate-pulse stg:rounded stg:bg-muted" style={{ width }} />
+        {["30%", "90%", "90%", "60%"].map((width, at) => (
+          <div key={`${at}:${width}`} className="stg:h-3 stg:animate-pulse stg:rounded stg:bg-muted" style={{ width }} />
         ))}
       </LoadingRegion>
     );
