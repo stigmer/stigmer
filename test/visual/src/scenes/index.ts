@@ -387,6 +387,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "library-agents-page-two": () => libraryListScene("agents", "many"),
   "library-agents-page-two-failed": () => libraryListScene("agents", "page-two-fails"),
   "library-agents-acts": () => libraryListScene("agents", "full"),
+  "library-agents-acts-member": () => libraryListScene("agents", "member"),
+  "library-agents-search": () => libraryListScene("agents", "full"),
   "library-agents-delete": () => libraryListScene("agents", "full"),
   "library-agents-delete-refused": () => libraryListScene("agents", "still-listed"),
   "library-skills": () => libraryListScene("skills", "full"),

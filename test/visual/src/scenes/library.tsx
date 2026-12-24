@@ -7,12 +7,17 @@
 //
 // Every list belongs to the gallery's organization (Acme Corp, `acme`), whose
 // owner is Ada; a member is a person the server refuses every create and
-// delete but a File's upload, as the organization model has it.
-import { create } from "@bufbuild/protobuf";
+// delete but a File's upload, as the organization model has it. Each agent
+// names who made it and when, on the drawing's days where its agents are the
+// gallery's (two this week, the rest by day); two have pictures of their own
+// and one is private. A typed agents search answers from the same agents, by
+// name or description, as the server's does.
+import { clone, create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -24,6 +29,8 @@ import { RoutineQueryController } from "@stigmer/apis/ai/stigmer/agentic/routine
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import { ApiResourceAuditActorSchema, ApiResourceAuditInfoSchema, ApiResourceAuditSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
+import { SearchResultSchema, type SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
@@ -77,26 +84,93 @@ export type LibraryListState =
   | "page-two-fails"
   | "still-listed";
 
-/** The organization's agents: the docs' variance reporter and data analyst, the ledger agent and two more. */
+/** A small monochrome picture an agent was given: one letter on a quiet square. */
+function picture(letter: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#e5e5e5"/><text x="16" y="21.5" font-family="system-ui,sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#262626">${letter}</text></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+/** Who made an agent and when, and what else its row shows: its own picture, or that only its owner sees it. */
+interface Made {
+  readonly by: string;
+  /** How long before the gallery's clock it was made. */
+  readonly ago: number;
+  readonly picture?: string;
+  readonly private?: boolean;
+}
+
+/** The agent as its maker left it: stamped with who made it and when, with its picture and visibility. */
+function made(agent: Agent, { by, ago, picture: iconUrl, private: hidden }: Made): Agent {
+  const copy = clone(AgentSchema, agent);
+  if (hidden === true && copy.metadata !== undefined) copy.metadata.visibility = ApiResourceVisibility.visibility_private;
+  if (iconUrl !== undefined && copy.spec !== undefined) copy.spec.iconUrl = iconUrl;
+  const createdBy = create(ApiResourceAuditActorSchema, { id: `ia-${by.split(" ")[0]?.toLowerCase() ?? ""}`, displayName: by });
+  // The gallery's clock is the samples' instant plus 90 seconds (SCENARIO_CLOCK).
+  const createdAt = timestampFromDate(sampleDate(90_000 - ago));
+  copy.status ??= create(AgentStatusSchema);
+  copy.status.audit ??= create(ApiResourceAuditSchema);
+  copy.status.audit.specAudit ??= create(ApiResourceAuditInfoSchema);
+  copy.status.audit.specAudit.createdBy = createdBy;
+  copy.status.audit.specAudit.createdAt = createdAt;
+  return copy;
+}
+
+/**
+ * The organization's agents, newest first: the ledger agent, the docs' data
+ * analyst and variance reporter, and two more, each with who made it and
+ * when, on the drawing's days for the drawing's agents. Only this scene's
+ * copies carry them; the docs' samples elsewhere are unchanged.
+ */
 const AGENTS = [
-  VARIANCE_REPORTER,
-  DATA_ANALYST,
-  LEDGER_AGENT,
-  samples.agent({
-    id: "agt_00000000000000000000000071",
-    name: "Support triage",
-    slug: "support-triage",
-    org: ORG_ID,
-    description: "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
-  }),
-  samples.agent({
-    id: "agt_00000000000000000000000072",
-    name: "Release notes",
-    slug: "release-notes",
-    org: ORG_ID,
-    description: "Turns a week's merged pull requests into release notes in the team's voice.",
-  }),
+  made(LEDGER_AGENT, { by: "Ada Lovelace", ago: 3 * DAY_MS, picture: picture("L") }),
+  made(DATA_ANALYST, { by: "Grace Hopper", ago: 5 * DAY_MS }),
+  made(VARIANCE_REPORTER, { by: "Ada Lovelace", ago: 9 * DAY_MS, picture: picture("V") }),
+  made(
+    samples.agent({
+      id: "agt_00000000000000000000000071",
+      name: "Support triage",
+      slug: "support-triage",
+      org: ORG_ID,
+      description: "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+    }),
+    { by: "Grace Hopper", ago: 14 * DAY_MS, private: true },
+  ),
+  made(
+    samples.agent({
+      id: "agt_00000000000000000000000072",
+      name: "Release notes",
+      slug: "release-notes",
+      org: ORG_ID,
+      description: "Turns a week's merged pull requests into release notes in the team's voice.",
+    }),
+    { by: "Grace Hopper", ago: 60 * DAY_MS },
+  ),
 ];
+
+/** An agent as search answers it: its summary is its description, else its instructions, as the server's extractor reads it. */
+function agentResult(agent: Agent): SearchResult {
+  const spec = agent.spec;
+  const audit = agent.status?.audit?.specAudit;
+  return create(SearchResultSchema, {
+    kind: ApiResourceKind.agent,
+    id: agent.metadata?.id ?? "",
+    slug: agent.metadata?.slug ?? "",
+    org: agent.metadata?.org ?? "",
+    name: agent.metadata?.name ?? "",
+    description: spec === undefined ? "" : spec.description !== "" ? spec.description : spec.instructions,
+    visibility: agent.metadata?.visibility,
+    iconUrl: spec?.iconUrl ?? "",
+    createdAt: audit?.createdAt,
+    updatedAt: audit?.updatedAt,
+    createdBy: audit?.createdBy,
+  });
+}
+
+/** The agents whose name or summary holds the typed words, case aside. */
+function searchAgents(agents: readonly Agent[], query: string): SearchResult[] {
+  const words = query.toLowerCase();
+  return agents.map(agentResult).filter((result) => result.name.toLowerCase().includes(words) || result.description.toLowerCase().includes(words));
+}
 
 /** The organization's skills. */
 const SKILLS = [
@@ -207,13 +281,16 @@ const PAGE_SIZE = 20;
 const MANY_AGENTS: readonly Agent[] = [
   ...AGENTS,
   ...Array.from({ length: 19 }, (_, index) =>
-    samples.agent({
-      id: `agt_000000000000000000000001${String(index).padStart(2, "0")}`,
-      name: `Close checklist ${index + 1}`,
-      slug: `close-checklist-${index + 1}`,
-      org: ORG_ID,
-      description: "Walks one entity's month-end close checklist and says what's left.",
-    }),
+    made(
+      samples.agent({
+        id: `agt_000000000000000000000001${String(index).padStart(2, "0")}`,
+        name: `Close checklist ${index + 1}`,
+        slug: `close-checklist-${index + 1}`,
+        org: ORG_ID,
+        description: "Walks one entity's month-end close checklist and says what's left.",
+      }),
+      { by: "Katherine Johnson", ago: (61 + index) * DAY_MS },
+    ),
   ),
 ];
 
@@ -283,8 +360,13 @@ function libraryRoutes(data: LibraryData) {
     router.service(EnvironmentQueryController, { list: list([DATA_SCIENCE]) });
     router.service(FileQueryController, { list: list(FILES) });
     router.service(SearchService, {
-      // A count is a one-row search for one kind; a typed search matches nothing in these scenes.
-      search: data.failed ? down : (input) => (input.query ? { entries: [], countsByKind: {} } : { entries: [], countsByKind: counts }),
+      // A count is a one-row search for one kind; a typed agents search answers from the scene's agents, and any other matches nothing.
+      search: data.failed
+        ? down
+        : (input) =>
+            input.query
+              ? { entries: input.kinds.includes(ApiResourceKind.agent) ? searchAgents(agents, input.query) : [], countsByKind: {} }
+              : { entries: [], countsByKind: counts },
     });
   };
 }
@@ -302,7 +384,7 @@ const stayLink = ({ href, className, children }: { readonly href: string; readon
 function ListPage({ kind }: { readonly kind: LibraryKind }): ReactElement {
   const props = { onOpen: stay, renderLink: stayLink };
   const section = {
-    agents: <LibraryAgentsSection {...props} />,
+    agents: <LibraryAgentsSection {...props} onStartSession={stay} />,
     skills: <LibrarySkillsSection {...props} />,
     plugins: <LibraryPluginsSection {...props} />,
     routines: <LibraryRoutinesSection {...props} />,
@@ -333,13 +415,13 @@ export function libraryListScene(kind: LibraryKind, state: LibraryListState): Dr
 
 /**
  * The Agents list as a self-hosting reader finds it after the page's first
- * run: their one Agent, `my-first-agent`, in an organization that holds
- * nothing else yet.
+ * run: their one Agent, `my-first-agent`, made a minute ago by the signed-in
+ * person, in an organization that holds nothing else yet.
  */
 export function libraryFirstAgentScene(): Drawing {
   return {
     inOrganization: true,
-    routes: libraryRoutes({ agents: [MY_FIRST_AGENT] }),
+    routes: libraryRoutes({ agents: [made(MY_FIRST_AGENT, { by: "Ada Lovelace", ago: 60_000 })] }),
     render: () => <ListPage kind="agents" />,
   };
 }

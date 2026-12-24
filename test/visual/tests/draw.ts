@@ -206,6 +206,7 @@ async function perform(page: Page, act: Act): Promise<void> {
     await (await pressTarget(page, act.first === true ? control.first() : control)).click();
   }
   else if ("see" in act) await page.getByText(act.see).first().waitFor({ state: "visible" });
+  else if ("gone" in act) await page.getByText(act.gone, { exact: true }).first().waitFor({ state: "detached" });
   else if ("hover" in act) await page.getByRole(act.role, { name: act.hover }).last().hover();
   else if (act.whole === true) {
     // Everything selected by the editor's own select-all, then replaced as typed.

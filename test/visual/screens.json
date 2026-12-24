@@ -83,7 +83,9 @@
         "library-agents",
         "library-agents-empty",
         "library-agents-failed",
-        "library-agents-page-two-failed"
+        "library-agents-page-two-failed",
+        "library-agents-acts",
+        "library-agents-search"
       ]
     },
     "/library/agents/[org]/[slug]": {

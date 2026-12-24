@@ -74,7 +74,9 @@ function blankActs(scenes: readonly Scene[]): string[] {
         ? act.press.trim() === ""
         : "see" in act
           ? act.see.trim() === ""
-          : "hover" in act
+          : "gone" in act
+            ? act.gone.trim() === ""
+            : "hover" in act
             ? act.hover.trim() === ""
             : act.fill.trim() === "" || act.with.trim() === "";
   return scenes.flatMap((scene) =>
