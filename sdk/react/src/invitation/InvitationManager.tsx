@@ -608,10 +608,15 @@ function RedemptionRadio({
 // Formatting helpers
 // ---------------------------------------------------------------------------
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * That many 24-hour days from now, less five minutes. The server refuses more
+ * than 30 days by its own clock, which may be behind this computer's.
+ */
 function daysFromNow(days: number): Date {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date;
+  return new Date(Date.now() + days * DAY_MS - CLOCK_SKEW_MS);
 }
 
 /** Who a link admits, by its use limit: one person, anyone, or up to a number. */
