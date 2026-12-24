@@ -22,7 +22,11 @@
 //     run can neither rate it nor read its scores;
 //   - an agent's quality report counts every person's runs of the agent in
 //     the organization, and each person's flagged list holds only the runs
-//     they can open.
+//     they can open;
+//   - the report counts the runs that ended with no answer on their version
+//     and day: a run that failed and one its tool-call limit stopped, never
+//     one a person force-stopped;
+//   - the flagged list narrows to one agent version when asked.
 import { Code } from "@connectrpc/connect";
 import type { JsonObject } from "@bufbuild/protobuf";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
@@ -50,6 +54,7 @@ import { agentRefOf, makeAgent } from "../support/agents";
 import { uniqueName } from "../support/naming";
 import { turnOfRun } from "../support/turn";
 import {
+  awaitPhase,
   awaitTerminal,
   makeAgentExecution,
   pushFixturePlugin,
@@ -71,7 +76,7 @@ import {
   scoreOrgMismatchMessage,
 } from "../support/scores";
 import { createTarget, enforcingLaneOf, type TargetProfile } from "../targets";
-import { toolServerSegment } from "../support/plugins";
+import { modelToolName, toolServerSegment } from "../support/plugins";
 
 // What a person typed, sent through the echo tool: no reason may quote it.
 const TYPED_TEXT = "private-words-from-a-person";
@@ -439,5 +444,92 @@ describe("Run scores", () => {
     const members = await member.scoreQuery.listFlaggedByAgent({ org: tenancy.org, agentId });
     expect(members.entries.map((s) => s.spec?.runId)).toContain(membersRun.metadata!.id);
     expect(members.entries.map((s) => s.spec?.runId)).not.toContain(foundersRun.metadata!.id);
+  });
+
+  it("[rpc:ScoreQueryController.getAgentQualityReport] counts a failed run and one its tool-call limit stopped on their version and day, never a person's force stop", async () => {
+    const { org } = await target.provisionTenancy();
+    const plugin = await pushFixturePlugin(clients, mcp, fixtures, {
+      org,
+      name: uniqueName("mcp-quality-limit"),
+      tools: [ECHO_TOOL_NAME],
+    });
+    const agent = await clients.agentCommand.create(
+      makeAgent({ org, name: uniqueName("agent-quality-unanswered"), plugins: [plugin.metadata!.slug] }),
+    );
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+    const agentId = agent.metadata!.id;
+    const version = agent.status!.versionHash;
+    const start = (extra: { runConfig?: { maxToolRounds: number } } = {}) =>
+      clients.agentExecutionCommand.create(
+        makeAgentExecution({
+          org,
+          name: uniqueName("run-quality-unanswered"),
+          agentRef: agentRefOf(agent),
+          autoApproveAll: true,
+          ...extra,
+        }),
+      );
+
+    // Failed: the model provider refuses the turn.
+    mock.enqueueError(400, {
+      body: { type: "error", error: { type: "invalid_request_error", message: "refused by the scripted model" } },
+    });
+    const failed = await awaitTerminal(clients, (await start()).metadata!.id);
+    expect(failed.status?.phase).toBe(RunPhase.RUN_FAILED);
+
+    // A limit: more tool rounds scripted than the run's budget of 10.
+    for (let round = 1; round <= 11; round++) {
+      mock.enqueue(
+        anthropicToolUse(`call_round_${round}`, modelToolName(plugin, ECHO_TOOL_NAME), { text: `round-${round}` }),
+      );
+    }
+    const limited = await awaitTerminal(clients, (await start({ runConfig: { maxToolRounds: 10 } })).metadata!.id);
+    expect([limited.status?.phase, limited.status?.stopCause]).toEqual([RunPhase.RUN_TERMINATED, "budget_reached"]);
+    // Let the round the budget refused be claimed before the next script.
+    const claimDeadline = Date.now() + 15_000;
+    while (mock.remaining() > 0 && Date.now() < claimDeadline) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    }
+    mock.reset();
+
+    // A person's force stop: held on the model, then terminated.
+    mock.enqueue(anthropicText("Working..."), { delayMs: 30_000 });
+    const held = await start();
+    await awaitPhase(clients, held.metadata!.id, RunPhase.RUN_IN_PROGRESS);
+    await clients.agentExecutionCommand.terminate({ id: held.metadata!.id, reason: "conformance" });
+    await awaitPhase(clients, held.metadata!.id, RunPhase.RUN_TERMINATED);
+
+    const report = await clients.scoreQuery.getAgentQualityReport({ org, agentId, days: 7 });
+    expect(report.total?.failedRuns).toBe(2);
+    expect(report.total?.runs).toBe(0);
+    const ofVersion = report.versions.find((v) => v.agentVersionHash === version);
+    expect(ofVersion?.summary?.failedRuns).toBe(2);
+    const days = report.days.filter((d) => (d.summary?.failedRuns ?? 0) > 0);
+    expect(days.reduce((sum, d) => sum + (d.summary?.failedRuns ?? 0), 0)).toBe(2);
+  });
+
+  it("[rpc:ScoreQueryController.listFlaggedByAgent] narrows an agent's flagged grades to one version", async () => {
+    const { org } = await target.provisionTenancy();
+    const agent = await clients.agentCommand.create(
+      makeAgent({ org, name: uniqueName("agent-quality-version") }),
+    );
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+    const agentId = agent.metadata!.id;
+    mock.enqueue(anthropicText("An answer."));
+    const created = await clients.agentExecutionCommand.create(
+      makeAgentExecution({ org, name: uniqueName("run-quality-version"), agentRef: agentRefOf(agent), autoApproveAll: true }),
+    );
+    const run = await awaitTerminal(clients, created.metadata!.id);
+    expectCompleted(run);
+    const thumbsDown = await clients.scoreCommand.create(makeFeedback(org, run.metadata!.id, false));
+
+    const own = await clients.scoreQuery.listFlaggedByAgent({
+      org,
+      agentId,
+      agentVersionHash: run.status!.agentVersionHash,
+    });
+    expect(own.entries.map((s) => s.metadata?.id)).toContain(thumbsDown.metadata?.id);
+    const other = await clients.scoreQuery.listFlaggedByAgent({ org, agentId, agentVersionHash: "0".repeat(64) });
+    expect(other.entries).toEqual([]);
   });
 });
