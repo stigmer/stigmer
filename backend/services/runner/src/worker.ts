@@ -43,10 +43,12 @@ export interface StartedWorker {
 export async function startWorker(opts: StartWorkerOptions): Promise<StartedWorker> {
   const { config, activities, payloadCodecs, lane } = opts;
 
-  const connection = await NativeConnection.connect({
-    address: config.temporalAddress,
-    ...lane.connection,
-  });
+  const connection = await connectToTemporal(config.temporalAddress, () =>
+    NativeConnection.connect({
+      address: config.temporalAddress,
+      ...lane.connection,
+    }),
+  );
 
   // The run credential (shared/run-credential.ts): the activity interceptor
   // enters the credential a dispatch carries for the client to present.
@@ -91,4 +93,42 @@ export async function startWorker(opts: StartWorkerOptions): Promise<StartedWork
   });
 
   return { worker, connection };
+}
+
+/** The longest wait between connection tries, the server's own cap. */
+const CONNECT_RETRY_CAP_MS = 30_000;
+
+/**
+ * Connect to Temporal, waiting for it to answer instead of crashing.
+ *
+ * The runner and Temporal usually come up together — a fresh install, a
+ * Temporal upgrade, a machine rebooting — so a refused first connection is
+ * the normal case, not a fatal one: without the wait an orchestrator
+ * restarts the runner again and again until Temporal is up. The delays are
+ * the server's (`calculateBackoff` in stigmer-server's temporal manager):
+ * 1 second, then 2, 4, 8, 16, and then every 30 seconds, for as long as it
+ * takes. Every failure is retried the same way, whatever its cause; the
+ * warning on each try is how an operator finds a wrong address or a bad
+ * certificate. Stopping the runner while it waits needs nothing here: the
+ * signal handlers are installed only once the worker exists, so the
+ * default handling ends the process straight away.
+ */
+async function connectToTemporal(
+  address: string,
+  connect: () => Promise<NativeConnection>,
+  wait: (ms: number) => Promise<void> = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<NativeConnection> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await connect();
+    } catch (err) {
+      const waitMs = Math.min(2 ** (attempt - 1) * 1_000, CONNECT_RETRY_CAP_MS);
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(
+        `Temporal at ${address} is not answering (try ${attempt}): ${message}; trying again in ${waitMs / 1_000}s`,
+      );
+      await wait(waitMs);
+    }
+  }
 }

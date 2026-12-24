@@ -241,6 +241,10 @@ export async function startStaticSandboxTokenRenewal(
  * Temporal worker creation. Returns a handle with
  * `start()` and `shutdown()` methods.
  *
+ * If Temporal is not answering yet, creation waits for it instead of
+ * failing: it tries again after 1 second, then 2, 4, 8, 16, and then
+ * every 30 seconds, warning on each failed try, until Temporal answers.
+ *
  * @example
  * ```ts
  * import { createStigmerRunner } from '@stigmer/runner';
