@@ -130,6 +130,11 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
           await settled(page);
         }
         for (const found of await pageBreaks(page)) failures.push(`${names[index]}: ${found}`);
+        if (names[index]?.startsWith("Quality") === true) {
+          // The judge's pop-up is read open, then closed, so the next tab is reachable.
+          await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).last().click();
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+        }
       }
       expect(failures).toEqual([]);
     } finally {
