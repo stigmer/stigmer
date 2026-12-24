@@ -508,6 +508,33 @@ describe("the HTTP backing on the wire", () => {
 describe("the calls the store holds (stigmer#2669)", () => {
   const assistantCall = (id: string): SessionStoreEntry => ({ type: "assistant", uuid: `u-${id}`, message: { content: [{ type: "text", text: "running" }, { type: "tool_use", id, name: "mcp__stigmer__bash", input: {} }] } });
 
+  it("hands the runner's read to the first main load alone, including its mirrored calls", async () => {
+    const backing = new MemoryTranscripts();
+    const mirrored = new MirroredCalls();
+    const first = [assistantCall("toolu_resume")];
+    const store = sessionStoreFor(THREAD, backing, mirrored, first);
+    await expect(store.load(keyOf(OTHER_THREAD))).rejects.toThrow(ForeignSessionError);
+    await store.append(keyOf(THREAD, SUB_A), [entry("child")]);
+    expect(await store.load(keyOf(THREAD, SUB_A))).toEqual([entry("child")]);
+    expect(await store.load(keyOf(THREAD))).toBe(first);
+    expect(await mirrored.whenHeld("toolu_resume", 20)).toBe(true);
+    expect(await store.load(keyOf(THREAD))).toBeNull();
+  });
+
+  it("drops the runner's read if the main transcript changes before the SDK loads it", async () => {
+    const backing = new MemoryTranscripts();
+    const key = keyOf(THREAD);
+    const first = [entry("old")];
+    await backing.append(THREAD, undefined, first);
+    const writer = sessionStoreFor(THREAD, backing, undefined, first);
+    await writer.append(key, [entry("new")]);
+    expect(uuidsOf(await writer.load(key))).toEqual(["old", "new"]);
+
+    const remover = sessionStoreFor(THREAD, backing, undefined, first);
+    await required(remover, "delete")(key);
+    expect(await remover.load(key)).toBeNull();
+  });
+
   it("reads the tool uses of assistant entries alone", () => {
     expect(toolUseIdsOf([assistantCall("toolu_a"), { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_b" }] } }, { type: "assistant", message: { content: "plain" } }])).toEqual(["toolu_a"]);
   });
