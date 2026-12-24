@@ -38,7 +38,12 @@
  *      through the lane alone (handler.test.ts covers that);
  *   9. an installed app is told, before sign-in, how to sign in:
  *      getServerInfo's native_sign_in carries this composition's issuer and
- *      audience with the native client STIGMER_OIDC_NATIVE_CLIENT_ID names.
+ *      audience with the native client STIGMER_OIDC_NATIVE_CLIENT_ID names;
+ *  10. someone who signs in a new way with an email that already has an
+ *      account is told so before a second one is made, in either order of
+ *      the two ways, and only when the issuer confirms their email; a
+ *      person an organization has already given a role goes straight in,
+ *      and the separate call makes the second account on purpose.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,6 +52,7 @@ import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { once } from "node:events";
 
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import type { Client, Interceptor, Transport } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
@@ -57,10 +63,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiKeyCommandController } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/command_pb";
 import { ApiKeyQueryController } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/query_pb";
+import { GrantCommandController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/command_pb";
 import { IdentityAccountCommandController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/command_pb";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
+import { OrganizationCommandController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/command_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import {
   Health,
   HealthCheckResponse_ServingStatus,
@@ -91,6 +100,9 @@ let userinfoRefusesSub: string | undefined;
 // What the issuer's /userinfo answers for a subject whose access token
 // carries no profile claims: the provider's own record, as Auth0 keeps it.
 const userinfoEmailOf = new Map<string, string>();
+// What the issuer's /userinfo states as `email_verified` for a subject; a
+// subject not named here gets no such claim, as a provider that never says.
+const userinfoEmailVerifiedOf = new Map<string, boolean>();
 let server: ComposedServer;
 let port: number;
 // A key minted while its owner was still idp-shaped: its creator stamp is
@@ -189,6 +201,7 @@ beforeAll(async () => {
         JSON.stringify({
           sub: claims.sub ?? "",
           email: claims.email ?? userinfoEmailOf.get(claims.sub ?? "") ?? "",
+          email_verified: userinfoEmailVerifiedOf.get(claims.sub ?? ""),
           given_name: "Composed",
           family_name: "User",
           picture: `${issuer}/pictures/${encodeURIComponent(claims.sub ?? "")}`,
@@ -648,5 +661,106 @@ describe("every write names the person, whatever the token carries (stigmer/stig
     const error = await overKey.whoAmI({}).catch((e: unknown) => e);
     expect(ConnectError.from(error).code).toBe(Code.Unauthenticated);
     expect(ConnectError.from(error).rawMessage).toBe("invalid token");
+  });
+});
+
+describe("someone who signs in a new way with an email that already has an account", () => {
+  const command = async (sub: string) =>
+    createClient(
+      IdentityAccountCommandController,
+      transportWith(await mintOidcToken(sub)),
+    );
+  const accountCount = async () =>
+    (await server.store.listResources(ApiResourceKind.identity_account)).length;
+  /** A sign-in the issuer knows by `email`, saying whether it confirmed it (undefined = never says). */
+  const signIn = (sub: string, email: string, verified?: boolean) => {
+    userinfoEmailOf.set(sub, email);
+    if (verified !== undefined) userinfoEmailVerifiedOf.set(sub, verified);
+    return command(sub);
+  };
+  const refusalOf = async (call: Promise<unknown>): Promise<ConnectError> => {
+    const outcome = await call.then(
+      () => undefined,
+      (e: unknown) => ConnectError.from(e),
+    );
+    if (outcome === undefined) throw new Error("the call was not refused");
+    return outcome;
+  };
+
+  it.each([
+    ["Google first, then a password", "google-oauth2|one", "auth0|one", "one@example.com"],
+    ["a password first, then Google", "auth0|two", "google-oauth2|two", "two@example.com"],
+  ])("%s: refused with the first account's date, and nothing is written", async (_case, first, second, email) => {
+    const older = await (await signIn(first, email, true)).provisionMyAccount({});
+    const before = await accountCount();
+
+    const again = await signIn(second, email, true);
+    const refusal = await refusalOf(again.provisionMyAccount({}));
+
+    const createdAt = older.status?.audit?.specAudit?.createdAt;
+    if (createdAt === undefined) throw new Error("the first account has no creation stamp");
+    const madeAt = timestampDate(createdAt).toISOString();
+    expect(refusal.code).toBe(Code.FailedPrecondition);
+    expect(refusal.rawMessage).toBe(
+      `This email already has a Stigmer account, made on ${madeAt.slice(0, 10)}. Sign in the way you did then, for example with Google or a password. To start a separate account instead, open the console.`,
+    );
+    expect(refusal.findDetails(ErrorInfoSchema)).toEqual([
+      expect.objectContaining({
+        reason: "EMAIL_HAS_ACCOUNT",
+        domain: "stigmer.ai",
+        metadata: { created_at: madeAt },
+      }),
+    ]);
+    expect(await accountCount()).toBe(before);
+
+    // Asked again next time, and never once they have an account.
+    expect((await refusalOf(again.provisionMyAccount({}))).code).toBe(Code.FailedPrecondition);
+    const separate = await again.provisionMySeparateAccount({});
+    expect(separate.metadata?.id).toBe(accountIdFor(second));
+    expect(separate.spec?.email).toBe(email);
+    expect((await again.provisionMyAccount({})).metadata?.id).toBe(accountIdFor(second));
+    expect(await accountCount()).toBe(before + 1);
+  });
+
+  it.each([
+    ["the provider says the email is not confirmed", false],
+    ["the provider says nothing about it", undefined],
+  ])("%s: an account is made as before, and nothing says the address has one", async (_case, verified) => {
+    const email = `unproven-${String(verified)}@example.com`;
+    await (await signIn(`auth0|proven-${String(verified)}`, email, true)).provisionMyAccount({});
+    const account = await (
+      await signIn(`google-oauth2|unproven-${String(verified)}`, email, verified)
+    ).provisionMyAccount({});
+    expect(account.metadata?.id).toBe(accountIdFor(`google-oauth2|unproven-${String(verified)}`));
+  });
+
+  it("someone already given a role on an organization goes straight in: an accepted invitation is not stranded", async () => {
+    const email = "invited@example.com";
+    const owner = await signIn("auth0|invited-first", email, true);
+    await owner.provisionMyAccount({});
+    const ownerTransport = transportWith(await mintOidcToken("auth0|invited-first"));
+    const organization = await createClient(OrganizationCommandController, ownerTransport).create({
+      apiVersion: "tenancy.stigmer.ai/v1",
+      kind: "Organization",
+      metadata: { name: "Invited Team" },
+      spec: {},
+    });
+    await createClient(GrantCommandController, ownerTransport).create({
+      principal: { kind: "identity_account", id: accountIdFor("google-oauth2|invited") },
+      resource: { kind: "organization", id: organization.metadata?.id ?? "" },
+      relation: "member",
+    });
+
+    const account = await (
+      await signIn("google-oauth2|invited", email, true)
+    ).provisionMyAccount({});
+    expect(account.metadata?.id).toBe(accountIdFor("google-oauth2|invited"));
+  });
+
+  it("the separate call admits nobody the first one refuses: no token, no account", async () => {
+    const refusal = await refusalOf(
+      createClient(IdentityAccountCommandController, transportWith()).provisionMySeparateAccount({}),
+    );
+    expect(refusal.code).toBe(Code.Unauthenticated);
   });
 });

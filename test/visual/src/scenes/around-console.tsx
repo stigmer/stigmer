@@ -32,6 +32,7 @@ import {
   PlatformQueryController,
   ServerEdition,
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { StigmerError } from "@stigmer/client";
 import {
   ConnectLinkCallback,
@@ -108,6 +109,14 @@ function SignedInCorner(): ReactElement {
 const NO_ANSWER = new StigmerError("unavailable", "the server did not answer in time", 14);
 const SIGNED_OUT = new StigmerError("unauthenticated", "your session ended", 16);
 
+/** The refusal a first sign-in gets when its email already has an account. */
+const ACCOUNT_EXISTS = new ConnectError("This email already has a Stigmer account.", Code.FailedPrecondition, undefined, [
+  {
+    desc: ErrorInfoSchema,
+    value: { reason: "EMAIL_HAS_ACCOUNT", domain: "stigmer.ai", metadata: { created_at: "2026-11-24T12:00:00.000Z" } },
+  },
+]);
+
 /** The identity account gate, held in one state. */
 export function accountGateScene(state: IdentityAccountGateState): Drawing {
   return {
@@ -119,6 +128,8 @@ export function accountGateScene(state: IdentityAccountGateState): Drawing {
         state={state}
         retry={() => {}}
         signIn={() => {}}
+        signInAnotherWay={() => {}}
+        startSeparateAccount={() => {}}
         displayName="Ada Lovelace"
         mark={<Mark />}
         corner={<SignedInCorner />}
@@ -503,6 +514,7 @@ export const AROUND_CONSOLE_DRAWINGS = {
   "gate-account-provisioning": () => accountGateScene({ status: "provisioning" }),
   "gate-account-failed": () => accountGateScene({ status: "error", message: NO_ANSWER.message, error: NO_ANSWER }),
   "gate-account-signed-out": () => accountGateScene({ status: "error", message: SIGNED_OUT.message, error: SIGNED_OUT }),
+  "gate-account-exists": () => accountGateScene({ status: "error", message: ACCOUNT_EXISTS.message, error: ACCOUNT_EXISTS }),
   "gate-org-loading": () => orgGateScene({ status: "loading" }),
   "gate-org-failed": () => orgGateScene({ status: "error", message: NO_ANSWER.message, error: NO_ANSWER }),
   "gate-org-none": () => orgGateScene({ status: "no-orgs" }),

@@ -57,6 +57,11 @@ class IdentityAccountCommandControllerStub(object):
                 request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.FromString,
                 _registered_method=True)
+        self.provisionMySeparateAccount = channel.unary_unary(
+                '/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/provisionMySeparateAccount',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.FromString,
+                _registered_method=True)
 
 
 class IdentityAccountCommandControllerServicer(object):
@@ -192,6 +197,36 @@ class IdentityAccountCommandControllerServicer(object):
         lane vouched for (an organization's federation issuer, a product
         minting its users' tokens, a system lane) already has the account that
         lane provisions, and is refused PERMISSION_DENIED.
+
+        A person who signs in a new way with an email that already has an
+        account is asked before a second one is made: the call is refused with
+        FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+        "stigmer.ai"), and nothing is written:
+
+        - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+        email, and another account a person signs in to already has it.
+        Sign in the way that account was made, or call
+        provisionMySeparateAccount to start a separate one. Metadata
+        created_at: when the oldest such account was made, in RFC 3339.
+
+        A caller whose email the provider does not confirm is never refused
+        this way, so nobody learns from it that an address has an account. Nor
+        is one who already holds a role on an organization, as someone who has
+        accepted an invitation does.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def provisionMySeparateAccount(self, request, context):
+        """Provision the caller's own identity account, separate from any other
+        account that has their email.
+
+        What a client calls when provisionMyAccount was refused with
+        EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+        Everything else is provisionMyAccount's: the same callers are admitted,
+        the account is made from the same profile, and a retry returns the
+        existing account. The two accounts share an email and nothing else.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -237,6 +272,11 @@ def add_IdentityAccountCommandControllerServicer_to_server(servicer, server):
             ),
             'provisionMyAccount': grpc.unary_unary_rpc_method_handler(
                     servicer.provisionMyAccount,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.SerializeToString,
+            ),
+            'provisionMySeparateAccount': grpc.unary_unary_rpc_method_handler(
+                    servicer.provisionMySeparateAccount,
                     request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.SerializeToString,
             ),
@@ -456,6 +496,33 @@ class IdentityAccountCommandController(object):
             request,
             target,
             '/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/provisionMyAccount',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def provisionMySeparateAccount(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/provisionMySeparateAccount',
             google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             ai_dot_stigmer_dot_iam_dot_identityaccount_dot_v1_dot_api__pb2.IdentityAccount.FromString,
             options,

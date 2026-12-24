@@ -42,7 +42,7 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       "ns/rpc/method_options.proto\032+ai/stigmer/" +
       "iam/identityaccount/v1/api.proto\032*ai/sti" +
       "gmer/iam/identityaccount/v1/io.proto\032\033go" +
-      "ogle/protobuf/empty.proto2\367\013\n IdentityAc" +
+      "ogle/protobuf/empty.proto2\347\014\n IdentityAc" +
       "countCommandController\022v\n\006create\0222.ai.st" +
       "igmer.iam.identityaccount.v1.IdentityAcc" +
       "ount\0322.ai.stigmer.iam.identityaccount.v1" +
@@ -80,12 +80,15 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       " create service accounts in this organiz" +
       "ation\022f\n\022provisionMyAccount\022\026.google.pro" +
       "tobuf.Empty\0322.ai.stigmer.iam.identityacc" +
-      "ount.v1.IdentityAccount\"\004\320\270\030\001\032\004\240\377+\013B\267\001B\014" +
-      "CommandProtoP\001\242\002\004ASII\252\002!Ai.Stigmer.Iam.I" +
-      "dentityaccount.V1\312\002!Ai\\Stigmer\\Iam\\Ident" +
-      "ityaccount\\V1\342\002-Ai\\Stigmer\\Iam\\Identitya" +
-      "ccount\\V1\\GPBMetadata\352\002%Ai::Stigmer::Iam" +
-      "::Identityaccount::V1b\006proto3"
+      "ount.v1.IdentityAccount\"\004\320\270\030\001\022n\n\032provisi" +
+      "onMySeparateAccount\022\026.google.protobuf.Em" +
+      "pty\0322.ai.stigmer.iam.identityaccount.v1." +
+      "IdentityAccount\"\004\320\270\030\001\032\004\240\377+\013B\267\001B\014CommandP" +
+      "rotoP\001\242\002\004ASII\252\002!Ai.Stigmer.Iam.Identitya" +
+      "ccount.V1\312\002!Ai\\Stigmer\\Iam\\Identityaccou" +
+      "nt\\V1\342\002-Ai\\Stigmer\\Iam\\Identityaccount\\V" +
+      "1\\GPBMetadata\352\002%Ai::Stigmer::Iam::Identi" +
+      "tyaccount::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

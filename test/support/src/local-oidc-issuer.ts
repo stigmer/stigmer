@@ -14,7 +14,8 @@
 //   - JWKS (`/jwks`): the one RS256 key the minted tokens verify against;
 //   - userinfo (`/userinfo`): the profile a first login is built from. An
 //     access token carries no profile, so `provisionMyAccount` asks here;
-//     the answer is the bearer's own `sub` and `email` plus a FIXED
+//     the answer is the bearer's own `sub` and `email` (and
+//     `email_verified`, only when the test minted one) plus a FIXED
 //     given_name / family_name (`profile`) the suite asserts against.
 //
 // `/userinfo` VERIFIES the bearer (this key's signature, `exp`) before it
@@ -137,8 +138,10 @@ export interface LocalOidcIssuer {
   // five minutes unless `ttlSeconds` says otherwise: a person a target
   // holds for a whole suite file asks for longer. `audience` replaces the
   // issuer's own for this one token, as a provider mints for each
-  // registration an organization made with it.
-  mint(input: { sub: string; email: string; ttlSeconds?: number; audience?: string }): Promise<string>;
+  // registration an organization made with it. `emailVerified` is what
+  // /userinfo then states as `email_verified`; left out, it states nothing,
+  // as a provider that does not say.
+  mint(input: { sub: string; email: string; emailVerified?: boolean; ttlSeconds?: number; audience?: string }): Promise<string>;
   // Make /userinfo answer 503 for one subject; `undefined` clears the lever.
   refuseUserinfoFor(sub: string | undefined): void;
   // Approve every device code issued so far (under `deviceApproval: "manual"`).
@@ -199,7 +202,7 @@ export async function startLocalOidcIssuer(
   const pendingDevices = new Map<string, PendingDevice>();
   const autoApproveDevice = options.deviceApproval !== "manual";
 
-  const mintAccessToken = (input: { sub: string; email: string; ttlSeconds?: number; audience?: string }): string => {
+  const mintAccessToken = (input: { sub: string; email: string; emailVerified?: boolean; ttlSeconds?: number; audience?: string }): string => {
     const now = Math.floor(Date.now() / 1000);
     return signRs256Jwt({
       privateKeyPem,
@@ -211,6 +214,7 @@ export async function startLocalOidcIssuer(
         iat: now,
         exp: now + (input.ttlSeconds ?? TOKEN_TTL_SECONDS),
         email: input.email,
+        ...(input.emailVerified === undefined ? {} : { email_verified: input.emailVerified }),
       },
     });
   };
@@ -639,6 +643,7 @@ function answerUserinfo(
   json(res, 200, {
     sub: claims.sub,
     email: claims.email,
+    email_verified: claims.email_verified,
     given_name: LOCAL_ISSUER_PROFILE.givenName,
     family_name: LOCAL_ISSUER_PROFILE.familyName,
     picture: `${claims.iss}/pictures/${encodeURIComponent(claims.sub)}`,
@@ -649,6 +654,7 @@ interface BearerClaims {
   iss: string;
   sub: string;
   email: string;
+  email_verified?: boolean;
 }
 
 // The bearer's claims if, and only if, the token is one this issuer signed
@@ -671,7 +677,7 @@ function verifiedBearerClaims(
     return undefined;
   }
   let joseHeader: { alg?: unknown; kid?: unknown };
-  let payload: { iss?: unknown; sub?: unknown; email?: unknown; exp?: unknown };
+  let payload: { iss?: unknown; sub?: unknown; email?: unknown; email_verified?: unknown; exp?: unknown };
   try {
     joseHeader = JSON.parse(
       base64UrlDecode(encodedHeader),
@@ -699,6 +705,7 @@ function verifiedBearerClaims(
     iss: payload.iss,
     sub: payload.sub,
     email: typeof payload.email === "string" ? payload.email : "",
+    ...(typeof payload.email_verified === "boolean" ? { email_verified: payload.email_verified } : {}),
   };
 }
 

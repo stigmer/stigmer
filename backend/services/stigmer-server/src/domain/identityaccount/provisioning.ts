@@ -16,7 +16,28 @@
  *      claim would be guesswork. A caller with no issuer (the trusted-local
  *      operator) never dials out: its profile is what the CallerIdentity
  *      carries.
- *   3. Create through the ONE create path the domain owns — the same chain
+ *   3. The question, before a second account. Someone who signs in a new
+ *      way (Google one day, a password the next) has a new subject, so
+ *      step 1 finds nothing and a create would hand them an empty account
+ *      that reads as a lost organization. When the issuer confirmed their
+ *      email and another account a person signs in to already has it, the
+ *      call is refused with EMAIL_HAS_ACCOUNT and that account's date, and
+ *      nothing is written; the person signs in the first way, or asks for
+ *      a separate account (provisionMySeparateAccount, `separate` here),
+ *      which skips the question. The accounts are never joined: an email
+ *      alone is not proof enough to hand over an organization. What the
+ *      question must not catch:
+ *        - an unconfirmed email, or none: answering would tell a stranger
+ *          that an address has an account;
+ *        - an older account that is a laptop's own (`local|`), which
+ *          nobody can sign in to;
+ *        - an account that already holds a role on an organization before
+ *          it exists, as an accepted invitation gives: sending that person
+ *          to their other account would strand the role.
+ *      Only the new sign-in's email needs proof. The older account's may
+ *      be unconfirmed, which is why going on without it is always offered:
+ *      otherwise whoever once typed an address could lock its owner out.
+ *   4. Create through the ONE create path the domain owns — the same chain
  *      the create RPC runs, so the tuple lifecycle fires for both — AS the
  *      caller: the account is created by the subject it is for, and its
  *      audit stamp says so. A lost first-login race resolves the winner by
@@ -24,7 +45,7 @@
  *      the primary key guarantees one row, so a failed create with a row
  *      underneath it is a win, not an error.
  *
- * Step 4 of the cloud's flow (the organization it creates at sign-up) is
+ * The last step of the cloud's flow (the organization it creates at sign-up) is
  * not core: it fires on the `identity-account-provision:post-persist` slot
  * in the composition, wired by the controller.
  *
@@ -38,24 +59,34 @@
  * hook is declared here, in the domain that fires it, so the domain that
  * implements it (grant) depends on this one and never the reverse.
  *
- * This module holds the domain flow over two PORTS — the store and the
- * userinfo client — and no network code; identity/oidc-userinfo.ts is the
+ * This module holds the domain flow over its PORTS — the store, the
+ * userinfo client and the organization-role read — and no network code; identity/oidc-userinfo.ts is the
  * OIDC implementation the composition root wires in.
  */
 import { create } from "@bufbuild/protobuf";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import type { IdentityAccountSpec } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/spec_pb";
 import { IdentityAccountSpecSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/spec_pb";
 
 import type { CallerIdentity } from "../../extensions/identity.js";
+import { failedPreconditionError } from "../../pipeline/errors.js";
 import { fittedName } from "../../pipeline/steps/slug.js";
+import {
+  EMAIL_HAS_ACCOUNT,
+  LOCAL_IDP_ID_PREFIX,
+  accountIdFor,
+  emailHasAccountMessage,
+} from "./constants.js";
 import { assignDirectBackendFields } from "./steps.js";
 import type { IdentityAccountStore } from "./store.js";
 
 /** The profile a federation issuer's userinfo endpoint states. */
 export interface UserProfile {
   readonly email: string;
+  /** Whether the issuer states it confirmed `email` is the person's; anything short of a plain yes is false. */
+  readonly emailVerified: boolean;
   readonly firstName: string;
   readonly lastName: string;
   readonly pictureUrl: string;
@@ -168,6 +199,18 @@ export interface DirectAccountProvisionerDeps {
   readonly accounts: IdentityAccountStore;
   readonly createAccount: CreateAccount;
   readonly userInfo: UserInfoClient;
+  /**
+   * Whether the account under `accountId` holds a role on any organization,
+   * asked before that account exists: an accepted invitation names the
+   * account its person will have.
+   */
+  readonly holdsOrganizationRole: (accountId: string) => Promise<boolean>;
+}
+
+/** How a first sign-in asks to be provisioned. */
+export interface ProvisionDirectAccountOptions {
+  /** The person chose an account of its own although their email has one: step 3 is not asked. */
+  readonly separate?: boolean;
 }
 
 /** The provisioner's answer: the account, and whether this call created its row. */
@@ -195,10 +238,15 @@ export interface AccountCreatedHook {
 }
 
 export interface DirectAccountProvisioner {
-  /** provisionMyAccount's domain flow; `idpId` is the caller's verified subject. */
+  /**
+   * provisionMyAccount's and provisionMySeparateAccount's domain flow;
+   * `idpId` is the caller's verified subject. Throws the EMAIL_HAS_ACCOUNT
+   * refusal unless `separate`.
+   */
   provisionDirectAccount(
     idpId: string,
     caller: CallerIdentity,
+    options?: ProvisionDirectAccountOptions,
   ): Promise<ProvisionedAccount>;
 }
 
@@ -206,13 +254,20 @@ export function newDirectAccountProvisioner(
   deps: DirectAccountProvisionerDeps,
 ): DirectAccountProvisioner {
   return {
-    async provisionDirectAccount(idpId, caller): Promise<ProvisionedAccount> {
+    async provisionDirectAccount(
+      idpId,
+      caller,
+      options,
+    ): Promise<ProvisionedAccount> {
       const existing = await deps.accounts.findDirectByIdpId(idpId);
       if (existing !== undefined) {
         return { account: existing, created: false };
       }
 
       const profile = await profileOf(deps.userInfo, caller);
+      if (options?.separate !== true) {
+        await refuseSecondAccount(deps, idpId, profile);
+      }
       const input: CreateAccountInput = {
         name: displayNameOf(caller, profile),
         spec: assignDirectBackendFields(
@@ -242,6 +297,38 @@ export function newDirectAccountProvisioner(
   };
 }
 
+/** Step 3 of the flow: throws EMAIL_HAS_ACCOUNT when `profile`'s person already has another account. */
+async function refuseSecondAccount(
+  deps: DirectAccountProvisionerDeps,
+  idpId: string,
+  profile: UserProfile,
+): Promise<void> {
+  if (profile.email === "" || !profile.emailVerified) {
+    return;
+  }
+  const older = await deps.accounts.findDirectByEmail(profile.email);
+  const olderSubject = older?.spec?.idpId ?? "";
+  if (
+    older === undefined ||
+    // This very sign-in's row, landed since step 1: the create below loses
+    // the race and answers it.
+    olderSubject === idpId ||
+    olderSubject.startsWith(LOCAL_IDP_ID_PREFIX)
+  ) {
+    return;
+  }
+  if (await deps.holdsOrganizationRole(accountIdFor(idpId))) {
+    return;
+  }
+  const stamp = older.status?.audit?.specAudit?.createdAt;
+  const createdAt =
+    stamp === undefined ? undefined : timestampDate(stamp).toISOString();
+  throw failedPreconditionError(emailHasAccountMessage(createdAt), {
+    reason: EMAIL_HAS_ACCOUNT,
+    metadata: createdAt === undefined ? {} : { created_at: createdAt },
+  });
+}
+
 /** Userinfo for a token-bearing caller; the identity's own claims otherwise. */
 async function profileOf(
   userInfo: UserInfoClient,
@@ -250,6 +337,7 @@ async function profileOf(
   if (caller.issuer === "") {
     return {
       email: caller.email ?? "",
+      emailVerified: false,
       firstName: "",
       lastName: "",
       pictureUrl: "",

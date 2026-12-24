@@ -105,6 +105,7 @@ IdentityAccount identityAccount = client.identityAccount.get("ida_01j5q3k7m8r2s4
 | [`createServiceAccount`](#createserviceaccount) | Create a service account: an organization's own non-person account for automation, holding one organization role. |
 | [`deprovisionFederatedAccount`](#deprovisionfederatedaccount) | Deprovision a federated identity account by revoking access or deleting it. |
 | [`provisionMyAccount`](#provisionmyaccount) | Provision the caller's own identity account. |
+| [`provisionMySeparateAccount`](#provisionmyseparateaccount) | Provision the caller's own identity account, separate from any other account that has their email. |
 | [`whoAmI`](#whoami) | Get the identity account of the currently authenticated user. |
 
 ### get
@@ -795,6 +796,12 @@ Provision the caller's own identity account.
 
 The first-sign-in step every client runs when whoAmI() returns NOT_FOUND: the console's identity gate, `stigmer auth login` and `stigmer auth whoami`, and the SDK's ensureMyIdentityAccount. Derives the account from the caller's token and the userinfo endpoint of the issuer that vouched for it. Idempotent: returns the existing account on retry. A caller another lane vouched for (an organization's federation issuer, a product minting its users' tokens, a system lane) already has the account that lane provisions, and is refused PERMISSION_DENIED.
 
+A person who signs in a new way with an email that already has an account is asked before a second one is made: the call is refused with FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"), and nothing is written:
+
+- EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's email, and another account a person signs in to already has it. Sign in the way that account was made, or call provisionMySeparateAccount to start a separate one. Metadata created_at: when the oldest such account was made, in RFC 3339.
+
+A caller whose email the provider does not confirm is never refused this way, so nobody learns from it that an address has an account. Nor is one who already holds a role on an organization, as someone who has accepted an invitation does.
+
 <SDKTabs>
 <Tab value="TypeScript">
 ```typescript
@@ -814,6 +821,37 @@ identity_account = client.identity_accounts.provision_my_account()
 <Tab value="Java">
 ```java
 IdentityAccount identityAccount = client.identityAccount.provisionMyAccount();
+```
+</Tab>
+</SDKTabs>
+
+**Returns**: [`IdentityAccount`](#identityaccount)
+
+### provisionMySeparateAccount
+
+Provision the caller's own identity account, separate from any other account that has their email.
+
+What a client calls when provisionMyAccount was refused with EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account. Everything else is provisionMyAccount's: the same callers are admitted, the account is made from the same profile, and a retry returns the existing account. The two accounts share an email and nothing else.
+
+<SDKTabs>
+<Tab value="TypeScript">
+```typescript
+const identityAccount = await stigmer.identityAccount.provisionMySeparateAccount();
+```
+</Tab>
+<Tab value="Go">
+```go
+identityAccount, err := client.IdentityAccount.ProvisionMySeparateAccount(ctx)
+```
+</Tab>
+<Tab value="Python">
+```python
+identity_account = client.identity_accounts.provision_my_separate_account()
+```
+</Tab>
+<Tab value="Java">
+```java
+IdentityAccount identityAccount = client.identityAccount.provisionMySeparateAccount();
 ```
 </Tab>
 </SDKTabs>

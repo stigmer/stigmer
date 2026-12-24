@@ -229,6 +229,24 @@ export const CREATOR_SCAN_SCHEMAS: ReadonlyMap<ApiResourceKind, DescMessage> =
 const ORGANIZATION = kindEnumName(ApiResourceKind.organization);
 const IDENTITY_ACCOUNT = kindEnumName(ApiResourceKind.identity_account);
 
+/**
+ * The organizations `accountId` holds any row on. The rules read it as
+ * their idempotency set; a first sign-in reads it to see a role that an
+ * accepted invitation gave before the account exists
+ * (domain/identityaccount/provisioning.ts).
+ */
+export async function organizationsHeldBy(
+  grants: Pick<GrantStore, "findByPrincipal">,
+  accountId: string,
+): Promise<ReadonlySet<string>> {
+  const rows = await grants.findByPrincipal(IDENTITY_ACCOUNT, accountId);
+  return new Set(
+    rows
+      .filter((row) => row.spec?.resource?.kind === ORGANIZATION)
+      .map((row) => row.spec?.resource?.id ?? ""),
+  );
+}
+
 /** What the scan keeps of a resource: its id, its organization (blueprints), its creator stamp. */
 export interface ScannedResource {
   readonly id: string;
@@ -438,18 +456,6 @@ export function newMembershipRules(deps: MembershipRulesDeps): MembershipRules {
     return scanned;
   }
 
-  /** The organizations `accountId` already holds any row on — the idempotency set. */
-  async function organizationsHeldBy(
-    accountId: string,
-  ): Promise<ReadonlySet<string>> {
-    const rows = await grants.findByPrincipal(IDENTITY_ACCOUNT, accountId);
-    return new Set(
-      rows
-        .filter((row) => row.spec?.resource?.kind === ORGANIZATION)
-        .map((row) => row.spec?.resource?.id ?? ""),
-    );
-  }
-
   /** The trusted-local operator accounts: the laptop's one principal, which nobody signs in as. */
   async function scanLaptopOperators(): Promise<LaptopOperators> {
     const accountIds = new Set<string>();
@@ -493,7 +499,7 @@ export function newMembershipRules(deps: MembershipRulesDeps): MembershipRules {
     }
     const subject = account.spec?.idpId ?? "";
     const email = account.spec?.email ?? "";
-    const held = await organizationsHeldBy(accountId);
+    const held = await organizationsHeldBy(grants, accountId);
 
     for (const organization of world.organizations) {
       if (held.has(organization.id)) {

@@ -62,6 +62,26 @@ describe("classify — gRPC code to exit code", () => {
   });
 });
 
+describe("classify — an email that already has an account", () => {
+  const sentence = "This email already has a Stigmer account, made on 2026-11-24.";
+  const refusal = new ConnectError(sentence, Code.FailedPrecondition, undefined, [
+    { desc: ErrorInfoSchema, value: { reason: "EMAIL_HAS_ACCOUNT", domain: "stigmer.ai" } },
+  ]);
+
+  it.each([
+    ["the server's refusal", refusal],
+    ["the SDK's wrapping of it", new StigmerError("failed-precondition", sentence, Code.FailedPrecondition, { cause: refusal })],
+  ])("prints the server's sentence as is and says to sign in the other way: %s", (_case, err) => {
+    expect(classify(err)).toEqual(
+      expect.objectContaining({
+        exitCode: ExitCode.Usage,
+        message: sentence,
+        hints: ["Sign in again, and choose the way you used then:", "  stigmer auth login"],
+      }),
+    );
+  });
+});
+
 describe("classify — an organization that has used its plan's agent hours", () => {
   const sentence =
     "Your organization has used the 10 agent hours its Free plan includes this month. New work can start again on 1 November.";

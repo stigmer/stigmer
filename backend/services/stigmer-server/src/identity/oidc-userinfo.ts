@@ -26,7 +26,9 @@
  *
  * Claims read as the cloud's client reads them: `email`, `given_name`,
  * `family_name`, `picture`; a missing or non-string claim is the empty
- * string. Any non-2xx or malformed answer throws; the domain's
+ * string. `email_verified` is OpenID Connect's standard claim that the
+ * provider confirmed the address; some providers send it as text, so `true`
+ * and "true" are a yes and everything else, its absence included, a no. Any non-2xx or malformed answer throws; the domain's
  * UserInfoFetchError wraps it.
  */
 import type {
@@ -60,6 +62,9 @@ export function newOidcUserInfoClient(
       };
       return {
         email: text("email"),
+        emailVerified:
+          claims["email_verified"] === true ||
+          claims["email_verified"] === "true",
         firstName: text("given_name"),
         lastName: text("family_name"),
         pictureUrl: text("picture"),

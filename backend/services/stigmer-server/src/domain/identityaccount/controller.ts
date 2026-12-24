@@ -131,6 +131,7 @@ import type {
   AccountProvisioning,
   CreateAccountInput,
   DirectAccountProvisioner,
+  ProvisionDirectAccountOptions,
 } from "./provisioning.js";
 import { UserInfoFetchError, owningOrganizationOf } from "./provisioning.js";
 import { accountForCaller, mayProvisionDirectAccount } from "./resolve.js";
@@ -255,7 +256,10 @@ export function registerIdentityAccountServices(
         (federation, ref, caller) =>
           federation.deprovisionFederatedAccount(input, ref, caller),
       ),
-    provisionMyAccount: (empty, ctx) => provisionMyAccount(deps, empty, ctx),
+    provisionMyAccount: (_empty, ctx) =>
+      provisionCaller(deps, ctx, { separate: false }),
+    provisionMySeparateAccount: (_empty, ctx) =>
+      provisionCaller(deps, ctx, { separate: true }),
     createServiceAccount: (input, ctx) =>
       createServiceAccount(deps, input, ctx),
   });
@@ -713,8 +717,10 @@ async function lookupThenAuthorize(
 // ---------------------------------------------------------------------------
 
 /**
- * provisionMyAccount — the subject from the caller's credential, admitted
- * only for a caller the platform's own sign-in vouched for
+ * provisionMyAccount and provisionMySeparateAccount, one handler: they
+ * differ only in whether a person whose email already has an account is
+ * asked first (provisioning.ts, step 3). The subject from the caller's
+ * credential, admitted only for a caller the platform's own sign-in vouched for
  * (`mayProvisionDirectAccount`), the provisioner's flow, then two
  * post-persist consumers with the caller
  * RE-STAMPED as the account: the position-1 identity was idp-shaped
@@ -740,10 +746,10 @@ async function lookupThenAuthorize(
  *      failure fails the request, the row survives, the next call heals
  *      it.
  */
-async function provisionMyAccount(
+async function provisionCaller(
   deps: IdentityAccountControllerDeps,
-  _empty: Empty,
   ctx: HandlerContext,
+  options: ProvisionDirectAccountOptions,
 ): Promise<IdentityAccount> {
   const caller = callerIdentityOf(ctx);
   const idpId = idpIdOf(caller);
@@ -766,6 +772,7 @@ async function provisionMyAccount(
     ({ account, created } = await deps.provisioner.provisionDirectAccount(
       idpId,
       caller,
+      options,
     ));
   } catch (error) {
     if (error instanceof UserInfoFetchError) {

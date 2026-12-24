@@ -60,6 +60,13 @@ export interface UseIdentityAccountGateReturn {
   readonly state: IdentityAccountGateState;
   /** Re-attempt the identity resolution from scratch. */
   readonly retry: () => void;
+  /**
+   * Makes the person an account of their own although their email already
+   * has one. For the `error` that `getExistingAccount` (`@stigmer/client`)
+   * recognizes, once the person chose it: the gate goes to `provisioning`
+   * and then `ready`.
+   */
+  readonly startSeparateAccount: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -85,7 +92,10 @@ export interface UseIdentityAccountGateReturn {
  * 3. **`ready`** — an identity account is available (either pre-existing
  *    or freshly provisioned).
  * 4. **`error`** — a non-recoverable failure occurred; `message` carries
- *    the reason. Call `retry()` to restart from step 1.
+ *    the reason. Call `retry()` to restart from step 1. One error is a
+ *    question: the person's email already has an account, made by signing in
+ *    another way. `getExistingAccount(state.error)` recognizes it, and
+ *    `startSeparateAccount()` goes on without that account.
  *
  * The hook is a no-op when `isEnabled` is false — it immediately reports
  * `ready` with a `null`-account shortcut so that disabled-auth deployments
@@ -118,28 +128,42 @@ export function useIdentityAccountGate(options: {
 
   const attemptRef = useRef(0);
 
-  const resolve = useCallback(async () => {
-    // Every setState below is guarded by `attempt`: a retry() issued while
-    // this attempt is in flight bumps the counter, and this attempt's
-    // outcome — whichever RPC it was waiting on — is discarded.
-    const attempt = ++attemptRef.current;
-    setState({ status: "checking" });
+  // Every setState below is guarded by `attempt`: a retry() issued while
+  // this attempt is in flight bumps the counter, and this attempt's
+  // outcome — whichever RPC it was waiting on — is discarded.
+  const run = useCallback(
+    async (
+      first: "checking" | "provisioning",
+      account: (onProvisioning: () => void) => Promise<IdentityAccount>,
+    ) => {
+      const attempt = ++attemptRef.current;
+      const settle = (next: IdentityAccountGateState) => {
+        if (attempt === attemptRef.current) setState(next);
+      };
+      settle({ status: first });
+      try {
+        settle({
+          status: "ready",
+          account: await account(() => settle({ status: "provisioning" })),
+        });
+      } catch (err: unknown) {
+        const error = toError(err);
+        settle({ status: "error", message: error.message, error });
+      }
+    },
+    [],
+  );
 
-    try {
-      const { account } = await ensureMyIdentityAccount(stigmer, {
-        onProvisioning: () => {
-          if (attempt === attemptRef.current)
-            setState({ status: "provisioning" });
-        },
-      });
-      if (attempt !== attemptRef.current) return;
-      setState({ status: "ready", account });
-    } catch (err: unknown) {
-      if (attempt !== attemptRef.current) return;
-      const error = toError(err);
-      setState({ status: "error", message: error.message, error });
-    }
-  }, [stigmer]);
+  const resolve = useCallback(
+    () =>
+      run("checking", async (onProvisioning) => {
+        const { account } = await ensureMyIdentityAccount(stigmer, {
+          onProvisioning,
+        });
+        return account;
+      }),
+    [run, stigmer],
+  );
 
   useEffect(() => {
     if (!isEnabled) {
@@ -153,7 +177,14 @@ export function useIdentityAccountGate(options: {
     if (isEnabled) resolve();
   }, [isEnabled, resolve]);
 
-  return { state, retry };
+  const startSeparateAccount = useCallback(() => {
+    if (isEnabled)
+      void run("provisioning", () =>
+        stigmer.identityAccount.provisionMySeparateAccount(),
+      );
+  }, [isEnabled, run, stigmer]);
+
+  return { state, retry, startSeparateAccount };
 }
 
 /**

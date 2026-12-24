@@ -70,7 +70,15 @@
           "inputFullType": "google.protobuf.Empty",
           "outputType": "IdentityAccount",
           "outputFullType": "ai.stigmer.iam.identityaccount.v1.IdentityAccount",
-          "description": "Provision the caller's own identity account.\n\n The first-sign-in step every client runs when whoAmI() returns NOT_FOUND:\n the console's identity gate, `stigmer auth login` and `stigmer auth whoami`,\n and the SDK's ensureMyIdentityAccount. Derives the account from the\n caller's token and the userinfo endpoint of the issuer that vouched for\n it. Idempotent: returns the existing account on retry. A caller another\n lane vouched for (an organization's federation issuer, a product\n minting its users' tokens, a system lane) already has the account that\n lane provisions, and is refused PERMISSION_DENIED."
+          "description": "Provision the caller's own identity account.\n\n The first-sign-in step every client runs when whoAmI() returns NOT_FOUND:\n the console's identity gate, `stigmer auth login` and `stigmer auth whoami`,\n and the SDK's ensureMyIdentityAccount. Derives the account from the\n caller's token and the userinfo endpoint of the issuer that vouched for\n it. Idempotent: returns the existing account on retry. A caller another\n lane vouched for (an organization's federation issuer, a product\n minting its users' tokens, a system lane) already has the account that\n lane provisions, and is refused PERMISSION_DENIED.\n\n A person who signs in a new way with an email that already has an\n account is asked before a second one is made: the call is refused with\n FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain\n \"stigmer.ai\"), and nothing is written:\n\n   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's\n     email, and another account a person signs in to already has it.\n     Sign in the way that account was made, or call\n     provisionMySeparateAccount to start a separate one. Metadata\n     created_at: when the oldest such account was made, in RFC 3339.\n\n A caller whose email the provider does not confirm is never refused\n this way, so nobody learns from it that an address has an account. Nor\n is one who already holds a role on an organization, as someone who has\n accepted an invitation does."
+        },
+        {
+          "name": "ProvisionMySeparateAccount",
+          "inputType": "Empty",
+          "inputFullType": "google.protobuf.Empty",
+          "outputType": "IdentityAccount",
+          "outputFullType": "ai.stigmer.iam.identityaccount.v1.IdentityAccount",
+          "description": "Provision the caller's own identity account, separate from any other\n account that has their email.\n\n What a client calls when provisionMyAccount was refused with\n EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.\n Everything else is provisionMyAccount's: the same callers are admitted,\n the account is made from the same profile, and a retry returns the\n existing account. The two accounts share an email and nothing else."
         }
       ]
     },

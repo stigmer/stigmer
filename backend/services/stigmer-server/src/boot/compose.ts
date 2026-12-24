@@ -117,7 +117,7 @@ import { AccessHistoryRetentionRunner } from "../domain/grant/history-retention.
 import { nodeGuardedFetch } from "@stigmer/outbound/dial";
 import { isReleaseVersion } from "@stigmer/plugin-package/client";
 import { newOrganizationOnlyGrantScope } from "../domain/grant/grant-scope.js";
-import { newMembershipRules } from "../domain/grant/membership.js";
+import { newMembershipRules, organizationsHeldBy } from "../domain/grant/membership.js";
 import { newResourceGrantStore } from "../domain/grant/resource-store.js";
 import { newBuiltInRoleLifecycle } from "../domain/grant/role-lifecycle.js";
 import { newIssuerDiscovery } from "../identity/oidc-discovery.js";
@@ -988,6 +988,8 @@ export async function composeServer(
     accounts: identityAccounts,
     createAccount: createIdentityAccount,
     userInfo: newOidcUserInfoClient(issuerDiscovery),
+    holdsOrganizationRole: async (accountId) =>
+      (await organizationsHeldBy(grants, accountId)).size > 0,
   });
   // Under the trusted-local posture the server knows its one principal
   // from the operator seam (the SAME seam the interceptor stamps callers

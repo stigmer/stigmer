@@ -12,6 +12,7 @@
  *   checking ─ whoAmI other error ────────────────────────▶ error(message)
  *   provisioning ─ provisionMyAccount fails ──────────────▶ error(message)
  *   error ─ retry() ──────────────────────────────────────▶ checking (again)
+ *   error ─ startSeparateAccount() ─▶ provisioning ─ answers ─▶ ready(account)
  *   isEnabled: false ─────────────────────────────────────▶ ready (bypassed)
  *
  * and one invariant a delegation could silently break: a `retry()` issued
@@ -67,8 +68,10 @@ function deferred<T>() {
 
 /** Renders the gate and exposes its state via data attributes; click = retry. */
 function GateProbe({ isEnabled }: { isEnabled: boolean }) {
-  const { state, retry } = useIdentityAccountGate({ isEnabled });
+  const { state, retry, startSeparateAccount } = useIdentityAccountGate({ isEnabled });
   return (
+    <>
+    <button type="button" data-testid="separate" onClick={startSeparateAccount} />
     <button
       type="button"
       data-testid="probe"
@@ -81,6 +84,7 @@ function GateProbe({ isEnabled }: { isEnabled: boolean }) {
       data-error-category={state.status === "error" && state.error instanceof StigmerError ? state.error.code : ""}
       onClick={retry}
     />
+    </>
   );
 }
 
@@ -249,12 +253,54 @@ describe("useIdentityAccountGate", () => {
     expect(probe().getAttribute("data-account")).toBe("ida_existing");
   });
 
+  it("startSeparateAccount() after the refusal makes the account and reaches ready, without asking again", async () => {
+    const separate = deferred<IdentityAccount>();
+    const whoAmI = vi.fn(async () => {
+      throw notFound();
+    });
+    const provisionMyAccount = vi.fn(async () => {
+      throw new StigmerError("failed-precondition", "This email already has a Stigmer account", Code.FailedPrecondition);
+    });
+    const provisionMySeparateAccount = vi.fn(() => separate.promise);
+    withClient({ identityAccount: { whoAmI, provisionMyAccount, provisionMySeparateAccount } });
+
+    await waitFor(() => expect(status()).toBe("error"));
+    expect(provisionMySeparateAccount, "never on its own").not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("separate"));
+    expect(status()).toBe("provisioning");
+    separate.resolve(CREATED);
+    await waitFor(() => expect(status()).toBe("ready"));
+    expect(probe().getAttribute("data-account")).toBe("ida_created");
+    expect(provisionMyAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("a separate account that fails is the error state, and retry() starts over", async () => {
+    let known = false;
+    const whoAmI = vi.fn(async () => {
+      if (!known) throw notFound();
+      return EXISTING;
+    });
+    const unavailable = async () => {
+      throw new StigmerError("unavailable", "try later", Code.Unavailable);
+    };
+    withClient({ identityAccount: { whoAmI, provisionMyAccount: unavailable, provisionMySeparateAccount: unavailable } });
+
+    await waitFor(() => expect(status()).toBe("error"));
+    fireEvent.click(screen.getByTestId("separate"));
+    await waitFor(() => expect(probe().getAttribute("data-message")).toBe("try later"));
+    known = true;
+    fireEvent.click(probe());
+    await waitFor(() => expect(status()).toBe("ready"));
+  });
+
   it("isEnabled: false bypasses the gate — ready at once, no RPC", async () => {
     const whoAmI = vi.fn(async () => EXISTING);
     withClient({ identityAccount: { whoAmI } }, false);
 
     expect(status()).toBe("ready");
+    fireEvent.click(screen.getByTestId("separate"));
     await act(async () => {});
+    expect(status()).toBe("ready");
     expect(whoAmI).not.toHaveBeenCalled();
   });
 });

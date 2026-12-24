@@ -75,6 +75,11 @@ func (i *IdentityAccountClient) ProvisionMyAccount(ctx context.Context) (*identi
 	return resp, wrapErr(err)
 }
 
+func (i *IdentityAccountClient) ProvisionMySeparateAccount(ctx context.Context) (*identityaccountv1.IdentityAccount, error) {
+	resp, err := i.command.ProvisionMySeparateAccount(ctx, &emptypb.Empty{})
+	return resp, wrapErr(err)
+}
+
 func (i *IdentityAccountClient) Get(ctx context.Context, id string) (*identityaccountv1.IdentityAccount, error) {
 	resp, err := i.query.Get(ctx, &identityaccountv1.IdentityAccountId{Value: id})
 	return resp, wrapErr(err)
