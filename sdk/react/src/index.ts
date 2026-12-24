@@ -789,6 +789,7 @@ export {
   ResourceActionBar,
   ResourceDetailShell,
   Section,
+  DetailRooms,
   ConfirmDialog,
   RenameSlugField,
   ResourceSlugField,
@@ -796,6 +797,10 @@ export {
 export type {
   ResourceDetailShellProps,
   SectionProps,
+  DetailRoom,
+  DetailRoomGroup,
+  DetailRoomMark,
+  DetailRoomsProps,
   RenameSlugFieldProps,
   ResourceSlugFieldProps,
   ResourceActionBarProps,
