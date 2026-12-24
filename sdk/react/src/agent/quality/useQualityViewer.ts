@@ -4,7 +4,7 @@
  * Who is looking at an agent's Quality: someone in the agent's own
  * organization, or a guest (the active organization is another one the
  * agent is shared with), with both organizations' names for the words a
- * guest reads ("Its cases belong to Acme, so they aren't shown in
+ * guest reads ("This agent's cases belong to Acme, so they aren't shown in
  * Globex."). The agent's cases and eval runs are its organization's, so a
  * guest's rooms read none of them; the answers and their counts are the
  * active organization's own. Read the way Versions reads it

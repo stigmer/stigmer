@@ -93,7 +93,7 @@ describe("Quality's words", () => {
   });
 
   it("tells a guest whose the cases and runs are", () => {
-    expect(guestCasesWords("Acme", "Globex")).toBe("Its cases belong to Acme, so they aren\u2019t shown in Globex.");
+    expect(guestCasesWords("Acme", "Globex")).toBe("This agent\u2019s cases belong to Acme, so they aren\u2019t shown in Globex.");
     expect(guestRunsWords("Acme")).toBe("Eval runs are shown only in Acme, which owns the agent.");
     expect(guestRunsWords(undefined)).toBe("Eval runs are shown only in the organization that owns the agent.");
     expect(guestCasesWords(undefined, undefined)).toContain("the organization that owns it");

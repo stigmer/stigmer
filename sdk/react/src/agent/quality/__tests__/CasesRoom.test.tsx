@@ -805,14 +805,14 @@ describe("the Cases room", () => {
 
   it("tells a guest the cases are the owner's, offering nothing", () => {
     const { unmount } = renderRoom({ viewer: { guest: true, owner: "globex", here: "acme" } });
-    expect(screen.getByText("Its cases belong to globex, so they aren\u2019t shown in acme.")).toBeTruthy();
+    expect(screen.getByText("This agent\u2019s cases belong to globex, so they aren\u2019t shown in acme.")).toBeTruthy();
     expect(screen.getByText("Ask the person who shared it how it does on them.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "This agent's own" })).toBeNull();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a case" })).toBeNull();
     unmount();
     renderRoom({ viewer: { guest: true } });
-    expect(screen.getByText("Its cases belong to the organization that owns it, so they aren\u2019t shown in your organization.")).toBeTruthy();
+    expect(screen.getByText("This agent\u2019s cases belong to the organization that owns it, so they aren\u2019t shown in your organization.")).toBeTruthy();
   });
 
   it("says it is loading the cases while the evals or the plugins' cases are read", () => {

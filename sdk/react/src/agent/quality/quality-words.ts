@@ -141,9 +141,9 @@ export function couldntRead(what: string): string {
 /** The second line under every failed read. */
 export const NOTHING_LOST = "Nothing was lost: only this read failed.";
 
-/** Why a guest sees no cases: "Its cases belong to Acme, so they aren't shown in Globex." */
+/** Why a guest sees no cases: "This agent's cases belong to Acme, so they aren't shown in Globex." */
 export function guestCasesWords(owner: string | undefined, here: string | undefined): string {
-  return `Its cases belong to ${owner ?? "the organization that owns it"}, so they aren\u2019t shown in ${here ?? "your organization"}.`;
+  return `This agent\u2019s cases belong to ${owner ?? "the organization that owns it"}, so they aren\u2019t shown in ${here ?? "your organization"}.`;
 }
 
 /** Why a guest sees no eval runs. */

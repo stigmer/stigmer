@@ -382,7 +382,7 @@ function AnswerRow({
         ))}
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
           {answer.at === null ? "" : `${utcDayOf(answer.at)} \u00b7 `}
-          {answer.version === current ? "current version" : labelOf(answer.version)}
+          {answer.version === current ? "current version" : labelOf(answer.version).replace(/^Version /, "version ")}
         </p>
       </div>
       <div className="stg:flex stg:shrink-0 stg:flex-col stg:items-end stg:gap-0.5 stg:max-sm:items-start">

@@ -351,7 +351,7 @@ describe("a guest", () => {
   it("sees neither the cases nor the eval runs, told whose they are", async () => {
     renderRooms({ org: GLOBEX_ID });
     await openRoom(/^Cases/);
-    expect(await screen.findByText("Its cases belong to globex, so they aren\u2019t shown in acme.")).toBeTruthy();
+    expect(await screen.findByText("This agent\u2019s cases belong to globex, so they aren\u2019t shown in acme.")).toBeTruthy();
     await openRoom(/^Runs/);
     expect(await screen.findByText("Eval runs are shown only in globex, which owns the agent.")).toBeTruthy();
   });
