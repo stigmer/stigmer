@@ -34,7 +34,8 @@
  *     and woken; a guarded suspend acts at the version its guard judged,
  *     and one another server put to sleep and woke since is refused and
  *     thrown, left awake; its thaw names the uid alone, since this
- *     server's own suspend moves the version;
+ *     server's own suspend moves the version, and a thaw refused because
+ *     the actor was made again started nothing here;
  *   - ABORTED → re-read, whether contention or a crash; no free worker →
  *     thrown at once; a sandbox larger than every worker → thrown at once
  *     as itself, never as no room, so nothing waits for room or puts
@@ -1213,6 +1214,31 @@ describe("acting only on the actor read (Substrate's precondition)", () => {
       ["suspendActor", expect.objectContaining({ uid: stored.uid, version: 1n })],
       ["resumeActor", { uid: stored.uid }],
     ]);
+  });
+
+  it("a thaw refused because the actor is no longer the one put to sleep started nothing here", async () => {
+    let reply: { status: number; body: Record<string, unknown> } = {
+      status: 200,
+      body: { started: false },
+    };
+    const h = harness(() => reply);
+    const stored = h.substrate.put({ name: ACTOR, state: "running", template: "t" });
+    const outcome = h.driver.lifecycle.suspend("session", SESSION, {
+      proceed: async () => true,
+      stillIdle: async () => {
+        // Another server deletes the sandbox and makes it again under the
+        // same name while this one decides to thaw.
+        stored.uid = "uid-made-again";
+        return false;
+      },
+    });
+    await expect(outcome).rejects.toBeInstanceOf(SubstrateAbortedError);
+    // The runner the other server starts is its own: a refusal of a later
+    // push as attached elsewhere is not this process's to stop.
+    stored.state = "running";
+    reply = { status: 409, body: { code: "token_mismatch", error: "taken" } };
+    await h.driver.lifecycle.reattach("session", SESSION, facts);
+    expect(stored.state).toBe("running");
   });
 
   it("an unguarded suspend, and a runner attached elsewhere, act without one", async () => {

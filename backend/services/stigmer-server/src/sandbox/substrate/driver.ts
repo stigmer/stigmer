@@ -193,6 +193,7 @@ import {
   SubstrateAbortedError,
   SubstrateNoWorkerError,
   SubstratePermissionError,
+  type SubstrateActorPrecondition,
   type SubstrateActorView,
   type SubstrateGateway,
   type SubstrateSandboxState,
@@ -785,15 +786,18 @@ export function newSubstrateSandboxDriverOverGateway(
   }
 
   /**
-   * Wakes the actor read, remembering that this process started its
-   * runner; a wake Substrate refused as no longer the actor read started
-   * nothing, so it is forgotten again (module header).
+   * Wakes the actor, at the precondition given, remembering that this
+   * process started its runner; a wake Substrate refused as no longer the
+   * actor read started nothing, so it is forgotten again (module header).
    */
-  async function wake(name: string, read: SubstrateActorView): Promise<void> {
+  async function wake(
+    name: string,
+    precondition: SubstrateActorPrecondition | undefined,
+  ): Promise<void> {
     const before = startedHere.has(name);
     startedHere.add(name);
     try {
-      await gateway.resumeActor(name, read);
+      await gateway.resumeActor(name, precondition);
     } catch (error) {
       if (error instanceof SubstrateAbortedError && !before)
         startedHere.delete(name);
@@ -944,11 +948,7 @@ export function newSubstrateSandboxDriverOverGateway(
           // thaw names the actor's uid alone: this server's own
           // asynchronous suspend moves the version when its upload lands,
           // which says nothing about who holds the actor.
-          startedHere.add(name);
-          await gateway.resumeActor(
-            name,
-            read !== undefined ? { uid: read.uid } : undefined,
-          );
+          await wake(name, read !== undefined ? { uid: read.uid } : undefined);
           return "thawed";
         }
         return "done";
