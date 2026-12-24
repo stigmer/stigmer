@@ -50,9 +50,9 @@ Draft, show for approval, then post with
 2. Says the issue stays open and closes automatically when the PR merges.
 3. Says the fix ships in the next Stigmer release.
 4. Addresses the reporter's suggestions, naming which were taken, which were
-   deferred and why, and thanks them for the specific thing they contributed
-   (the report, the analysis, the reproduction). A thoughtful report earns a
-   thoughtful reply.
+   deferred and why, and what of theirs the fix used (the report, the analysis,
+   the reproduction). A thoughtful report earns a thoughtful reply, written as
+   `.agents/skills/review-pull-request/references/voice.md` says.
 
 ```markdown
 Fixed in #<PR>. Leaving this open; it will **close automatically when #<PR>
@@ -62,10 +62,8 @@ merges to `main`** and ships in the next Stigmer release.
 
 - <the change and where it lives>
 
-<What was taken from the reporter's suggestions, what was deferred and why.>
-Thanks @<reporter> for <the specific contribution>.
-
-<The credit skill's ask, for a reporter outside the team.>
+<What was taken from the reporter's suggestions, what was deferred and why, and
+what of the reporter's the fix used.>
 ```
 
 ## 4. Label

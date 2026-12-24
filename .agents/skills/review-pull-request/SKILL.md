@@ -111,8 +111,8 @@ checks.
     author fixes it, and one under "Open design choices", until a maintainer
     keeps the choice or the change follows the ruling (all below);
   - minor findings are offered, never required;
-  - on the merge, a maintainer thanks the author on the thread for what the
-    change does.
+  - on the merge, a maintainer says so on the thread. Every word to the author
+    follows [references/voice.md](references/voice.md).
 
 A repository's own guidance can say otherwise.
 
@@ -200,12 +200,11 @@ A repository's own guidance can say otherwise.
    ```
 
    `--words-file` holds what the review says to its author, and is needed
-   whenever another person opened the pull request: a thank-you for something
-   this change did well, then what happens next, in a few plain sentences. The
-   findings are in their threads, so do not repeat them. It goes out under the
-   maintainer's name, so write it as the maintainer would. On the account's own
-   pull request, and a bot's, leave it out: the script says the verdict in one
-   line.
+   whenever another person opened the pull request: what happens next, in two or
+   three plain sentences. It goes out under the maintainer's name, so it follows
+   [references/voice.md](references/voice.md). The findings are in their
+   threads, so do not repeat them. On the account's own pull request, and a
+   bot's, leave it out: the script says the verdict in one line.
 
    It refuses a verdict whose head, change or declarations moved since step 1 (a
    declaration added during the review would otherwise be approved unread), or

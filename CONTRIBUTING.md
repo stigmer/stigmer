@@ -40,7 +40,7 @@ From your fork, with `Fixes #<issue>` in its description.
 - Within two business days you get one review, with each point on the line it is about. Claude reviews for the maintainers, and the review is posted under a maintainer's name. Anything that must change is asked of you; nobody pushes to your branch. Minor points are suggestions.
 - To answer, reply under the point, accept the suggested edit when there is one, or push a commit. If you think a point is wrong, say why there: a maintainer reads it and answers.
 - Your next push is checked, and each point is answered where it was made. What is still open after it usually becomes a follow-up issue and your pull request merges; a security problem, a weakened test gate or something that must not be public has to be fixed first.
-- When it merges, a maintainer thanks you on the pull request.
+- When it merges, a maintainer says so on the pull request.
 
 ### Stuck?
 
@@ -189,7 +189,3 @@ License 2.0. The `ee/` directory is under the Stigmer Enterprise License (see
 Stigmer, Inc. under the Apache License 2.0 and agree that Stigmer, Inc. may
 distribute it under the Stigmer Enterprise License or any later version of
 it. You keep the copyright in your contribution.
-
----
-
-**Thank you for making Stigmer better!** 🚀

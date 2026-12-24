@@ -118,41 +118,41 @@ no walk is faster for another's cache.
 
 ## 5. Answer a claim
 
-A first reply comes within two business days, the promise in "Start here".
+A first reply comes within two business days, the promise in "Start here". Every
+reply is written as `.agents/skills/review-pull-request/references/voice.md`
+says.
 
-- **Someone comments to claim it**: thank them, assign them (GitHub lets anyone
-  with write access assign a person who has commented on the issue, with no
-  repository role needed), and point them at "Start here" step 3 and the issue's
-  command.
+- **Someone comments to claim it**: assign them (GitHub lets anyone with write
+  access assign a person who has commented on the issue, with no repository role
+  needed), and point them at "Start here" step 3 and the issue's command.
 - **One at a time until their first merge**: someone who already holds an
   unmerged starter issue is asked, kindly, to finish that one first, and pointed
   back to it.
-- **Someone who has merged here claims a starter issue**: thank them and offer
-  an open `help wanted` issue instead, by link, since "Start here" asks
-  returning contributors to leave starter issues for newcomers. When no
-  `help wanted` issue is open, the starter issue is theirs.
+- **Someone who has merged here claims a starter issue**: offer them an open
+  `help wanted` issue instead, by link, since "Start here" asks returning
+  contributors to leave starter issues for newcomers. When no `help wanted`
+  issue is open, the starter issue is theirs.
 - **Someone asks for one that is taken**: offer them another, by link.
 - **A pull request arrives without a claim**: welcome it. If nobody else holds
   the issue, the pull request is the claim: assign its author. If someone does,
-  thank the author, offer another issue, and close the pull request kindly.
-  Nobody's work is refused on a technicality, and nobody's claim is taken from
-  them.
+  offer the author another issue, and close the pull request kindly. Nobody's
+  work is refused on a technicality, and nobody's claim is taken from them.
 - **The claimant goes quiet**: after two weeks with no word and no pull request,
   ask on the issue:
 
   <!-- prettier-ignore -->
   ```markdown
-  @<login>, are you still working on this one? No pressure either way. If you'd rather leave it, say so and someone else can take it. If we don't hear from you in a week, we'll free it, and you're welcome to take it again if it's still open.
+  @<login>, are you still working on this one? If you'd rather leave it, say so and someone else can pick it up. If we don't hear back in a week we'll free it, and you can take it again if it's still open.
   ```
 
   Keep the first sentence word for word: it is how the question is recognised
   later. After a week with no answer, or as soon as they give it up, remove the
   assignee and say the issue is free again. If they say they're still on it,
-  thank them and leave it with them.
+  leave it with them.
 
 The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
-on its merge a maintainer thanks the author on the thread.
+on its merge a maintainer says so on the thread.
 
 ## 6. Bigger issues: `help wanted`
 
