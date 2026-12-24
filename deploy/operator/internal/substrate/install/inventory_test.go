@@ -1,5 +1,5 @@
 // Holds the operator's install to what Agent Substrate's own installer
-// creates. testdata/ate-setup-v1.0.1-kind.txt is the object list that
+// creates. testdata/ate-setup-v1.1.0-kind.txt is the object list that
 // installer left on a kind cluster; every difference from what this package
 // applies is listed here by name, with its reason, so a re-vendored release
 // that adds or drops an object fails until someone decides about it.
@@ -39,7 +39,7 @@ func inventoryKey(u *unstructured.Unstructured) string {
 }
 
 func TestTheInstallMatchesUpstreamsInstaller(t *testing.T) {
-	f, err := os.Open("testdata/ate-setup-v1.0.1-kind.txt")
+	f, err := os.Open("testdata/ate-setup-v1.1.0-kind.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,11 +71,11 @@ func TestTheInstallMatchesUpstreamsInstaller(t *testing.T) {
 			"cluster clustertrustbundle.certificates.k8s.io/kubernetes.io:",
 			// Made at run time by Substrate's controllers and the StatefulSet.
 			"cluster clustertrustbundle.certificates.k8s.io/", "ate-system persistentvolumeclaim/data-postgres-0",
-			// The kind overlay's snapshot store, telemetry stack and the demo.
+			// The kind overlay's snapshot store and telemetry stack.
 			"ate-system persistentvolumeclaim/rustfs-data", "ate-system service/rustfs", "ate-system deployment.apps/rustfs",
 			"ate-system job.batch/rustfs-bucket-init", "ate-system networkpolicy.networking.k8s.io/rustfs",
 			"ate-system rolebinding.rbac.authorization.k8s.io/ate-prometheus", "cluster clusterrole.rbac.authorization.k8s.io/ate-prometheus",
-			"cluster namespace/otel-system", "cluster namespace/ate-demo-counter",
+			"cluster namespace/otel-system",
 		} {
 			if strings.HasPrefix(key, prefix) {
 				return true
