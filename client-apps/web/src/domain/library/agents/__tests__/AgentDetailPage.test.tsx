@@ -3,9 +3,10 @@
  * reads by the URL's slug answers its current one, reported on each load,
  * so a URL naming a slug the agent was renamed away from moves to the
  * current slug in place, and a rename made from the view moves it too.
- * Pins that the page holds no copy of the agent: the view owns the actions
- * that read it (`yamlActions`), and the page passes only Copy ID and Copy
- * slug (stigmer/stigmer#2813); Delete is the view's, and the page says only
+ * Pins that a skill, a plugin or an agent the view names opens at its own
+ * library page. Pins that the page holds no copy of the agent: the view
+ * owns the actions that read it (`yamlActions`), and the page passes only
+ * Copy ID and Copy slug (stigmer/stigmer#2813); Delete is the view's, and the page says only
  * where to go once the agent is deleted, the agents list. Also pins what the
  * page hands the view's Where it runs → Channels: no tab of its own (the
  * view builds Where it runs), the chat-link
@@ -27,6 +28,9 @@ interface ViewProps {
   onResourceLoad?: (meta: { name: string; id: string; slug: string }) => void;
   onRenamed?: (agent: Agent) => void;
   onDeleted?: (agent: Agent) => void;
+  onSkillClick?: (ref: { org: string; slug: string }) => void;
+  onPluginClick?: (ref: { org: string; slug: string }) => void;
+  onAgentClick?: (ref: { org: string; slug: string }) => void;
   yamlActions?: boolean;
   actions?: Array<{ id: string }>;
   additionalTabs?: unknown;
@@ -46,6 +50,7 @@ const page = vi.hoisted(() => ({
   view: [] as ViewProps[],
   canonical: [] as string[],
   pushed: [] as string[],
+  details: [] as string[],
 }));
 
 vi.mock("@stigmer/react-sdk", () => ({
@@ -63,7 +68,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/domain/library/library-navigation", () => ({
   useLibraryNavigation: () => ({
-    navigateToDetail: () => {},
+    navigateToDetail: (kind: string, org: string, slug: string) => page.details.push(`${kind}/${org}/${slug}`),
     canonicalSlug: (slug: string) => page.canonical.push(slug),
   }),
   useRouteDetailYieldsToOverlay: () => false,
@@ -87,6 +92,7 @@ beforeEach(() => {
   page.view.length = 0;
   page.pushed.length = 0;
   page.canonical.length = 0;
+  page.details.length = 0;
 });
 
 /** The view's report of a load of the agent, answering `slug`. */
@@ -125,6 +131,15 @@ describe("web AgentDetailPageInner", () => {
     loaded("help-desk");
 
     expect(page.canonical).toEqual(["help-desk"]);
+  });
+
+  it("opens a skill, a plugin or an agent the view names at its own library page", () => {
+    render(<AgentDetailPageInner org="acme" slug="support-bot" />);
+    const view = page.view.at(-1);
+    view?.onSkillClick?.({ org: "acme", slug: "variance-report" });
+    view?.onPluginClick?.({ org: "acme", slug: "ledger" });
+    view?.onAgentClick?.({ org: "acme", slug: "month-end-close" });
+    expect(page.details).toEqual(["skills/acme/variance-report", "plugins/acme/ledger", "agents/acme/month-end-close"]);
   });
 
   it("leaves the actions that read the agent to the view, and passes only its own", () => {

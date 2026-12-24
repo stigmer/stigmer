@@ -3,8 +3,8 @@
  * version (empty), follow a tag (the tag), or stay on one version (its
  * hash). It reads the agent's whole history while open, so its tag and
  * version lists name every version, an old one included; a tag no version
- * holds stays shown as stored; and with no tags, Follow a tag says to tag
- * a version first.
+ * holds stays shown as stored; pressing the way already chosen keeps what
+ * it holds; and with no tags, Follow a tag says to tag a version first.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -82,6 +82,16 @@ describe("AgentVersionPicker", () => {
     await waitFor(() => expect(optionTexts(select)).toEqual(["stable, on version 8", "legacy, on version 2"]));
     fireEvent.change(select, { target: { value: "legacy" } });
     expect(onChange).toHaveBeenLastCalledWith("legacy");
+  });
+
+  it("keeps the tag picked when its way is pressed again", async () => {
+    const { onChange } = renderField("legacy");
+    const follow = await screen.findByRole("radio", { name: /Follow a tag/ });
+    await waitFor(() => expect((follow as HTMLInputElement).disabled).toBe(false));
+    onChange.mockClear();
+    fireEvent.click(follow);
+    expect(onChange).not.toHaveBeenCalled();
+    expect((screen.getByRole("combobox", { name: "Tag" }) as HTMLSelectElement).value).toBe("legacy");
   });
 
   it("lists every version to stay on, and stores its hash", async () => {

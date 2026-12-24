@@ -62,7 +62,6 @@ function placesOf(all: WherePlace[], current = hash(8)): AgentPlaces {
     isLowerBound: false,
     versions,
     viewer: { guest: false, orgId: "org_acme" },
-    refetch: () => undefined,
   } as AgentPlaces;
 }
 
@@ -131,6 +130,27 @@ describe("Go back's boxes", () => {
     expect(screen.getByText(/^Weekly/).textContent).toBe("Weekly names nightly, which no version has.");
   });
 
+  it("names each kind of place that moves, and past four, how many more, with Where it runs as words when the host can't open it", () => {
+    render(
+      <p>
+        <BackMoves places={placesOf([routine("Nightly sweep"), chat("#finance", "", "slack")])} />
+      </p>,
+    );
+    expect(screen.getByText(/^New conversations,/).textContent).toBe(
+      "New conversations, the routine Nightly sweep and the Slack channel #finance, and code that asks for the current version.",
+    );
+    cleanup();
+    render(
+      <p>
+        <BackMoves places={placesOf(["a", "b", "c", "d", "e"].map((id) => chat(id)))} />
+      </p>,
+    );
+    expect(screen.getByText(/^New conversations,/).textContent).toBe(
+      "New conversations, the chat link a, the chat link b, the chat link c and 2 more channels and routines (Where it runs lists them), and code that asks for the current version.",
+    );
+    expect(screen.queryByRole("button", { name: "Where it runs" })).toBeNull();
+  });
+
   it("draws no stays box when every place follows the current version", () => {
     const { container } = render(
       <div>
@@ -160,6 +180,21 @@ describe("NewerRuns", () => {
     expect(screen.getByText(/^Versions 7 to 8 run/).textContent).toBe(
       "Versions 7 to 8 run only where something names them: #finance gets version 7, through stable and Month-end close gets version 8, the version it was saved with.",
     );
+  });
+
+  it("passes over a place naming a tag no version has, and past four names three and how many more", () => {
+    const onOpenWhere = vi.fn();
+    const held = ["a", "b", "c", "d", "e"].map((id) => routine(id, hash(8)));
+    render(
+      <p>
+        <NewerRuns places={placesOf([chat("Night chat", "nightly"), ...held], hash(6))} currentNumber={6} total={8} onOpenWhere={onOpenWhere} />
+      </p>,
+    );
+    expect(screen.getByText(/^Versions 7 to 8 run/).textContent).toBe(
+      "Versions 7 to 8 run only where something names them: a gets version 8, b gets version 8, c gets version 8 and 2 more places; Where it runs lists them.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Where it runs" }));
+    expect(onOpenWhere).toHaveBeenCalled();
   });
 
   it("says nothing when the current version is the newest", () => {

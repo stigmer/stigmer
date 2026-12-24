@@ -534,6 +534,19 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     await waitFor(() => expect(code()).toContain('agent={"acme/variance-reporter"}'));
   });
 
+  it("with several tags, asks which, and writes the one picked", async () => {
+    renderPage({ defaultTab: "in-app" }, { tags: ["stable", "legacy"] });
+    await screen.findByRole("heading", { name: "Put Variance Reporter in your app" });
+    const chat = await row("Show the chat in your app");
+    const code = () => within(chat).getByRole("region", { name: /StigmerAgentChat\.tsx$/ }).textContent ?? "";
+    fireEvent.click(await screen.findByRole("radio", { name: "A tag" }));
+    await waitFor(() => expect(code()).toContain('version: "stable" };'));
+    const select = screen.getByRole("combobox", { name: "Tag" });
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["stable", "legacy"]);
+    fireEvent.change(select, { target: { value: "legacy" } });
+    await waitFor(() => expect(code()).toContain('version: "legacy" };'));
+  });
+
   it("offers no tag to ask for when the agent has none", async () => {
     renderPage({ defaultTab: "in-app" });
     await screen.findByRole("heading", { name: "Put Variance Reporter in your app" });
