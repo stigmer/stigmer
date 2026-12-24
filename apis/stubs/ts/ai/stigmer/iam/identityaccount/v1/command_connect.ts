@@ -173,10 +173,44 @@ export const IdentityAccountCommandController = {
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
      *
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     *
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
+     *
      * @generated from rpc ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMyAccount
      */
     provisionMyAccount: {
       name: "provisionMyAccount",
+      I: Empty,
+      O: IdentityAccount,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     *
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     *
+     * @generated from rpc ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMySeparateAccount
+     */
+    provisionMySeparateAccount: {
+      name: "provisionMySeparateAccount",
       I: Empty,
       O: IdentityAccount,
       kind: MethodKind.Unary,

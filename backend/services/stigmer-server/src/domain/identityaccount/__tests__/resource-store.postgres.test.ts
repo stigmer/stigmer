@@ -68,6 +68,7 @@ const CONTRACT_CASE_NAMES = [
   "findByIssuer answers every row the provider vouches for, in id order, and none of another provider's or a direct row",
   "an outage is a fault on both federated reads, never 'no account'",
   "findDirectByEmail answers the direct account when federated and app-user rows share its email",
+  "findDirectByEmail answers the oldest of several direct accounts, by creation then id",
   "findDirectByIdpId and findDirectByEmail never answer an app-user account, while findByIdpId (any mode) does",
   "findDirectByIdpId and findDirectByEmail never answer a service account, while findByIdpId (any mode) and findByOrg do",
   "findByOrg answers the accounts whose row names the organization, and never a person's own",

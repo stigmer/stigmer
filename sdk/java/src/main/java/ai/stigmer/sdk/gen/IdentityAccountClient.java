@@ -83,6 +83,12 @@ public final class IdentityAccountClient {
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 
+    public IdentityAccount provisionMySeparateAccount() {
+        try {
+            return command.provisionMySeparateAccount(Empty.getDefaultInstance());
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
     public IdentityAccount get(String id) {
         try {
             return query.get(IdentityAccountId.newBuilder().setValue(id).build());

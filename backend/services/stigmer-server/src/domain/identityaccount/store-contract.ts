@@ -42,6 +42,7 @@
 import assert from "node:assert/strict";
 
 import { clone, create, equals } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
@@ -71,6 +72,8 @@ function directAccount(overrides: {
   idpId: string;
   email?: string;
   firstName?: string;
+  /** The audit stamp's creation time; absent, the row carries none. */
+  createdAt?: Date;
 }): IdentityAccount {
   return create(IdentityAccountSchema, {
     apiVersion: "iam.stigmer.ai/v1",
@@ -79,6 +82,15 @@ function directAccount(overrides: {
       id: accountIdFor(overrides.idpId),
       name: overrides.email ?? overrides.idpId,
     },
+    ...(overrides.createdAt === undefined
+      ? {}
+      : {
+          status: {
+            audit: {
+              specAudit: { createdAt: timestampFromDate(overrides.createdAt) },
+            },
+          },
+        }),
     spec: {
       idpId: overrides.idpId,
       email: overrides.email ?? "",
@@ -583,6 +595,29 @@ const CASES: ReadonlyArray<PortContractDeclaration<IdentityAccountStore>> = [
         (await store.findDirectByEmail("shared@example.com"))?.spec?.idpId,
         "auth0|shared",
         "a row of another mode carrying the same email must never hide the direct account",
+      );
+    },
+  ],
+  [
+    "findDirectByEmail answers the oldest of several direct accounts, by creation then id",
+    async ({ store }) => {
+      const email = "twice@example.com";
+      const newer = new Date("2026-12-22T09:00:00.000Z");
+      const older = new Date("2026-11-24T09:00:00.000Z");
+      await store.save(
+        directAccount({ idpId: "auth0|twice", email, createdAt: newer }),
+      );
+      // Two rows of one instant, so the id is what decides between them.
+      const tied = ["google-oauth2|twice-a", "google-oauth2|twice-b"].map(
+        (idpId) => directAccount({ idpId, email, createdAt: older }),
+      );
+      for (const account of tied) {
+        await store.save(account);
+      }
+      assert.equal(
+        (await store.findDirectByEmail(email))?.metadata?.id,
+        tied.map(idOf).sort()[0],
+        "the oldest account must be answered, never whichever row is read first",
       );
     },
   ],

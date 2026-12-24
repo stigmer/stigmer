@@ -16,7 +16,12 @@
  *   3. create through the ONE create path the domain owns (the same path
  *      the create RPC's chain runs, so the tuple lifecycle and the
  *      provisioning slot fire for both); a first-login race resolves the
- *      winner by subject whatever the failure's shape.
+ *      winner by subject whatever the failure's shape;
+ *   4. before that create, the question: a confirmed email another account
+ *      a person signs in to already has is refused with EMAIL_HAS_ACCOUNT
+ *      and that account's date, unless the person asked for a separate one
+ *      or a role already waits for the account being made. Everything the
+ *      question must not catch is a case here.
  *
  * The answer says whether THIS call created the row (`created`): the early
  * return and the race loser answer false, so a rule
@@ -28,11 +33,14 @@
  * composition.
  */
 import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
 import type { CallerIdentity } from "../../../extensions/identity.js";
 import { accountIdFor } from "../constants.js";
@@ -90,6 +98,7 @@ function fakeUserInfo(
 
 const PROFILE: UserProfile = {
   email: "alice@example.com",
+  emailVerified: false,
   firstName: "Alice",
   lastName: "Liddell",
   pictureUrl: "https://img.example/alice.png",
@@ -122,6 +131,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo,
+      holdsOrganizationRole: async () => false,
     });
     const first = await provisioner.provisionDirectAccount(
       "auth0|alice",
@@ -147,6 +157,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo,
+      holdsOrganizationRole: async () => false,
     });
     const { account } = await provisioner.provisionDirectAccount(
       "auth0|alice",
@@ -176,6 +187,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo: fakeUserInfo(new Error("userinfo answered 503")),
+      holdsOrganizationRole: async () => false,
     });
 
     await expect(
@@ -193,6 +205,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo,
+      holdsOrganizationRole: async () => false,
     });
     const { account } = await provisioner.provisionDirectAccount(
       "local|operator@example.com",
@@ -212,6 +225,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo: fakeUserInfo({ ...PROFILE, email: "" }),
+      holdsOrganizationRole: async () => false,
     });
     const { account } = await provisioner.provisionDirectAccount(
       "abc123@clients",
@@ -235,6 +249,7 @@ describe("provisionDirectAccount", () => {
         return path.createAccount(input, caller);
       },
       userInfo: fakeUserInfo(PROFILE),
+      holdsOrganizationRole: async () => false,
     });
 
     const resolved = await provisioner.provisionDirectAccount(
@@ -254,6 +269,7 @@ describe("provisionDirectAccount", () => {
         throw new Error("store is on fire");
       },
       userInfo: fakeUserInfo(PROFILE),
+      holdsOrganizationRole: async () => false,
     });
     await expect(
       provisioner.provisionDirectAccount(
@@ -270,6 +286,7 @@ describe("provisionDirectAccount", () => {
       accounts,
       createAccount: path.createAccount,
       userInfo: fakeUserInfo(PROFILE),
+      holdsOrganizationRole: async () => false,
     });
 
     const [a, b] = await Promise.all([
@@ -290,5 +307,108 @@ describe("provisionDirectAccount", () => {
       [a.created, b.created].filter(Boolean),
       "exactly one of the two created the row",
     ).toHaveLength(1);
+  });
+});
+
+describe("provisionDirectAccount, when the email already has an account", () => {
+  const CONFIRMED: UserProfile = { ...PROFILE, emailVerified: true };
+  const NEW_SUB = "google-oauth2|alice";
+
+  /** An account already held under `idpId` with Alice's email, made on `madeOn`. */
+  function held(idpId: string, madeOn?: string): IdentityAccount {
+    return create(IdentityAccountSchema, {
+      metadata: { id: accountIdFor(idpId) },
+      spec: { idpId, email: PROFILE.email, provisioningMode: IdentityAccountProvisioningMode.direct },
+      ...(madeOn === undefined
+        ? {}
+        : { status: { audit: { specAudit: { createdAt: timestampFromDate(new Date(madeOn)) } } } }),
+    });
+  }
+
+  function provisionerOver(options: {
+    readonly profile?: UserProfile;
+    readonly held?: IdentityAccount;
+    readonly roleWaitsFor?: string;
+  }) {
+    const accounts = fakeAccounts();
+    if (options.held !== undefined) {
+      accounts.rows.set(options.held.metadata?.id ?? "", options.held);
+    }
+    const path = fakeCreatePath(accounts);
+    const provisioner = newDirectAccountProvisioner({
+      accounts,
+      createAccount: path.createAccount,
+      userInfo: fakeUserInfo(options.profile ?? CONFIRMED),
+      holdsOrganizationRole: async (accountId) => accountId === options.roleWaitsFor,
+    });
+    return { provisioner, path };
+  }
+
+  it("refuses with the reason and the older account's date, and creates nothing", async () => {
+    const { provisioner, path } = provisionerOver({
+      held: held("auth0|alice", "2026-11-24T10:11:12.000Z"),
+    });
+    const refusal = ConnectError.from(
+      await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB)).catch((e: unknown) => e),
+    );
+    expect(refusal.code).toBe(Code.FailedPrecondition);
+    expect(refusal.rawMessage).toContain("made on 2026-11-24.");
+    expect(refusal.findDetails(ErrorInfoSchema)[0]).toMatchObject({
+      reason: "EMAIL_HAS_ACCOUNT",
+      metadata: { created_at: "2026-11-24T10:11:12.000Z" },
+    });
+    expect(path.calls).toEqual([]);
+  });
+
+  it("still refuses when the older account carries no creation stamp, naming no date", async () => {
+    const { provisioner } = provisionerOver({ held: held("auth0|alice") });
+    const refusal = ConnectError.from(
+      await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB)).catch((e: unknown) => e),
+    );
+    expect(refusal.rawMessage).toMatch(/^This email already has a Stigmer account\. /);
+    expect(refusal.findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({});
+  });
+
+  it.each([
+    ["the email is not confirmed", { profile: PROFILE, held: held("auth0|alice") }],
+    ["the profile has no email", { profile: { ...CONFIRMED, email: "" }, held: create(IdentityAccountSchema, { metadata: { id: "ida_no_email" }, spec: { idpId: "auth0|no-email" } }) }],
+    ["no account has the email", {}],
+    ["the older account is a laptop's own, which nobody signs in as", { held: held("local|alice@example.com") }],
+    ["the account about to be made already holds a role on an organization", { held: held("auth0|alice"), roleWaitsFor: accountIdFor(NEW_SUB) }],
+  ])("creates when %s", async (_case, options) => {
+    const { provisioner } = provisionerOver(options);
+    const { created } = await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB));
+    expect(created).toBe(true);
+  });
+
+  it("creates when the person asked for a separate account", async () => {
+    const { provisioner } = provisionerOver({ held: held("auth0|alice") });
+    const { account, created } = await provisioner.provisionDirectAccount(
+      NEW_SUB,
+      oidcCaller(NEW_SUB),
+      { separate: true },
+    );
+    expect(created).toBe(true);
+    expect(account.metadata?.id).toBe(accountIdFor(NEW_SUB));
+  });
+
+  it("a first sign-in that lost its own race is answered its account, never asked about it", async () => {
+    // The row lands after the subject lookup and before the email lookup.
+    const accounts = fakeAccounts();
+    const path = fakeCreatePath(accounts);
+    const provisioner = newDirectAccountProvisioner({
+      accounts,
+      createAccount: path.createAccount,
+      userInfo: {
+        async fetchUserProfile() {
+          accounts.rows.set(accountIdFor(NEW_SUB), held(NEW_SUB));
+          return CONFIRMED;
+        },
+      },
+      holdsOrganizationRole: async () => false,
+    });
+    const { account, created } = await provisioner.provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB));
+    expect(account.metadata?.id).toBe(accountIdFor(NEW_SUB));
+    expect(created).toBe(false);
   });
 });

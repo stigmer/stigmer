@@ -24,12 +24,13 @@
  * method, so a step reads the answer, never `ctx.input`.
  *
  * The sixth is
- * `identity-account-provision:post-persist`: inside provisionMyAccount,
+ * `identity-account-provision:post-persist`: inside provisionMyAccount
+ * and provisionMySeparateAccount, which share one handler,
  * after the provisioner has answered the caller's row — created on this
  * call or found by the idempotent early return — and before the reply,
  * with the caller RE-STAMPED as the account (the position-1 identity was
  * idp-shaped because no row existed when the verifier ran). It fires on
- * EVERY provisionMyAccount, not only the creating one: a step that could
+ * EVERY such call that answers an account, not only the creating one: a step that could
  * not finish on the creating call (the cloud's first-organization step,
  * whose failed create is not fatal) retries on the idempotent path, which
  * is exactly why a slot was chosen over the tuple lifecycle's

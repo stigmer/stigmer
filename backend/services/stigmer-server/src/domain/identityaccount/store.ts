@@ -46,7 +46,9 @@
  *     federation legitimately duplicates emails, so the email axis is
  *     non-unique, and an app user's email is one its organization's
  *     product asserted, so no email lookup may answer it, nor a service
- *     account's;
+ *     account's. Of several direct accounts with one email (one person,
+ *     two sign-in methods) it answers the oldest, by creation then id:
+ *     its date is what that person is shown;
  *   - `findByIds` answers one row per distinct id, in first-occurrence
  *     order, and skips unknown ids;
  *   - `findByIssuerAndIdpId` answers only a federated account, by the
@@ -93,7 +95,7 @@ export interface IdentityAccountStore extends GuardedWritePort<IdentityAccount> 
   findByIdpId(idpId: string): Promise<IdentityAccount | undefined>;
   /** The platform's own subjects only (no federated, no app user, no service account) — the verifiers' and whoAmI's lookup. */
   findDirectByIdpId(idpId: string): Promise<IdentityAccount | undefined>;
-  /** Direct accounts only, exact match — the getByEmail RPC's lookup. */
+  /** Direct accounts only, exact match, the oldest of several — the getByEmail RPC's lookup and a new sign-in's (provisioning.ts). */
   findDirectByEmail(email: string): Promise<IdentityAccount | undefined>;
   /** The present ones, once per distinct id, in first-occurrence order; unknown ids are skipped. */
   findByIds(

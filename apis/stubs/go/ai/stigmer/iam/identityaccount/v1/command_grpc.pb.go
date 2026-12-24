@@ -28,6 +28,7 @@ const (
 	IdentityAccountCommandController_DeprovisionFederatedAccount_FullMethodName = "/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/deprovisionFederatedAccount"
 	IdentityAccountCommandController_CreateServiceAccount_FullMethodName        = "/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/createServiceAccount"
 	IdentityAccountCommandController_ProvisionMyAccount_FullMethodName          = "/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/provisionMyAccount"
+	IdentityAccountCommandController_ProvisionMySeparateAccount_FullMethodName  = "/ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController/provisionMySeparateAccount"
 )
 
 // IdentityAccountCommandControllerClient is the client API for IdentityAccountCommandController service.
@@ -129,7 +130,32 @@ type IdentityAccountCommandControllerClient interface {
 	// lane vouched for (an organization's federation issuer, a product
 	// minting its users' tokens, a system lane) already has the account that
 	// lane provisions, and is refused PERMISSION_DENIED.
+	//
+	// A person who signs in a new way with an email that already has an
+	// account is asked before a second one is made: the call is refused with
+	// FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+	// "stigmer.ai"), and nothing is written:
+	//
+	//   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+	//     email, and another account a person signs in to already has it.
+	//     Sign in the way that account was made, or call
+	//     provisionMySeparateAccount to start a separate one. Metadata
+	//     created_at: when the oldest such account was made, in RFC 3339.
+	//
+	// A caller whose email the provider does not confirm is never refused
+	// this way, so nobody learns from it that an address has an account. Nor
+	// is one who already holds a role on an organization, as someone who has
+	// accepted an invitation does.
 	ProvisionMyAccount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*IdentityAccount, error)
+	// Provision the caller's own identity account, separate from any other
+	// account that has their email.
+	//
+	// What a client calls when provisionMyAccount was refused with
+	// EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+	// Everything else is provisionMyAccount's: the same callers are admitted,
+	// the account is made from the same profile, and a retry returns the
+	// existing account. The two accounts share an email and nothing else.
+	ProvisionMySeparateAccount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*IdentityAccount, error)
 }
 
 type identityAccountCommandControllerClient struct {
@@ -214,6 +240,16 @@ func (c *identityAccountCommandControllerClient) ProvisionMyAccount(ctx context.
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(IdentityAccount)
 	err := c.cc.Invoke(ctx, IdentityAccountCommandController_ProvisionMyAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityAccountCommandControllerClient) ProvisionMySeparateAccount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*IdentityAccount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IdentityAccount)
+	err := c.cc.Invoke(ctx, IdentityAccountCommandController_ProvisionMySeparateAccount_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -319,7 +355,32 @@ type IdentityAccountCommandControllerServer interface {
 	// lane vouched for (an organization's federation issuer, a product
 	// minting its users' tokens, a system lane) already has the account that
 	// lane provisions, and is refused PERMISSION_DENIED.
+	//
+	// A person who signs in a new way with an email that already has an
+	// account is asked before a second one is made: the call is refused with
+	// FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+	// "stigmer.ai"), and nothing is written:
+	//
+	//   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+	//     email, and another account a person signs in to already has it.
+	//     Sign in the way that account was made, or call
+	//     provisionMySeparateAccount to start a separate one. Metadata
+	//     created_at: when the oldest such account was made, in RFC 3339.
+	//
+	// A caller whose email the provider does not confirm is never refused
+	// this way, so nobody learns from it that an address has an account. Nor
+	// is one who already holds a role on an organization, as someone who has
+	// accepted an invitation does.
 	ProvisionMyAccount(context.Context, *emptypb.Empty) (*IdentityAccount, error)
+	// Provision the caller's own identity account, separate from any other
+	// account that has their email.
+	//
+	// What a client calls when provisionMyAccount was refused with
+	// EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+	// Everything else is provisionMyAccount's: the same callers are admitted,
+	// the account is made from the same profile, and a retry returns the
+	// existing account. The two accounts share an email and nothing else.
+	ProvisionMySeparateAccount(context.Context, *emptypb.Empty) (*IdentityAccount, error)
 }
 
 // UnimplementedIdentityAccountCommandControllerServer should be embedded to have
@@ -352,6 +413,9 @@ func (UnimplementedIdentityAccountCommandControllerServer) CreateServiceAccount(
 }
 func (UnimplementedIdentityAccountCommandControllerServer) ProvisionMyAccount(context.Context, *emptypb.Empty) (*IdentityAccount, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ProvisionMyAccount not implemented")
+}
+func (UnimplementedIdentityAccountCommandControllerServer) ProvisionMySeparateAccount(context.Context, *emptypb.Empty) (*IdentityAccount, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ProvisionMySeparateAccount not implemented")
 }
 func (UnimplementedIdentityAccountCommandControllerServer) testEmbeddedByValue() {}
 
@@ -517,6 +581,24 @@ func _IdentityAccountCommandController_ProvisionMyAccount_Handler(srv interface{
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IdentityAccountCommandController_ProvisionMySeparateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityAccountCommandControllerServer).ProvisionMySeparateAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityAccountCommandController_ProvisionMySeparateAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityAccountCommandControllerServer).ProvisionMySeparateAccount(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // IdentityAccountCommandController_ServiceDesc is the grpc.ServiceDesc for IdentityAccountCommandController service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -555,6 +637,10 @@ var IdentityAccountCommandController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "provisionMyAccount",
 			Handler:    _IdentityAccountCommandController_ProvisionMyAccount_Handler,
+		},
+		{
+			MethodName: "provisionMySeparateAccount",
+			Handler:    _IdentityAccountCommandController_ProvisionMySeparateAccount_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
