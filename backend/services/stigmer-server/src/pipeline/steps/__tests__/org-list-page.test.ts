@@ -5,7 +5,8 @@
  * answers none of another organization's, keeps only the rows carrying
  * every label the request names, reads the default page when the request
  * names no size, lets a composed read scope narrow each page last,
- * and skips a row that does not decode.
+ * narrows by a list's own row test before the scope, binding its token to
+ * that list's lane and fields, and skips a row that does not decode.
  */
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -23,6 +24,7 @@ import type { TempStore } from "../../../store/sqlite/__tests__/support.js";
 import { testCallerIdentity } from "../../__tests__/support.js";
 import { LIST_PAGE_DEFAULT_SIZE } from "../list-page.js";
 import { readOrgListPage } from "../org-list-page.js";
+import type { OrgListNarrowing } from "../org-list-page.js";
 
 let temp: TempStore;
 
@@ -67,6 +69,7 @@ function page(
     labels?: Record<string, string>;
   },
   listReadScope: ListReadScope | undefined = undefined,
+  narrowing: OrgListNarrowing<Agent> | undefined = undefined,
 ) {
   return readOrgListPage<Agent>({
     store: temp.store,
@@ -82,6 +85,7 @@ function page(
       pageToken: request.pageToken ?? "",
       labels: request.labels ?? {},
     },
+    ...(narrowing !== undefined ? { narrowing } : {}),
   });
 }
 
@@ -172,6 +176,43 @@ describe("readOrgListPage", () => {
         ),
     };
     expect((await walk("org_a", 1, scope)).ids).toEqual(["agt_3", "agt_1"]);
+  });
+
+  it("narrows by the list's own row test before the scope, and binds its token to the list's lane and fields", async () => {
+    for (const minute of [1, 2, 3, 4, 5]) {
+      await seedAgent(`agt_${minute}`, "org_a", minute);
+    }
+    const asked: string[] = [];
+    const scope: ListReadScope = {
+      authorizedResourceIds: () => Promise.resolve(new Set()),
+      restrictListEntries: (_caller, _kind, entries) => {
+        asked.push(...entries.map((entry) => entry.id));
+        return Promise.resolve(new Set(entries.map((entry) => entry.id).filter((id) => id !== "agt_3")));
+      },
+    };
+    const odd = (fields: Record<string, string>): OrgListNarrowing<Agent> => ({
+      lane: "agent.odd",
+      fields,
+      keep: (agent) => Number(agent.metadata!.id.slice(4)) % 2 === 1,
+    });
+    const ids: string[] = [];
+    let pageToken = "";
+    do {
+      const got = await page({ org: "org_a", pageSize: 1, pageToken }, scope, odd({ parity: "odd" }));
+      ids.push(...got.entries.map((agent) => agent.metadata!.id));
+      pageToken = got.nextPageToken;
+    } while (pageToken !== "");
+    expect(ids).toEqual(["agt_5", "agt_1"]);
+    expect(asked.every((id) => ["agt_1", "agt_3", "agt_5"].includes(id)), "the scope sees only kept rows").toBe(true);
+
+    const first = await page({ org: "org_a", pageSize: 1 }, undefined, odd({ parity: "odd" }));
+    expect(first.nextPageToken).not.toBe("");
+    await expect(
+      page({ org: "org_a", pageSize: 1, pageToken: first.nextPageToken }, undefined, odd({ parity: "even" })),
+    ).rejects.toThrow(/page_token/);
+    await expect(
+      page({ org: "org_a", pageSize: 1, pageToken: first.nextPageToken }),
+    ).rejects.toThrow(/page_token/);
   });
 
   it("skips a row that does not decode", async () => {

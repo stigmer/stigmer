@@ -15,6 +15,7 @@ import ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput;
 import ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput;
 import ai.stigmer.agentic.agent.v1.ListAgentVersionsInput;
 import ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse;
+import ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest;
 import ai.stigmer.agentic.agent.v1.ListAgentsRequest;
 import ai.stigmer.agentic.agent.v1.TagAgentVersionInput;
 import ai.stigmer.agentic.agent.v1.UpdateAgentInput;
@@ -113,6 +114,25 @@ public final class AgentClient {
         return Pages.<AgentList, Agent>iterate(
             input.getPageToken(),
             token -> list(input.toBuilder().setPageToken(token).build()),
+            AgentList::getEntriesList,
+            AgentList::getNextPageToken);
+    }
+
+    public AgentList listBySubagent(ListAgentsBySubagentRequest input) {
+        try {
+            return query.listBySubagent(input);
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
+    /**
+     * Every entry of {@code listBySubagent}, page after page: follows next_page_token
+     * from the token the input names until the list ends. Each page is read
+     * as the iteration reaches it.
+     */
+    public Iterable<Agent> listBySubagentAll(ListAgentsBySubagentRequest input) {
+        return Pages.<AgentList, Agent>iterate(
+            input.getPageToken(),
+            token -> listBySubagent(input.toBuilder().setPageToken(token).build()),
             AgentList::getEntriesList,
             AgentList::getNextPageToken);
     }

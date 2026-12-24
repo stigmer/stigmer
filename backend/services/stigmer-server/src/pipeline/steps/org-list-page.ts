@@ -3,7 +3,10 @@
  * the kind's list index, narrowed last by the composed read scope: the
  * whole body of a kind's plain `list` RPC (agent, skill, plugin), whose
  * request names an organization and, optionally, labels every row must
- * carry (an exact AND match, each row's keep inside the page loop).
+ * carry (an exact AND match, each row's keep inside the page loop). A list
+ * that narrows the organization's rows further (an agent's listers,
+ * `agent.listBySubagent`) names its own lane, the request fields its token
+ * is bound to, and its per-row test, which runs before the read scope.
  *
  * A row that does not decode is skipped with a warning, as every list
  * lane skips one; the page loop (list-page.ts) owns the size, the budget
@@ -32,6 +35,17 @@ import { matchesAllLabels, sortedLabels } from "./helpers.js";
 import { listPageFingerprint, readListPage } from "./list-page.js";
 import type { ListPage, ListPageRequest } from "./list-page.js";
 
+/**
+ * A narrower list over the same rows: its lane and the request fields its
+ * token is bound to (beside the organization and labels), and the row test
+ * every kept row passes.
+ */
+export interface OrgListNarrowing<T> {
+  readonly lane: string;
+  readonly fields: Readonly<Record<string, string>>;
+  readonly keep: (row: T) => boolean;
+}
+
 /** What one organization list reads. */
 export interface OrgListPageParams<T extends Message & ScopedListResource> {
   readonly store: Store;
@@ -45,6 +59,8 @@ export interface OrgListPageParams<T extends Message & ScopedListResource> {
     readonly org: string;
     readonly labels: Readonly<Record<string, string>>;
   };
+  /** Absent for the kind's plain list. */
+  readonly narrowing?: OrgListNarrowing<T>;
 }
 
 /** Reads one page of `request.org`'s rows of `kind`. */
@@ -53,15 +69,17 @@ export function readOrgListPage<T extends Message & ScopedListResource>(
 ): Promise<ListPage<T>> {
   const kindName = apiResourceKindName(params.kind);
   const org = params.request.org;
+  const narrowing = params.narrowing;
   return readListPage<T, string>({
     store: params.store,
     declaration: params.declaration,
     query: { org },
     request: params.request,
     fingerprint: listPageFingerprint({
-      lane: `${kindName}.list`,
+      lane: narrowing?.lane ?? `${kindName}.list`,
       org,
       labels: sortedLabels(params.request.labels),
+      ...narrowing?.fields,
     }),
     decode: (data) => {
       try {
@@ -74,7 +92,8 @@ export function readOrgListPage<T extends Message & ScopedListResource>(
       }
     },
     keep: (row) =>
-      matchesAllLabels(row.metadata?.labels ?? {}, params.request.labels),
+      matchesAllLabels(row.metadata?.labels ?? {}, params.request.labels) &&
+      (narrowing === undefined || narrowing.keep(row)),
     scope: (rows) =>
       restrictListByReadScope(
         params.listReadScope,

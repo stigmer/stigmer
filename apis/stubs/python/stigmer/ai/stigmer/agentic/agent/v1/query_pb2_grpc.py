@@ -33,6 +33,11 @@ class AgentQueryControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.FromString,
                 _registered_method=True)
+        self.listBySubagent = channel.unary_unary(
+                '/ai.stigmer.agentic.agent.v1.AgentQueryController/listBySubagent',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsBySubagentRequest.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.FromString,
+                _registered_method=True)
         self.listVersions = channel.unary_unary(
                 '/ai.stigmer.agentic.agent.v1.AgentQueryController/listVersions',
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_version__pb2.ListAgentVersionsInput.SerializeToString,
@@ -79,6 +84,19 @@ class AgentQueryControllerServicer(object):
 
         Returns the agents of the input org that the caller may view, one page
         at a time. Search finds agents by their words; list browses them.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def listBySubagent(self, request, context):
+        """List the agents of one organization that list this agent as a
+        subagent, newest first.
+
+        Returns the agents of the input org whose spec names agent_id among its
+        subagents, limited to those the caller may view: the agents a save of
+        this one reaches only when someone presses Update on them, and the ones
+        that keep its delete refused. Each keeps the version it was saved with.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -138,6 +156,11 @@ def add_AgentQueryControllerServicer_to_server(servicer, server):
             'list': grpc.unary_unary_rpc_method_handler(
                     servicer.list,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsRequest.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.SerializeToString,
+            ),
+            'listBySubagent': grpc.unary_unary_rpc_method_handler(
+                    servicer.listBySubagent,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsBySubagentRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.SerializeToString,
             ),
             'listVersions': grpc.unary_unary_rpc_method_handler(
@@ -237,6 +260,33 @@ class AgentQueryController(object):
             target,
             '/ai.stigmer.agentic.agent.v1.AgentQueryController/list',
             ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsRequest.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def listBySubagent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.agent.v1.AgentQueryController/listBySubagent',
+            ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentsBySubagentRequest.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.AgentList.FromString,
             options,
             channel_credentials,

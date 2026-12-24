@@ -1,8 +1,9 @@
 /**
  * Agent controller (command + query sides): the agent BLUEPRINT surface. A conversation names an agent
  * directly (session spec.agent_ref); delete is refused while another
- * agent lists this one as a subagent, cascades its eval runs, its evals
- * and its same-org channels before the agent row, and leaves the sessions that pin it, whose next turn fails
+ * agent lists this one as a subagent, cascades its eval runs, its evals,
+ * its same-org channels, its routines and its scoring rule before the
+ * agent row, and leaves the sessions that pin it, whose next turn fails
  * naming the agent that is gone. Create and update pin each subagent the
  * agent lists (subagents.ts), and let only an organization's admins add
  * or change the agent's own MCP servers (guard-mcp-servers.ts). There is
@@ -22,7 +23,8 @@
  * Every chain opens with Authorize; create, delete and updateVisibility run
  * the shared tuple-lifecycle steps against the composed lifecycle;
  * getByReference loads, then authorizes the loaded agent exactly as `get`
- * would (AuthorizeResolvedTarget); listVersions authorizes the resolved
+ * would (AuthorizeResolvedTarget); list and listBySubagent narrow one
+ * organization's agents through the list read scope; listVersions authorizes the resolved
  * agent as `get` would; getVersion evaluates its annotation through
  * authorizeDirect; checkEmbeddingCoverage loads and authorizes the agent
  * exactly as getByReference does, then asks the run's vault resolver what
@@ -61,6 +63,7 @@ import type {
   AgentList,
   CheckEmbeddingCoverageInput,
   EmbeddingCoverage,
+  ListAgentsBySubagentRequest,
   ListAgentsRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
 
@@ -272,6 +275,7 @@ export function registerAgentServices(
     get: (id, ctx) => get(deps, id, ctx),
     getByReference: (ref, ctx) => getByReference(deps, ref, ctx),
     list: (req, ctx) => list(deps, req, ctx),
+    listBySubagent: (req, ctx) => listBySubagent(deps, req, ctx),
     listVersions: (input, ctx) => listVersions(deps, input, ctx),
     getVersion: (input, ctx) => getVersion(deps, input, callerIdentityOf(ctx)),
     checkEmbeddingCoverage: (input, ctx) => checkEmbeddingCoverage(deps, input, ctx),
@@ -486,7 +490,8 @@ async function apply(
  * refused while one runs (so a refused delete tears down no Slack or
  * WhatsApp install), then the agent's evals (its test cases, every
  * version), then the agent's same-org channels (cascade.ts in the
- * channel domain) and the agent's scoring rule,
+ * channel domain), the routines that run it (cascade.ts in the routine
+ * domain) and the agent's scoring rule,
  * each one's access cleaned with its row, then the agent's version rows (best-effort), the agent row, its
  * access and its index entry. Returns the deleted agent (the audit-trail
  * convention).
@@ -1052,4 +1057,75 @@ async function list(
     .build()
     .execute(reqCtx);
   return reqCtx.get(AGENT_LIST_KEY) as AgentList;
+}
+
+/**
+ * ListBySubagent — one page of an organization's agents that list the
+ * request's agent as a subagent, newest first: the organization's agent
+ * list (the same index and read scope as `list`), narrowed per row to the
+ * agents whose spec names the agent, the agent itself never among them.
+ * The test runs before the read scope, so the scope is asked only about
+ * the rows that list the agent. The delete guard asks the same of the
+ * agent's own organization (guard-unlisted.ts).
+ */
+async function listBySubagent(
+  deps: AgentControllerDeps,
+  req: ListAgentsBySubagentRequest,
+  ctx: HandlerContext,
+): Promise<AgentList> {
+  const reqCtx = new RequestContext(
+    AgentQueryController.method.listBySubagent.input,
+    req,
+    callerIdentityOf(ctx),
+    kindOf(ctx),
+  );
+  await newPipeline<typeof AgentQueryController.method.listBySubagent.input>(
+    "agent-list-by-subagent",
+    deps.logger,
+  )
+    .addStep(
+      newAuthorizeStep(AgentQueryController.method.listBySubagent, deps.authorizer),
+    )
+    .addStep(newValidateProtoStep())
+    .addStep({
+      name: "ListBySubagent",
+      async execute(step): Promise<void> {
+        const agentId = step.input.agentId;
+        const page = await readOrgListPage({
+          store: deps.store,
+          logger: deps.logger,
+          listReadScope: deps.listReadScope,
+          caller: step.callerIdentity,
+          kind: ApiResourceKind.agent,
+          schema: AgentSchema,
+          declaration: agentListIndex,
+          request: step.input,
+          narrowing: {
+            lane: "agent.listBySubagent",
+            fields: { agentId },
+            keep: (agent) => listsSubagent(agent, agentId),
+          },
+        });
+        step.set(
+          AGENT_LIST_KEY,
+          create(AgentListSchema, {
+            entries: page.entries,
+            nextPageToken: page.nextPageToken,
+          }),
+        );
+      },
+    })
+    .build()
+    .execute(reqCtx);
+  return reqCtx.get(AGENT_LIST_KEY) as AgentList;
+}
+
+/** Whether `agent`, another agent than `agentId`, names it among its subagents. */
+function listsSubagent(agent: Agent, agentId: string): boolean {
+  if (agent.metadata?.id === agentId) {
+    return false;
+  }
+  return collectSpecReferences(AgentSchema, agent).some(
+    (ref) => ref.kind === ApiResourceKind.agent && ref.id === agentId,
+  );
 }
