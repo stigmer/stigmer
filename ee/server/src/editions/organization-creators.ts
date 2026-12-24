@@ -12,7 +12,8 @@
  * refusal itself repeats. An id is stable and unique across sign-in lanes,
  * and an API key acts as its creator's account, so a listed person's key
  * may create and an unlisted person's may not, with no rule of its own.
- * An email is not a key here: no lane reads `email_verified`.
+ * An email is not a key here: a provider may not have confirmed it, and
+ * two accounts may share one (a person with two ways to sign in).
  *
  * For each create the step:
  *

@@ -10,9 +10,11 @@
 // Stigmer is in Beta, linking the page that says what it means. It names who
 // signed in when the provider said.
 
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { describe, expect, it } from "vitest";
 
-import { loginResult, serverLabel } from "../login.js";
+import { loginResult, serverLabel, setupFailure } from "../login.js";
 
 const CLOUD = { backendName: "cloud", type: "cloud", address: "api.stigmer.ai:443" } as const;
 const BETA =
@@ -88,5 +90,27 @@ describe("loginResult", () => {
       "Run 'stigmer auth whoami' to finish setting up your account.",
       BETA,
     ]);
+  });
+
+  it("an email that already has an account: says so and sends the person to sign in again, not to whoami", () => {
+    const sentence = "This email already has a Stigmer account, made on 2026-11-24.";
+    const refusal = new ConnectError(sentence, Code.FailedPrecondition, undefined, [
+      { desc: ErrorInfoSchema, value: { reason: "EMAIL_HAS_ACCOUNT", domain: "stigmer.ai" } },
+    ]);
+    const result = loginResult(CLOUD, setupFailure(refusal));
+    expect(result.status).toBe("warning");
+    expect(result.message).toBe(
+      `Authenticated with Stigmer Cloud, but your account could not be set up: ${sentence}`,
+    );
+    expect(result.hints).toEqual([
+      "Sign in again, and choose the way you used then:",
+      "  stigmer auth login",
+      BETA,
+    ]);
+  });
+
+  it("any other setup failure keeps whoami as the way to finish, whatever hints its kind has", () => {
+    const result = loginResult(CLOUD, setupFailure(new ConnectError("userinfo answered 503", Code.Unavailable)));
+    expect(result.hints).toEqual(["Run 'stigmer auth whoami' to finish setting up your account.", BETA]);
   });
 });

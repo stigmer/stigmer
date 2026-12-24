@@ -3,7 +3,7 @@
 // wrapped RPC errors still map to the right exit code.
 //
 // A refusal that carries a reason the CLI knows gets its own copy. Today
-// there are two:
+// there are three:
 //   - API_KEY_CREATED_BEFORE_SIGN_IN (stigmer/stigmer#1169), an
 //     Unauthenticated whose fix is not "sign in again" but "sign in, then
 //     create a new key". Its sentence is the server's, and it names the two
@@ -14,6 +14,10 @@
 //     is printed as is, with `stigmer usage hours` as the place to see the
 //     standing. A child organization's refusal names no plan (its parent
 //     manages it) and gets no hint: the hours are its parent's to read.
+//   - EMAIL_HAS_ACCOUNT, a FailedPrecondition on a first sign-in whose email
+//     already has an account made by signing in another way. The server's
+//     sentence says when it was made; the hint is to sign in again, since
+//     `stigmer auth login` always asks who is signing in.
 //
 // Every other kind ends with what to do, in the CLI's own commands (the
 // terminal kit words its failures the same way: headline, cause, next;
@@ -26,7 +30,7 @@
 // command's help.
 
 import { Code, ConnectError } from "@connectrpc/connect";
-import { getErrorReason, StigmerError } from "@stigmer/client";
+import { getErrorReason, getExistingAccount, StigmerError } from "@stigmer/client";
 import { CliExitError } from "./cli-exit-error.js";
 import { ExitCode } from "@stigmer/client/exit-codes";
 import {
@@ -117,6 +121,15 @@ export function classify(err: unknown): CliError | null {
         ...((reason.metadata.plan ?? "") === ""
           ? {}
           : { hints: ["See the organization's agent hours:", "  stigmer usage hours"] }),
+      };
+    }
+    if (getExistingAccount(err) !== null) {
+      return {
+        exitCode: ExitCode.Usage,
+        code: coded.code,
+        cause: toError(err),
+        message: coded.message,
+        hints: ["Sign in again, and choose the way you used then:", "  stigmer auth login"],
       };
     }
     return classifyConnectCode(coded.code, coded.message, toError(err));

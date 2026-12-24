@@ -21,12 +21,13 @@
  * the ids it minted.
  * `findDirectByEmail` and `findByIssuer` are the lookups that scan
  * (Store.findAllByField, a decode-and-scan of the kind's rows): an
- * administrative RPC and a provider's removal, never a per-request path.
+ * administrative RPC, a person's first sign-in and a provider's removal,
+ * never a per-request path.
  * The email scan reads every row with the email and answers the direct
  * one, because the email axis is shared: a federated or app-user row may
  * carry a direct person's email, and a first-match read would
  * answer that row and then filter it away, hiding the person by scan
- * order.
+ * order. Of several direct ones it answers the oldest (the port's line).
  *
  * `save` is read-then-write because the generic Store's saveResource is
  * an upsert with no create-only form: it refuses when the read finds a row
@@ -49,6 +50,7 @@
  * also pins the derived-id invariants above that are this adapter's own.
  */
 import { fromBinary } from "@bufbuild/protobuf";
+import { timestampMs } from "@bufbuild/protobuf/wkt";
 
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
@@ -164,7 +166,8 @@ export function newResourceIdentityAccountStore(
       );
       return rows
         .map((bytes) => fromBinary(IdentityAccountSchema, bytes))
-        .find(subjectIsOwn);
+        .filter(subjectIsOwn)
+        .sort(byCreationThenId)[0];
     },
 
     async findByIds(ids): Promise<ReadonlyArray<IdentityAccount>> {
@@ -276,6 +279,18 @@ function isVouchedForBy(account: IdentityAccount, providerId: string): boolean {
   return (
     isFederated(account) &&
     account.spec?.federationIssuerRef?.id === providerId
+  );
+}
+
+/** Oldest first; a row with no creation stamp, which no chain writes, sorts as the oldest. */
+function byCreationThenId(a: IdentityAccount, b: IdentityAccount): number {
+  const madeAt = (account: IdentityAccount): number => {
+    const stamp = account.status?.audit?.specAudit?.createdAt;
+    return stamp === undefined ? 0 : timestampMs(stamp);
+  };
+  return (
+    madeAt(a) - madeAt(b) ||
+    compareIds(a.metadata?.id ?? "", b.metadata?.id ?? "")
   );
 }
 

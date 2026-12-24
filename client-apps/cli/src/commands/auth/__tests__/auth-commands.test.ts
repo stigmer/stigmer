@@ -3,12 +3,15 @@
 // logout clears a sign-in on any backend (its token set and the provider it
 // came from) and, on a self-hosted backend with no sign-in, its API key;
 // login hands its flags to the sign-in and renders where it landed once the
-// account step ran. `config backend status|list` say a self-hosted backend
+// account step ran, or was refused because the person's email already has an
+// account. `config backend status|list` say a self-hosted backend
 // is logged in when it holds a sign-in.
 
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { load, save } from "../../../config/index.js";
 import { buildProgram } from "../../../program.js";
@@ -87,6 +90,20 @@ describe("stigmer auth login", () => {
     expect(signIn.login).toHaveBeenCalledWith({ device: true, trustProvider: true });
     expect(out).toContain("Authenticated with acme");
     expect(out).toContain('Run commands against backend "acme"');
+  });
+
+  it("sends someone whose email already has an account to sign in again, not to whoami", async () => {
+    save({ backend: {}, current_backend: "acme", backends: { acme: { type: "selfhost", endpoint: "acme:443" } } });
+    signIn.login.mockResolvedValue({ backendName: "acme", type: "selfhost", address: "acme:443", provider: "id.acme.test" });
+    signIn.ensure.mockRejectedValue(
+      new ConnectError("This email already has a Stigmer account.", Code.FailedPrecondition, undefined, [
+        { desc: ErrorInfoSchema, value: { reason: "EMAIL_HAS_ACCOUNT", domain: "stigmer.ai" } },
+      ]),
+    );
+    const out = await run("auth", "login");
+    expect(out).toContain("Authenticated with acme, but your account could not be set up: This email already has a Stigmer account.");
+    expect(out).toContain("Sign in again, and choose the way you used then:");
+    expect(out).not.toContain("whoami");
   });
 });
 

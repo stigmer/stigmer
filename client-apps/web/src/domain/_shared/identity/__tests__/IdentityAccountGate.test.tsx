@@ -21,6 +21,7 @@ const gate = vi.hoisted(() => ({
   state: { status: "checking" } as IdentityAccountGateState,
   enabledArgs: [] as boolean[],
   retry: vi.fn(),
+  startSeparateAccount: vi.fn(),
 }));
 
 // The gate's screens are the kit's IdentityAccountGateView (pinned in
@@ -30,12 +31,16 @@ vi.mock("@stigmer/react-sdk/console", () => ({
   IdentityAccountGateView: ({
     state,
     retry,
+    signInAnotherWay,
+    startSeparateAccount,
     displayName,
     corner,
     children,
   }: {
     state: IdentityAccountGateState;
     retry: () => void;
+    signInAnotherWay?: () => void;
+    startSeparateAccount?: () => void;
     displayName?: string;
     corner?: React.ReactNode;
     children?: React.ReactNode;
@@ -47,6 +52,8 @@ vi.mock("@stigmer/react-sdk/console", () => ({
         <p>name: {displayName ?? "(none)"}</p>
         {corner}
         {state.status === "error" && <button onClick={retry}>Try again</button>}
+        {state.status === "error" && <button onClick={signInAnotherWay}>Sign in another way</button>}
+        {state.status === "error" && <button onClick={startSeparateAccount}>Start a new, empty account</button>}
       </div>
     );
   },
@@ -68,7 +75,7 @@ vi.mock("@stigmer/react-sdk", async () => {
     Button: kit.Button,
     useIdentityAccountGate: ({ isEnabled }: { isEnabled: boolean }) => {
       gate.enabledArgs.push(isEnabled);
-      return { state: gate.state, retry: gate.retry };
+      return { state: gate.state, retry: gate.retry, startSeparateAccount: gate.startSeparateAccount };
     },
   };
 });
@@ -103,6 +110,7 @@ describe("IdentityAccountGate", () => {
     gate.state = { status: "checking" };
     gate.enabledArgs = [];
     gate.retry.mockReset();
+    gate.startSeparateAccount.mockReset();
     runtime.authMode = "oidc";
     auth.user = null;
     auth.logout.mockReset();
@@ -166,6 +174,17 @@ describe("IdentityAccountGate", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(gate.retry).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers an email that already has an account: signing in another way signs out, and a separate one is the hook's to make", async () => {
+    gate.state = { status: "error", message: "has an account", error: new Error("has an account") };
+    renderGate();
+
+    await userEvent.click(screen.getByRole("button", { name: "Start a new, empty account" }));
+    expect(gate.startSeparateAccount).toHaveBeenCalledTimes(1);
+    expect(auth.logout).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in another way" }));
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
 });

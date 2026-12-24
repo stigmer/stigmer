@@ -14,7 +14,9 @@ import {
   useIdentityAccountGate,
   type IdentityAccountGateState,
 } from "@stigmer/react-sdk";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { StigmerError } from "@stigmer/client";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth, type AuthState } from "../../auth/AuthProvider";
@@ -40,6 +42,8 @@ const ACCOUNT: IdentityAccount = create(IdentityAccountSchema, {
 
 const retry = vi.fn();
 const login = vi.fn(async () => {});
+const logout = vi.fn();
+const startSeparateAccount = vi.fn();
 
 function authAs(isAuthEnabled: boolean): void {
   const state: AuthState = {
@@ -52,13 +56,13 @@ function authAs(isAuthEnabled: boolean): void {
     getAccessToken: () => null,
     provider: null,
     login,
-    logout: () => {},
+    logout,
   };
   vi.mocked(useAuth).mockReturnValue(state);
 }
 
 function gateIn(state: IdentityAccountGateState): void {
-  vi.mocked(useIdentityAccountGate).mockReturnValue({ state, retry });
+  vi.mocked(useIdentityAccountGate).mockReturnValue({ state, retry, startSeparateAccount });
 }
 
 function renderGate(): void {
@@ -137,5 +141,20 @@ describe("IdentityAccountGate", () => {
     fireEvent.click(screen.getByText("Sign in again"));
     expect(login).toHaveBeenCalledTimes(1);
     expect(retry).not.toHaveBeenCalled();
+  });
+
+  it("answers an email that already has an account: sign in another way signs out, and a new one is made on purpose", () => {
+    const exists = new ConnectError("This email already has a Stigmer account.", Code.FailedPrecondition, undefined, [
+      { desc: ErrorInfoSchema, value: { reason: "EMAIL_HAS_ACCOUNT", domain: "stigmer.ai" } },
+    ]);
+    gateIn({ status: "error", message: exists.message, error: exists });
+    renderGate();
+
+    expect(screen.getByRole("heading", { level: 1, name: "You already have an account" })).toBeTruthy();
+    fireEvent.click(screen.getByText("Start a new, empty account"));
+    expect(startSeparateAccount).toHaveBeenCalledTimes(1);
+    expect(logout).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Sign in another way"));
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 });

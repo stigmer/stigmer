@@ -27,7 +27,7 @@ var File_ai_stigmer_iam_identityaccount_v1_command_proto protoreflect.FileDescri
 
 const file_ai_stigmer_iam_identityaccount_v1_command_proto_rawDesc = "" +
 	"\n" +
-	"/ai/stigmer/iam/identityaccount/v1/command.proto\x12!ai.stigmer.iam.identityaccount.v1\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto\x1a+ai/stigmer/iam/identityaccount/v1/api.proto\x1a*ai/stigmer/iam/identityaccount/v1/io.proto\x1a\x1bgoogle/protobuf/empty.proto2\xf7\v\n" +
+	"/ai/stigmer/iam/identityaccount/v1/command.proto\x12!ai.stigmer.iam.identityaccount.v1\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto\x1a+ai/stigmer/iam/identityaccount/v1/api.proto\x1a*ai/stigmer/iam/identityaccount/v1/io.proto\x1a\x1bgoogle/protobuf/empty.proto2\xe7\f\n" +
 	" IdentityAccountCommandController\x12v\n" +
 	"\x06create\x122.ai.stigmer.iam.identityaccount.v1.IdentityAccount\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"\x04и\x18\x01\x12\xc4\x01\n" +
 	"\x06update\x12=.ai.stigmer.iam.identityaccount.v1.UpdateIdentityAccountInput\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"G¸\x18C\b\x02\x10\v\"\x14resource.metadata.id*'unauthorized to update identity account\x12\xac\x01\n" +
@@ -36,7 +36,8 @@ const file_ai_stigmer_iam_identityaccount_v1_command_proto_rawDesc = "" +
 	"\x16updateFederatedAccount\x12>.ai.stigmer.iam.identityaccount.v1.UpdateFederatedAccountInput\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"L¸\x18H\b\x15\x10\x1e\"\x03org*=unauthorized to manage identity accounts in this organization\x12\xe4\x01\n" +
 	"\x1bdeprovisionFederatedAccount\x12C.ai.stigmer.iam.identityaccount.v1.DeprovisionFederatedAccountInput\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"L¸\x18H\b\x15\x10\x1e\"\x03org*=unauthorized to manage identity accounts in this organization\x12\xd5\x01\n" +
 	"\x14createServiceAccount\x12<.ai.stigmer.iam.identityaccount.v1.CreateServiceAccountInput\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"K¸\x18G\b\x15\x10\x1e\"\x03org*<unauthorized to create service accounts in this organization\x12f\n" +
-	"\x12provisionMyAccount\x12\x16.google.protobuf.Empty\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"\x04и\x18\x01\x1a\x04\xa0\xff+\vB\xbc\x02\n" +
+	"\x12provisionMyAccount\x12\x16.google.protobuf.Empty\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"\x04и\x18\x01\x12n\n" +
+	"\x1aprovisionMySeparateAccount\x12\x16.google.protobuf.Empty\x1a2.ai.stigmer.iam.identityaccount.v1.IdentityAccount\"\x04и\x18\x01\x1a\x04\xa0\xff+\vB\xbc\x02\n" +
 	"%com.ai.stigmer.iam.identityaccount.v1B\fCommandProtoP\x01Z\\github.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/iam/identityaccount/v1;identityaccountv1\xa2\x02\x04ASII\xaa\x02!Ai.Stigmer.Iam.Identityaccount.V1\xca\x02!Ai\\Stigmer\\Iam\\Identityaccount\\V1\xe2\x02-Ai\\Stigmer\\Iam\\Identityaccount\\V1\\GPBMetadata\xea\x02%Ai::Stigmer::Iam::Identityaccount::V1b\x06proto3"
 
 var file_ai_stigmer_iam_identityaccount_v1_command_proto_goTypes = []any{
@@ -58,16 +59,18 @@ var file_ai_stigmer_iam_identityaccount_v1_command_proto_depIdxs = []int32{
 	5, // 5: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.deprovisionFederatedAccount:input_type -> ai.stigmer.iam.identityaccount.v1.DeprovisionFederatedAccountInput
 	6, // 6: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.createServiceAccount:input_type -> ai.stigmer.iam.identityaccount.v1.CreateServiceAccountInput
 	7, // 7: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMyAccount:input_type -> google.protobuf.Empty
-	0, // 8: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.create:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 9: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.update:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 10: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.delete:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 11: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.createFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 12: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.updateFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 13: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.deprovisionFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 14: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.createServiceAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	0, // 15: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMyAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
-	8, // [8:16] is the sub-list for method output_type
-	0, // [0:8] is the sub-list for method input_type
+	7, // 8: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMySeparateAccount:input_type -> google.protobuf.Empty
+	0, // 9: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.create:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 10: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.update:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 11: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.delete:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 12: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.createFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 13: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.updateFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 14: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.deprovisionFederatedAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 15: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.createServiceAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 16: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMyAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	0, // 17: ai.stigmer.iam.identityaccount.v1.IdentityAccountCommandController.provisionMySeparateAccount:output_type -> ai.stigmer.iam.identityaccount.v1.IdentityAccount
+	9, // [9:18] is the sub-list for method output_type
+	0, // [0:9] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

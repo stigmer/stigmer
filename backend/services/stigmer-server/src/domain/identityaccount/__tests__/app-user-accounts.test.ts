@@ -103,8 +103,9 @@ describe("the create path's account slug, from a name the server chose", () => {
       accounts,
       createAccount,
       userInfo: {
-        fetchUserProfile: async () => ({ email, firstName: "", lastName: "", pictureUrl: "" }),
+        fetchUserProfile: async () => ({ email, emailVerified: false, firstName: "", lastName: "", pictureUrl: "" }),
       },
+      holdsOrganizationRole: async () => false,
     });
     const { account, created } = await provisioner.provisionDirectAccount("auth0|long-email-person", {
       identityId: "auth0|long-email-person",

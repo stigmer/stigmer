@@ -3,7 +3,8 @@
  * endpoint is the vouching issuer's discovered `userinfo_endpoint`, called
  * with the caller's own token as a bearer; the claims map as the cloud's
  * client maps them (email, given_name, family_name, picture; missing or
- * non-string → ""); a document with no userinfo_endpoint and a non-2xx
+ * non-string → ""), and email_verified is true only for `true` or the text
+ * "true" (some providers send it as text), so anything else is unproven; a document with no userinfo_endpoint and a non-2xx
  * answer both throw (the domain wraps them UserInfoFetchError). The fetch
  * and the discovery are injected; nothing dials out.
  */
@@ -60,6 +61,7 @@ describe("newOidcUserInfoClient", () => {
 
     expect(profile).toEqual({
       email: "alice@example.com",
+      emailVerified: false,
       firstName: "Alice",
       lastName: "Liddell",
       pictureUrl: "https://img.example/alice.png",
@@ -76,10 +78,33 @@ describe("newOidcUserInfoClient", () => {
     );
     expect(await client.fetchUserProfile(ISSUER, "t")).toEqual({
       email: "",
+      emailVerified: false,
       firstName: "",
       lastName: "",
       pictureUrl: "",
     });
+  });
+
+  it.each([
+    [true, true],
+    ["true", true],
+    [false, false],
+    ["false", false],
+    ["TRUE", false],
+    [1, false],
+    [null, false],
+    [undefined, false],
+  ])("email_verified %j reads as %j", async (stated, expected) => {
+    const client = newOidcUserInfoClient(
+      discoveryNaming(`${ISSUER}/userinfo`),
+      fetchRecording(200, {
+        email: "alice@example.com",
+        email_verified: stated,
+      }),
+    );
+    expect((await client.fetchUserProfile(ISSUER, "t")).emailVerified).toBe(
+      expected,
+    );
   });
 
   it("refuses an issuer whose discovery names no userinfo_endpoint — never a guessed URL", async () => {

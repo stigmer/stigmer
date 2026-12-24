@@ -423,6 +423,15 @@ describe("local OIDC issuer", () => {
     expect(claims.email).toBe("profile@example.com");
     expect(claims.given_name).toBe(issuer.profile.givenName);
     expect(claims.family_name).toBe(issuer.profile.familyName);
+    expect(claims, "nothing is said about the email unless a test asks").not.toHaveProperty("email_verified");
+  });
+
+  it.each([true, false])("states email_verified %s on /userinfo when the token was minted with it", async (emailVerified) => {
+    const token = await issuer.mint({ sub: "auth0|stated", email: "stated@example.com", emailVerified });
+    const response = await fetch(`${issuer.issuer}/userinfo`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(((await response.json()) as Record<string, unknown>).email_verified).toBe(emailVerified);
   });
 
   it("refuses /userinfo without a bearer (401) and for a refused subject (503) until the lever is cleared", async () => {

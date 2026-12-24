@@ -44,7 +44,9 @@
 // session answers as the owner, two concurrent first logins end in one
 // account, delete frees the subject and removes the account's keys (the
 // same person signing up again gets none back, stigmer#1771), and a
-// userinfo outage is UNAVAILABLE and creates nothing. The cloud's own lane is the direct-login suite
+// userinfo outage is UNAVAILABLE and creates nothing. A second way in with
+// a confirmed email that already has an account is refused with that
+// account's date, and provisionMySeparateAccount makes one on purpose. The cloud's own lane is the direct-login suite
 // (directLogin); where no sibling can be spawned the arms skip VISIBLY with
 // the target's reason.
 //
@@ -54,10 +56,13 @@
 // postures on update/delete (edition-specific), and the cloud's
 // POSITIVE federation behavior (needs a FederationIssuer fixture no
 // hermetic target provisions; the composition's own tests carry it).
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code } from "@connectrpc/connect";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
 import { expectGrpcCode } from "../contract/errors";
 import type { ConformanceClients } from "../harness/clients";
@@ -623,5 +628,62 @@ describe("IdentityAccount conformance — the OIDC lane on a sibling server", ()
     } finally {
       issuer.refuseUserinfoFor(undefined);
     }
+  });
+
+  // Two ways in for one confirmed email. `newWay` holds no account yet.
+  async function secondWayIn(
+    ctx: { skip: (note?: string) => never },
+    emailVerified: boolean,
+  ): Promise<{ first: IdentityAccount; newWay: ConformanceClients }> {
+    const { issuer, sibling } = siblingOrSkip(ctx);
+    const email = `${uniqueName("two-ways")}@example.com`;
+    const mint = (verified: boolean) =>
+      issuer.mint({ sub: freshSubject(), email, emailVerified: verified });
+    const first = await sibling
+      .clientsPresenting(await mint(true))
+      .identityAccountCommand.provisionMyAccount({});
+    return { first, newWay: sibling.clientsPresenting(await mint(emailVerified)) };
+  }
+
+  it("[rpc:IdentityAccountCommandController.provisionMyAccount] a confirmed email that already has an account is FAILED_PRECONDITION EMAIL_HAS_ACCOUNT with that account's date, and makes nothing", async (ctx) => {
+    const { first, newWay } = await secondWayIn(ctx, true);
+    const error = await expectGrpcCode(
+      () => newWay.identityAccountCommand.provisionMyAccount({}),
+      Code.FailedPrecondition,
+      "provisionMyAccount for a second way in with one email",
+    );
+    const madeAt = first.status?.audit?.specAudit?.createdAt;
+    if (madeAt === undefined) throw new Error("the first account carries no creation stamp");
+    expect(error.findDetails(ErrorInfoSchema)).toEqual([
+      expect.objectContaining({
+        domain: "stigmer.ai",
+        reason: "EMAIL_HAS_ACCOUNT",
+        metadata: { created_at: timestampDate(madeAt).toISOString() },
+      }),
+    ]);
+    await expectGrpcCode(
+      () => whoAmI(newWay),
+      Code.NotFound,
+      "whoAmI after the refusal",
+    );
+  });
+
+  it("[rpc:IdentityAccountCommandController.provisionMyAccount] an email the provider did not confirm is never told about another account: one is made as before", async (ctx) => {
+    const { first, newWay } = await secondWayIn(ctx, false);
+    const account = await newWay.identityAccountCommand.provisionMyAccount({});
+    expect(account.metadata?.id).not.toBe(first.metadata?.id);
+  });
+
+  it("[rpc:IdentityAccountCommandController.provisionMySeparateAccount] provisionMySeparateAccount makes the second account on purpose, leaves the first as it was, and is idempotent", async (ctx) => {
+    const { first, newWay } = await secondWayIn(ctx, true);
+    const separate = await newWay.identityAccountCommand.provisionMySeparateAccount({});
+    expect(separate.metadata?.id).not.toBe(first.metadata?.id);
+    expect(separate.spec?.email).toBe(first.spec?.email);
+    expect((await whoAmI(newWay)).metadata?.id).toBe(separate.metadata?.id);
+
+    const again = await newWay.identityAccountCommand.provisionMySeparateAccount({});
+    expect(again.metadata?.id).toBe(separate.metadata?.id);
+    const asked = await newWay.identityAccountCommand.provisionMyAccount({});
+    expect(asked.metadata?.id, "someone with an account is never asked").toBe(separate.metadata?.id);
   });
 });

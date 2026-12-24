@@ -118,6 +118,8 @@ export {
   ensureMyIdentityAccount,
   type EnsuredIdentityAccount,
   type EnsureMyIdentityAccountOptions,
+  type ExistingAccount,
+  getExistingAccount,
   type IdentityAccountLane,
 } from "./ensure-identity-account.js";
 

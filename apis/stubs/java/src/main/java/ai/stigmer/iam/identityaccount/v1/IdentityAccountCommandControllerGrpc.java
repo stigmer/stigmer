@@ -263,6 +263,37 @@ public final class IdentityAccountCommandControllerGrpc {
     return getProvisionMyAccountMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<com.google.protobuf.Empty,
+      ai.stigmer.iam.identityaccount.v1.IdentityAccount> getProvisionMySeparateAccountMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "provisionMySeparateAccount",
+      requestType = com.google.protobuf.Empty.class,
+      responseType = ai.stigmer.iam.identityaccount.v1.IdentityAccount.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<com.google.protobuf.Empty,
+      ai.stigmer.iam.identityaccount.v1.IdentityAccount> getProvisionMySeparateAccountMethod() {
+    io.grpc.MethodDescriptor<com.google.protobuf.Empty, ai.stigmer.iam.identityaccount.v1.IdentityAccount> getProvisionMySeparateAccountMethod;
+    if ((getProvisionMySeparateAccountMethod = IdentityAccountCommandControllerGrpc.getProvisionMySeparateAccountMethod) == null) {
+      synchronized (IdentityAccountCommandControllerGrpc.class) {
+        if ((getProvisionMySeparateAccountMethod = IdentityAccountCommandControllerGrpc.getProvisionMySeparateAccountMethod) == null) {
+          IdentityAccountCommandControllerGrpc.getProvisionMySeparateAccountMethod = getProvisionMySeparateAccountMethod =
+              io.grpc.MethodDescriptor.<com.google.protobuf.Empty, ai.stigmer.iam.identityaccount.v1.IdentityAccount>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "provisionMySeparateAccount"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  com.google.protobuf.Empty.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.iam.identityaccount.v1.IdentityAccount.getDefaultInstance()))
+              .setSchemaDescriptor(new IdentityAccountCommandControllerMethodDescriptorSupplier("provisionMySeparateAccount"))
+              .build();
+        }
+      }
+    }
+    return getProvisionMySeparateAccountMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -461,11 +492,40 @@ public final class IdentityAccountCommandControllerGrpc {
      * lane vouched for (an organization's federation issuer, a product
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
      * </pre>
      */
     default void provisionMyAccount(com.google.protobuf.Empty request,
         io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getProvisionMyAccountMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     * </pre>
+     */
+    default void provisionMySeparateAccount(com.google.protobuf.Empty request,
+        io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getProvisionMySeparateAccountMethod(), responseObserver);
     }
   }
 
@@ -641,12 +701,42 @@ public final class IdentityAccountCommandControllerGrpc {
      * lane vouched for (an organization's federation issuer, a product
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
      * </pre>
      */
     public void provisionMyAccount(com.google.protobuf.Empty request,
         io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount> responseObserver) {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getProvisionMyAccountMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     * </pre>
+     */
+    public void provisionMySeparateAccount(com.google.protobuf.Empty request,
+        io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getProvisionMySeparateAccountMethod(), getCallOptions()), request, responseObserver);
     }
   }
 
@@ -801,11 +891,40 @@ public final class IdentityAccountCommandControllerGrpc {
      * lane vouched for (an organization's federation issuer, a product
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
      * </pre>
      */
     public ai.stigmer.iam.identityaccount.v1.IdentityAccount provisionMyAccount(com.google.protobuf.Empty request) throws io.grpc.StatusException {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getProvisionMyAccountMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     * </pre>
+     */
+    public ai.stigmer.iam.identityaccount.v1.IdentityAccount provisionMySeparateAccount(com.google.protobuf.Empty request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getProvisionMySeparateAccountMethod(), getCallOptions(), request);
     }
   }
 
@@ -960,11 +1079,40 @@ public final class IdentityAccountCommandControllerGrpc {
      * lane vouched for (an organization's federation issuer, a product
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
      * </pre>
      */
     public ai.stigmer.iam.identityaccount.v1.IdentityAccount provisionMyAccount(com.google.protobuf.Empty request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getProvisionMyAccountMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     * </pre>
+     */
+    public ai.stigmer.iam.identityaccount.v1.IdentityAccount provisionMySeparateAccount(com.google.protobuf.Empty request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getProvisionMySeparateAccountMethod(), getCallOptions(), request);
     }
   }
 
@@ -1126,12 +1274,42 @@ public final class IdentityAccountCommandControllerGrpc {
      * lane vouched for (an organization's federation issuer, a product
      * minting its users' tokens, a system lane) already has the account that
      * lane provisions, and is refused PERMISSION_DENIED.
+     * A person who signs in a new way with an email that already has an
+     * account is asked before a second one is made: the call is refused with
+     * FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain
+     * "stigmer.ai"), and nothing is written:
+     *   - EMAIL_HAS_ACCOUNT — the identity provider confirmed the caller's
+     *     email, and another account a person signs in to already has it.
+     *     Sign in the way that account was made, or call
+     *     provisionMySeparateAccount to start a separate one. Metadata
+     *     created_at: when the oldest such account was made, in RFC 3339.
+     * A caller whose email the provider does not confirm is never refused
+     * this way, so nobody learns from it that an address has an account. Nor
+     * is one who already holds a role on an organization, as someone who has
+     * accepted an invitation does.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.iam.identityaccount.v1.IdentityAccount> provisionMyAccount(
         com.google.protobuf.Empty request) {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getProvisionMyAccountMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
+     * Provision the caller's own identity account, separate from any other
+     * account that has their email.
+     * What a client calls when provisionMyAccount was refused with
+     * EMAIL_HAS_ACCOUNT and the person chose to start a new, empty account.
+     * Everything else is provisionMyAccount's: the same callers are admitted,
+     * the account is made from the same profile, and a retry returns the
+     * existing account. The two accounts share an email and nothing else.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.iam.identityaccount.v1.IdentityAccount> provisionMySeparateAccount(
+        com.google.protobuf.Empty request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getProvisionMySeparateAccountMethod(), getCallOptions()), request);
     }
   }
 
@@ -1143,6 +1321,7 @@ public final class IdentityAccountCommandControllerGrpc {
   private static final int METHODID_DEPROVISION_FEDERATED_ACCOUNT = 5;
   private static final int METHODID_CREATE_SERVICE_ACCOUNT = 6;
   private static final int METHODID_PROVISION_MY_ACCOUNT = 7;
+  private static final int METHODID_PROVISION_MY_SEPARATE_ACCOUNT = 8;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -1191,6 +1370,10 @@ public final class IdentityAccountCommandControllerGrpc {
           break;
         case METHODID_PROVISION_MY_ACCOUNT:
           serviceImpl.provisionMyAccount((com.google.protobuf.Empty) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount>) responseObserver);
+          break;
+        case METHODID_PROVISION_MY_SEPARATE_ACCOUNT:
+          serviceImpl.provisionMySeparateAccount((com.google.protobuf.Empty) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.iam.identityaccount.v1.IdentityAccount>) responseObserver);
           break;
         default:
@@ -1267,6 +1450,13 @@ public final class IdentityAccountCommandControllerGrpc {
               com.google.protobuf.Empty,
               ai.stigmer.iam.identityaccount.v1.IdentityAccount>(
                 service, METHODID_PROVISION_MY_ACCOUNT)))
+        .addMethod(
+          getProvisionMySeparateAccountMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              com.google.protobuf.Empty,
+              ai.stigmer.iam.identityaccount.v1.IdentityAccount>(
+                service, METHODID_PROVISION_MY_SEPARATE_ACCOUNT)))
         .build();
   }
 
@@ -1323,6 +1513,7 @@ public final class IdentityAccountCommandControllerGrpc {
               .addMethod(getDeprovisionFederatedAccountMethod())
               .addMethod(getCreateServiceAccountMethod())
               .addMethod(getProvisionMyAccountMethod())
+              .addMethod(getProvisionMySeparateAccountMethod())
               .build();
         }
       }

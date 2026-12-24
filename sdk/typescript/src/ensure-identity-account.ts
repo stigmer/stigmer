@@ -16,10 +16,14 @@
  *   for the authenticated user"). That code, and ONLY that code, means
  *   "provision me". UNAUTHENTICATED, UNAVAILABLE, a transport fault — each
  *   is the caller's to handle and is rethrown as the same object.
- * - `provisionMyAccount` is the one creator of a direct account and is
- *   idempotent by the caller's subject: two racing first sign-ins resolve
+ * - `provisionMyAccount` creates the account and is idempotent by the
+ *   caller's subject: two racing first sign-ins resolve
  *   to one row. Its failures are also rethrown untouched (the issuer's
  *   userinfo being down is UNAVAILABLE, the documented arm).
+ * - One of those failures is a question, not a fault: the person's email
+ *   already has an account, made by signing in another way. It is rethrown
+ *   like the rest; {@link getExistingAccount} recognizes it, and a surface
+ *   that can ask offers signing in that way or `provisionMySeparateAccount`.
  * - Whether THIS call created the account is part of the answer. A first
  *   sign-in should be visible ("your account was created"), not silent.
  *
@@ -27,7 +31,43 @@
  * it, and a test can hand in two functions.
  */
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
-import { isNotFound } from "./errors.js";
+import { getErrorReason, isNotFound } from "./errors.js";
+
+/** The reason `provisionMyAccount` documents for a person whose email already has an account. */
+const EMAIL_HAS_ACCOUNT = "EMAIL_HAS_ACCOUNT";
+
+/** The account a person's email already has, as {@link getExistingAccount} reads it. */
+export interface ExistingAccount {
+  /** When that account was made; absent when the server did not say. */
+  readonly createdAt?: Date;
+}
+
+/**
+ * Reads the account a person already has from the error their first sign-in
+ * was refused with, or `null` when the error is anything else.
+ *
+ * Someone who signed up with Google and later signs in with a password, or
+ * the other way round, is asked before a second, empty account is made.
+ * Offer them signing in the first way, or
+ * `stigmer.identityAccount.provisionMySeparateAccount()`.
+ *
+ * @example
+ * ```ts
+ * try {
+ *   await ensureMyIdentityAccount(stigmer);
+ * } catch (err) {
+ *   const existing = getExistingAccount(err);
+ *   if (existing === null) throw err;
+ *   console.log("You already have an account", existing.createdAt?.toLocaleDateString());
+ * }
+ * ```
+ */
+export function getExistingAccount(error: unknown): ExistingAccount | null {
+  const refusal = getErrorReason(error);
+  if (refusal?.reason !== EMAIL_HAS_ACCOUNT) return null;
+  const createdAt = new Date(refusal.metadata.created_at ?? "");
+  return Number.isNaN(createdAt.getTime()) ? {} : { createdAt };
+}
 
 /**
  * The slice of the identity-account client this flow needs. Errors are the

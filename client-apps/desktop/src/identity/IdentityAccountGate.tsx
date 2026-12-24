@@ -18,20 +18,26 @@ import { GateHeader, GateMark } from "../shell/GateHeader";
  * Delegates the whoAmI / provisionMyAccount state machine to
  * `useIdentityAccountGate()` from the SDK and draws its states with the
  * kit's `IdentityAccountGateView`, as the web console's gate does. With auth
- * disabled (a local server) the hook reports ready at once.
+ * disabled (a local server) the hook reports ready at once. A person whose
+ * email already has an account signs in another way by signing out: the
+ * app's next sign-in always asks who they are.
  *
  * It sits above `OrgProvider` in the provider chain, so the personal
  * organization exists before `listMine()` is called.
  */
 export function IdentityAccountGate({ children }: { children: ReactNode }) {
-  const { isAuthEnabled, user, login } = useAuth();
-  const { state, retry } = useIdentityAccountGate({ isEnabled: isAuthEnabled });
+  const { isAuthEnabled, user, login, logout } = useAuth();
+  const { state, retry, startSeparateAccount } = useIdentityAccountGate({
+    isEnabled: isAuthEnabled,
+  });
 
   return (
     <IdentityAccountGateView
       state={state}
       retry={retry}
       signIn={() => void login().catch(() => {})}
+      signInAnotherWay={logout}
+      startSeparateAccount={startSeparateAccount}
       displayName={user?.name ?? user?.email}
       mark={<GateMark />}
       corner={<GateHeader />}

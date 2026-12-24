@@ -281,6 +281,23 @@ export const NO_IDP_ID_MESSAGE =
 export const NOT_A_DIRECT_SIGN_IN_MESSAGE =
   "Cannot provision account: this RPC provisions a person signing in through this platform's own sign-in, and another lane vouched for this credential";
 
+/** The ErrorInfo reason of the refusal below; metadata `created_at`, the older account's creation in RFC 3339. */
+export const EMAIL_HAS_ACCOUNT = "EMAIL_HAS_ACCOUNT";
+
+/**
+ * provisionMyAccount for a person whose confirmed email already has another
+ * account (FAILED_PRECONDITION). A client that knows the reason draws the
+ * choice itself; one that does not shows this sentence, so it says what to
+ * do on its own. The older sign-in is not named: the server knows only its
+ * subject, whose shape is one provider's habit. `createdAt` is RFC 3339, and
+ * the sentence gives its UTC day.
+ */
+export function emailHasAccountMessage(createdAt: string | undefined): string {
+  const made =
+    createdAt === undefined ? "" : `, made on ${createdAt.slice(0, 10)}`;
+  return `This email already has a Stigmer account${made}. Sign in the way you did then, for example with Google or a password. To start a separate account instead, open the console.`;
+}
+
 /** provisionMyAccount when the issuer's userinfo cannot be read (UNAVAILABLE); the cause follows. */
 export const USERINFO_UNAVAILABLE_PREFIX =
   "Failed to fetch user profile from identity provider: ";

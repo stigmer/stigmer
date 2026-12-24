@@ -201,6 +201,18 @@ person your provider lets in before the operator becomes an administrator, and
 everyone else joins as a member. With no operator email set, the first person to
 sign in owns the Organization.
 
+If your provider offers more than one way in, such as Google and a password,
+each way can be its own user there. When someone signs in a new way and their
+email already has an Identity Account, the console tells them and asks: sign in
+the way they did before, or start a new, empty account. The server asks only
+when your provider says the email is confirmed (the `email_verified` claim in
+its user info). It never joins two accounts.
+
+Moving to another provider gives everyone a new identity there, so the server
+asks each person this once, and signing in the old way no longer works for them.
+They choose the new account, which joins the Organization as a member, and an
+administrator gives back any other role they held.
+
 ### Link people to sign-up
 
 To send newcomers straight to your provider's create-account screen, link them

@@ -355,6 +355,7 @@ export type SceneId =
   | "gate-account-provisioning"
   | "gate-account-failed"
   | "gate-account-signed-out"
+  | "gate-account-exists"
   | "gate-org-loading"
   | "gate-org-failed"
   | "gate-org-none"
@@ -3247,6 +3248,7 @@ const LISTED: readonly Scene[] = [
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },
   { id: "gate-account-failed", title: "Gate, your account: it could not be set up", widths: ["desktop", "narrow"] },
   { id: "gate-account-signed-out", title: "Gate, your account: signed out on the way", widths: ["desktop"] },
+  { id: "gate-account-exists", title: "Gate, your account: the email already has one", widths: ["desktop", "narrow"] },
   { id: "gate-org-loading", title: "Gate, your organizations: loading", widths: ["desktop"] },
   { id: "gate-org-failed", title: "Gate, your organizations: they could not be loaded", widths: ["desktop"] },
   { id: "gate-org-none", title: "Gate, your organizations: in none yet, make the first", widths: ["desktop", "narrow"] },

@@ -62,7 +62,10 @@ The hook drives the following lifecycle:
 3. **`ready`** — an identity account is available (either pre-existing
    or freshly provisioned).
 4. **`error`** — a non-recoverable failure occurred; `message` carries
-   the reason. Call `retry()` to restart from step 1.
+   the reason. Call `retry()` to restart from step 1. One error is a
+   question: the person's email already has an account, made by signing in
+   another way. `getExistingAccount(state.error)` recognizes it, and
+   `startSeparateAccount()` goes on without that account.
 
 The hook is a no-op when `isEnabled` is false — it immediately reports
 `ready` with a `null`-account shortcut so that disabled-auth deployments
@@ -85,6 +88,7 @@ function useIdentityAccountGate(options: { isEnabled: boolean }): UseIdentityAcc
 <TypeTable
   type={{
     retry: { type: "() => void", description: "Re-attempt the identity resolution from scratch." },
+    startSeparateAccount: { type: "() => void", description: "Makes the person an account of their own although their email already has one. For the `error` that `getExistingAccount` (`@stigmer/client`) recognizes, once the person chose it: the gate goes to `provisioning` and then `ready`." },
     state: { type: "IdentityAccountGateState", description: "Current gate state. Discriminated union on `status`.", typeDescriptionLink: "#identityaccountgatestate" },
   }}
 />
