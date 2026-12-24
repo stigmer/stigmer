@@ -346,11 +346,17 @@ describe("Agent versions — run surfaces", () => {
     const name = uniqueName("channel");
     const created = await clients.channelCommand.create(makeSlackChannel(org, name, slug, { agentRefVersion: "stable" }));
     fixtures.defer(() => clients.channelCommand.delete({ value: created.metadata!.id }));
-    const updateTo = (version: string, enabled = true) =>
-      clients.channelCommand.update({ resource: {
+    // Each update sends the metadata the last save returned: its etag is the
+    // one the server holds, so a refusal here is the version's, never a stale read's.
+    let metadata = created.metadata;
+    const updateTo = async (version: string, enabled = true) => {
+      const saved = await clients.channelCommand.update({ resource: {
         ...makeSlackChannel(org, name, slug, { agentRefVersion: version, enabled }),
-        metadata: created.metadata,
+        metadata,
       }, updateMask: { paths: ["*"] } });
+      metadata = saved.metadata;
+      return saved;
+    };
 
     const atUpdate = await expectGrpcCode(
       () => updateTo("nightly"),
