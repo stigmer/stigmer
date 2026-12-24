@@ -206,7 +206,7 @@ test.describe("Where it runs → Channels flow", () => {
       await openChannelsTab(page);
 
       // The Slack channel is listed, pending its install, and the notice
-      // explains why it cannot be connected on this edition.
+      // says what needs Stigmer Cloud and what this server does instead.
       await expect(page.getByRole("tabpanel").getByRole("heading", { name: "1 channel", exact: true })).toBeVisible({
         timeout: 10_000,
       });
@@ -214,7 +214,7 @@ test.describe("Where it runs → Channels flow", () => {
       const slackCard = page.getByRole("group", { name: `Slack: ${slackSlug}` });
       await expect(slackCard.getByText("Pending install")).toBeVisible();
       await expect(
-        page.getByText(/Channel installs require Stigmer Cloud/),
+        page.getByText("Slack and WhatsApp need Stigmer Cloud."),
       ).toBeVisible();
 
       // One Add menu for every type: a chat link here, the vendors
