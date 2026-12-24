@@ -1,25 +1,20 @@
-# Grant YAML Schema Reference
+# Grant Schema Reference
 
 Core schema reference for the `iam.stigmer.ai/v1` Grant resource. For conceptual overview and the OpenFGA model, see [README.md](README.md) and [authorization-model.md](authorization-model.md).
 
-## Grant YAML Structure
+## Grant Structure
 
-```yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: alice-demo-org-viewer
-  org: acme-corp
-spec:
-  principal:
-    kind: identity_account
-    id: ia-01HQUSER123
-  resource:
-    kind: organization
-    id: org-01HQDEMO456
-  relation: viewer
-status: {}  # System-managed, never set by users
+`stigmer.grant.create` takes the three fields of a Grant's `spec`:
+
+```typescript
+await stigmer.grant.create({
+  principal: { kind: "identity_account", id: "ida_01hqalice" },
+  resource: { kind: "organization", id: "org_01hqdemo" },
+  relation: "viewer",
+});
 ```
+
+The rest of the tables below (`apiVersion`, `kind`, `metadata` and `status`) is the server's own; a caller never sends it. The open source server gives roles on the Organization only; a role on one resource needs [Enterprise or Cloud](https://stigmer.ai/docs/sharing-and-access#editions).
 
 ## Top-Level Fields
 
@@ -113,28 +108,9 @@ These RPCs require `operator` permission on `platform:stigmer`. They are for int
 | Create platform link | `GrantCommandController.createPlatformLink` | Links an identity account to the platform. Used during account bootstrapping. |
 | Cleanup resource grants | `GrantCommandController.cleanupResourceGrants` | Removes all grants referencing a deleted resource (bidirectional). |
 
-## CLI Commands
+## Giving Access
 
-```bash
-# Grant access (create a grant)
-stigmer grant create grant.yaml
-
-# Revoke access (delete a grant)
-stigmer grant delete grant.yaml
-
-# Get a grant by ID
-stigmer grant get grt_01ABC123
-
-# Get a grant as YAML
-stigmer grant get grt_01ABC123 --output yaml
-
-# Check authorization
-stigmer grant check-authorization --principal-kind identity_account \
-  --principal-id ia-01HQUSER123 \
-  --resource-kind organization \
-  --resource-id org-01HQDEMO456 \
-  --relation viewer
-```
+[examples.md](examples.md) has the calls to grant, revoke and check access from code. In the console, use **Manage access** on a resource, or the Organization's Members page.
 
 ## Related Documentation
 
