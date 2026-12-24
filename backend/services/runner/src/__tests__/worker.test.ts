@@ -114,6 +114,38 @@ describe("startWorker", () => {
     expect(waits).toEqual(["1", "2", "4", "8", "16", "30", "30"]);
   });
 
+  it("presents a token renewed while waiting as the next try's API key behind the server", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.connect
+      .mockRejectedValueOnce(new Error("PERMISSION_DENIED"))
+      .mockResolvedValue(sdk.connection);
+    let token: string | null = "boot-token";
+
+    const started = startWorker({
+      config,
+      activities,
+      lane: { kind: "through-server", connection: { apiKey: "boot-token", tls: false } },
+      currentToken: () => token,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sdk.connect).toHaveBeenNthCalledWith(1, {
+      address: "127.0.0.1:7233",
+      apiKey: "boot-token",
+      tls: false,
+    });
+
+    // The renewal lands while the wait runs; the boot token then expires.
+    token = "renewed-token";
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(started).resolves.toEqual({ worker: sdk.worker, connection: sdk.connection });
+    expect(sdk.connect).toHaveBeenNthCalledWith(2, {
+      address: "127.0.0.1:7233",
+      apiKey: "renewed-token",
+      tls: false,
+    });
+  });
+
   it("adds OpenTelemetry's activity interceptor when the settings export traces", async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
     resetTelemetrySettingsForTests();

@@ -28,6 +28,16 @@ export interface StartWorkerOptions {
   payloadCodecs?: PayloadCodec[];
   /** How the worker reaches Temporal (temporal-lane.ts). */
   lane: TemporalLane;
+  /**
+   * The control-plane token as it stands now, read on every connection
+   * try. Behind the server the token is the Temporal API key and it is
+   * renewed while the runner waits for Temporal to answer, so a try must
+   * present the current token, not the one the lane was decided with at
+   * boot: past the boot token's lifetime the server's door refuses it
+   * (PERMISSION_DENIED) and no later try could ever connect. Ignored on
+   * a direct lane, whose key is its own setting.
+   */
+  currentToken?: () => string | null | undefined;
 }
 
 /**
@@ -41,14 +51,16 @@ export interface StartedWorker {
 }
 
 export async function startWorker(opts: StartWorkerOptions): Promise<StartedWorker> {
-  const { config, activities, payloadCodecs, lane } = opts;
+  const { config, activities, payloadCodecs, lane, currentToken } = opts;
 
-  const connection = await connectToTemporal(config.temporalAddress, () =>
-    NativeConnection.connect({
+  const connection = await connectToTemporal(config.temporalAddress, () => {
+    const token = lane.kind === "through-server" ? currentToken?.()?.trim() : undefined;
+    return NativeConnection.connect({
       address: config.temporalAddress,
       ...lane.connection,
-    }),
-  );
+      ...(token ? { apiKey: token } : {}),
+    });
+  });
 
   // The run credential (shared/run-credential.ts): the activity interceptor
   // enters the credential a dispatch carries for the client to present.

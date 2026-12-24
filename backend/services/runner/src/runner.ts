@@ -449,7 +449,15 @@ async function buildStigmerRunner(
   const shutdownController = registerWorkerShutdownSignal(config.taskQueue);
 
   const { startWorker } = await import("./worker.js");
-  const { worker, connection } = await startWorker({ config, activities, payloadCodecs, lane });
+  const { worker, connection } = await startWorker({
+    config,
+    activities,
+    payloadCodecs,
+    lane,
+    // Read per connection try: a token renewed while the worker waits for
+    // Temporal to answer is the key the next try presents (worker.ts).
+    currentToken: () => tokenRef.current,
+  });
   temporalApiKey.attach(lane, connection);
   markBoot("worker_created");
 
