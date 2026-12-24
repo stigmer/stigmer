@@ -381,9 +381,12 @@ export const EVALS_EXAMPLE = {
   saveLabel: "Save the test",
   runNowLabel: "Run it now",
   downloadLabel: "Download as a folder",
-  evalsTabLabel: "Evals",
+  qualityTabLabel: "Quality",
+  casesLabel: "Cases",
   runLabel: "Run evals",
   whoseLabel: "Whose cases run",
+  ownCasesLabel: "This agent's cases",
+  moreLabel: "More options",
 } as const satisfies DocsExample;
 
 /**

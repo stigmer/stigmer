@@ -55,12 +55,7 @@ import {
   ACCOUNT,
   LEDGER_AGENT,
   LEDGER_AGENT_VERSIONS,
-  LEDGER_FLAGGED,
   LEDGER_FLAGGED_TITLES,
-  LEDGER_QUALITY_EMPTY,
-  LEDGER_QUALITY_REPORT,
-  LEDGER_SCORING_RULE,
-  LEDGER_SCORING_RULE_NO_KEY,
   LEDGER_UNTITLED_REQUEST,
   ORGANIZATION,
 } from "../fixtures.ts";
@@ -366,24 +361,6 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       }
     }
   };
-}
-
-/**
- * The ledger agent's Quality tab: nothing graded and grading off (`empty`);
- * a graded month with four flagged runs, each named and its why said, and
- * grading on (`graded`); or the same month with the judge's model one this
- * organization has no key for (`no-key`).
- */
-export function agentQualityScene(state: "empty" | "graded" | "no-key"): Drawing {
-  const quality: AgentQuality =
-    state === "empty"
-      ? { report: LEDGER_QUALITY_EMPTY, flagged: [] }
-      : {
-          report: LEDGER_QUALITY_REPORT,
-          flagged: LEDGER_FLAGGED,
-          scoringRule: state === "no-key" ? LEDGER_SCORING_RULE_NO_KEY : LEDGER_SCORING_RULE,
-        };
-  return agentProfileScene("owner", { quality });
 }
 
 /**
