@@ -798,6 +798,26 @@ describe("the report's faults", () => {
     expect(report.total?.runs).toBe(1);
   });
 
+  it("skips a run row it cannot decode and counts the other runs with no answer", async () => {
+    const good = runOf({ agentVersionHash: "v3", at: "2026-10-12T08:00:00Z" });
+    const rows: ListIndexRow[] = [
+      {
+        id: "run_bad",
+        data: new Uint8Array([0xff, 0xff, 0xff]),
+        cursor: { createdAt: "2026-10-12T08:00:00Z", id: "run_bad" },
+      },
+      {
+        id: good.metadata!.id,
+        data: toBinary(RunSchema, good),
+        cursor: { createdAt: "2026-10-12T08:00:00Z", id: good.metadata!.id },
+      },
+    ];
+    const { step, ctx } = stepOver(storeByKind({ run: () => rows }).store);
+    await step.execute(ctx);
+    const report = ctx.get(QUALITY_REPORT_KEY) as AgentQualityReport;
+    expect(report.total?.failedRuns).toBe(1);
+  });
+
   it("answers a store fault as INTERNAL", async () => {
     const { step, ctx } = stepOver({
       queryResources: () => Promise.reject(new Error("connection refused")),
