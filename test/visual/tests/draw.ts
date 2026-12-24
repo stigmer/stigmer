@@ -31,7 +31,7 @@ export interface DrawOptions {
   readonly whole?: boolean;
 }
 
-/** Draws `scene` in `mode` in a viewport of `size`, settled: its calls answered, its fonts loaded, opened if it opens, and grown whole if asked. */
+/** Draws `scene` in `mode` in a viewport of `size` (as tall as the page for a `tall` scene), settled: its calls answered, its fonts loaded, opened if it opens, and grown whole if asked. */
 export async function draw(
   page: Page,
   scene: Scene,
@@ -77,6 +77,13 @@ export async function draw(
     // second before.
     await page.waitForTimeout(1_100);
     await settled(page);
+  }
+  if (scene.tall === true) {
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (height > size.height) {
+      await page.setViewportSize({ width: size.width, height });
+      await settled(page);
+    }
   }
   const acts = [scene.opens ?? []].flat();
   for (const act of acts) {

@@ -499,6 +499,14 @@ export interface Scene {
    * drawings whole (`tests/whole.spec.ts`).
    */
   readonly whole?: boolean;
+  /**
+   * The window is as tall as the page before the acts: a dialog opened over
+   * a page taller than one screen is drawn against the whole page. In a
+   * window of one screen a full-page picture draws such a dialog against
+   * either the screen or the page, as the browser's capture lays it out
+   * (#4132).
+   */
+  readonly tall?: boolean;
 }
 
 /**
@@ -1638,6 +1646,7 @@ const CHANNEL_SCENES = [
     id: "channel-chat-link",
     title: "The chat link's dialog on its Link tab: the link, its on switch and who can chat",
     widths: ["desktop"],
+    tall: true,
     opens: [
       { press: "Actions for variance-reporter", role: "button", exact: true },
       { press: CHAT_LINK_EXAMPLE.editLabel, role: "menuitem", exact: true },
@@ -1646,6 +1655,7 @@ const CHANNEL_SCENES = [
   {
     id: "channel-chat-link-embed",
     title: "The chat link's dialog on its Embed tab: the two-line snippet and the allowed embed origins",
+    tall: true,
     widths: ["desktop"],
     opens: [
       { press: "Actions for variance-reporter", role: "button", exact: true },
@@ -1732,7 +1742,7 @@ const CHANNEL_SCENES = [
     widths: ["desktop"],
     opens: [{ fill: "Reply to the customer", with: "Hi, this is Ada from Acme Books. We can move half of it to Q4; I'll send the adjusted budget today." }],
   },
-] as const satisfies readonly { readonly id: `channel-${string}`; readonly title: string; readonly widths: readonly WidthName[]; readonly opens?: readonly Act[] }[];
+] as const satisfies readonly { readonly id: `channel-${string}`; readonly title: string; readonly widths: readonly WidthName[]; readonly opens?: readonly Act[]; readonly tall?: boolean }[];
 
 /**
  * The access pages' screens: the service accounts page's CI account from
