@@ -76,14 +76,19 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
     /* v8 ignore next -- @preserve: effects run after the commit that attaches the ref, so the container is always there */
     if (!containerRef.current) return;
     const box = plainBox?.current;
+    const doc = box?.typed ?? value;
+    // The handover may be from an earlier mount whose text was longer than the page's value now.
+    const clamp = (at: number) => Math.min(at, doc.length);
     const view = new EditorView({
       parent: containerRef.current,
       scrollTo: box?.focused
-        ? EditorView.scrollIntoView(box.head)
+        ? EditorView.scrollIntoView(clamp(box.head))
         : undefined,
       state: EditorState.create({
-        doc: box?.typed ?? value,
-        selection: box ? { anchor: box.anchor, head: box.head } : undefined,
+        doc,
+        selection: box
+          ? { anchor: clamp(box.anchor), head: clamp(box.head) }
+          : undefined,
         extensions: [
           history(),
           drawSelection(),
@@ -118,6 +123,19 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
     }
     if (box?.typed !== undefined) onChangeRef.current(box.typed);
     return () => {
+      // React runs this effect again when a shown tree suspends and comes back
+      // (and StrictMode runs it twice): the next mount continues from what this
+      // editor holds now, not from the plain box's text at the swap.
+      if (plainBox) {
+        const held = view.state.doc.toString();
+        const { anchor, head } = view.state.selection.main;
+        plainBox.current = {
+          typed: held === pageValueRef.current ? undefined : held,
+          anchor,
+          head,
+          focused: view.hasFocus,
+        };
+      }
       view.destroy();
       viewRef.current = null;
     };

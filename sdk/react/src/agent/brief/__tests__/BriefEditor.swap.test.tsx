@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, render, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { StrictMode, useState } from "react";
+import { StrictMode, Suspense, useState } from "react";
 import { EditorView } from "@codemirror/view";
 import type { BriefEditorProps } from "../BriefEditor";
 
@@ -69,6 +69,56 @@ function type(text: string): void {
   act(() => view.dispatch(view.state.replaceSelection(text)));
 }
 
+/** A page whose brief shares a Suspense boundary with a sibling that can suspend after the swap. */
+function renderSuspendable(initial: string) {
+  const onChange = vi.fn<(value: string) => void>();
+  let setHidden!: (on: boolean) => void;
+  let setPageValue!: (value: string) => void;
+  const never = new Promise<never>(() => {});
+  function Sibling({ on }: { on: boolean }) {
+    if (on) throw never;
+    return null;
+  }
+  function Page() {
+    const [value, setValue] = useState(initial);
+    const [hidden, hide] = useState(false);
+    setHidden = hide;
+    setPageValue = setValue;
+    return (
+      <>
+        <button type="button">Elsewhere</button>
+        <Suspense fallback={<p>Loading</p>}>
+          <BriefEditor
+            value={value}
+            onChange={(next) => {
+              onChange(next);
+              setValue(next);
+            }}
+          />
+          <Sibling on={hidden} />
+        </Suspense>
+      </>
+    );
+  }
+  const view = render(<Page />);
+  return {
+    ...view,
+    onChange,
+    box: view.container.querySelector("textarea")!,
+    button: view.container.querySelector("button")!,
+    /** Suspends the shown tree and reveals it again, which runs the editor's layout effect anew. */
+    resuspend: () => {
+      act(() => setHidden(true));
+      act(() => setHidden(false));
+    },
+    setPageValue: (value: string) => act(() => setPageValue(value)),
+  };
+}
+
+function editorIn(container: HTMLElement): EditorView {
+  return EditorView.findFromDOM(container.querySelector<HTMLElement>(".cm-content")!)!;
+}
+
 describe("BriefEditor — the editor arrives while the plain box is in use", () => {
   it.each([false, true])(
     "keeps the focus, the cursor's place and every key (StrictMode: %s)",
@@ -117,11 +167,14 @@ describe("BriefEditor — the editor arrives while the plain box is in use", () 
     box.focus();
     // Written past React, as before a server-rendered page has hydrated.
     box.value = "Review the ledger";
+    box.setSelectionRange(6, 6);
 
     await arrive(container);
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith("Review the ledger");
     expect(focusedEditor().state.doc.toString()).toBe("Review the ledger");
+    // The page's older value, which the editor was made with, does not replace the recovered text.
+    expect(focusedEditor().state.selection.main.head).toBe(6);
   });
 
   it("does not count a Windows line ending as an edit", async () => {
@@ -151,5 +204,44 @@ describe("BriefEditor — the editor arrives while the plain box is in use", () 
     await arrive(container);
 
     expect(focusedEditor().state.selection.main.head).toBe(2);
+  });
+});
+
+describe("BriefEditor — the editor shown again after the swap", () => {
+  it("keeps what was typed into the editor after the swap", async () => {
+    const { container, box, onChange, resuspend } = renderSuspendable("Review");
+    box.focus();
+    box.value = "Review the ledger";
+    box.setSelectionRange(17, 17);
+    await arrive(container);
+    type(" now");
+
+    resuspend();
+
+    expect(editorIn(container).state.doc.toString()).toBe("Review the ledger now");
+    expect(onChange).toHaveBeenLastCalledWith("Review the ledger now");
+  });
+
+  it("does not put the cursor past text that became shorter", async () => {
+    const { container, box, resuspend, setPageValue } = renderSuspendable("Review the ledger");
+    box.focus();
+    box.setSelectionRange(17, 17);
+    await arrive(container);
+    setPageValue("Hi");
+
+    resuspend();
+
+    expect(editorIn(container).state.doc.toString()).toBe("Hi");
+  });
+
+  it("does not take the focus back from where the person went", async () => {
+    const { container, box, button, resuspend } = renderSuspendable("Review");
+    box.focus();
+    await arrive(container);
+    act(() => button.focus());
+
+    resuspend();
+
+    expect(document.activeElement).toBe(button);
   });
 });
