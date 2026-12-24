@@ -3,7 +3,8 @@
  * the kit's console sections (what each list shows is pinned beside the
  * sections in @stigmer/react-sdk): each route serves its page, each page
  * links with Next's `Link` and opens a resource as a Library detail through
- * the overlay's client-side navigation, under its organization's slug. The
+ * the overlay's client-side navigation, under its organization's slug. A
+ * row's Start session on the agents list goes where the agent page's does. The
  * plugins list opens "Add MCP server" on arrival through `?add=mcp-server`
  * (the Library's Add menu), and the landing goes to a card's list through
  * Next's router.
@@ -110,6 +111,16 @@ describe.each([
     act(() => onOpen({ kind, org: "org_acme", slug: "kit" }));
 
     expect(window.location.pathname).toBe(`/library/${kind}/acme/kit`);
+  });
+});
+
+describe("web AgentListPage", () => {
+  it("starts a session with a row's agent where the agent page's Start session goes, under its organization's slug", () => {
+    renderInZone(AgentsPage);
+
+    act(() => (propsOf("LibraryAgentsSection").onStartSession as (r: LibraryResourceRef) => void)({ kind: "agents", org: "org_acme", slug: "kit" }));
+
+    expect(page.pushed).toEqual(["/?agent=acme%2Fkit"]);
   });
 });
 

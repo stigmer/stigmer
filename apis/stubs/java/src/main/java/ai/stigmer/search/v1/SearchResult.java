@@ -12,7 +12,7 @@ package ai.stigmer.search.v1;
  * Contains only the fields needed for search result display:
  * - Identity: kind, id, slug, org
  * - Display: name, description, icon_url, tags
- * - Metadata: visibility, timestamps, relevance score
+ * - Metadata: visibility, timestamps, creator, relevance score
  *
  * This is not the full resource. To get the complete resource, call the
  * get method for that resource kind (e.g., client.agent.get()).
@@ -659,6 +659,53 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int CREATED_BY_FIELD_NUMBER = 14;
+  private ai.stigmer.commons.apiresource.ApiResourceAuditActor createdBy_;
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   * @return Whether the createdBy field is set.
+   */
+  @java.lang.Override
+  public boolean hasCreatedBy() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   * @return The createdBy.
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceAuditActor getCreatedBy() {
+    return createdBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : createdBy_;
+  }
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getCreatedByOrBuilder() {
+    return createdBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : createdBy_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -711,6 +758,9 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(iconUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 13, iconUrl_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeMessage(14, getCreatedBy());
     }
     getUnknownFields().writeTo(output);
   }
@@ -770,6 +820,10 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(iconUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(13, iconUrl_);
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(14, getCreatedBy());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -816,6 +870,11 @@ private static final long serialVersionUID = 0L;
             other.getScore())) return false;
     if (!getIconUrl()
         .equals(other.getIconUrl())) return false;
+    if (hasCreatedBy() != other.hasCreatedBy()) return false;
+    if (hasCreatedBy()) {
+      if (!getCreatedBy()
+          .equals(other.getCreatedBy())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -860,6 +919,10 @@ private static final long serialVersionUID = 0L;
         getScore());
     hash = (37 * hash) + ICON_URL_FIELD_NUMBER;
     hash = (53 * hash) + getIconUrl().hashCode();
+    if (hasCreatedBy()) {
+      hash = (37 * hash) + CREATED_BY_FIELD_NUMBER;
+      hash = (53 * hash) + getCreatedBy().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -964,7 +1027,7 @@ private static final long serialVersionUID = 0L;
    * Contains only the fields needed for search result display:
    * - Identity: kind, id, slug, org
    * - Display: name, description, icon_url, tags
-   * - Metadata: visibility, timestamps, relevance score
+   * - Metadata: visibility, timestamps, creator, relevance score
    *
    * This is not the full resource. To get the complete resource, call the
    * get method for that resource kind (e.g., client.agent.get()).
@@ -1004,6 +1067,7 @@ private static final long serialVersionUID = 0L;
               .alwaysUseFieldBuilders) {
         internalGetCreatedAtFieldBuilder();
         internalGetUpdatedAtFieldBuilder();
+        internalGetCreatedByFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1032,6 +1096,11 @@ private static final long serialVersionUID = 0L;
       }
       score_ = 0F;
       iconUrl_ = "";
+      createdBy_ = null;
+      if (createdByBuilder_ != null) {
+        createdByBuilder_.dispose();
+        createdByBuilder_ = null;
+      }
       return this;
     }
 
@@ -1112,6 +1181,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00001000) != 0)) {
         result.iconUrl_ = iconUrl_;
       }
+      if (((from_bitField0_ & 0x00002000) != 0)) {
+        result.createdBy_ = createdByBuilder_ == null
+            ? createdBy_
+            : createdByBuilder_.build();
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -1186,6 +1261,9 @@ private static final long serialVersionUID = 0L;
         iconUrl_ = other.iconUrl_;
         bitField0_ |= 0x00001000;
         onChanged();
+      }
+      if (other.hasCreatedBy()) {
+        mergeCreatedBy(other.getCreatedBy());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1282,6 +1360,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00001000;
               break;
             } // case 106
+            case 114: {
+              input.readMessage(
+                  internalGetCreatedByFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00002000;
+              break;
+            } // case 114
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2752,6 +2837,190 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00001000;
       onChanged();
       return this;
+    }
+
+    private ai.stigmer.commons.apiresource.ApiResourceAuditActor createdBy_;
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder> createdByBuilder_;
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     * @return Whether the createdBy field is set.
+     */
+    public boolean hasCreatedBy() {
+      return ((bitField0_ & 0x00002000) != 0);
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     * @return The createdBy.
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActor getCreatedBy() {
+      if (createdByBuilder_ == null) {
+        return createdBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : createdBy_;
+      } else {
+        return createdByBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public Builder setCreatedBy(ai.stigmer.commons.apiresource.ApiResourceAuditActor value) {
+      if (createdByBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        createdBy_ = value;
+      } else {
+        createdByBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public Builder setCreatedBy(
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder builderForValue) {
+      if (createdByBuilder_ == null) {
+        createdBy_ = builderForValue.build();
+      } else {
+        createdByBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public Builder mergeCreatedBy(ai.stigmer.commons.apiresource.ApiResourceAuditActor value) {
+      if (createdByBuilder_ == null) {
+        if (((bitField0_ & 0x00002000) != 0) &&
+          createdBy_ != null &&
+          createdBy_ != ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance()) {
+          getCreatedByBuilder().mergeFrom(value);
+        } else {
+          createdBy_ = value;
+        }
+      } else {
+        createdByBuilder_.mergeFrom(value);
+      }
+      if (createdBy_ != null) {
+        bitField0_ |= 0x00002000;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public Builder clearCreatedBy() {
+      bitField0_ = (bitField0_ & ~0x00002000);
+      createdBy_ = null;
+      if (createdByBuilder_ != null) {
+        createdByBuilder_.dispose();
+        createdByBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder getCreatedByBuilder() {
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return internalGetCreatedByFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getCreatedByOrBuilder() {
+      if (createdByBuilder_ != null) {
+        return createdByBuilder_.getMessageOrBuilder();
+      } else {
+        return createdBy_ == null ?
+            ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : createdBy_;
+      }
+    }
+    /**
+     * <pre>
+     * Who created the resource, so a listing can say who made it while a
+     * person searches, as it does while they browse.
+     *
+     * Unset when the resource was never stamped with a creator.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder> 
+        internalGetCreatedByFieldBuilder() {
+      if (createdByBuilder_ == null) {
+        createdByBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder>(
+                getCreatedBy(),
+                getParentForChildren(),
+                isClean());
+        createdBy_ = null;
+      }
+      return createdByBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.search.v1.SearchResult)

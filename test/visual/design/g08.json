@@ -269,22 +269,15 @@
         "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
         "word Data analyst": "The drawing's agents; the scene lists the gallery's",
         "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
-        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: Eight agents, at 390 wide",
@@ -647,24 +640,16 @@
         "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
         "word Data analyst": "The drawing's agents; the scene lists the gallery's",
         "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
-        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Start session": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: Eight agents, for a member",
@@ -918,20 +903,13 @@
         "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
         "word Data analyst": "The drawing's agents; the scene lists the gallery's",
         "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
-        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {},
-      "pending": {
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: The first agent",
@@ -1010,9 +988,7 @@
       "ruled": {
         "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, 1 minute ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: 24 agents, page 1",
@@ -1623,36 +1599,28 @@
         "word Travel approver": "The drawing's agents; the scene lists the gallery's",
         "word Checks a trip against the travel policy.": "The drawing's agents; the scene lists the gallery's",
         "word Standup digest": "The drawing's agents; the scene lists the gallery's",
-        "word Sums up each team's standup in five lines.": "The drawing's agents; the scene lists the gallery's"
+        "word Sums up each team's standup in five lines.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Ada Lovelace, May 17": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Grace Hopper, May 13": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Ada Lovelace, May 5": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Grace Hopper, May 1": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Apr 27": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Ada Lovelace, Apr 23": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Grace Hopper, Apr 19": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Apr 15": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Ada Lovelace, Apr 11": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Grace Hopper, Apr 7": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Apr 3": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Previous": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Next": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, May 17": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 13": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, May 9": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, May 5": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 1": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Apr 27": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Apr 23": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Apr 19": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Apr 15": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Apr 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Apr 7": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Apr 3": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: 24 agents, page 2",
@@ -1847,25 +1815,28 @@
         "word Payroll checker": "The drawing's agents; the scene lists the gallery's",
         "word Flags a pay run that moved more than 5%.": "The drawing's agents; the scene lists the gallery's",
         "word Docs helper": "The drawing's agents; the scene lists the gallery's",
-        "word Answers questions from the product docs.": "The drawing's agents; the scene lists the gallery's"
+        "word Answers questions from the product docs.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Mar 30": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Grace Hopper, Mar 26": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Mar 22": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Ada Lovelace, Mar 18": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Previous": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Next": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, Mar 30": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Mar 26": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Mar 22": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Mar 18": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: A row's menu",
       "narrow": false,
-      "built": [],
-      "unbuilt": "Waits on the row's redesign: each agent by its own picture, its line and who made it and when, with Start session and Copy slug in its menu (stigmer#3907, stigmer#3892).",
+      "built": [
+        {
+          "scene": "library-agents-acts",
+          "width": "desktop"
+        }
+      ],
       "words": [
         {
           "text": "Agents",
@@ -2150,15 +2121,34 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
+      "sample": {
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
+      },
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
       "pending": {}
     },
     {
       "caption": "Agents: Searching",
       "narrow": false,
-      "built": [],
-      "unbuilt": "Waits on the row's redesign: each agent by its own picture, its line and who made it and when, with Start session and Copy slug in its menu (stigmer#3907, stigmer#3892).",
+      "built": [
+        {
+          "scene": "library-agents-search",
+          "width": "desktop"
+        }
+      ],
       "words": [
         {
           "text": "Agents",
@@ -2247,8 +2237,12 @@
           "height": 34
         }
       ],
-      "sample": {},
-      "ruled": {},
+      "sample": {
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's"
+      },
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
       "pending": {}
     },
     {
@@ -3193,7 +3187,10 @@
         "word Data analyst": "The drawing's agents; the scene lists the gallery's",
         "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
         "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
-        "word Delete Receipt matcher?": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and asks in the same words"
+        "word Delete Receipt matcher?": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and asks in the same words",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "type Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -3202,17 +3199,7 @@
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Delete": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     },
     {
       "caption": "Agents: Delete refused",
@@ -3548,7 +3535,10 @@
         "word Data analyst": "The drawing's agents; the scene lists the gallery's",
         "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
         "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
-        "word Receipt matcher is still in use.": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and says so in the same words"
+        "word Receipt matcher is still in use.": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and says so in the same words",
+        "word Made by Ada Lovelace, Jul 2": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 29": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days",
+        "word Made by Katherine Johnson, Jun 16": "The drawing's agents and the days they were made; the scene's agents have the gallery's makers and days"
       },
       "ruled": {
         "type Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -3556,17 +3546,7 @@
         "button Open": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
-        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
-      }
+      "pending": {}
     }
   ]
 }

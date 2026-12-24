@@ -48,3 +48,19 @@ export const QUIET_PART_REVEAL =
  */
 export const QUIET_TEST_CASE_REVEAL =
   "stg:opacity-0 stg:group-hover:opacity-100 stg:group-focus-within/quiet:opacity-100 stg:group-has-[[data-popup-open]]/quiet:opacity-100 stg:group-has-[[data-disclosed]]/quiet:opacity-100 stg:group-has-[[data-rated-down]]/quiet:opacity-100 stg:group-data-[rated-down]/quiet:opacity-100 stg:[@media(hover:none)]:opacity-100";
+
+/**
+ * Marks a workbench list's row (`ResourceList`): the group a row's own act
+ * reads its states from, so moving onto the row's menu keeps it shown.
+ */
+export const ROW_GROUP = "stg:group/row";
+
+/**
+ * A list row's main act (the agents list's Start session): always shown
+ * below the `sm` width, where the row is laid out for a phone; from `sm` up,
+ * on a screen with hover, hidden until the row is hovered, focus is within
+ * it, or its menu is open. Hidden by opacity, so its space is kept and
+ * nothing in the row moves when it shows.
+ */
+export const ROW_ACT_REVEAL =
+  "stg:sm:[@media(hover:hover)]:opacity-0 stg:group-hover/row:opacity-100 stg:group-focus-within/row:opacity-100 stg:group-has-[[data-popup-open]]/row:opacity-100";

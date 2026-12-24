@@ -15,10 +15,10 @@
 import { create } from "@bufbuild/protobuf";
 import type { DescMessage, Message } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
-import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
 import type { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { ApiResourceMetadata } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
+import type { ApiResourceAuditInfo } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { SearchResultSchema } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 
@@ -50,16 +50,17 @@ export interface SearchableExtractor extends SearchIndexExtractor {
 /**
  * The formulaic SearchResult assembly every extractor shares:
  * metadata identity + qualified slug, spec-audit timestamps defaulting to
- * the ZERO Timestamp when unstamped (never absent on the wire), and the
- * caller's summary/icon/score.
+ * the ZERO Timestamp when unstamped (never absent on the wire), the
+ * spec-audit's creator (absent when unstamped), and the caller's
+ * summary/icon/score.
  */
 export function buildSearchResult(params: {
   readonly kind: ApiResourceKind;
   readonly metadata: ApiResourceMetadata | undefined;
   readonly summary: string;
   readonly score: number;
-  readonly createdAt: Timestamp | undefined;
-  readonly updatedAt: Timestamp | undefined;
+  /** The resource's status.audit.spec_audit: its timestamps and its creator. */
+  readonly specAudit: ApiResourceAuditInfo | undefined;
   readonly iconUrl?: string;
 }): SearchResult | undefined {
   const metadata = params.metadata;
@@ -78,8 +79,9 @@ export function buildSearchResult(params: {
     tags: metadata.tags,
     score: params.score,
     iconUrl: params.iconUrl ?? "",
-    createdAt: params.createdAt ?? create(TimestampSchema),
-    updatedAt: params.updatedAt ?? create(TimestampSchema),
+    createdAt: params.specAudit?.createdAt ?? create(TimestampSchema),
+    updatedAt: params.specAudit?.updatedAt ?? create(TimestampSchema),
+    createdBy: params.specAudit?.createdBy,
   });
 }
 

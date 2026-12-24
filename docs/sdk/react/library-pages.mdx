@@ -19,12 +19,16 @@ newest first, with New agent for someone the server lets create one.
   type={{
     createHref: { type: "string", description: "Where New agent goes." },
     onOpen: { type: "(resource: LibraryResourceRef) => void", description: "Opens a resource's page: a row, or a resource just made.", required: true },
+    onStartSession: { type: "(agent: LibraryResourceRef) => void", description: "Opens a new session with the row's agent chosen, as the agent page's own Start session does. It gets the ref `onOpen` gets (the organization as the agent names it). Without it, no row offers Start session." },
     renderLink: { type: "RenderLink", description: "Draws a link to a console address with the host's router; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />
 
 ```tsx
-<LibraryAgentsSection onOpen={({ kind, org, slug }) => window.location.assign(`/library/${kind}/${org}/${slug}`)} />
+<LibraryAgentsSection
+  onOpen={({ kind, org, slug }) => window.location.assign(`/library/${kind}/${org}/${slug}`)}
+  onStartSession={({ org, slug }) => window.location.assign(`/?agent=${encodeURIComponent(`${org}/${slug}`)}`)}
+/>
 ```
 
 

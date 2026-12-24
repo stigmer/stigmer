@@ -16,7 +16,7 @@ import { buildChatUrl } from "@stigmer/client";
 import { CONSOLE_URL } from "../../config";
 import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
 import { useCanonicalDetailSlug } from "./canonical-slug";
-import { useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
+import { agentSessionUrl, useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
 
 /**
  * Chat links must be reachable by anyone, so they point at the public
@@ -24,16 +24,6 @@ import { useJourneyLinks, renderJourneyLink } from "../../journey/journey-links"
  */
 function buildChatLinkUrl(channelId: string): string {
   return buildChatUrl(CONSOLE_URL, channelId);
-}
-
-/**
- * Build the home-route URL that opens the new-session screen with the agent
- * pre-selected; the conversation starts on the agent itself. Mirrors the
- * web `getAgentSessionUrl` helper; the hash router resolves this to
- * `#/?...`.
- */
-function agentSessionUrl(org: string, slug: string): string {
-  return `/?agent=${encodeURIComponent(`${org}/${slug}`)}`;
 }
 
 export default function AgentDetailPage() {

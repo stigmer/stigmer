@@ -3,7 +3,8 @@
  * console sections (what each list shows is pinned beside the sections in
  * @stigmer/react-sdk): each page links with the router and opens a resource
  * at an address carrying the slug of the resource's own organization, never
- * its id and never the active organization's slug. The plugins list opens
+ * its id and never the active organization's slug; the agents list's Start
+ * session goes where the agent page's does. The plugins list opens
  * "Add MCP server" on arrival through `?add=mcp-server`, which is how the
  * Library's Add menu reaches it.
  */
@@ -48,7 +49,13 @@ import FileListPage from "../library/FileListPage";
 import { renderJourneyLink } from "../../journey/journey-links";
 
 function LocationProbe() {
-  return <span data-testid="location">{useLocation().pathname}</span>;
+  const location = useLocation();
+  return (
+    <>
+      <span data-testid="location">{location.pathname}</span>
+      <span data-testid="search">{location.search}</span>
+    </>
+  );
 }
 
 function renderPage(Page: ComponentType, entry = "/library") {
@@ -93,6 +100,17 @@ describe.each([
     act(() => (propsOf(section).onOpen as (r: LibraryResourceRef) => void)({ kind, org: "org_shared", slug: "triage" }));
 
     expect(screen.getByTestId("location").textContent).toBe(`/library/${kind}/shared-team/triage`);
+  });
+});
+
+describe("desktop AgentListPage — Start session", () => {
+  it("starts a session with a row's agent where the agent page's Start session goes, under its own organization's slug", () => {
+    renderPage(AgentListPage);
+
+    act(() => (propsOf("LibraryAgentsSection").onStartSession as (r: LibraryResourceRef) => void)({ kind: "agents", org: "org_shared", slug: "triage" }));
+
+    expect(screen.getByTestId("location").textContent).toBe("/");
+    expect(screen.getByTestId("search").textContent).toBe("?agent=shared-team%2Ftriage");
   });
 });
 

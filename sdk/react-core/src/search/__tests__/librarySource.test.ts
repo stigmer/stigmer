@@ -2,7 +2,7 @@
  * createLibraryListFn is the Library's source for agents, skills and
  * plugins: with no text it lists the kind, newest first, and summarizes
  * each row as the server's search does (an agent's description, else its
- * instructions; a qualified slug; an org-less resource by slug alone); with
+ * instructions; a qualified slug; its creator; an org-less resource by slug alone); with
  * text it searches the kind. A row with no metadata is left out.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ describe("createLibraryListFn", () => {
         create(AgentSchema, {
           metadata: { id: "agt_1", name: "Reviewer", slug: "reviewer", org: "acme" },
           spec: { description: "", instructions: "Review code.", iconUrl: "https://icon" },
+          status: { audit: { specAudit: { createdBy: { id: "usr_ada", displayName: "Ada Lovelace" } } } },
         }),
         create(AgentSchema, { spec: { description: "no metadata" } }),
       ],
@@ -37,6 +38,8 @@ describe("createLibraryListFn", () => {
     expect(page.entries.map((row) => [row.id, row.qualifiedSlug, row.description, row.iconUrl])).toEqual([
       ["agt_1", "acme/reviewer", "Review code.", "https://icon"],
     ]);
+    // Who made it, as search names it, so a row says the same browsing and searching.
+    expect(page.entries[0]?.createdBy?.displayName).toBe("Ada Lovelace");
   });
 
   it("lists skills with no text, an org-less skill by its slug alone", async () => {

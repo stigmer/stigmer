@@ -424,6 +424,9 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  * - `{ see }` waits until these words show: a state the page reaches after
  *   a wait of its own (a search the list reads once typing pauses), which
  *   the settle's quiet window may close before.
+ * - `{ gone }` waits until no text on the page is exactly these words: the
+ *   same kind of wait, for a state that only takes something away (a
+ *   search's answer, which leaves the rows it doesn't match out).
  * - `{ hover, role }` rests the pointer on the element of that role and
  *   name, and leaves it there for the picture and the audit: a part shown
  *   only while it is hovered (the row of actions under an answer). Only a
@@ -442,6 +445,7 @@ export type Act =
   | { readonly press: string; readonly role: AriaRole; readonly exact?: boolean; readonly first?: boolean }
   | { readonly fill: string; readonly with: string; readonly exact?: boolean; readonly whole?: boolean }
   | { readonly see: string }
+  | { readonly gone: string }
   | { readonly hover: string; readonly role: AriaRole };
 
 /** One scene and how it is pictured. */
@@ -1326,9 +1330,21 @@ const LIBRARY_SCENES = [
   },
   {
     id: "library-agents-acts",
-    title: "Library, Agents: a row's acts open, for someone who may delete it",
+    title: "Library, Agents: the first row's acts open, Start session first, for someone who may delete it",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Actions for Ledger reviewer", role: "button", exact: true }],
+  },
+  {
+    id: "library-agents-acts-member",
+    title: "Library, Agents: the first row's acts open for a member, Start session and Copy slug alone",
     widths: ["desktop"],
-    opens: [{ press: "Actions for variance-reporter", role: "button", exact: true }],
+    opens: [{ press: "Actions for Ledger reviewer", role: "button", exact: true }],
+  },
+  {
+    id: "library-agents-search",
+    title: "Library, Agents: searching \u201cledger\u201d, the same rows as browsing, who made each included",
+    widths: ["desktop"],
+    opens: [{ fill: "Search agents", with: "ledger" }, { gone: "Data analyst" }],
   },
   {
     id: "library-agents-delete",

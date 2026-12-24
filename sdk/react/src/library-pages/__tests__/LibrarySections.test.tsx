@@ -30,6 +30,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -123,13 +124,13 @@ vi.mock("../../resource-detail/ResourceActionBar.js", () => ({
   }: {
     resource?: { kind: string; id: string } | null;
     menuLabel?: string;
-    actions: Array<{ id: string; label: string; requires?: string; onAction: () => void }>;
+    actions: Array<{ id: string; label: string; group?: string; requires?: string; onAction: () => void }>;
   }) => (
     <div aria-label={menuLabel} data-resource={resource ? `${resource.kind}:${resource.id}` : ""}>
       {actions
         .filter((action) => action.requires === undefined || page.granted.includes(action.requires))
         .map((action) => (
-          <button key={action.id} type="button" onClick={action.onAction}>
+          <button key={action.id} type="button" data-group={action.group} onClick={action.onAction}>
             {action.label}
           </button>
         ))}
@@ -270,6 +271,7 @@ import { LibraryRoutinesSection } from "../LibraryRoutinesSection";
 import { LibraryEnvironmentsSection } from "../LibraryEnvironmentsSection";
 import { LibraryFilesSection } from "../LibraryFilesSection";
 import { AGENT_DELETE_DESCRIPTION } from "../agentDeleteDescription";
+import { formatDay } from "../../internal/format-date";
 import type { LibraryResourceRef } from "../navigation";
 
 let opened: LibraryResourceRef[] = [];
@@ -916,24 +918,71 @@ describe("LibraryFilesSection", () => {
 });
 
 describe("the rows the sections draw", () => {
-  it("draws an agent as its name, a Private tag, its one line, and when it last changed", () => {
+  const DAY = 86_400_000;
+  const made = (ms: number) => timestampFromDate(new Date(Date.now() - ms));
+  const madeBy = (by: { displayName?: string; email?: string }) => create(ApiResourceAuditActorSchema, { id: "usr_ada", ...by });
+  /** The row's own words, without its menu's. */
+  const rowWords = () => {
+    const row = screen.getByTestId("row").cloneNode(true) as HTMLElement;
+    row.querySelector("[aria-label^='Actions for']")?.remove();
+    return row.textContent;
+  };
+
+  it("draws an agent as its name, a Private tag, its one line, and who made it and when", () => {
     page.row = {
       ...SEARCH_ROW,
       description: "Labels each new ticket.",
       visibility: ApiResourceVisibility.visibility_private,
-      updatedAt: timestampFromDate(new Date(Date.now() - 2 * 3_600_000)),
+      createdBy: madeBy({ displayName: "Ada Lovelace", email: "ada@acme.test" }),
+      createdAt: made(3 * DAY + 60_000),
+      updatedAt: made(2 * 3_600_000),
     };
     render(<LibraryAgentsSection onOpen={onOpen} />);
 
-    expect(screen.getByTestId("row").textContent).toBe("TriagePrivateLabels each new ticket.2h");
+    expect(rowWords()).toBe("TriagePrivateLabels each new ticket.Made by Ada Lovelace, 3 days ago");
+  });
+
+  it("names the maker by email when they have no name, and no one when the account is gone", () => {
+    page.row = { ...SEARCH_ROW, createdBy: madeBy({ email: "ada@acme.test" }), createdAt: made(5 * DAY + 60_000) };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(rowWords()).toBe("TriageMade by ada@acme.test, 5 days ago");
+    cleanup();
+
+    page.row = { ...SEARCH_ROW, createdBy: madeBy({}), createdAt: made(3 * DAY + 60_000) };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(rowWords()).toBe("TriageMade 3 days ago");
+  });
+
+  it("writes the day once a week has passed", () => {
+    const at = new Date(Date.now() - 9 * DAY);
+    page.row = { ...SEARCH_ROW, createdBy: madeBy({ displayName: "Grace Hopper" }), createdAt: timestampFromDate(at) };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+
+    expect(rowWords()).toBe(`TriageMade by Grace Hopper, ${formatDay(at)}`);
   });
 
   it("says no time for an agent that carries none, and no tag for one the organization sees", () => {
+    page.row = { ...SEARCH_ROW, createdBy: madeBy({ displayName: "Ada Lovelace" }) };
     render(<LibraryAgentsSection onOpen={onOpen} />);
 
-    expect(screen.getByTestId("row").textContent).toBe("Triage");
+    expect(rowWords()).toBe("Triage");
   });
 
+  it("draws the agent's own picture, and the robot when it has none", () => {
+    page.row = { ...SEARCH_ROW, iconUrl: "https://acme.test/triage.png" };
+    const { container } = render(<LibraryAgentsSection onOpen={onOpen} />);
+    // A picture with no words: the name beside it says whose it is.
+    const face = container.querySelector("[data-testid='row'] img");
+    expect(face?.getAttribute("src")).toBe("https://acme.test/triage.png");
+    expect(face?.getAttribute("alt")).toBe("");
+    expect(container.querySelector("[data-testid='row'] svg.lucide-bot")).toBeNull();
+    cleanup();
+
+    page.row = SEARCH_ROW;
+    const robot = render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(robot.container.querySelector("[data-testid='row'] img")).toBeNull();
+    expect(robot.container.querySelector("[data-testid='row'] svg.lucide-bot")).not.toBeNull();
+  });
   it("draws an Environment with the form's words for its network, and its packages when it has no description", () => {
     page.row = {
       metadata: { id: "env_1", org: "org_shared", slug: "python", name: "python" },
@@ -969,5 +1018,44 @@ describe("the rows the sections draw", () => {
 
     expect(workbench().narrowViewMode).toBe("list");
     expect(workbench().itemsLabel).toBe("files");
+  });
+});
+
+describe("LibraryAgentsSection: Start session", () => {
+  it("offers no Start session without the host's act, in the row or its menu", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+
+    expect(screen.queryByRole("button", { name: /Start session/ })).toBeNull();
+  });
+
+  it("shows it in the row, named for the agent, and first in the menu beside Copy slug", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} onStartSession={() => undefined} />);
+
+    const inRow = screen.getByRole("button", { name: "Start session with Triage" });
+    expect(inRow.textContent).toBe("Start session");
+    const menu = within(screen.getByLabelText("Actions for Triage")).getAllByRole("button");
+    expect(menu.map((item) => [item.textContent, item.getAttribute("data-group")])).toEqual([
+      ["Start session", "row"],
+      ["Copy slug", "row"],
+      ["Delete", "danger"],
+    ]);
+  });
+
+  it("starts a session with the row's agent from the row and from the menu, without opening it", () => {
+    const started: LibraryResourceRef[] = [];
+    const rowClicks: number[] = [];
+    render(
+      <div onClick={() => rowClicks.push(1)}>
+        <LibraryAgentsSection onOpen={onOpen} onStartSession={(agent) => started.push(agent)} />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start session with Triage" }));
+    fireEvent.click(within(screen.getByLabelText("Actions for Triage")).getByRole("button", { name: "Start session" }));
+
+    const agent = { kind: "agents", org: "org_shared", slug: "triage" };
+    expect(started).toEqual([agent, agent]);
+    expect(opened).toEqual([]);
+    expect(rowClicks).toEqual([]);
   });
 });

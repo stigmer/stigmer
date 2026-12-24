@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { cardClasses } from "../../internal/surface/Card.js";
+import { ROW_GROUP } from "../../internal/quiet-reveal.js";
 import { SelectionCheckbox } from "./SelectionCheckbox.js";
 
 /** Props for {@link ResourceList}. */
@@ -38,7 +39,9 @@ export interface ResourceListProps<TData> {
  * Renders items as the console's list: one card of rows with hairline
  * dividers, each row 40px for one line, as every settings list draws. Each
  * row supports selection, an action slot, and click handling. Row content
- * is customizable via the `renderRow` prop.
+ * is customizable via the `renderRow` prop. Each row is the `row` group,
+ * which a row's own act (the agents list's Start session) reads to show
+ * while the row is pointed at.
  *
  * This component renders **only the list**. Search, filters, and
  * pagination are handled by the parent `ResourceWorkbench`.
@@ -88,6 +91,7 @@ export function ResourceList<TData>({
                 : undefined
             }
             className={cn(
+              ROW_GROUP,
               "stg:flex stg:min-h-10 stg:items-center stg:gap-3 stg:px-3.5 stg:py-2.5 stg:text-sm stg:transition-colors",
               isSelected && "stg:bg-primary-subtle",
               isClickable && "stg:cursor-pointer stg:hover:bg-accent",

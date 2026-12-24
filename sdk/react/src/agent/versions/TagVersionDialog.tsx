@@ -20,6 +20,7 @@ import {
 } from "../../internal/DialogShell.js";
 import { Field, TextInput } from "../../internal/form/index.js";
 import { Notice } from "../../internal/surface/Notice.js";
+import { makerName } from "../../internal/maker-name.js";
 import { useTagAgentVersion } from "./useTagAgentVersion.js";
 import { versionName } from "./version-words.js";
 
@@ -59,8 +60,7 @@ export function TagVersionDialog({
   const valid = TAG.test(trimmed);
   const label = versionName(version);
   // Who made the agent, as the page's header names its maker.
-  const made = agent.status?.audit?.specAudit?.createdBy;
-  const owner = made?.displayName || made?.email || "";
+  const owner = makerName(agent.status?.audit?.specAudit?.createdBy);
 
   const submit = async () => {
     setFailure(null);

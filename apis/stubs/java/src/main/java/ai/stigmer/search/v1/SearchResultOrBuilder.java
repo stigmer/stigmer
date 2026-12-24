@@ -354,4 +354,40 @@ public interface SearchResultOrBuilder extends
    */
   com.google.protobuf.ByteString
       getIconUrlBytes();
+
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   * @return Whether the createdBy field is set.
+   */
+  boolean hasCreatedBy();
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   * @return The createdBy.
+   */
+  ai.stigmer.commons.apiresource.ApiResourceAuditActor getCreatedBy();
+  /**
+   * <pre>
+   * Who created the resource, so a listing can say who made it while a
+   * person searches, as it does while they browse.
+   *
+   * Unset when the resource was never stamped with a creator.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14 [json_name = "createdBy"];</code>
+   */
+  ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getCreatedByOrBuilder();
 }
