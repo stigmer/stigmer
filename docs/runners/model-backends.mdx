@@ -25,12 +25,14 @@ Foundry.
 | --------- | -------------------------------------------------- |
 | Anthropic | `public` (default), `vertex`, `bedrock`, `foundry` |
 | OpenAI    | `public` (default)                                 |
+| Google    | `public` (default)                                 |
 
 Backend values name the serving _service_, not the cloud — `foundry` is
 [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/ai-foundry/), the
 Azure service that hosts Claude. Azure OpenAI (a different Azure service, for
-GPT models) becomes relevant if OpenAI models join the Stigmer harness's model
-catalog, which today is Claude-only.
+GPT models) is not a backend today, so OpenAI models are served from OpenAI's
+public API. Gemini models are likewise served from Google's public API only —
+there is no backend variable for Google.
 
 <Callout type="info">
   Backends apply to runners in **direct mode** — runners you operate with your
