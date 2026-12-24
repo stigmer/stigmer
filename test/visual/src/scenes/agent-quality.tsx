@@ -1004,7 +1004,8 @@ function flaggedOf(looks: readonly Look[], viewer: QualityViewer, agentId: strin
             agentVersionHash: hashOf(look.v),
             audit: {
               specAudit: {
-                createdAt: timestampFromDate(new Date(`${look.d}T09:${String(10 + i).padStart(2, "0")}:00.000Z`)),
+                // 09:10 UTC on its day, a minute apart.
+                createdAt: timestampFromDate(new Date(Date.parse(look.d) + (9 * 60 + 10 + i) * 60_000)),
                 ...(kind === "down" ? { createdBy: mine ? { id: ACCOUNT.metadata?.id ?? "" } : GRACE } : {}),
               },
             },
