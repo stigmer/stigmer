@@ -10,7 +10,10 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/_next/"],
+        // /_next/ stays crawlable: it holds the CSS, scripts and fonts every
+        // page loads, and a crawler that can't fetch them renders the page
+        // unstyled and may judge it broken.
+        disallow: ["/api/"],
       },
     ],
     sitemap: `${SITE_CONFIG.url}/sitemap.xml`,
