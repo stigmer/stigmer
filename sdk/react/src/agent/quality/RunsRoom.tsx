@@ -212,7 +212,7 @@ export function RunsRoom({
         <>
           {runs.error !== null && (
             <p role="status" className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              Couldn&apos;t read the eval runs again just now; these are from the last read.
+              Couldn’t read the eval runs again just now; these are from the last read.
             </p>
           )}
           {versions.map((hash) => (
@@ -255,7 +255,7 @@ export function RunsRoom({
           )}
           {runs.loadMoreError !== null && (
             <p role="alert" className="stg:m-0 stg:text-xs stg:text-destructive">
-              Couldn&apos;t read older runs: {runs.loadMoreError.message}
+              Couldn’t read older runs: {runs.loadMoreError.message}
             </p>
           )}
         </>

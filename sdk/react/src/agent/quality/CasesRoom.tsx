@@ -102,6 +102,12 @@ export function caseRowsOf(input: {
   const { evals, plugins, results, versions, current, running } = input;
   const going = running !== undefined && evalRunVersionOf(running) === current ? running : undefined;
   const finished = finishedIn(going);
+  // Whether the going run runs this plugin's cases at all.
+  const runsPlugin = (plugin: { readonly pluginId: string; readonly slug: string }) =>
+    going !== undefined &&
+    (going.status?.plugins ?? []).some(
+      (source) => (plugin.pluginId !== "" && source.pluginId === plugin.pluginId) || source.pluginSlug === plugin.slug,
+    );
   const resultOf = (hash: string, key: string) =>
     results.get(hash)?.cases.find((entry) => caseKeyOf(entry.set, entry.plugin, entry.caseName) === key);
   const olderOf = (key: string) => {
@@ -146,7 +152,7 @@ export function caseRowsOf(input: {
         cant: summary.unsupported === "" ? "" : `Stigmer doesn\u2019t run ${summary.unsupported} yet.`,
         result,
         older: result === undefined ? (olderOf(byId) ?? olderOf(bySlug)) : undefined,
-        running: false,
+        running: runsPlugin(plugin) && !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName),
       });
     }
   }
@@ -586,7 +592,7 @@ function RunBanner({
     const cancelled = latest.status?.partialReason === EvalRunPartialReason.cancelled;
     tone = cancelled ? "plain" : "warn";
     title = cancelled ? "The last eval run was cancelled." : `Stopped at the ${formatUsd(latest.spec?.maxCostUsd ?? 0)} limit.`;
-    line = `${plural(ran.length, "case")} ${ran.length === 1 ? "had" : "had"} finished, and what ${ran.length === 1 ? "it" : "they"} found counts. ${notRun.length} didn\u2019t run.`;
+    line = `${plural(ran.length, "case")} had finished, and what ${ran.length === 1 ? "it" : "they"} found counts. ${notRun.length} didn\u2019t run.`;
     action =
       canEdit && notRun.length > 0 ? (
         <Button variant="outline" size="xs" onClick={() => onRunEvals(notRun)}>

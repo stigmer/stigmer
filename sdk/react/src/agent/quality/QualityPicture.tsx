@@ -117,10 +117,19 @@ export function pictureVersionsOf(
   return [...used].sort((a, b) => (order.get(b) ?? Number.MAX_SAFE_INTEGER) - (order.get(a) ?? Number.MAX_SAFE_INTEGER));
 }
 
-/** The case names a running eval run has finished: their tries are all graded or not graded. */
-export function finishedIn(run: EvalRun | undefined): ReadonlySet<string> {
+/** The case names a running eval run has finished, its tries all graded or not graded: the agent's own, or one plugin's when `plugin` names it. */
+export function finishedIn(
+  run: EvalRun | undefined,
+  plugin?: { readonly id: string; readonly slug: string },
+): ReadonlySet<string> {
   const done = new Set<string>();
-  for (const source of run?.status?.evals ?? []) {
+  const sources =
+    plugin === undefined
+      ? (run?.status?.evals ?? [])
+      : (run?.status?.plugins ?? []).filter(
+          (source) => (plugin.id !== "" && source.pluginId === plugin.id) || source.pluginSlug === plugin.slug,
+        );
+  for (const source of sources) {
     for (const test of source.cases) {
       const tries = test.targets.flatMap((target) => target.withPlugin?.tries ?? []);
       const settled = tries.length > 0 && tries.every(

@@ -365,6 +365,8 @@ export interface VersionCaseResult {
   readonly set: CaseSet;
   /** The plugin's id (else its slug) for a plugin's case; empty for the agent's own. */
   readonly plugin: string;
+  /** The plugin's slug, the name a person knows it by, for a plugin's case; absent for the agent's own. */
+  readonly pluginSlug?: string;
   /** The case's name, as its folder names it. */
   readonly caseName: string;
   /** Every target that graded it passed. */
@@ -460,14 +462,15 @@ export class VersionEvals {
     const runId = run.metadata?.id ?? "";
     const whole = listsEveryCase(run);
     const sources = [
-      ...run.status.evals.map((source) => ({ set: "agent" as const, plugin: "", source })),
+      ...run.status.evals.map((source) => ({ set: "agent" as const, plugin: "", slug: "", source })),
       ...run.status.plugins.map((source) => ({
         set: "plugin" as const,
         plugin: source.pluginId || source.pluginSlug,
+        slug: source.pluginSlug,
         source,
       })),
     ];
-    for (const { set, plugin, source } of sources) {
+    for (const { set, plugin, slug, source } of sources) {
       const sourceKey = JSON.stringify([set, plugin]);
       const sourceFold = fold.sources.get(sourceKey) ?? { set, plugin, closed: null };
       fold.sources.set(sourceKey, sourceFold);
@@ -486,6 +489,7 @@ export class VersionEvals {
         fold.cases.set(key, {
           set,
           plugin,
+          ...(slug !== "" && { pluginSlug: slug }),
           caseName: test.caseName,
           passed: graded.every((target) => target.passed),
           runId,

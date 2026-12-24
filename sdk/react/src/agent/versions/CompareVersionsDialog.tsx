@@ -298,9 +298,9 @@ function caseCell(result: VersionCaseResult | undefined): string {
   return result.passed ? "Passed" : "Failed";
 }
 
-/** A case's row label: its name, with its plugin for a plugin's. */
+/** A case's row label: its name, with its plugin's slug for a plugin's (its id only when no slug was recorded). */
 function caseLabel(result: VersionCaseResult): string {
-  return result.set === "plugin" ? `${result.caseName} (${result.plugin})` : result.caseName;
+  return result.set === "plugin" ? `${result.caseName} (${result.pluginSlug || result.plugin})` : result.caseName;
 }
 
 /** Each case's result on both versions: the agent's own first, a case whose result differs first within each. */
