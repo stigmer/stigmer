@@ -81,9 +81,10 @@ request and final answer, so a request like "yes, go ahead" is graded for what
 it agrees to.
 
 AI grading is off until someone who can edit the Agent switches it on in the
-Agent's **Quality** tab, with the switch in the AI grading panel's heading.
-While it is off, the panel says in one sentence what turning it on would do and
-cost. The settings are:
+Agent's **Quality** tab, under **Checks**: one line says whether the judge is
+on, and **Turn it on** or **Change** opens its settings in a pop-up. While it is
+off, the line says in one sentence what turning it on would do and cost. The
+settings are:
 
 - **How often**: one in N runs, from every run to one in a hundred. Which runs
   are picked is fixed by each run's id.
@@ -100,9 +101,10 @@ run of its own, never as part of the graded run. When the limit is reached, the
 run says **not graded: spending limit reached**; when the Organization has no
 key for the judge's model, it says **not graded: the judge's model has no key in
 this Organization**, and any other refusal of the judge's run says **not graded:
-the judge could not start**. The Quality tab shows the same reason. A run that
-could not be graded never reads as a failure. The tab also shows this month's
-spend and how many runs were graded.
+the judge could not start**. **Checks** shows the same reason, with a way to add
+the key or change the limit for people who can edit the Agent. A run that could
+not be graded never reads as a failure. The judge's settings also show this
+month's spend and how many runs were graded.
 
 In Stigmer Cloud the judge acts as a system account of the Organization. On a
 self-hosted Stigmer with sign-in, it acts as the person who switched grading on,
@@ -159,29 +161,35 @@ product, such as an embedded chat or a chat link, show none.
 
 ## How an Agent's runs are going
 
-An Agent's **Quality** tab opens with how its runs went over the last 7, 30 or
-90 days. For example, the `variance-reporter` Agent's tab says that over the
-last 30 days 412 runs were graded, 97% passed the run-health checks, the AI
-judge passed `did-the-task` on 81% of the 120 runs it graded, and people gave 18
-thumbs up and 5 down. Below the totals:
+An Agent's **Quality** tab opens on an **Overview**: one picture of the last 90
+days. Every live answer is a square under the Agent version that gave it, red
+when something was wrong with it (a check failed, a thumbs down, or the AI judge
+failed it), and every case of the Agent's own is a row with its
+[eval](/docs/guides/evals/test-with-evals) result on each version. For example,
+the `variance-reporter` Agent's picture shows that version 9 made three answers
+go wrong and fixed the `late-invoice` case. Past 60 answers in a column, one
+square stands for several, the same for every column. The tab's menu marks only
+what needs you: how many answers need a look, how many cases fail on the current
+version, and a warning when the judge cannot grade.
 
-- **A chart per measure**, day by day. A dot marks the day the Agent's version
-  changed. The line breaks where the judge's rubrics or the run-health checks
-  changed, because results from two versions of them are never added together.
-- **A table per Agent version**, with the same numbers and that version's latest
-  finished [eval run](/docs/guides/evals/test-with-evals) beside them (one that
-  compared a plugin the Agent does not use is left out: it did not measure the
-  version as it is), so you can see whether live runs got better after an
-  instruction change.
-- **Flagged conversations**: recent runs with a failed check, a failed judge
-  verdict or a thumbs down, one row each, naming the conversation and what
-  failed. The row opens the conversation.
+- **Needs a look** lists the answers with a problem, one row each, naming the
+  conversation and what went wrong, a version at a time when you pick one. The
+  row opens the conversation, and **Make a case** turns it into a case.
+- **Checks** counts, over the last 7, 30 or 90 days, each of the three
+  run-health checks, people's thumbs, and each of the judge's four questions,
+  with how many runs each did not apply to. It counts the current version's
+  runs, or every version's when nobody has used the current one, and says which.
+  Under **What isn't here** it counts the runs that failed or hit a limit (the
+  cost limit, the tool-call limit, or a turn grown too long) before answering:
+  there was no answer to check. A run a person stopped is not counted.
+- **Compare two versions** opens the same comparison as the **Versions** tab,
+  with each case's result on both.
 
-Every rate shows how many runs it counts, so a rate over three runs reads as
-three runs. A day is a UTC day, and a score counts on the day it was given: a
-thumbs given a day after the run counts on that later day. A report counts at
-most 50,000 scores: for an Agent busier than that, about 1,300 runs a day over
-30 days, pick a shorter window.
+Every count shows what it is of, so a rate over three runs reads as three runs.
+A day is a UTC day, and a score counts on the day it was given: a thumbs given a
+day after the run counts on that later day. A report counts at most 50,000
+scores: for an Agent busier than that, about 1,300 runs a day over 30 days, the
+tab says it is too many to count and offers a shorter window.
 
 What it counts and who sees it:
 
@@ -192,10 +200,10 @@ What it counts and who sees it:
   The report never shows a word anyone typed: no reasons, no comments, no
   answers.
 - **Anyone who can see both the Organization and the Agent** can read it.
-- **The flagged list shows only conversations you can open**, the same rule as
-  every score.
+- **Needs a look shows only conversations you can open**, the same rule as every
+  score, and says how many of the rest are in other people's conversations.
 
-The grading settings follow the report on the same tab. From the CLI:
+From the CLI:
 
 ```bash
 # The last 30 days of an Agent's runs, in total and per version

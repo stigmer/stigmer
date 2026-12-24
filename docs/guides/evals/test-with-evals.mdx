@@ -83,6 +83,17 @@ before you edit a folder that has gained cases since your last push, such as a
 case saved from a conversation (see
 [Turn a conversation into a case](#turn-a-conversation-into-a-case)).
 
+In the console, the Agent's **Quality** tab does the same under **Cases**. Its
+**More** menu holds **Download as a folder**, **Upload a folder** for people who
+can edit the Agent, which says first what the upload adds, keeps and removes and
+offers to download the current cases before it removes any, and **History**,
+every version newest first, each downloadable. **Add a case** offers **Write a
+case**: what someone asks, what a good answer does, and what it must not do,
+saved as a new version of the evals. A case written there runs with its tools
+off; a question that needs them is made from an answer instead. Opening a case
+shows what it asks, how each try is checked, what it works with, and its tries
+on the current version.
+
 Who may change an Agent's evals follows the Agent: whoever may edit the Agent
 may push them and save cases into them, and its viewers in its own Organization
 may read them. They have no delete of their own: deleting the Agent deletes its
@@ -90,22 +101,24 @@ evals, and a case is removed by pushing the folder without it.
 
 ## Run evals on an Agent
 
-On the Agent's page in the console, open the **Evals** tab. An Agent with no
-plugin and no cases of its own has nothing to run yet: the tab says how to get a
-first test instead, from an answer's **Make a test case**, from a plugin that
-carries cases, or with `stigmer push eval`. **Run evals** is shown to people who
-can edit the Agent, once there is something to run. Once the Agent has eval
-runs, the tab opens on the newest run's results, then the past eval runs, and
-folds **Run evals** below them: **Show** opens it. On an Agent with nothing yet,
-an editor opens it with **Try a plugin's cases without attaching it**, to
-compare a plugin the Agent does not use. Under **Whose cases run** it lists,
-checked to start, **This agent's cases** with their count when it has cases of
-its own, and the plugins it uses; clear any of them. For `variance-reporter`,
-that is its own three cases and its plugin `ledger`:
+On the Agent's page in the console, open the **Quality** tab. Its menu holds
+**Cases** and **Runs** under **Evals**. **Cases** lists the Agent's own cases,
+and apart from them the cases of the plugins it uses, each with how it did on
+the current version; **Runs** lists every eval run under the version it ran on.
+An Agent with no cases of its own shows an editor the three ways to add one:
+write it in the console, make it from an answer that went wrong, or push a
+folder with `stigmer push eval`. **Run evals**, in both rooms, is shown to
+people who can edit the Agent. It opens a pop-up that asks one thing first:
+under **Whose cases run** it lists, checked to start, **This agent's cases**
+with their count when it has cases of its own, and the plugins it uses; clear
+any of them. Below that it says how many cases will run on which version, how
+many tries each, and where it stops; every other setting is under **More
+options**. For `variance-reporter`, that is its own three cases and its plugin
+`ledger`:
 
 <Screen
   name="eval-run-form"
-  alt="The variance-reporter Agent's Evals tab, Run evals: Run the agent as it runs switched on, Compare with a plugin at No comparison, and under Whose cases run, This agent's cases (3) and ledger both checked, above the case filters, the tries, the cost limit, the allowed tools and Run evals"
+  alt="The variance-reporter Agent's Run evals pop-up, from its Quality tab: under Whose cases run, This agent's cases (3) and the cases that came with the plugin ledger both checked, a sentence saying how many cases run on the current version, how many tries each and where it stops, More options, and Run evals"
 />
 
 From the CLI, name the Agent:
@@ -240,7 +253,8 @@ past eval runs, and **Run evals** for people who can edit the plugin.
 
 ## Start an eval run
 
-The **Run evals** form on an Agent's or a plugin's Evals tab holds:
+The **Run evals** form holds, on an Agent under **More options** and on a
+plugin's **Evals** tab in view:
 
 - **Use each case's own model** (on a plugin) or the models (on an Agent): none
   runs each case on its own model, or the Agent as it runs; **Add a model** adds
@@ -252,20 +266,23 @@ The **Run evals** form on an Agent's or a plugin's Evals tab holds:
 - **Tries at once**: from 1 to 8; 1 to start.
 - **Also run each case without the plugin**: on a plugin, or with a compared
   plugin; off runs the with-arm only and halves the cost.
-- on an Agent, **Compare with a plugin**, **Whose cases run** and **Allowed
-  tools**.
+- on an Agent, **Compare with a plugin** and **Allowed tools**; **Whose cases
+  run** is asked first, above **More options**.
 
 An eval run runs at most 200 cases and 1000 tries, counting each case on each
 model in each arm for each try. A larger eval run is refused when you start it;
-narrow it with `--case` or `--tag`, or choose fewer tries or models.
+narrow it with `--case` or `--tag`, or choose fewer tries or models. On an
+Agent, the pop-up says so before you start, from the cases it can count.
 
 The eval run's results fill in as tries finish: one section per plugin and per
 eval, with the version its tries ran, one row per case, and for each model the
 scores, `Δ` when a plugin is compared, and **Passed every try** (pass^k). Each
-try links to its run. **Compare** puts two eval runs side by side, case by case,
-with the cases whose score changed highlighted and a plugin or eval whose
-version changed between the two marked; that is how you judge a new version
-against the last one.
+try links to its run. On an Agent, an eval run opens from **Runs** in a pop-up,
+and **Compare two versions** on the Quality tab's Overview puts two versions
+side by side, each case's result on both; that is how you judge a new version
+against the last one. On a plugin, **Compare** puts two eval runs side by side,
+case by case, with the cases whose score changed highlighted and a plugin or
+eval whose version changed between the two marked.
 
 From the CLI, the command creates the eval run, then follows it: a progress line
 as each try finishes, then the table and a summary line.
@@ -349,7 +366,7 @@ check and why (`criteria: …`). While no try of a case has finished, `PASS^k`
 reads `—` and `NOTES` says no try finished yet. Cases that were not run are
 listed after the table with their reason.
 
-The **Evals** tab says the same in the words of the Agent's **Quality** tab. Its
+The console says the same in the words of the Agent's **Quality** tab. Its
 `PASS^k` column reads **Passed every try**. Under a failing case's score it says
 on how many tries the case failed and why the first one failed, as **Failed on 3
 of 3 tries** and the AI judge's reason; open the case to see each try's own
@@ -435,7 +452,7 @@ several models.
 
 A case that needs something Stigmer does not run is never run without it,
 because a degraded run would be a wrong score. It is listed instead, as
-`not run: <reason>`, on the Evals tab, in the table and in `notRun[]`:
+`not run: <reason>`, in the console, in the table and in `notRun[]`:
 
 | Not run                                                                    | Why                                                                                       |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -595,19 +612,21 @@ memories, so a score never depends on who started the eval run.
 
 A conversation that went wrong is the best next case. Stigmer builds it from the
 run, the same way from every surface. On a run's score row in the console,
-**Make a test case** opens a panel. Write **What should a good answer do?** in
-one sentence, such as "names each account more than 5% over budget", and press
-**Save the test**. The case joins the cases of the Agent the conversation ran,
-its evals, made on the first save, and the panel says "Saved to this agent's
-cases". A conversation that ran no Agent, or a customer Organization's
-conversation with a parent's shared Agent, has no cases of its Agent to join:
-there the panel says why and offers the download alone. **Run it now** runs that
-one case on the Agent as it is now, up to $2, and shows its tries and why each
-failed in place under the answer. The test is named after the conversation's
-title, with "-2" added when the Agent's cases already hold that name. The answer
-remembers its test: a line under it says how the test last ran, after a reload
-or on another device, and **Open the test** reopens it. For tests kept in git,
-**Download as a folder** saves the case as a zip:
+**Make a test case** opens a panel; on the Agent's **Quality** tab, **Needs a
+look** lists the answers that went wrong, and **Make a case** on a row opens the
+same panel in a pop-up. Write **What should a good answer do?** in one sentence,
+such as "names each account more than 5% over budget", and press **Save the
+test**. The case joins the cases of the Agent the conversation ran, its evals,
+made on the first save, and the panel says "Saved to this agent's cases". A
+conversation that ran no Agent, or a customer Organization's conversation with a
+parent's shared Agent, has no cases of its Agent to join: there the panel says
+why and offers the download alone. **Run it now** runs that one case on the
+Agent as it is now, up to $2, and shows its tries and why each failed in place
+under the answer. The test is named after the conversation's title, with "-2"
+added when the Agent's cases already hold that name. The answer remembers its
+test: a line under it says how the test last ran, after a reload or on another
+device, and **Open the test** reopens it. For tests kept in git, **Download as a
+folder** saves the case as a zip:
 
 <Screen
   name="eval-make-test-case"

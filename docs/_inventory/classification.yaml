@@ -435,7 +435,7 @@ pages:
       A Score records how good a finished run was, as a person's thumbs with a
       comment, the three free run-health checks with their reasons, or an AI
       judge's verdict on four standard rubrics, switched on per Agent with a
-      sample rate and a monthly limit in its Quality tab, or an eval run's
+      sample rate and a monthly limit in its Quality tab's Checks, or an eval run's
       checks on one try, and the not-graded state; whoever sees the run sees its
       scores, read with `stigmer runs scores`.
     medium: none
@@ -453,7 +453,7 @@ pages:
     medium: screenshot-journey
     why:
       Two of its procedures are console forms the reader fills, Make a test
-      case on a run and Run evals on an Agent's Evals tab.
+      case on a run and Run evals from an Agent's Quality tab.
 
   # ── Reach an agent ─────────────────────────────────────────────────────
   channels:

@@ -1778,8 +1778,9 @@ verdict, or an eval run's checks on one try.
 #### Quality report
 
 How one Agent's live runs in one Organization were graded over the last 7 to 90
-days (runs, run-health, AI grading, thumbs), counted in total, per UTC day, and
-per Agent version. The top of the Agent's Quality tab.
+days (runs, run-health, AI grading, thumbs, and runs that ended with no answer),
+counted in total, per UTC day, and per Agent version. The Agent's Quality tab
+draws it: the Overview's squares and the Checks room's counts.
 
 - **Capitalize**: Lower case in prose ("the Agent's quality report"); "Quality"
   only as the tab's name.
@@ -1815,8 +1816,8 @@ the monthly spending limit, and the judge's model.
   for what it does; "scoring rule" in lower case for the setting itself.
 - **API surface**: `kind: ScoringRule`, prefix `srl` (ids minted while it was
   named Evaluator keep `evl`). proto: `agentic/scoringrule/v1/spec.proto`. Set
-  in the Agent's Quality tab in the console; there is no `apply` and no
-  manifest, so an Agent's YAML never carries grading criteria. CLI:
+  in the Agent's Quality tab, under Checks, in the console; there is no `apply`
+  and no manifest, so an Agent's YAML never carries grading criteria. CLI:
 
   ```bash
   stigmer get scoring-rule <id>
@@ -1882,15 +1883,16 @@ the plugin and without it and records the difference it makes. An eval run on an
 Agent is stamped with the Agent's version, so two versions compare side by side.
 
 - **User-facing alternative**: "eval run" in prose ("start an eval run", "the
-  Agent's eval runs"); "evals" for the feature and the tab. The cases are a
-  plugin's or the Agent's own "test cases".
+  Agent's eval runs"); "evals" for the feature, for the Agent's Quality tab's
+  Cases and Runs, and for a plugin's tab. The cases are a plugin's or the
+  Agent's own "test cases".
 - **Capitalize**: As the resource name in labels and reference pages
   (`kind: EvalRun`, display name "Eval Run"). In prose say "eval run" in lower
   case.
 - **API surface**: `kind: EvalRun`, prefix `evr`. proto:
-  `agentic/evalrun/v1/spec.proto`. Started from the Evals tab of an Agent or a
-  plugin in the console, or with `stigmer eval run`; there is no `apply`, no
-  update and no manifest. CLI:
+  `agentic/evalrun/v1/spec.proto`. Started from an Agent's Quality tab (Cases
+  and Runs) or a plugin's Evals tab in the console, or with `stigmer eval run`;
+  there is no `apply`, no update and no manifest. CLI:
 
   ```bash
   stigmer eval run --agent <agent>[@version] [--plugin <plugin>] [--cases-from <plugin>]... [--evals-version <digest|tag> | --without-agent-evals]
