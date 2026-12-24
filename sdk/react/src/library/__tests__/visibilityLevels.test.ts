@@ -74,5 +74,13 @@ describe("blueprintVisibilityLevels", () => {
       expect(level.lockedReason, `${level.label} must stay self-service`).toBeUndefined();
     }
   });
+
+  it("describes Private as only people with access, not only you", () => {
+    const priv = blueprintVisibilityLevels({ offersChildOrgs: false }).find(
+      (l) => l.value === ApiResourceVisibility.visibility_private,
+    );
+    expect(priv?.description).toBe("Only people with access");
+    expect(priv?.description).not.toContain("Only you can access");
+  });
 });
 
