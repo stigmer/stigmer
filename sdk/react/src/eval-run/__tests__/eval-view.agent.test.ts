@@ -216,6 +216,13 @@ describe("an eval run about an agent: its label and sections", () => {
     expect(names).toEqual(["abcdef0123456789"]);
   });
 
+  it("uses a name that already says Version as it is, never Version Version 3", () => {
+    const evalRun = agentEvalRunWith([], { id: "evr_3", version: "abcdef0123456789" });
+    expect(evalRunLabelOf(evalRun, "", utcMinuteOf, () => "Version 3")).toBe(
+      "Version 3 · started 2026-10-10 05:40 UTC",
+    );
+  });
+
   it("says the current version, never a namer's word for none, before the server stamps one", () => {
     const evalRun = agentEvalRunWith([], { id: "evr_3", version: "" });
     expect(evalRunLabelOf(evalRun, "", utcMinuteOf, () => "unversioned")).toBe(
