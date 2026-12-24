@@ -30,7 +30,10 @@ provider key: Stigmer runs no model of its own.
 - Your data or compliance posture requires everything on your infrastructure.
 - You already operate Postgres and Docker (or Kubernetes) and want full control.
 - One team uses the server, and your own OIDC provider handles sign-in.
-- You want your model calls never to leave your infrastructure.
+- You want to be able to keep model calls on your infrastructure. By default the
+  runner calls each provider's public API; serve the models from your own cloud
+  account or your own model server instead, as
+  [Run models in your own cloud](/docs/runners/model-backends) explains.
 
 **Choose Stigmer Enterprise if:**
 
