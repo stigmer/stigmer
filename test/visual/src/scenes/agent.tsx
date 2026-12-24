@@ -47,6 +47,8 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
+import type { Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
+import { RoutineQueryController } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/query_pb";
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
@@ -114,6 +116,12 @@ export interface AgentPage {
   readonly agent?: Agent;
   readonly versions?: ListAgentVersionsResponse;
   readonly channels?: readonly Channel[];
+  /** The routines that run it (Where it runs); none unless set. */
+  readonly routines?: readonly Routine[];
+  /** The agents that list it as a subagent (Where it runs), each answered to its own organization's read; none unless set. */
+  readonly listers?: readonly Agent[];
+  /** How the read of `listers` answers when it doesn't: held open, or refused by a server that didn't answer. */
+  readonly listersRead?: "hangs" | "fails";
   readonly vaults?: readonly Vault[];
   /** What its Quality tab reads; unanswered unless a scene opens that tab. */
   readonly quality?: AgentQuality;
@@ -204,7 +212,7 @@ export interface AgentEvals {
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts, save = { kind: "saves" }, versionReads, may, orgs }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], routines = [], listers = [], listersRead, vaults = [], quality, evals, takesVisibility = false, parts, save = { kind: "saves" }, versionReads, may, orgs }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     let current = agent;
     let history = versions;
@@ -233,7 +241,14 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         return versionReads.get(input.versionHash);
       },
       list: () => listOf(parts?.orgAgents, parts?.listsDown),
+      // The listers of the organization asked about, as the server scans only that one's agents.
+      listBySubagent: (input) => {
+        if (listersRead === "hangs") return new Promise<never>(() => undefined);
+        if (listersRead === "fails") throw new ConnectError("the agent store did not answer", Code.Unavailable);
+        return { entries: listers.filter((lister) => lister.metadata?.org === input.org), nextPageToken: "" };
+      },
     });
+    router.service(RoutineQueryController, { listByAgent: () => ({ entries: [...routines], nextPageToken: "" }) });
     router.service(SkillQueryController, {
       getByReference: (input) => {
         // A scene that names no skills answers as a server without the read, as before the pickers listed any.

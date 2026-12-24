@@ -297,9 +297,7 @@
       "ruled": {
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
-      }
+      "pending": {}
     },
     {
       "caption": "Any detail page: Didn't load",

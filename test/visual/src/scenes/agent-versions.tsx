@@ -206,7 +206,7 @@ const EXTRA_RULES = [
   "- Put the largest adjustment first.",
 ];
 
-const RECEIPT_MATCHER_V2 = "3c7346e3".repeat(8);
+export const RECEIPT_MATCHER_V2 = "3c7346e3".repeat(8);
 
 /** Each subagent's id, which a stored reference holds. */
 const SUBAGENT_IDS: Readonly<Record<string, string>> = {

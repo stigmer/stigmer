@@ -104,7 +104,6 @@ export type SceneId =
   | "agent-profile-gone-parts"
   | "agent-profile-sign-in"
   | "agent-profile-skill-warning"
-  | "agent-profile-channels"
   | "agent-profile-versions"
   | "agent-page-loading"
   | "agent-page-failed"
@@ -168,6 +167,29 @@ export type SceneId =
   | "agent-versions-sixty-failed"
   | "agent-versions-loading"
   | "agent-versions-failed"
+  | "agent-where"
+  | "agent-where-reader"
+  | "agent-where-guest"
+  | "agent-where-channels"
+  | "agent-where-routines"
+  | "agent-where-agents"
+  | "agent-where-guest-agents"
+  | "agent-where-none"
+  | "agent-where-none-channels"
+  | "agent-where-many"
+  | "agent-where-chtag"
+  | "agent-where-held"
+  | "agent-where-done"
+  | "agent-where-notag"
+  | "agent-where-update"
+  | "agent-where-delete"
+  | "agent-where-new-routine"
+  | "agent-where-loading"
+  | "agent-where-failch"
+  | "agent-where-failrt"
+  | "agent-where-failag"
+  | "agent-where-oss"
+  | "agent-where-oss-channels"
   | "agent-quality"
   | "agent-quality-reader"
   | "agent-quality-guest"
@@ -2080,12 +2102,6 @@ const LISTED: readonly Scene[] = [
     opens: [{ press: "Give this agent a computer", role: "switch" }],
   },
   {
-    id: "agent-profile-channels",
-    title: "Agent page, Channels: the ledger agent with no channel yet, offering to connect one",
-    widths: ["desktop"],
-    opens: [{ press: "Channels", role: "tab" }],
-  },
-  {
     id: "agent-profile-versions",
     title: "Agent page, Versions: the ledger reviewer's eight versions, newest first, each numbered with who saved it, its note, what it changed and how it did",
     widths: ["desktop", "narrow"],
@@ -2252,6 +2268,144 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Versions: the versions couldn't be read, the agent's header staying",
     widths: ["desktop"],
     opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-where",
+    title: "Agent page, Where it runs, Everywhere: version 8 for the chat link and the month-end routine, Slack on stable (version 7), Month-end close saved with 6, the nightly sweep held on 5",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-reader",
+    title: "Agent page, Where it runs, Everywhere, for a colleague who may only read it: no Change version, and not the nightly sweep they can't see",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-guest",
+    title: "Agent page, Where it runs, Everywhere, for someone at Globex: their own Globex controller, and Acme's channels and routines said to be Acme's",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-channels",
+    title: "Agent page, Where it runs, Channels: each card's version line, the chat link on the current version and Slack on stable, with Change version",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-routines",
+    title: "Agent page, Where it runs, Routines: Ada's month-end check with Change version, and Grace's nightly sweep, which only Grace can change",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Routines", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-agents",
+    title: "Agent page, Where it runs, Other agents: Month-end close saved with version 6, a newer version exists, with Update to version 8",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Other agents", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-guest-agents",
+    title: "Agent page, Where it runs, Other agents, for someone at Globex: only Globex's own agents are named",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Other agents", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-none",
+    title: "Agent page, Where it runs, a new agent nothing runs yet: what a channel, a routine and your app would do",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-none-channels",
+    title: "Agent page, Where it runs, Channels on a new agent: no channels yet, a chat link, Slack or WhatsApp to make",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-many",
+    title: "Agent page, Where it runs, 12 channels, 30 routines and 3 agents: four of each group shown and the rest counted",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-chtag",
+    title: "Agent page, Where it runs, Channels: Change version on the chat link, Follow a tag picked",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }, { press: "Change the version Month-end questions runs", role: "button" }, { press: "Follow a tag", role: "radio" }],
+  },
+  {
+    id: "agent-where-held",
+    title: "Agent page, Where it runs, Routines: Change version on the month-end check, Stay on one version picked",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Routines", role: "button", first: true }, { press: "Change version", role: "button", first: true }, { press: "Stay on one version", role: "radio" }],
+  },
+  {
+    id: "agent-where-done",
+    title: "Agent page, Where it runs, Everywhere right after Slack #finance moved to the current version: it joins version 8's group",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }, { press: "Change the version Slack #finance runs", role: "button" }, { press: "Follow the current version", role: "radio" }, { press: "Save", role: "button", exact: true }, { press: "Everywhere", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-notag",
+    title: "Agent page, Where it runs, Channels: the chat link names the tag nightly, which no version has, and every conversation it starts would be refused",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-update",
+    title: "Agent page, Where it runs, Other agents: Update Month-end close to version 8, what version 8 changed against 6 and what it doesn't change",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Other agents", role: "button", first: true }, { press: "Update to version 8", role: "button" }],
+  },
+  {
+    id: "agent-where-delete",
+    title: "Agent page, Where it runs: Delete asked first, naming the channels and routines that go with it, refused while Month-end close lists it",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Delete…", role: "button" }],
+  },
+  {
+    id: "agent-where-new-routine",
+    title: "Agent page, Where it runs, Routines: New routine, the routines page's form with this agent picked and its version asked",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Routines", role: "button", first: true }, { press: "New routine", role: "button", first: true }],
+  },
+  {
+    id: "agent-where-loading",
+    title: "Agent page, Where it runs while the places are read: each room's shape with grey lines",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-failch",
+    title: "Agent page, Where it runs, Everywhere when the channels couldn't be read: said, and the rest shown",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-failrt",
+    title: "Agent page, Where it runs, Everywhere when the routines couldn't be read: said, and the rest shown",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-failag",
+    title: "Agent page, Where it runs, Everywhere when the other agents couldn't be read: said, and the delete line can't name what lists it",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-oss",
+    title: "Agent page, Where it runs, Everywhere on a server that can't connect Slack or WhatsApp: a chat link and the routines",
+    widths: ["desktop"],
+    opens: [{ press: "Where it runs", role: "tab" }],
+  },
+  {
+    id: "agent-where-oss-channels",
+    title: "Agent page, Where it runs, Channels on a server that can't connect Slack or WhatsApp: the chat link is for people signed in to this server, said plainly",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Where it runs", role: "tab" }, { press: "Channels", role: "button", first: true }],
   },
   {
     id: "agent-quality",

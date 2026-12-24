@@ -18,6 +18,7 @@ import {
 import { agentComputerScene, agentLongInstructionsScene, agentProfileScene } from "./agent.tsx";
 import { agentQualityScene } from "./agent-quality.tsx";
 import { agentVersionsScene } from "./agent-versions.tsx";
+import { agentWhereScene } from "./agent-where.tsx";
 import { agentBareScene, agentGonePartsScene, agentLoadedScene, agentSignInScene, agentSkillWarningScene, bareAgentSavedByGrace, loadedAgentSavedByGrace, staleSaveByGrace } from "./agent-anatomy.tsx";
 import {
   agentPageReadScene,
@@ -249,7 +250,6 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-trouble-conflict": () => agentLoadedScene("owner", { save: { kind: "conflict" } }),
   "agent-bare-trouble-conflict": () => agentBareScene("owner", { save: { kind: "conflict" } }),
   "agent-make-it-yours-changed": () => agentMakeItYoursScene(true),
-  "agent-profile-channels": () => agentProfileScene("owner"),
   "agent-profile-versions": () => agentVersionsScene("main"),
   "agent-versions-reader": () => agentVersionsScene("main", "reader"),
   "agent-versions-guest": () => agentVersionsScene("main", "guest"),
@@ -278,6 +278,29 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-versions-sixty-failed": () => agentVersionsScene("sixty-failed"),
   "agent-versions-loading": () => agentVersionsScene("loading"),
   "agent-versions-failed": () => agentVersionsScene("failed"),
+  "agent-where": () => agentWhereScene("main"),
+  "agent-where-reader": () => agentWhereScene("main", "reader"),
+  "agent-where-guest": () => agentWhereScene("main", "guest"),
+  "agent-where-channels": () => agentWhereScene("main"),
+  "agent-where-routines": () => agentWhereScene("main"),
+  "agent-where-agents": () => agentWhereScene("main"),
+  "agent-where-guest-agents": () => agentWhereScene("main", "guest"),
+  "agent-where-none": () => agentWhereScene("none"),
+  "agent-where-none-channels": () => agentWhereScene("none"),
+  "agent-where-many": () => agentWhereScene("many"),
+  "agent-where-chtag": () => agentWhereScene("main"),
+  "agent-where-held": () => agentWhereScene("main"),
+  "agent-where-done": () => agentWhereScene("main"),
+  "agent-where-notag": () => agentWhereScene("notag"),
+  "agent-where-update": () => agentWhereScene("main"),
+  "agent-where-delete": () => agentWhereScene("main"),
+  "agent-where-new-routine": () => agentWhereScene("main"),
+  "agent-where-loading": () => agentWhereScene("loading"),
+  "agent-where-failch": () => agentWhereScene("failch"),
+  "agent-where-failrt": () => agentWhereScene("failrt"),
+  "agent-where-failag": () => agentWhereScene("failag"),
+  "agent-where-oss": () => agentWhereScene("oss"),
+  "agent-where-oss-channels": () => agentWhereScene("oss"),
   "agent-quality": () => agentQualityScene("main"),
   "agent-quality-reader": () => agentQualityScene("main", "reader"),
   "agent-quality-guest": () => agentQualityScene("main", "guest"),
