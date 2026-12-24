@@ -44,8 +44,9 @@ function handOffSentence(count: number): string {
 /**
  * The refusal's words for deleting `name`: its title, what to do, and each
  * listing agent as a row with a link and Open (a plain name without
- * `hrefOf`). Each agent shows its name when `listers` carries one, else
- * its slug.
+ * `hrefOf`, and then the sentence says where to remove it, not to open
+ * it). Each agent shows its name when `listers` carries one, else its
+ * slug.
  */
 export function agentStillInUse(
   name: string,
@@ -53,10 +54,13 @@ export function agentStillInUse(
   hrefOf?: (agent: ListingAgent) => string,
   renderLink?: RenderLink,
 ): ConfirmRefusal {
-  const each = listers.length === 1 ? "Open it" : "Open each one";
+  const what =
+    hrefOf !== undefined
+      ? `${listers.length === 1 ? "Open it" : "Open each one"}, remove it under Subagents`
+      : `Remove it from ${listers.length === 1 ? "that agent\u2019s" : "each one\u2019s"} Subagents`;
   return {
     title: `${name} is still in use.`,
-    description: `${handOffSentence(listers.length)} ${each}, remove it under Subagents, then delete it here. Nothing was deleted.`,
+    description: `${handOffSentence(listers.length)} ${what}, then delete it here. Nothing was deleted.`,
     content: (
       <ul className="stg:m-0 stg:list-none stg:divide-y stg:divide-border-muted stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:p-0">
         {listers.map((agent) => {

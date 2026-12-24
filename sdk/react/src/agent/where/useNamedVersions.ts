@@ -10,6 +10,11 @@
  * newest versions, costs one page. A tag no version holds reads the history
  * to its end, and is then known to be held by none.
  *
+ * The history is read again when the agent's current version moves (a
+ * save here or elsewhere), as Versions reads its own; a tag moved on
+ * Versions changes no current version, so Versions asks for the read
+ * itself (`refetch`).
+ *
  * A version is named as Quality and Versions name it ("Version 8", else its
  * tag, else the day it was applied: `versionNameOf`), so no two screens
  * call one version two names.
@@ -19,7 +24,7 @@
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { useAgentVersions, type VersionEntry } from "@stigmer/react-core";
 import { versionNameOf } from "../../score/quality-view.js";
@@ -66,6 +71,15 @@ export function useNamedVersions(
 ): NamedVersions {
   const history = useAgentVersions(agentOrg, agentSlug);
   const { versions, hasMore, loadMore, isLoadingMore, loadMoreError, isLoading, error, refetch, getSpec } = history;
+
+  // A save moves the current version: read the history again so the
+  // numbers, tags and Update's newer version follow.
+  const seenCurrent = useRef(current);
+  useEffect(() => {
+    if (seenCurrent.current === current) return;
+    seenCurrent.current = current;
+    refetch();
+  }, [current, refetch]);
 
   const byHash = useMemo(() => new Map(versions.map((version) => [version.id, version])), [versions]);
   const byTag = useMemo(() => {

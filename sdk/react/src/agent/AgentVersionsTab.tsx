@@ -179,9 +179,12 @@ export function AgentVersionsTab({
     ];
   };
 
+  // A tag or a Go back changes what the places' versions are named by:
+  // the page's read of them is read again too.
   const saved = (updated: Agent) => {
     onSaved?.(updated);
     refetch();
+    reach.versions.refetch();
   };
 
   if (opened?.view === "asItWas" && openedEntry !== undefined) {

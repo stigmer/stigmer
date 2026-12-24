@@ -231,11 +231,13 @@ its calls before its own.
 - **Pinned when saved.** Saving `month-end-close` pins each subagent to the
   version it names, or to its latest version when it names none. When the team
   improves `bank-reconciler`, `month-end-close` keeps the version it was saved
-  with, and the console says a newer version exists. Only two things move it:
-  pressing Update on `month-end-close` (on its own page, or on
-  `bank-reconciler`'s Where it runs), or applying a manifest that names no
-  version, which takes the latest. Saving `month-end-close` in the console for
-  any other change keeps the pin.
+  with, and the console says a newer version exists. Every save reads each
+  subagent's version again: one that names no version takes the latest, and one
+  that names a tag or a hash takes that. So pressing Update (on
+  `month-end-close`'s page, or on `bank-reconciler`'s Where it runs), applying a
+  manifest or saving through an SDK with no version moves the pin. Saving
+  `month-end-close` in the console for any other change keeps it, because the
+  console sends the pinned version back.
 - **One level.** A subagent cannot hand work on: saving an Agent that lists an
   Agent with subagents of its own is refused.
 - **Who may list one.** You can list only an Agent you can run, at most 20, and

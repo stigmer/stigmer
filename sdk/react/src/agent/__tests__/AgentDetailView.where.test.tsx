@@ -69,12 +69,14 @@ const V7 = "7".repeat(64);
 const V8 = "8".repeat(64);
 const DAY = (d: number) => new Date(Date.UTC(2026, 6, d, 12));
 
-function history() {
+/** The history, newest first, with `stable` on the version `stableAt` names. */
+function history(stableAt: string = V7) {
+  const stable = (hash: string) => (hash === stableAt ? { tag: "stable" } : {});
   return [
-    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)) }),
-    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, tag: "stable", appliedAt: timestampFromDate(DAY(7)) }),
-    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)) }),
-    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)) }),
+    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)), ...stable(V8) }),
+    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, appliedAt: timestampFromDate(DAY(7)), ...stable(V7) }),
+    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)), ...stable(V6) }),
+    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)), ...stable(V5) }),
   ];
 }
 
@@ -136,7 +138,7 @@ function lister(org: string): Agent {
 
 interface Setup {
   readonly guest?: boolean;
-  readonly channels?: Channel[];
+  readonly channels?: Channel[] | Unread;
   readonly routines?: Routine[] | Unread;
   readonly listers?: Agent[] | Unread | "unimplemented";
   /** Saves are refused with this message. */
@@ -152,7 +154,13 @@ function renderPage(setup: Setup = {}) {
   const channels = setup.channels ?? [channel("chn_month", "Month-end questions", "", "web"), channel("chn_finance", "Slack #finance", "stable", "slack")];
   const routines = setup.routines ?? [routine("rtn_sweep", "Nightly sweep", V5, "ida_me")];
   const listers = setup.listers ?? [lister(ACME_ID)];
-  const listByAgent = vi.fn(async () => ({ entries: channels, nextPageToken: "" }));
+  const listByAgent = vi.fn(async () => ({ entries: await answer(channels), nextPageToken: "" }));
+  // Tag it moves `stable`; the history read after it says so.
+  let stableAt = V7;
+  const tagVersion = vi.fn(async (input: { readonly versionHash: string }) => {
+    stableAt = input.versionHash;
+    return agent;
+  });
   const routinesByAgent = vi.fn(async () => ({ entries: await answer(routines), nextPageToken: "" }));
   const listBySubagent = vi.fn(async () => {
     if (listers === "unimplemented") throw new ConnectError("unknown method", Code.Unimplemented);
@@ -173,7 +181,8 @@ function renderPage(setup: Setup = {}) {
       update: agentUpdate,
       delete: agentDelete,
       listBySubagent,
-      listVersions: vi.fn(async () => ({ entries: history(), nextPageToken: "" })),
+      listVersions: vi.fn(async () => ({ entries: history(stableAt), nextPageToken: "" })),
+      tagVersion,
       // The routine form's agent field.
       list: vi.fn(async () => ({ entries: [agent], nextPageToken: "" })),
     },
@@ -361,6 +370,80 @@ describe("AgentDetailView's Where it runs", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete", hidden: true }));
     await waitFor(() => expect(agentDelete).toHaveBeenCalledWith("agt_ledger"));
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ id: "agt_ledger" }) })));
+  });
+
+  it("deletes nothing and stays on the page when Delete is declined", async () => {
+    const onDeleted = vi.fn();
+    const { agentDelete } = renderPage({ listers: [], props: { onDeleted } });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete…" }));
+    const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel", hidden: true }));
+    await waitFor(() => expect(screen.queryByText("Delete Ledger?")).toBeNull());
+    expect(agentDelete).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("says the channels and routines go with it, unnamed, while their read is still going or failed", async () => {
+    for (const [channels, words] of [
+      ["pending", "Its channels and routines go with it. This page is still reading which."],
+      ["fails", "Its channels and routines go with it. This page couldn\u2019t read which."],
+    ] as const) {
+      renderPage({ channels, listers: [], props: { onDeleted: vi.fn() } });
+      await screen.findByRole("tab", { name: /^Where it runs/ });
+      await openMenu(screen.getByRole("button", { name: "More actions" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+      const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+      expect(within(dialog).getByText(words)).toBeTruthy();
+      expect(within(dialog).queryByText("Nothing else.")).toBeNull();
+      expect(within(dialog).queryByText(/Routines you can.t see/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("lets a guest who may delete it delete it, whatever their own organization's agents list", async () => {
+    const { agentDelete } = renderPage({ guest: true, props: { onDeleted: vi.fn() } });
+    await screen.findByRole("tab", { name: /^Where it runs/ });
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+    expect(within(dialog).getByText(/^Its channels and routines in .+ go with it\.$/)).toBeTruthy();
+    expect(within(dialog).queryByText(/Can.t delete it yet/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete", hidden: true }));
+    await waitFor(() => expect(agentDelete).toHaveBeenCalledWith("agt_ledger"));
+  });
+
+  it("after Tag it on Versions, files each place by where the tag is now", async () => {
+    renderPage({ routines: [], listers: [] });
+    expect(within(await waitFor(() => group(/^Version 7/))).getByText("Slack #finance")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Versions/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Version 8\b/ }));
+    const heading = await screen.findByRole("heading", { level: 3, name: /^Version 8/ });
+    fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Tag it" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "stable" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tag version 8" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("tab", { name: /^Where it runs/ }));
+    await waitFor(() => expect(within(group(/^Version 8/)).getByText("Slack #finance")).toBeTruthy());
+    expect(screen.queryByRole("region", { name: /^Version 7/ })).toBeNull();
+  });
+
+  it("says why Update can't run on an agent whose list no longer names this one by id", async () => {
+    const listed = lister(ACME_ID);
+    const bySlug = create(AgentSchema, {
+      metadata: listed.metadata,
+      status: listed.status,
+      spec: { instructions: "Close the month.", subagents: [{ org: ACME_ID, slug: "ledger", version: V6 }] },
+    });
+    const { agentUpdate } = renderPage({ listers: [bySlug] });
+    await openRoom(/^Other agents/);
+    fireEvent.click(await screen.findByRole("button", { name: /^Update to version 8/ }));
+    const dialog = (await screen.findByText(/^Update Month-end close to /)).closest("dialog") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update", hidden: true }));
+    expect((await within(dialog).findByRole("alert", { hidden: true })).textContent).toBe(
+      "Month-end close doesn\u2019t list Ledger as a subagent any more, so there is nothing to update.",
+    );
+    expect(agentUpdate).not.toHaveBeenCalled();
   });
 
   it("opens Delete refused while an agent the viewer can see lists it", async () => {
