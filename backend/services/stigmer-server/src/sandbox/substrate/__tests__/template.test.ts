@@ -419,6 +419,14 @@ describe("the template's name, the network lanes (stigmer#2984) and each sandbox
     expect(nameOf({ ...config, serverRelease: "" }, wide)).toBe(base);
   });
 
+  it("keeps the name across a regeneration of Substrate's stubs, so a new Substrate release restarts no sandbox", () => {
+    // Literal names: the hash covers the template's binary encoding, which
+    // regenerated stubs must leave byte for byte as it was for the same
+    // fields set (stigmer/stigmer#3782).
+    expect(nameOf(config, settings)).toBe("stigmer-runner-50f0879ed848");
+    expect(base).toBe("stigmer-runner-b6e09df02d2c");
+  });
+
   it.each([
     [
       "an operator's cleartext destination narrowed",

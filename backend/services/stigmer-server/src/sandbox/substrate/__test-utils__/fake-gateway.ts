@@ -10,7 +10,11 @@
  * missing and replaced when its rules differ, as the real gateway does.
  * Workers are names with a state; an actor may name the worker hosting it,
  * and a suspend unassigns it, as Substrate does. Each suspend's durability
- * is recorded in `suspensions`.
+ * is recorded in `suspensions`. A suspend, resume or revert given a
+ * precondition checks it first, as Substrate does under the actor's lease
+ * before any shortcut (uid, then version; ABORTED, in Substrate's words),
+ * and a move acts at the version read, as the real gateway does; every
+ * state change and move bumps the version.
  */
 import { equals } from "@bufbuild/protobuf";
 
@@ -20,18 +24,20 @@ import {
   type EgressRule,
 } from "../gen/api/ateapi/v1/ateapi_pb.js";
 import type { RunnerEnvironment } from "../../environment.js";
-import type {
-  AtespaceGrant,
-  AtespaceOutcome,
-  AtespacePolicyOutcome,
-  SubstrateActorView,
-  SubstrateCrashView,
-  SubstrateGateway,
-  SubstrateSandboxState,
-  SubstrateSuspendOptions,
-  SubstrateTemplateView,
-  SubstrateWorkerState,
-  SubstrateWorkerView,
+import {
+  SubstrateAbortedError,
+  type AtespaceGrant,
+  type AtespaceOutcome,
+  type AtespacePolicyOutcome,
+  type SubstrateActorPrecondition,
+  type SubstrateActorView,
+  type SubstrateCrashView,
+  type SubstrateGateway,
+  type SubstrateSandboxState,
+  type SubstrateSuspendCall,
+  type SubstrateTemplateView,
+  type SubstrateWorkerState,
+  type SubstrateWorkerView,
 } from "../gateway.js";
 
 type Method = keyof SubstrateGateway;
@@ -70,6 +76,12 @@ export class FakeSubstrate implements SubstrateGateway {
   readonly workers = new Map<string, SubstrateWorkerState>();
   /** Every suspend that reached an actor, in order, with its durability. */
   readonly suspensions: Array<{ name: string; durable: boolean }> = [];
+  /** Every suspend, resume and revert that reached an actor, with the precondition it carried. */
+  readonly preconditions: Array<{
+    call: "suspendActor" | "resumeActor" | "revertActor";
+    name: string;
+    precondition: SubstrateActorPrecondition | undefined;
+  }> = [];
   /** Failures to throw, per method, oldest first. */
   readonly failures = new Map<
     Method,
@@ -154,6 +166,28 @@ export class FakeSubstrate implements SubstrateGateway {
     if (!ok) throw new Error(`FailedPrecondition: ${what} for ${name}`);
   }
 
+  /** Substrate's check of a call's precondition (store.Precondition), in its words. */
+  private stillTheActorRead(
+    call: "suspendActor" | "resumeActor" | "revertActor",
+    actor: FakeActor,
+    expected: SubstrateActorPrecondition | undefined,
+  ): void {
+    this.preconditions.push({ call, name: actor.name, precondition: expected });
+    if (expected === undefined) return;
+    if (expected.uid !== "" && expected.uid !== actor.uid)
+      throw new SubstrateAbortedError(
+        `Actor ${actor.name} does not have uid ${expected.uid}`,
+      );
+    if (
+      expected.version !== undefined &&
+      expected.version !== 0n &&
+      expected.version !== actor.version
+    )
+      throw new SubstrateAbortedError(
+        `Actor ${actor.name} is not at version ${expected.version}, please retry`,
+      );
+  }
+
   async ensureAtespace(): Promise<AtespaceOutcome> {
     this.enter("ensureAtespace", "");
     return { policy: this.atespacePolicy, grants: this.atespaceGrants };
@@ -190,21 +224,29 @@ export class FakeSubstrate implements SubstrateGateway {
   async moveActor(
     actor: SubstrateActorView,
     template: string,
-  ): Promise<"moved" | "refused"> {
+  ): Promise<SubstrateActorView | "refused"> {
     this.enter("moveActor", actor.name);
     const stored = this.need(actor.name);
+    if (stored.uid !== actor.uid || stored.version !== actor.version)
+      throw new SubstrateAbortedError(
+        `actor ${actor.name} changed since it was read`,
+      );
     // Substrate answers FAILED_PRECONDITION for a missing target template
     // and an actor not asleep, as for volumes that differ.
     if (this.refuseMoves || stored.state !== "suspended" || !this.templates.has(template))
       return "refused";
     stored.template = template;
     stored.version += 1n;
-    return "moved";
+    return view(stored);
   }
 
-  async resumeActor(name: string): Promise<void> {
+  async resumeActor(
+    name: string,
+    precondition?: SubstrateActorPrecondition,
+  ): Promise<void> {
     this.enter("resumeActor", name);
     const actor = this.need(name);
+    this.stillTheActorRead("resumeActor", actor, precondition);
     if (actor.state === "running") return;
     this.precondition(
       name,
@@ -216,10 +258,11 @@ export class FakeSubstrate implements SubstrateGateway {
 
   async suspendActor(
     name: string,
-    options?: SubstrateSuspendOptions,
+    options?: SubstrateSuspendCall,
   ): Promise<void> {
     this.enter("suspendActor", name);
     const actor = this.need(name);
+    this.stillTheActorRead("suspendActor", actor, options?.precondition);
     this.suspensions.push({ name, durable: options?.durable === true });
     if (actor.state === "suspended") return;
     this.precondition(
@@ -231,9 +274,13 @@ export class FakeSubstrate implements SubstrateGateway {
     delete actor.worker;
   }
 
-  async revertActor(name: string): Promise<void> {
+  async revertActor(
+    name: string,
+    precondition?: SubstrateActorPrecondition,
+  ): Promise<void> {
     this.enter("revertActor", name);
     const actor = this.need(name);
+    this.stillTheActorRead("revertActor", actor, precondition);
     this.precondition(
       name,
       actor.state === "crashed",

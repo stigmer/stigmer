@@ -868,15 +868,16 @@ conversations.
 
 What the driver needs:
 
-- **Agent Substrate v1.0.x or v1.1.x.** The server's calls are generated from
-  Substrate v1.0.0, and Substrate upgrades the programs that call it last: an
+- **Agent Substrate v1.1.x or v1.2.x.** The server's calls are generated from
+  Substrate v1.1.0, and Substrate upgrades the programs that call it last: an
   older client talking to a newer control plane is a supported pair, one minor
   release apart, and a newer client talking to an older one isn't. So the server
-  runs against v1.0 and v1.1, and never against a release before 1.0: v1.0.0
-  moved the API to the `substrate.ateapi.v1` package, so a server built for an
-  earlier release can't call it at all. Install it from a checkout of the
-  release with Substrate's published images, v1.0.1 here:
-  `go run ./cmd/ate-setup deploy ate-system --image-repo ghcr.io/agent-substrate/substrate --image-tag v1.0.1 --credential-provider='{"enabled":false}'`,
+  runs against v1.1 and v1.2, and never against an older release: when it puts a
+  sandbox to sleep, wakes it or recovers it after a crash, it names the sandbox
+  it read, so two servers, or a message racing the idle sweep, never act on a
+  sandbox that changed in between, and v1.0 refuses those calls. Install it from
+  a checkout of the release with Substrate's published images, v1.1.0 here:
+  `go run ./cmd/ate-setup deploy ate-system --image-repo ghcr.io/agent-substrate/substrate --image-tag v1.1.0 --credential-provider='{"enabled":false}'`,
   with the flags below and Substrate's own storage settings
   (`--storage-bucket-name`, or `--snapshot-location`). `ate-setup` requires a
   credential provider; Stigmer turns it off, because the server pushes a
@@ -886,15 +887,15 @@ What the driver needs:
   the same window. From 1.0, you upgrade Substrate one minor release at a time,
   in place, Substrate first and Stigmer after: the server you run keeps working
   on the next minor release, and a later Stigmer release, naming the next range
-  here, follows once your Substrate has moved. Against a release outside the
-  range this guide names, the first Session fails with a message naming the
-  releases the server runs against. On GKE, the install also needs a service
-  account of its own for snapshot transfers (`--snapshot-transfer-gsa-name`) and
-  an asset bucket beside the snapshot bucket, which
-  `tools/setup-gcp create bucket` and `create iam` in
+  here, follows once your Substrate has moved. So a v1.0 install moves Substrate
+  to v1.1 first, then Stigmer. Against a release outside the range this guide
+  names, the first Session fails with a message naming the releases the server
+  runs against. On GKE, the install also needs a service account of its own for
+  snapshot transfers (`--snapshot-transfer-gsa-name`) and an asset bucket beside
+  the snapshot bucket, which `tools/setup-gcp create bucket` and `create iam` in
   [substrate-gke](https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/README.md)
   make (Substrate's
-  [operator install guide](https://github.com/agent-substrate/substrate/blob/v1.0.1/docs/guides/operator-install.md)).
+  [operator install guide](https://github.com/agent-substrate/substrate/blob/v1.1.0/docs/guides/operator-install.md)).
   Add `--sandbox-classes=gvisor` unless you also run microVM sandboxes.
 - **Its Control API**: `STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT` (an `https://`
   URL; in the cluster, `https://api.ate-system.svc:443`), the CA that signs it

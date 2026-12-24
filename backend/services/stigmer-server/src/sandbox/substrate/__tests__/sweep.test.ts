@@ -8,6 +8,10 @@
  *   - a turn that arrives while the suspend is in flight resumes the
  *     sandbox at once;
  *   - each action is re-decided from fresh reads inside the actor's queue;
+ *   - a suspend acts only on the actor its re-decision read (Substrate's
+ *     precondition): one another server put to sleep and a turn woke in
+ *     between is refused, logged with Substrate's words and left awake,
+ *     and the next pass judges it afresh;
  *   - the pass decides from the reader's cheap read and every act from
  *     its full read, so a cheap read that lags a recovered run costs a
  *     refused act, and the next pass decides from the healed read;
@@ -616,6 +620,42 @@ describe("failures and races", () => {
     h.substrate.actors.clear();
     await h.pass();
     expect(warned).toEqual([]);
+  });
+
+  it("a sandbox put to sleep and woken elsewhere between the re-decision's read and the suspend is refused, logged and left awake; the next pass judges it afresh", async () => {
+    const warned: LogEntry[] = [];
+    const h = harness(
+      createLogger({
+        level: "warn",
+        pretty: false,
+        write: () => {},
+        sink: (entry) => warned.push(entry),
+      }),
+    );
+    const name = known(h, "ses_a", "running", 6 * MIN);
+    const stored = h.substrate.actors.get(name)!;
+    let raced = false;
+    h.sessions.onRead = () => {
+      // The guard's full read, after it read the actor: another server
+      // suspends the sandbox and a turn wakes it again meanwhile.
+      if (!raced && h.sessions.kinds.at(-1) === "full") {
+        raced = true;
+        stored.version += 2n;
+      }
+    };
+    await h.pass();
+    expect(stored.state).toBe("running");
+    expect(warned).toContainEqual(
+      expect.objectContaining({
+        message: "Substrate idle sweep skipped a sandbox",
+        fields: {
+          actor: name,
+          error: `Actor ${name} is not at version 1, please retry`,
+        },
+      }),
+    );
+    await h.pass();
+    expect(stored.state).toBe("suspended");
   });
 
   it("a sandbox gone between the pass's read and its queue is left alone", async () => {

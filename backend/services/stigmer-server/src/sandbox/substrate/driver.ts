@@ -60,8 +60,14 @@
  * and woken on the current template), `crashed` (reverted, then brought
  * up). A state in transition that the ensure waits out names nothing.
  *
- * Any call answering ABORTED (another operation holds the actor, or it
- * crashed while resuming) sends the ensure back to reading the actor; no
+ * Every wake, suspend and revert the ensure makes acts only on the actor
+ * it read: at its uid and version, Substrate's precondition (gateway.ts).
+ * A wake acts at the version the move to the current template left (an
+ * egress policy is a row of its own, so writing it moves no version).
+ * Any call answering ABORTED (another operation holds the actor, it
+ * crashed while resuming, or it is no longer the actor read: another
+ * server woke, suspended or reverted it) sends the ensure back to reading
+ * the actor; no
  * free worker is thrown unretried as SandboxNoRoomError, the contract's
  * "no room" (provisioner.ts): a session's turn asks again while it waits
  * for room, and the connect lane refuses. The walk is bounded, so an actor
@@ -111,7 +117,9 @@
  * runner, and fails the ensure. It remembers those runners in memory, not
  * only for the ensure that woke them, so the check holds when that ensure
  * was cut short (a failed push, a suspend Substrate turned away) and a
- * later one finds the actor running. Only a runner older than
+ * later one finds the actor running. A wake Substrate refused because the
+ * actor was no longer the one read started nothing here, so it is not
+ * remembered: the runner in it is another server's. Only a runner older than
  * this process may answer `secrets_changed` honestly. The router being
  * reachable by this server alone is what keeps a foreign push from
  * happening (egress.ts); this catches it if it does.
@@ -185,6 +193,7 @@ import {
   SubstrateAbortedError,
   SubstrateNoWorkerError,
   SubstratePermissionError,
+  type SubstrateActorPrecondition,
   type SubstrateActorView,
   type SubstrateGateway,
   type SubstrateSandboxState,
@@ -280,8 +289,12 @@ export interface SubstrateMaintenance {
 export interface SubstrateSandboxLifecycle {
   /**
    * Suspends; with a guard, only if it proceeds, and thawed again if it is
-   * no longer idle afterwards. `durable` returns only once the snapshot is
-   * in storage: for a sandbox whose worker is leaving (`draining`).
+   * no longer idle afterwards. A guarded suspend acts only on the actor
+   * the guard judged: one another server put to sleep and woke since is
+   * refused, thrown as SubstrateAbortedError like any other ABORTED, for
+   * the caller's next pass to judge afresh. `durable` returns only once
+   * the snapshot is in storage: for a sandbox whose worker is leaving
+   * (`draining`).
    */
   suspend(
     scope: SandboxScope,
@@ -556,7 +569,7 @@ export function newSubstrateSandboxDriverOverGateway(
    */
   async function moveToCurrent(actor: SubstrateActorView): Promise<boolean> {
     if (actor.template === keeper.name || !keeper.readyNow()) return false;
-    if ((await move(actor)) === "moved") return true;
+    if ((await move(actor)) !== "refused") return true;
     if (!refusedMoves.has(actor.name)) {
       refusedMoves.add(actor.name);
       logger.warn(
@@ -567,10 +580,12 @@ export function newSubstrateSandboxDriverOverGateway(
     return false;
   }
 
-  /** One move to the current template, logged when it lands. */
-  async function move(actor: SubstrateActorView): Promise<"moved" | "refused"> {
+  /** One move to the current template, logged when it lands; the moved actor, or "refused". */
+  async function move(
+    actor: SubstrateActorView,
+  ): Promise<SubstrateActorView | "refused"> {
     const moved = await gateway.moveActor(actor, keeper.name);
-    if (moved === "moved") {
+    if (moved !== "refused") {
       logger.info("Substrate sandbox moved to the current template", {
         actor: actor.name,
         from: actor.template,
@@ -590,13 +605,17 @@ export function newSubstrateSandboxDriverOverGateway(
    * does; an actor no longer asleep at the version read sends the walk
    * back to reading it (ABORTED), or fails as being deleted. Only a
    * refusal with the template there and the actor still asleep is files
-   * that cannot be carried.
+   * that cannot be carried. Returns the actor on the current template, as
+   * read or as the move left it, which is the version its wake acts at.
    */
-  async function carryToCurrent(actor: SubstrateActorView): Promise<void> {
-    if (actor.template === keeper.name) return;
+  async function carryToCurrent(
+    actor: SubstrateActorView,
+  ): Promise<SubstrateActorView> {
+    if (actor.template === keeper.name) return actor;
     for (let attempt = 0; ; attempt += 1) {
       await keeper.ready();
-      if ((await move(actor)) === "moved") return;
+      const moved = await move(actor);
+      if (moved !== "refused") return moved;
       if ((await gateway.getTemplate(keeper.name)) !== undefined) break;
       if (attempt > 0) {
         throw new Error(
@@ -689,10 +708,9 @@ export function newSubstrateSandboxDriverOverGateway(
               // A wake starts a fresh waiter, so this push is its first: a
               // refusal means another push won it (attach).
               path ??= "suspended";
-              await carryToCurrent(actor);
+              const current = await carryToCurrent(actor);
               await reconcileEgress(name, facts, true);
-              startedHere.add(name);
-              await gateway.resumeActor(name);
+              await wake(name, current);
               await attach(scope, name, facts);
               ensured();
               return;
@@ -707,7 +725,7 @@ export function newSubstrateSandboxDriverOverGateway(
                   "Substrate sandbox started under another configuration; restarting it on the current template",
                   { scope, id, actor: name, from: actor.template, to: keeper.name },
                 );
-                await gateway.suspendActor(name);
+                await gateway.suspendActor(name, { precondition: actor });
                 continue;
               }
               path ??= "running";
@@ -723,7 +741,7 @@ export function newSubstrateSandboxDriverOverGateway(
                   "Substrate sandbox was killed for exceeding its memory limit; reverting it and ending the turn",
                   { scope, id, actor: name, crash: actor.crash.message },
                 );
-                await gateway.revertActor(name);
+                await gateway.revertActor(name, actor);
                 throw new SandboxOutOfMemoryError(
                   `Substrate killed sandbox ${name} for exceeding its memory limit: ${actor.crash.message}`,
                 );
@@ -733,7 +751,7 @@ export function newSubstrateSandboxDriverOverGateway(
                 id,
                 actor: name,
               });
-              await gateway.revertActor(name);
+              await gateway.revertActor(name, actor);
               continue;
             case "deleting":
               throw new Error(`sandbox ${name} is being deleted`);
@@ -765,6 +783,26 @@ export function newSubstrateSandboxDriverOverGateway(
         `sandbox ${name} did not settle after ${MAX_TRANSITIONS} state changes`,
       );
     });
+  }
+
+  /**
+   * Wakes the actor, at the precondition given, remembering that this
+   * process started its runner; a wake Substrate refused as no longer the
+   * actor read started nothing, so it is forgotten again (module header).
+   */
+  async function wake(
+    name: string,
+    precondition: SubstrateActorPrecondition | undefined,
+  ): Promise<void> {
+    const before = startedHere.has(name);
+    startedHere.add(name);
+    try {
+      await gateway.resumeActor(name, precondition);
+    } catch (error) {
+      if (error instanceof SubstrateAbortedError && !before)
+        startedHere.delete(name);
+      throw error;
+    }
   }
 
   /** Pushes the attachment; a rotated secret on a runner older than this process is logged (module header). */
@@ -829,7 +867,7 @@ export function newSubstrateSandboxDriverOverGateway(
     guard: SubstrateSleepGuard | undefined,
   ): Promise<"done" | "skipped"> {
     const answer = await serialize(name, async () => {
-      const answer = await asked(name, guard);
+      const { answer } = await asked(name, guard);
       if (answer === "proceed") await gateway.deleteActor(name);
       return answer;
     });
@@ -872,28 +910,45 @@ export function newSubstrateSandboxDriverOverGateway(
 
   /**
    * Asks a guard about the actor as it is now: no guard proceeds, and an
-   * actor that is gone never does (it is never asked about).
+   * actor that is gone never does (it is never asked about). A guard that
+   * proceeds hands back the actor it was asked about, which the call it
+   * allowed acts on (module header); with no guard nothing was read.
    */
   async function asked(
     name: string,
     guard: SubstrateSleepGuard | undefined,
-  ): Promise<"proceed" | "refused" | "gone"> {
-    if (guard === undefined) return "proceed";
+  ): Promise<
+    | { readonly answer: "proceed"; readonly read?: SubstrateActorView }
+    | { readonly answer: "refused" | "gone" }
+  > {
+    if (guard === undefined) return { answer: "proceed" };
     const actor = await gateway.getActor(name);
-    if (actor === undefined) return "gone";
-    return (await guard.proceed(summaryOf(actor))) ? "proceed" : "refused";
+    if (actor === undefined) return { answer: "gone" };
+    return (await guard.proceed(summaryOf(actor)))
+      ? { answer: "proceed", read: actor }
+      : { answer: "refused" };
   }
 
   const lifecycle: SubstrateSandboxLifecycle = {
     suspend: (scope, id, guard, options) => {
       const name = sandboxBaseName(scope, id);
       return serialize(name, async (): Promise<SubstrateSleepOutcome> => {
-        if ((await asked(name, guard)) !== "proceed") return "skipped";
-        await gateway.suspendActor(name, options);
+        const asking = await asked(name, guard);
+        if (asking.answer !== "proceed") return "skipped";
+        // Only the actor the guard judged: one another server has put to
+        // sleep and woken since is refused (ABORTED), and thrown as any
+        // ABORTED is, for the caller's next pass to judge afresh.
+        const read = asking.read;
+        await gateway.suspendActor(name, {
+          ...options,
+          ...(read !== undefined ? { precondition: read } : {}),
+        });
         if (guard !== undefined && !(await guard.stillIdle())) {
-          // A fresh runner, which the turn's own ensure pushes to.
-          startedHere.add(name);
-          await gateway.resumeActor(name);
+          // A fresh runner, which the turn's own ensure pushes to. The
+          // thaw names the actor's uid alone: this server's own
+          // asynchronous suspend moves the version when its upload lands,
+          // which says nothing about who holds the actor.
+          await wake(name, read !== undefined ? { uid: read.uid } : undefined);
           return "thawed";
         }
         return "done";

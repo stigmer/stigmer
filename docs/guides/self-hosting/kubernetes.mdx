@@ -451,6 +451,12 @@ substrate:
   sandbox starts from, so the first Session starts without waiting for it.
 - **Its certificate authorities**, which the operator generates, are valid for
   10 years, and nothing rotates them yet.
+- **A new minor release of Agent Substrate** in an operator upgrade isn't
+  applied to the one the operator installed: the status refuses the move in
+  words, and Stigmer keeps running on the installed release. Stay on the
+  operator release that carries it, or reinstall: [delete](#delete) the
+  `Stigmer` and declare it again, which starts every Session's sandbox empty.
+  Patch releases move in place.
 - **On a development cluster** such as kind, a sandbox image built on your
   machine reaches the workers through the cluster's local registry: install the
   operator with `--set localRegistry=kind-registry:5000`.

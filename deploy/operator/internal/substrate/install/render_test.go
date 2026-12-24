@@ -303,8 +303,11 @@ func TestUpgradeSteps(t *testing.T) {
 	}{
 		{"v1.0.1", "v1.0.1", true},
 		{"v1.0.0", "v1.0.9", true},
-		{"v1.0.9", "v1.1.0", true},
-		{"v1.1.0", "v1.0.3", true},
+		{"v1.1.4", "v1.1.0", true},
+		// A minor move, up or back, waits for the ordered walk
+		// (stigmer/stigmer#4105).
+		{"v1.0.9", "v1.1.0", false},
+		{"v1.1.0", "v1.0.3", false},
 		{"v1.0.1", "v1.2.0", false},
 		{"v1.3.0", "v1.1.0", false},
 		{"v1.4.0", "v2.0.0", false},
@@ -343,8 +346,11 @@ func TestTheReleaseMatchesTheServerAndTheMakefile(t *testing.T) {
 	if m == nil {
 		t.Fatal("release.ts has no SUBSTRATE_RELEASE")
 	}
-	if smaj, smin, _ := majorMinor(string(m[1])); smaj != major || smin != minor {
-		t.Fatalf("the operator installs Agent Substrate %s and the server speaks %s: their major and minor must match", version, m[1])
+	// The server runs against a control plane at its stubs' minor release or
+	// the next (release.ts), so the operator installs one of those two and
+	// never one older than the stubs.
+	if smaj, smin, _ := majorMinor(string(m[1])); smaj != major || (minor != smin && minor != smin+1) {
+		t.Fatalf("the operator installs Agent Substrate %s and the server speaks %s: the server runs against its own major and minor or the next minor, so the operator must install one of those", version, m[1])
 	}
 	makefile, err := os.ReadFile(filepath.Join(repoRoot(t), "deploy/operator/Makefile"))
 	if err != nil {

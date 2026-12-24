@@ -16,7 +16,8 @@
 // still converging, saying what it waits for:
 //
 //  1. preflight: the cluster serves the pod-certificate and trust-bundle
-//     APIs, and the step from the installed release is one Substrate allows;
+//     APIs, and the installed release is this one's major and minor (a
+//     patch moves in place; a minor move is refused, below);
 //  2. namespaces, definitions, roles and the admission policy;
 //  3. the key material, created once and never replaced, the API server's
 //     configuration, the snapshot store's credentials, the gVisor
@@ -366,6 +367,34 @@ func controlPlaneObjects(r *release, s Settings, envHash string) ([]*unstructure
 	return out, nil
 }
 
+// retired names what an earlier Agent Substrate release this operator
+// carried installed and the embedded one no longer does. A cluster first
+// installed at that release still holds it, stamped, so the janitor removes
+// it too (Retired). A release dropped from here may leave its objects behind
+// on a cluster that skipped every operator release carrying this list.
+var retired = []struct{ apiVersion, kind, name string }{
+	// v1.0.x's external-volume driver configuration; v1.1.0 dropped its
+	// definition and keeps the API server's and atelet's grants on it only
+	// for the roll (manifests/substrate/ate-api-server.yaml, atelet.yaml).
+	{"apiextensions.k8s.io/v1", "CustomResourceDefinition", "csidriverconfigs.ate.dev"},
+}
+
+// Retired is every object an earlier release installed that the embedded
+// one does not, by kind and name: what the janitor also removes once no
+// Stigmer remains, so a Substrate the operator installed at that release
+// leaves nothing behind.
+func Retired() []*unstructured.Unstructured {
+	out := make([]*unstructured.Unstructured, 0, len(retired))
+	for _, r := range retired {
+		u := &unstructured.Unstructured{}
+		u.SetAPIVersion(r.apiVersion)
+		u.SetKind(r.kind)
+		u.SetName(r.name)
+		out = append(out, u)
+	}
+	return out
+}
+
 // Objects is every object an install applies, by kind and name: what the
 // janitor may remove once no Stigmer remains. The trust bundles Substrate's
 // controllers create are not here; they go with their namespaces.
@@ -441,9 +470,18 @@ func preflight(ctx context.Context, cl Cluster, r *release) (Result, error) {
 	return Result{}, nil
 }
 
-// upgradeProblem is why a move between two releases is not one Substrate
-// supports, or empty: patches move freely, minors one at a time and back
-// one, and a major never in place.
+// upgradeProblem is why this operator does not move an installed release
+// to its own in place, or empty: patches move freely, and nothing else
+// does. Substrate moves a minor release in its own order, each node's
+// atelet and the workers before the API server, which must never be newer
+// than a worker (its docs/guides/upgrade.md and
+// docs/reference/version-skew-policy.md at v1.1.0). Reconcile applies the
+// control plane and atelet in one phase and the sandboxes component the
+// workers' image only after it, the unsupported pair, so a minor move, up
+// or back, is refused until the installer walks Substrate's order
+// (stigmer/stigmer#4105). A refusal leaves the installed Substrate and
+// the server on it serving, since the server waits on the sandboxes. A
+// major is never in place.
 func upgradeProblem(from, to string) string {
 	fromMajor, fromMinor, okFrom := majorMinor(from)
 	toMajor, toMinor, okTo := majorMinor(to)
@@ -452,10 +490,9 @@ func upgradeProblem(from, to string) string {
 		return fmt.Sprintf("Agent Substrate %s is installed and this operator carries %s, and one of them is not a release version", from, to)
 	case fromMajor != toMajor:
 		return fmt.Sprintf("Agent Substrate %s is installed and this operator carries %s: a new major release is a fresh install, so remove the Stigmer and let the operator clean up first", from, to)
-	case toMinor > fromMinor+1:
-		return fmt.Sprintf("Agent Substrate %s is installed and this operator carries %s: Substrate moves one minor release at a time, so upgrade through an operator that carries v%d.%d first", from, to, fromMajor, fromMinor+1)
-	case toMinor < fromMinor-1:
-		return fmt.Sprintf("Agent Substrate %s is installed and this operator carries %s: Substrate rolls back only one minor release", from, to)
+	case fromMinor != toMinor:
+		return fmt.Sprintf("Agent Substrate %s is installed and this operator carries %s: Substrate moves a minor release in its own order, each node's agent and the workers before the API server, and this operator does not walk that order yet, so it leaves the installed Substrate and the server on it as they are. "+
+			"Run the operator release that carries Agent Substrate v%d.%d, or reinstall: delete the Stigmer, let the operator clean up, and declare it again, which starts every Session's sandbox empty", from, to, fromMajor, fromMinor)
 	}
 	return ""
 }

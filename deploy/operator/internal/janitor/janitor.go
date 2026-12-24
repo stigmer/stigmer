@@ -16,7 +16,9 @@
 //     API, withdrawn under the field manager that set it;
 //  3. Agent Substrate, once no WorkerPool remains anywhere: its two
 //     namespaces take its database, its key material and (through their
-//     owner references) the trust bundles its controllers wrote;
+//     owner references) the trust bundles its controllers wrote, and what
+//     an earlier release the operator carried installed and this one
+//     dropped goes with it (install.Retired);
 //  4. agent-sandbox, once no Sandbox remains anywhere;
 //  5. the backup plugin, once no ObjectStore and no database pod remains;
 //  6. CloudNativePG, once no Cluster and no database pod remains.
@@ -175,6 +177,16 @@ const cnpgJobRoleLabel = "cnpg.io/jobRole"
 // clusterGVK is a CloudNativePG database.
 var clusterGVK = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}
 
+// substrateObjects is what the operator applied for Agent Substrate, with
+// what an earlier release it carried applied and the embedded one dropped.
+func substrateObjects() ([]*unstructured.Unstructured, error) {
+	objs, err := install.Objects()
+	if err != nil {
+		return nil, err
+	}
+	return append(objs, install.Retired()...), nil
+}
+
 // prerequisites is every cluster-level piece, in the order they come down.
 func prerequisites() []prerequisite {
 	return []prerequisite{
@@ -182,7 +194,7 @@ func prerequisites() []prerequisite {
 			name:      "Agent Substrate",
 			crd:       substrate.WorkerPoolCRD,
 			instances: []schema.GroupVersionKind{render.SubstratePoolGVK},
-			manifests: install.Objects,
+			manifests: substrateObjects,
 		},
 		{
 			name:      "agent-sandbox",

@@ -32,6 +32,7 @@ import (
 
 	stigmerv1 "github.com/stigmer/stigmer/deploy/operator/api/v1"
 	"github.com/stigmer/stigmer/deploy/operator/internal/render"
+	"github.com/stigmer/stigmer/deploy/operator/internal/substrate"
 )
 
 const (
@@ -342,4 +343,25 @@ func clustersFailWith(err error) interceptor.Funcs {
 		}
 		return c.List(ctx, list, opts...)
 	}}
+}
+
+// A Substrate the operator installed at an earlier release still holds what
+// that release made and the embedded one dropped, stamped: the sweep takes it
+// with the rest, and Substrate counts as removed only once it is gone, so the
+// operator never says it can be uninstalled over it.
+func TestWhatAnEarlierReleaseInstalledGoesWithSubstrate(t *testing.T) {
+	const dropped = "csidriverconfigs.ate.dev"
+	c := fakeCluster(t, interceptor.Funcs{}, definition(substrate.WorkerPoolCRD), definition(dropped))
+	var o Outcome
+	for range 3 {
+		if o = verdictOn(t, c, "Agent Substrate"); o.Verdict == Removed {
+			break
+		}
+	}
+	if o.Verdict != Removed {
+		t.Fatalf("Substrate after three sweeps: %+v", o)
+	}
+	if err := c.Get(context.Background(), client.ObjectKey{Name: dropped}, definition(dropped)); !apierrors.IsNotFound(err) {
+		t.Errorf("v1.0's %s outlived the sweep: %v", dropped, err)
+	}
 }
