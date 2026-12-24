@@ -292,7 +292,7 @@ describe("error translation", () => {
     );
   });
 
-  // Substrate v1.1.0-rc.2's answer, cmd/ateapi/internal/controlapi/workflow_resume.go.
+  // Substrate v1.1.0's answer, cmd/ateapi/internal/controlapi/workflow_resume.go.
   const DOES_NOT_FIT =
     "failed to schedule actor: the actor is larger than every eligible worker";
 
@@ -629,7 +629,7 @@ describe("the atespace's access policy", () => {
 });
 
 describe("fields a newer Substrate stored, which these stubs do not know", () => {
-  // A field number no message here has at v1.0.0, carrying a varint, the
+  // A field number no message here has at v1.1.0, carrying a varint, the
   // way a newer server's answer brings one.
   const NEWER = 901;
   const withNewerField = <T extends Message>(message: T, value: number): T => {
@@ -1330,9 +1330,9 @@ describe("the live client's CA", () => {
       actor(request.actor?.name ?? "", ActorState.RUNNING),
   };
 
-  it("calls the Control service at Agent Substrate v1.0.0's method paths", async () => {
-    // v1.0.0 moved the API to the substrate.ateapi.v1 package, and its
-    // server answers only those paths; the fake serves whichever descriptor
+  it("calls the Control service at Agent Substrate v1.1.0's method paths", async () => {
+    // v1.0.0 moved the API to the substrate.ateapi.v1 package, where v1.1.0
+    // keeps it, and its server answers only those paths; the fake serves whichever descriptor
     // the stubs carry, so only the literal path catches stubs from another
     // release.
     const api = await controlApi(running);

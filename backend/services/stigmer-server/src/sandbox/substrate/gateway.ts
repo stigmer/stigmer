@@ -226,7 +226,7 @@ export interface SubstrateCrashView {
  * The words Substrate's workers write when the memory guard killed the
  * sandbox: `cmd/ateworker-gvisor/crash.go:62` and
  * `cmd/ateworker-microvm/crash.go:57` at v1.0.0 (the same at v1.0.1 and
- * v1.1.0-rc.2). A
+ * v1.1.0). A
  * release that rewords them makes a memory kill read as `other`, which
  * reverts and wakes the sandbox as any crash does: safe, but the turn's
  * recovery then runs the same command again.
@@ -946,7 +946,7 @@ const UNKNOWN_CALL = /^unknown (?:service \S+|method \S+ for service \S+)$/;
 /**
  * Substrate's words, from v1.1, for an actor larger than every eligible,
  * non-draining worker it has registered (`cmd/ateapi/internal/controlapi/
- * workflow_resume.go` at v1.1.0-rc.2, under FAILED_PRECONDITION). It judges
+ * workflow_resume.go:593` at v1.1.0, under FAILED_PRECONDITION). It judges
  * the workers it has, not their pools' sizes, and answers an actor pinned
  * to a node RESOURCE_EXHAUSTED still.
  */
