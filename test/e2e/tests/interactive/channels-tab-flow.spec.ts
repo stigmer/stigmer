@@ -156,7 +156,7 @@ test.describe("Where it runs → Channels flow", () => {
     // name). The link names the channel by its id, which no rename or
     // later holder of the organization's slug can move.
     // The tab counts the link, and the profile header agrees.
-    await expect(page.getByRole("tabpanel").getByText("1 channel")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("tabpanel").getByRole("heading", { name: "1 channel", exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(channelsTab(page)).toHaveText("Where it runs1");
     const card = page.getByRole("group", { name: `Chat link: ${testAgent.slug}` });
     const expectedPath = await chatPathOf(stigmerClient, testAgent.id, linkSlug);
@@ -207,7 +207,7 @@ test.describe("Where it runs → Channels flow", () => {
 
       // The Slack channel is listed, pending its install, and the notice
       // explains why it cannot be connected on this edition.
-      await expect(page.getByRole("tabpanel").getByText("1 channel")).toBeVisible({
+      await expect(page.getByRole("tabpanel").getByRole("heading", { name: "1 channel", exact: true })).toBeVisible({
         timeout: 10_000,
       });
       await expect(channelsTab(page)).toHaveText("Where it runs1");
@@ -226,7 +226,7 @@ test.describe("Where it runs → Channels flow", () => {
       await page.getByRole("menuitem", { name: /^Chat link/ }).click();
       await fillChatLinkDialog(page, `${testAgent.slug}-link`);
 
-      await expect(page.getByRole("tabpanel").getByText("2 channels")).toBeVisible({
+      await expect(page.getByRole("tabpanel").getByRole("heading", { name: "2 channels", exact: true })).toBeVisible({
         timeout: 10_000,
       });
       await expect(channelsTab(page)).toHaveText("Where it runs2");
@@ -340,5 +340,5 @@ async function deleteChatLinkKeepingOthers(page: Page, linkName: string) {
   await expect(page.getByText("Chat link deleted")).toBeVisible({
     timeout: 10_000,
   });
-  await expect(page.getByRole("tabpanel").getByText("1 channel")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: "1 channel", exact: true })).toBeVisible({ timeout: 10_000 });
 }
