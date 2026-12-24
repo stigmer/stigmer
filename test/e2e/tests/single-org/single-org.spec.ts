@@ -14,7 +14,8 @@ import { SINGLE_ORG_STACK } from "../../fixtures/single-org";
  *   your users" stands in the figures' place while nothing has run, and an
  *   example's agent offers its "Make it yours" strip on the Overview,
  *   which the old tab's link opens;
- * - an agent's "In your app" tab hands over the chat for development, with
+ * - an agent's Where it runs → In your app (where the old tab's link
+ *   lands) hands over the chat for development, with
  *   no service account, sign-in switch or first-user row: a server that
  *   trusts every caller signs nobody in;
  * - the library opens straight away: no create-an-organization onboarding,
@@ -74,7 +75,7 @@ test.describe("the console on a server that holds one organization", () => {
     }
   });
 
-  test("CON-10 an agent's In your app tab hands over the development chat, and nothing a server that signs people in needs", async ({ page, stigmerClient }) => {
+  test("CON-10 an agent's Where it runs → In your app hands over the development chat, and nothing a server that signs people in needs", async ({ page, stigmerClient }) => {
     const agent = await stigmerClient.agent.create({
       name: "Variance Reporter",
       slug: "variance-reporter",
@@ -83,7 +84,8 @@ test.describe("the console on a server that holds one organization", () => {
     });
     try {
       await page.goto(`/library/agents/${agent.metadata?.org ?? ""}/variance-reporter?tab=in-app`);
-      await expect(page.getByRole("tab", { name: "In your app", selected: true })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("tab", { name: /^Where it runs/, selected: true })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("navigation", { name: "Where it runs" }).getByRole("button", { name: /^In your app/ })).toHaveAttribute("aria-current", "page");
       await expect(page.getByText(/trusts every caller, so your app talks to it with no sign-in/)).toBeVisible();
       const chat = page.getByRole("region", { name: "src/StigmerAgentChat.tsx" });
       await expect(chat).toContainText("getAccessToken: () => null");

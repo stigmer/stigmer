@@ -49,6 +49,10 @@ import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { useToolCredentialsDisclosure } from "../vault/useToolCredentialsDisclosure.js";
 import { ChoiceGroup, FIELD_LABEL_CLASSES, FieldError, TextArea, TextInput } from "../internal/form/index.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
+import { Notice } from "../internal/surface/Notice.js";
+import { useDeploymentMode } from "@stigmer/react-core";
+import { chatLinkMembersLabel, publicChatLinksAvailable } from "../channel/providers.js";
+import { AgentVersionField } from "../agent/where/AgentVersionPicker.js";
 
 /** Maximum length of each visitor message (proto: `string.max_len = 300`). */
 const MAX_MESSAGE_LENGTH = 300;
@@ -58,6 +62,8 @@ const CHAT_LINK_TABS: readonly TabItem[] = [
   { id: "embed", label: "Embed" },
   { id: "developer", label: "Developer" },
 ];
+/** The tabs where public chat links can't be served: embedding serves anonymous visitors, so no Embed. */
+const MEMBERS_ONLY_TABS: readonly TabItem[] = CHAT_LINK_TABS.filter((tab) => tab.id !== "embed");
 
 const PRODUCT_USERS_DOCS_URL =
   "https://stigmer.ai/docs/guides/authentication/product-users";
@@ -128,7 +134,7 @@ export interface ChatLinkDialogProps {
  * handling, matching the SDK's modal convention ({@link ManageAccessDialog}).
  * All visual properties flow through `--stgm-*` design tokens.
  *
- * Most hosts mount it via {@link ChannelsPanel} (the agent's Channels tab).
+ * Most hosts mount it via {@link ChannelsPanel} (the agent's Where it runs → Channels).
  * Render it directly only when you own the open-state.
  */
 export function ChatLinkDialog({
@@ -249,9 +255,13 @@ function ChatLinkDialogBody({
 
 /**
  * Names the new chat link, asks who can chat, and creates it live
- * (`enabled: true`). The audience starts at "Organization members", the
- * server's own default: a link reaches the internet only when the owner
- * picks "Anyone with the link". Identity is set here: the slug names the
+ * (`enabled: true`), on the version of the agent picked
+ * (`AgentVersionField`; the current one unless another is chosen). The
+ * audience starts at "Organization members", the server's own default: a
+ * link reaches the internet only when the owner picks "Anyone with the
+ * link", offered only where public chat links can be served
+ * (`publicChatLinksAvailable`); elsewhere the link is for the members
+ * alone, named as the edition names them (`chatLinkMembersLabel`). Identity is set here: the slug names the
  * chat link in the agent's organization for the CLI and API. The hosted
  * link names the channel by its id, so it exists only once the channel
  * does.
@@ -280,6 +290,10 @@ function CreateChatLinkForm({
   const [name, setName] = useState(agentName);
   const [slug, setSlug] = useState(agent.metadata?.slug ?? "");
   const [audience, setAudience] = useState<ChatLinkAudience>("org");
+  // The version each conversation starts on: empty for the current one.
+  const [agentVersion, setAgentVersion] = useState("");
+  const mode = useDeploymentMode();
+  const publicLinks = publicChatLinksAvailable(mode);
   // Once the user manually edits the slug field, stop auto-deriving.
   const slugTouchedRef = useRef(false);
   // A server-side (org, slug) collision pins to the slug field until the
@@ -332,15 +346,16 @@ function CreateChatLinkForm({
         // A strict create: the agent organization's channels of every
         // type share one slug namespace, so a slug another channel holds
         // is refused (ALREADY_EXISTS), never applied over that channel.
+        const input = webChannelCreateInput(
+          agent,
+          // Live from the start (the user's one intent-click is "make a
+          // link"), for the audience chosen above, nothing else configured
+          // yet.
+          { ...draftFromWebChannel(null), enabled: true, audience },
+          { name: trimmedName, slug },
+        );
         const persisted = await createChannel(
-          webChannelCreateInput(
-            agent,
-            // Live from the start (the user's one intent-click is "make a
-            // link"), for the audience chosen above, nothing else configured
-            // yet.
-            { ...draftFromWebChannel(null), enabled: true, audience },
-            { name: trimmedName, slug },
-          ),
+          agentVersion !== "" ? { ...input, agentRef: { ...input.agentRef, version: agentVersion } } : input,
         );
         toast.success("Chat link created — the link is live");
         onCreated(persisted);
@@ -356,14 +371,14 @@ function CreateChatLinkForm({
         }
       }
     },
-    [canSubmit, createChannel, agent, trimmedName, slug, audience, linkOrg, onCreated],
+    [canSubmit, createChannel, agent, trimmedName, slug, audience, agentVersion, linkOrg, onCreated],
   );
 
   return (
     <form onSubmit={handleSubmit} className="stg:flex stg:flex-col stg:gap-4 stg:px-6 stg:py-4">
       <p className="stg:text-xs stg:text-muted-foreground">
         A chat link is its own channel to this agent: a hosted link with
-        its own audience, embed origins, tool credentials, and visitor
+        its own audience, {publicLinks ? "embed origins, " : ""}tool credentials, and visitor
         messages. Visitors chat on{" "}
         <span className="stg:font-medium">{linkOrg}</span>&apos;s own provider keys.
       </p>
@@ -434,11 +449,37 @@ function CreateChatLinkForm({
         <span className="stg:block stg:text-xs stg:font-medium stg:text-foreground">
           Who can chat
         </span>
-        <AudienceSelector audience={audience} onChange={setAudience} disabled={isPending} className="stg:self-start" />
+        {publicLinks ? (
+          <>
+            <AudienceSelector audience={audience} onChange={setAudience} disabled={isPending} className="stg:self-start" />
+            <p className="stg:text-2xs stg:text-muted-foreground">
+              {audience === "org"
+                ? "Only signed-in members of the organization can chat. You can change this later."
+                : "Anyone who has the link can chat, without signing in. You can change this later."}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="stg:m-0 stg:text-sm stg:text-foreground">{chatLinkMembersLabel(mode)}</p>
+            <p className="stg:text-2xs stg:text-muted-foreground">
+              A link anyone can open, and the embed line built on one, need Stigmer Cloud.
+            </p>
+          </>
+        )}
+      </div>
+
+      {/* ---- Version ---- */}
+      <div className="stg:flex stg:flex-col stg:gap-1">
+        <span className="stg:block stg:text-xs stg:font-medium stg:text-foreground">Version</span>
+        <AgentVersionField
+          agentOrg={agent.metadata?.org || null}
+          agentSlug={agent.metadata?.slug || null}
+          value={agentVersion}
+          onChange={setAgentVersion}
+          disabled={isPending}
+        />
         <p className="stg:text-2xs stg:text-muted-foreground">
-          {audience === "org"
-            ? "Only signed-in members of the organization can chat. You can change this later."
-            : "Anyone who has the link can chat, without signing in. You can change this later."}
+          Each new conversation starts on the version you pick. You can change it on the link&apos;s card.
         </p>
       </div>
 
@@ -565,6 +606,8 @@ function ChatLinkForm({
   );
 
   const isOrgAudience = draft.audience === "org";
+  const mode = useDeploymentMode();
+  const publicLinks = publicChatLinksAvailable(mode);
   // Hosts build the base URL; the token rides it only on public chat links
   // (org-audience access is gated by membership, not the link token).
   const baseLinkUrl = buildChatLinkUrl
@@ -585,7 +628,7 @@ function ChatLinkForm({
               className="stg:text-sm stg:font-medium stg:text-foreground"
             >
               {isOrgAudience
-                ? "Organization members can chat"
+                ? `${publicLinks ? "Organization members" : chatLinkMembersLabel(mode)} can chat`
                 : "Anyone with the link can chat"}
             </span>
             <WhoPaysLine org={org} audience={draft.audience} />
@@ -597,19 +640,35 @@ function ChatLinkForm({
             aria-labelledby={enabledLabelId}
           />
         </div>
-        <AudienceSelector
-          audience={draft.audience}
-          onChange={handleAudienceChange}
-          disabled={isPending}
-          className="stg:mt-3"
-        />
+        {publicLinks ? (
+          <AudienceSelector
+            audience={draft.audience}
+            onChange={handleAudienceChange}
+            disabled={isPending}
+            className="stg:mt-3"
+          />
+        ) : (
+          !isOrgAudience && (
+            // A public link made through the API, on an edition that can't
+            // mint its visitors' guest tokens (stigmer/stigmer#3071).
+            <Notice
+              tone="paused"
+              className="stg:mt-3"
+              headline="This server can't let this link's visitors in."
+              act={{ label: `Make it for ${chatLinkMembersLabel(mode).toLowerCase()}`, onClick: () => handleAudienceChange("org"), busy: isPending }}
+              actSize="xs"
+            >
+              <p>A link anyone can open needs Stigmer Cloud.</p>
+            </Notice>
+          )
+        )}
         <ToolReadinessHint agent={agent} agentVersion={agentVersion} draft={draft} />
       </div>
 
       {/* Tabs */}
       <div className="stg:px-6 stg:pb-2 stg:pt-3">
         <Tabs
-          tabs={CHAT_LINK_TABS}
+          tabs={publicLinks ? CHAT_LINK_TABS : MEMBERS_ONLY_TABS}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           aria-label="Chat link options"
@@ -630,7 +689,7 @@ function ChatLinkForm({
                 onResetLink={handleRotateLink}
               />
             )}
-            {activeTab === "embed" && (
+            {activeTab === "embed" && publicLinks && (
               <EmbedTab
                 linkUrl={linkUrl}
                 channelId={channelId}
@@ -1415,7 +1474,7 @@ function MessageField({
  * copies code for their own server, not Stigmer Cloud) and naming the
  * agent's organization by its slug. The rest (the chat, the other
  * languages, the service account and sign-in setting) is the agent page's
- * "In your app" tab, which the line under it names.
+ * Where it runs → In your app, which the line under it names.
  */
 function DeveloperTab({ agent }: { readonly agent: { readonly org: string; readonly slug: string } }) {
   const publicBaseUrl = usePublicBaseUrl();
@@ -1447,7 +1506,7 @@ function DeveloperTab({ agent }: { readonly agent: { readonly org: string; reado
           />
           <p className="stg:text-xs stg:text-muted-foreground">
             The chat for your React app, and this route in Next.js, Python, Go
-            and Java, are on this agent&apos;s In your app tab.
+            and Java, are under this agent&apos;s Where it runs → In your app.
           </p>
         </>
       ) : (

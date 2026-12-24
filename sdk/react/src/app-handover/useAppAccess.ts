@@ -3,7 +3,7 @@
 // Who has reached an organization from a builder's own app, which of its
 // backends can sign them in, and who of the team is here: one read of the
 // organization's access list (the one the members page reads), shared by the
-// agent page's "In your app" tab, the journey's steps 5 and 6, and the page
+// agent page's Where it runs → In your app, the journey's steps 5 and 6, and the page
 // that brings others in.
 //
 //   - App users: people a backend signed in through a minted user token

@@ -93,7 +93,7 @@ export interface ChannelProviderDescriptor {
  *
  * With two providers, connecting once rendered as one visible "Connect
  * to {label}" button per provider, and a third type was the signal to fold
- * them into a menu. The chat link was that third type: a Channels tab with
+ * them into a menu. The chat link was that third type: a Channels room with
  * channels listed offers one "Add channel" menu, while its empty state
  * keeps one visible button per type, where a newcomer chooses. Each
  * keeps its stable cursor target (`connect-<id>`) for the docs demos.
@@ -145,4 +145,27 @@ export function channelProviderOf(
  */
 export function channelInstallsAvailable(mode: DeploymentMode): boolean {
   return mode === "cloud";
+}
+
+/**
+ * Whether the connected edition serves public chat links ("Anyone with
+ * the link", and the embed line built on one): their visitors are guests,
+ * signed in by a guest token only Stigmer Cloud mints
+ * (stigmer/stigmer#3071; elsewhere the server answers the mint
+ * UNIMPLEMENTED). Elsewhere a chat link is for its members only: on the
+ * open-source edition, everyone signed in to the server. Every chat link
+ * surface asks this one predicate.
+ */
+export function publicChatLinksAvailable(mode: DeploymentMode): boolean {
+  return mode === "cloud";
+}
+
+/**
+ * Who a members-only chat link is for, by edition: on the open-source
+ * edition everyone who signs in to the server is a member of its one
+ * organization, so "People signed in to this server"; elsewhere,
+ * "Organization members".
+ */
+export function chatLinkMembersLabel(mode: DeploymentMode): string {
+  return mode === "local" ? "People signed in to this server" : "Organization members";
 }

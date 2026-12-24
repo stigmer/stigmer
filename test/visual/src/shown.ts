@@ -165,12 +165,12 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "routine-new",
     scene: "routine-new",
-    title: "New routine, filled in with the routines page's daily variance report: its Agent, message, every day at 09:00, Asia/Kolkata",
-    // Tall enough that the whole form shows: it ends at y 1303.
-    viewport: { width: 1280, height: 1360 },
-    // The form, measured from the drawn screen: x 216 to 888, y 56 to 1303,
+    title: "New routine, filled in with the routines page's daily variance report: its Agent, the version it runs, message, every day at 09:00, Asia/Kolkata",
+    // Tall enough that the whole form shows: it ends at y 1663.
+    viewport: { width: 1280, height: 1720 },
+    // The form, measured from the drawn screen: x 216 to 888, y 56 to 1663,
     // with 16 px of the page around it.
-    clip: { x: 200, y: 40, width: 704, height: 1279 },
+    clip: { x: 200, y: 40, width: 704, height: 1639 },
   },
   {
     name: "routine-disabled",
@@ -300,10 +300,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "channels-add",
     scene: "channel-add",
-    title: "The Agent's Channels tab with its chat link, Add channel open on Chat link, Slack and WhatsApp",
+    title: "The agent's Where it runs → Channels with its chat link, Add channel open on Chat link, Slack and WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The tab's header row from y 334 and the chat link card to y 500, the menu at x 840 to 1064 over it.
-    clip: { x: 200, y: 322, width: 880, height: 186 },
+    // The room's header row from y 317 and the chat link card to y 549, x 428 to 1064; the menu at x 840 to 1064, y 348 to 441, over them.
+    clip: { x: 420, y: 309, width: 652, height: 248 },
   },
   {
     name: "chat-link-link",
@@ -316,10 +316,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "chat-link-card",
     scene: "channel-list",
-    title: "The chat link's card on the Channels tab: its link with a copy button, Anyone with the link, the on switch and its menu",
-    viewport: { width: 1280, height: 800 },
-    // The first card: x 216 to 1064, y 383 to 500.
-    clip: { x: 208, y: 375, width: 864, height: 133 },
+    title: "The chat link's card in Where it runs → Channels: its link with a copy button, Anyone with the link, the on switch and its menu, and the version it runs with Change version",
+    viewport: { width: 1280, height: 900 },
+    // The first card: x 428 to 1064, y 395 to 550; the clip stops in the gap below it.
+    clip: { x: 420, y: 387, width: 652, height: 167 },
   },
   {
     name: "chat-link-embed",
@@ -341,34 +341,34 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "connect-slack",
     scene: "channel-connect-slack",
-    title: "Connect to Slack: Channel name variance-reporter-slack, Connect as the platform Stigmer app, and Tool credentials",
-    viewport: { width: 1280, height: 1000 },
-    // The dialog: x 416 to 864, y 100 to 900.
-    clip: { x: 408, y: 92, width: 464, height: 816 },
+    title: "Connect to Slack: Channel name variance-reporter-slack, Connect as the platform Stigmer app, the version it runs, and Tool credentials",
+    viewport: { width: 1280, height: 1300 },
+    // The dialog, with its Version field: x 416 to 864, y 176 to 1124.
+    clip: { x: 408, y: 168, width: 464, height: 964 },
   },
   {
     name: "slack-card",
     scene: "channel-list",
-    title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app",
-    viewport: { width: 1280, height: 800 },
-    // The second card: x 216 to 1064, y 467 to 557; the clip stops in the gaps between the cards.
-    clip: { x: 208, y: 459, width: 864, height: 106 },
+    title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app, on the agent's current version",
+    viewport: { width: 1280, height: 900 },
+    // The second card: x 428 to 1064, y 558 to 701; the clip stops in the gaps between the cards.
+    clip: { x: 420, y: 554, width: 652, height: 151 },
   },
   {
     name: "connect-whatsapp",
     scene: "channel-connect-whatsapp",
-    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as Acme WhatsApp, and Tool credentials",
-    viewport: { width: 1280, height: 1000 },
-    // The dialog: x 416 to 864, y 51 to 949.
-    clip: { x: 408, y: 43, width: 464, height: 914 },
+    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as Acme WhatsApp, the version it runs, and Tool credentials",
+    viewport: { width: 1280, height: 1300 },
+    // The dialog, with its Version field: x 416 to 864, y 123 to 1177.
+    clip: { x: 408, y: 115, width: 464, height: 1070 },
   },
   {
     name: "whatsapp-card",
     scene: "channel-list",
-    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp",
-    viewport: { width: 1280, height: 800 },
-    // The third card: x 216 to 1064, y 565 to 655; the clip stops in the gaps round the card.
-    clip: { x: 208, y: 557, width: 864, height: 106 },
+    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp, on the agent's current version",
+    viewport: { width: 1280, height: 900 },
+    // The third card: x 428 to 1064, y 709 to 868; the clip stops in the gaps round the card.
+    clip: { x: 420, y: 705, width: 652, height: 171 },
   },
   {
     name: "channel-app-new",

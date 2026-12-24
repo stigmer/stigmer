@@ -5,7 +5,7 @@ import { test, expect } from "../../../fixtures";
  * open-source server: the actions that change or remove the resource and
  * the access controls, on an agent the test seeded (so the signed-in
  * operator owns it). Manage access is the menu's one sharing item: an
- * agent's chat links live on its Channels tab, not in this menu.
+ * agent's chat links live under its Where it runs → Channels, not in this menu.
  *
  * Hiding these actions from someone who is not an owner needs a second
  * principal with a narrower role, which only an edition with per-person

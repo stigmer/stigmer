@@ -1,9 +1,11 @@
 "use client";
 
-// The card of one chat link (a web channel) in an agent's Channels tab: its
-// link path with a copy button, who can chat over it, Active or Paused, the
-// on/off switch, and the chat link's menu (Edit, Reset link on a public
-// link, Delete). It renders in the frame every channel card shares
+// The card of one chat link (a web channel) under an agent's Where it runs →
+// Channels: its link path with a copy button, who can chat over it, Active
+// or Paused, the on/off switch, the chat link's menu (Edit, Reset link on a
+// public link, Delete), and, given the agent's versions, which version it
+// runs with Change version. A public link on an edition that can't serve
+// one (stigmer/stigmer#3071) says so. It renders in the frame every channel card shares
 // (ChannelCardFrame); a chat link can always serve, so the switch is always
 // there for an editor.
 
@@ -24,7 +26,11 @@ import {
   webConfigOf,
   webLinkTokenOf,
 } from "../chat-link/webChannelDraft.js";
+import { useDeploymentMode } from "@stigmer/react-core";
+import type { NamedVersions } from "../agent/where/useNamedVersions.js";
 import { ChannelCardFrame, ChannelStatePill } from "./ChannelCardFrame.js";
+import { ChannelVersionRow } from "./ChannelVersionRow.js";
+import { chatLinkMembersLabel, publicChatLinksAvailable } from "./providers.js";
 import { CHAT_LINK_TYPE } from "./channelTypes.js";
 import { useSaveChannel } from "./useSaveChannel.js";
 
@@ -44,6 +50,13 @@ export interface ChatLinkCardProps {
   readonly onDeleteClick: () => void;
   /** Refreshes the list after a change this card made. */
   readonly refetch: () => void;
+  /**
+   * The agent's versions, named: given, the card says which version each
+   * new conversation starts on, under its row.
+   */
+  readonly versions?: NamedVersions;
+  /** Opens Change version, offered to someone the server lets edit the channel. */
+  readonly onChangeVersion?: () => void;
 }
 
 /** One chat link's card. */
@@ -53,12 +66,18 @@ export function ChatLinkCard({
   onEditClick,
   onDeleteClick,
   refetch,
+  versions,
+  onChangeVersion,
 }: ChatLinkCardProps) {
   const meta = channel.metadata;
   const id = meta?.id ?? "";
   const name = meta?.name || meta?.slug || "—";
   const enabled = channel.spec?.enabled ?? false;
   const audience = chatLinkAudienceFromProto(webConfigOf(channel)?.audience);
+  // A public link needs guest tokens, which only Stigmer Cloud mints: one
+  // made elsewhere (through the API) says it can't serve its visitors.
+  const mode = useDeploymentMode();
+  const publicLinks = publicChatLinksAvailable(mode);
 
   const { copy } = useCopyResource();
   const { update, isPending } = useSaveChannel();
@@ -142,7 +161,11 @@ export function ChatLinkCard({
             />
           </div>
           <p className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground">
-            {audience === "org" ? "Organization members" : "Anyone with the link"}
+            {audience === "org"
+              ? chatLinkMembersLabel(mode)
+              : publicLinks
+                ? "Anyone with the link"
+                : "Anyone with the link, but this server can\u2019t let its visitors in. Edit it to make it for people signed in."}
           </p>
         </>
       }
@@ -194,6 +217,10 @@ export function ChatLinkCard({
           )}
         </>
       }
-    />
+    >
+      {versions !== undefined && (
+        <ChannelVersionRow channel={channel} versions={versions} canEdit={canEdit} onChangeVersion={onChangeVersion} />
+      )}
+    </ChannelCardFrame>
   );
 }

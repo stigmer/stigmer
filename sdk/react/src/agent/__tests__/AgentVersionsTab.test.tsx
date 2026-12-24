@@ -18,7 +18,9 @@
  *   How each did, with each case's result on both;
  * - a quality report or cases read that fails says so in Quality's words
  *   in the rows, an opened version and Compare, never "not used";
- * - Tag it: the tag call, a tag that moves, and a refusal;
+ * - Tag it: the tag call, a tag that moves, and a refusal; the places
+ *   following the tag named, and Go back naming what moves and what stays,
+ *   from the page's one read of the places;
  * - Go back: one save of the version's definition by the `spec` path with
  *   the etag read; refused before it is pressed for a non-admin bringing
  *   back an MCP server and for a subagent the viewer may not run (and
@@ -118,6 +120,8 @@ interface Setup {
   readonly qualityFails?: boolean;
   /** The latest eval runs' read fails. */
   readonly evalRunsFail?: boolean;
+  /** The agent's channels, each as `[name, the version its reference names]`. */
+  readonly channels?: readonly (readonly [string, string])[];
 }
 
 function agentAt(current: string, spec: SpecInit, org: string, etag = "etag-1"): Agent {
@@ -187,7 +191,18 @@ function renderTab(setup: Setup = {}) {
           getVersion: vi.fn(async () => {
             throw new ConnectError("not found", Code.NotFound);
           }),
+          listBySubagent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
         },
+        channel: {
+          listByAgent: vi.fn(async () => ({
+            entries: (setup.channels ?? []).map(([name, version], index) => ({
+              metadata: { id: `chn_${index}`, org, slug: `chn-${index}`, name },
+              spec: { agentRef: { org, slug: "reviewer", version }, enabled: true, type: { case: "web", value: {} } },
+            })),
+            nextPageToken: "",
+          })),
+        },
+        routine: { listByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
         score: {
           getAgentQualityReport: vi.fn(async () => {
             if (setup.qualityFails === true) {
@@ -435,6 +450,34 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(tagVersion).toHaveBeenLastCalledWith(expect.objectContaining({ versionHash: V3, tag: "stable" }));
   });
 
+  it("names the places a tag moves and the places Go back moves and keeps, from the page's read of them", async () => {
+    renderTab({ channels: [["Help desk", "stable"], ["Website chat", ""]] });
+    await openTab();
+    const heading = await openVersion(3);
+    fireEvent.click(within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Tag it" }));
+    const tagDialog = await screen.findByRole("dialog");
+    fireEvent.change(within(tagDialog).getByRole("textbox"), { target: { value: "stable" } });
+    expect(
+      await within(tagDialog).findByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent === "Help desk follows stable. Moving it here starts Help desk\u2019s new conversations on version 3; ones under way keep theirs.",
+      ),
+    ).toBeTruthy();
+    fireEvent(tagDialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const older = await openVersion(1);
+    fireEvent.click(within(older.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Go back to this version" }));
+    const backDialog = await screen.findByRole("dialog");
+    expect(
+      within(backDialog).getByText("New conversations, the chat link Website chat, and code that asks for the current version."),
+    ).toBeTruthy();
+    expect(
+      within(backDialog).getByText((_, node) => node?.tagName === "P" && node.textContent === "Help desk follows stable, on version 2."),
+    ).toBeTruthy();
+  });
+
   it("goes back with one save of the version's definition, by the spec path and the etag read", async () => {
     const { update } = renderTab();
     await openTab();
@@ -607,8 +650,12 @@ describe("AgentDetailView — the Versions tab", () => {
   });
 
   it("reports a failed first read with Try again, and recovers", async () => {
+    // The page reads the history's first page three times before the tab
+    // opens on it: the tab's count, the versions Where it runs names, and
+    // the tab itself. Each fails here.
     const listVersions = vi
       .fn()
+      .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable))
       .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable))
       .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable))
       .mockResolvedValue({ entries: history(), nextPageToken: "" });

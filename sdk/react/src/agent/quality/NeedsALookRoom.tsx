@@ -46,14 +46,14 @@ import type { VersionNamer } from "../../score/useVersionName.js";
 import { MakeTestDialog } from "./MakeTestDialog.js";
 import { RoomHead } from "./RoomHead.js";
 import { PICTURE_DAYS, ofWords, plural } from "./quality-words.js";
-import type { QualityViewer } from "./useQualityViewer.js";
+import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 import { cn } from "@stigmer/design-tokens";
 
 /** Props for {@link NeedsALookRoom}. */
 export interface NeedsALookRoomProps {
   readonly agent: Agent;
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   readonly editable: boolean;
   /** The report over the last 90 days: the version's counts, and problems only others can open. */
   readonly report: AgentQualityReport | null;

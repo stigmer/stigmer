@@ -46,7 +46,7 @@ type FlowState =
  * channel app is the only way — there is no platform Meta app.
  *
  * After registering an app here, the connect dialog on any agent's
- * Channels tab offers it as the serving app.
+ * Where it runs → Channels offers it as the serving app.
  *
  * "New channel app" is offered once the server confirms the caller holds
  * `can_create_channel_app` on the organization. The list shows only the
@@ -59,7 +59,7 @@ export function ChannelAppsSection() {
   const org = useActiveOrgId();
   const orgName = useOrgDisplayName();
   // Channel installs (the consumer of these credentials) are cloud-only;
-  // gate the whole section the way the Channels tab gates connects.
+  // gate the whole section the way Where it runs → Channels gates connects.
   const installsAvailable = useDeploymentMode() === "cloud";
   const createCheck = useCheckPermission(
     installsAvailable && org ? { kind: "organization", id: org } : null,

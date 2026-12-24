@@ -43,32 +43,48 @@ function handOffSentence(count: number): string {
 
 /**
  * The refusal's words for deleting `name`: its title, what to do, and each
- * listing agent as a row with a link and Open. Each agent shows its name
- * when `listers` carries one, else its slug.
+ * listing agent as a row with a link and Open (a plain name without
+ * `hrefOf`, and then the sentence says where to remove it, not to open
+ * it). Each agent shows its name when `listers` carries one, else its
+ * slug.
  */
 export function agentStillInUse(
   name: string,
   listers: readonly ListingAgent[],
-  hrefOf: (agent: ListingAgent) => string,
+  hrefOf?: (agent: ListingAgent) => string,
   renderLink?: RenderLink,
 ): ConfirmRefusal {
-  const each = listers.length === 1 ? "Open it" : "Open each one";
+  const what =
+    hrefOf !== undefined
+      ? `${listers.length === 1 ? "Open it" : "Open each one"}, remove it under Subagents`
+      : `Remove it from ${listers.length === 1 ? "that agent\u2019s" : "each one\u2019s"} Subagents`;
   return {
     title: `${name} is still in use.`,
-    description: `${handOffSentence(listers.length)} ${each}, remove it under Subagents, then delete it here. Nothing was deleted.`,
+    description: `${handOffSentence(listers.length)} ${what}, then delete it here. Nothing was deleted.`,
     content: (
       <ul className="stg:m-0 stg:list-none stg:divide-y stg:divide-border-muted stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:p-0">
         {listers.map((agent) => {
-          const href = hrefOf(agent);
           const label = agent.name || agent.slug;
-          const link = { href, className: "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2", children: label };
+          const href = hrefOf?.(agent);
+          const link =
+            href !== undefined
+              ? { href, className: "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2", children: label }
+              : null;
           return (
             <li key={`${agent.org}/${agent.slug}`} className="stg:flex stg:items-center stg:gap-2 stg:px-3 stg:py-2">
               <Bot className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" aria-hidden="true" />
-              {renderLink ? renderLink(link) : <a {...link} />}
-              <LinkButton href={href} renderLink={renderLink} variant="outline" size="xs">
-                Open
-              </LinkButton>
+              {link === null ? (
+                <span className="stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground">{label}</span>
+              ) : renderLink ? (
+                renderLink(link)
+              ) : (
+                <a {...link} />
+              )}
+              {href !== undefined && (
+                <LinkButton href={href} renderLink={renderLink} variant="outline" size="xs">
+                  Open
+                </LinkButton>
+              )}
             </li>
           );
         })}

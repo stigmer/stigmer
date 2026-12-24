@@ -4,7 +4,8 @@
 // guided and verbatim refusals, the section opening once a subagent's
 // reading says the run uses tools (and staying shut once the person shut it), a reconnect that skips the create step, and
 // the cloud notice that preempts the flow on every edition without vendor
-// installs (open source and Enterprise). The done-step ticks and the
+// installs (open source and Enterprise). The tag picked under Version is
+// the created channel's version. The done-step ticks and the
 // connected tick are drawn in the ready colour the theme contract measures as
 // text in a dialog, never the badge-fill green.
 
@@ -59,6 +60,15 @@ interface MockOverrides {
   getVersion?: (input: unknown) => Promise<unknown>;
 }
 
+/** The agent's versions as the Version field reads them: the current one, and `stable` on an older one. */
+const TAGGED_HISTORY = {
+  entries: [
+    { versionHash: "b".repeat(64), number: 2, isCurrent: true },
+    { versionHash: "a".repeat(64), number: 1, tag: "stable" },
+  ],
+  nextPageToken: "",
+};
+
 /** A registered BYO Slack app as channelapp.list returns it. */
 function makeChannelApp(slug = "acme-support-app", name = "Acme Support App") {
   return {
@@ -71,6 +81,7 @@ function createMockStigmer(overrides: MockOverrides = {}) {
   return {
     agent: {
       getVersion: overrides.getVersion ?? vi.fn().mockRejectedValue(new Error("no version")),
+      listVersions: vi.fn().mockResolvedValue(TAGGED_HISTORY),
     },
     channelapp: {
       list: vi.fn().mockResolvedValue({
@@ -401,7 +412,8 @@ describe("ConnectSlackDialog", () => {
     // and makes BYO registration discoverable from the connect flow.
     await screen.findByRole("button", { name: /connect to slack/i });
     expect(screen.getByText("Connect as")).toBeTruthy();
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    // The only radio group is the new channel's Version.
+    expect(screen.getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"))).toEqual(["Version"]);
     // No channelAppsHref prop: the affordance degrades to guidance text
     // naming the console location (embedded hosts without the route).
     expect(
@@ -494,6 +506,21 @@ describe("ConnectSlackDialog", () => {
 
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ slack: {} }));
+  });
+
+  it("creates the channel on the tag picked under Version", async () => {
+    const create = vi.fn().mockResolvedValue({ metadata: { id: "chn_new", org: "acme" } });
+    render(
+      <Providers client={createMockStigmer({ create })}>
+        <ConnectSlackDialog open onOpenChange={() => {}} agent={makeAgent()} />
+      </Providers>,
+    );
+    const follow = await screen.findByRole("radio", { name: /Follow a tag/ });
+    await waitFor(() => expect((follow as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(follow);
+    fireEvent.click(screen.getByRole("button", { name: /connect to slack/i }));
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect((create.mock.calls[0]![0] as ChannelInput).agentRef).toEqual(expect.objectContaining({ version: "stable" }));
   });
 
   it("connecting as your own app carries its appRef on create", async () => {

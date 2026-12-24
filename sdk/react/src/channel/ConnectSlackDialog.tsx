@@ -18,6 +18,7 @@ import {
   ServingAppSection,
 } from "./connect/ServingAppSection.js";
 import { ToolCredentialsSection } from "./connect/ToolCredentialsSection.js";
+import { VersionSection } from "./connect/VersionSection.js";
 import { RefusalBox, VerbatimRefusal } from "./connect/VerbatimRefusal.js";
 import { CheckIcon, Spinner } from "./connect/icons.js";
 import { useConnectSlackChannel, type SlackConnectPhase } from "./useConnectSlackChannel.js";
@@ -82,7 +83,7 @@ export interface ConnectSlackDialogProps {
  * handling, matching the SDK's modal convention ({@link ChatLinkDialog}).
  * All visual properties flow through `--stgm-*` design tokens.
  *
- * Most hosts mount it via {@link ChannelsPanel} (the Channels tab).
+ * Most hosts mount it via {@link ChannelsPanel} (Where it runs → Channels).
  * Render it directly only when you own the open-state.
  */
 export function ConnectSlackDialog({
@@ -165,6 +166,9 @@ function ConnectSlackDialogBody({
   // reconnect keeps the channel's existing bindings untouched; edits go
   // through the channel card's credentials dialog).
   const [vaults, setVaults] = useState<ResourceRef[]>([]);
+  // The version each new conversation starts on (create mode only; a
+  // reconnect keeps the channel's own): empty for the current one.
+  const [agentVersion, setAgentVersion] = useState("");
   // The serving app (create mode only): null = the platform Stigmer app;
   // a ref = one of the org's own channel apps (BYO — the bot carries that
   // app's name, and each app is its own bot identity). A reconnect keeps
@@ -237,6 +241,7 @@ function ConnectSlackDialogBody({
           agentRef: {
             org,
             slug: agent.metadata?.slug ?? "",
+            ...(agentVersion !== "" ? { version: agentVersion } : {}),
           },
           enabled: true,
           slack: appRef ? { appRef } : {},
@@ -255,7 +260,7 @@ function ConnectSlackDialogBody({
       // error null for it; everything else renders below.
       setError(slack.error ?? (err instanceof Error ? err : new Error(String(err))));
     }
-  }, [agent, agentName, appRef, channel, createChannel, vaults, name, org, onChannelsChanged, slack]);
+  }, [agent, agentName, agentVersion, appRef, channel, createChannel, vaults, name, org, onChannelsChanged, slack]);
 
   const handleCancel = useCallback(() => {
     slack.clearError();
@@ -348,6 +353,10 @@ function ConnectSlackDialogBody({
 
             {alreadyServed.length > 0 && (
               <AlreadyServedNote botName={botName} channels={alreadyServed} />
+            )}
+
+            {!channel && (
+              <VersionSection agent={agent} value={agentVersion} onChange={setAgentVersion} disabled={busy} />
             )}
 
             {!channel && (

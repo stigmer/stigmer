@@ -21,6 +21,9 @@
  *     parent's version, re-pinning to a newer subagent version moves it;
  *   - delete: an agent listed by another agent of its organization is
  *     refused naming the lister, and deletes once it is no longer listed.
+ *   - listBySubagent: the organization's agents that list one, newest
+ *     first, narrowed by labels; never the agent itself or a bystander, and
+ *     nothing for an agent id nobody holds.
  * Through the two steps on the composed server's store, with a recording
  * Authorizer (the writer clause, which the composed server's permissive
  * Authorizer always admits):
@@ -152,6 +155,7 @@ function agentInput(
     readonly subagents?: readonly Listed[];
     readonly visibility?: ApiResourceVisibility;
     readonly tag?: string;
+    readonly labels?: Record<string, string>;
   } = {},
 ) {
   return {
@@ -163,6 +167,7 @@ function agentInput(
       visibility:
         opts.visibility ?? ApiResourceVisibility.api_resource_visibility_unspecified,
       ...(opts.tag === undefined ? {} : { version: { tag: opts.tag } }),
+      ...(opts.labels === undefined ? {} : { labels: opts.labels }),
     },
     spec: {
       instructions: opts.instructions ?? `Agent instructions for ${name}.`,
@@ -435,6 +440,25 @@ describe("deleting an agent another agent lists", () => {
     }
     const deleted = await command.delete({ value: child.metadata!.id });
     expect(deleted.metadata?.id).toBe(child.metadata?.id);
+  });
+});
+
+describe("listing the agents that list one", () => {
+  it("answers the organization's listers newest first, never the agent itself or a bystander; labels narrow, and an unknown agent lists nothing", async () => {
+    const child = await command.create(agentInput(uniqueName("listed")));
+    const slug = child.metadata!.slug;
+    const first = await command.create(agentInput(uniqueName("lister"), { subagents: [{ slug }] }));
+    const labelled = await command.create(
+      agentInput(uniqueName("lister"), { subagents: [{ slug }], labels: { team: "close" } }),
+    );
+    await command.create(agentInput(uniqueName("bystander")));
+
+    const ids = async (request: { agentId: string; labels?: Record<string, string> }) =>
+      (await query.listBySubagent({ ...request, org: ORG })).entries.map((agent) => agent.metadata!.id);
+
+    expect(await ids({ agentId: child.metadata!.id })).toEqual([labelled.metadata!.id, first.metadata!.id]);
+    expect(await ids({ agentId: child.metadata!.id, labels: { team: "close" } })).toEqual([labelled.metadata!.id]);
+    expect(await ids({ agentId: "agt_nobody" })).toEqual([]);
   });
 });
 

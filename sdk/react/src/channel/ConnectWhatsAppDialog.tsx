@@ -18,6 +18,7 @@ import {
   ServingAppSection,
 } from "./connect/ServingAppSection.js";
 import { ToolCredentialsSection } from "./connect/ToolCredentialsSection.js";
+import { VersionSection } from "./connect/VersionSection.js";
 import { RefusalBox, VerbatimRefusal } from "./connect/VerbatimRefusal.js";
 import { CheckIcon, Spinner } from "./connect/icons.js";
 import { useCreateChannel } from "./useCreateChannel.js";
@@ -92,7 +93,7 @@ export interface ConnectWhatsAppDialogProps {
  * ({@link ConnectSlackDialog}). All visual properties flow through
  * `--stgm-*` design tokens.
  *
- * Most hosts mount it via {@link ChannelsPanel} (the Channels tab).
+ * Most hosts mount it via {@link ChannelsPanel} (Where it runs → Channels).
  * Render it directly only when you own the open-state.
  */
 export function ConnectWhatsAppDialog({
@@ -186,6 +187,9 @@ function ConnectWhatsAppDialogBody({
   // keeps the channel's existing bindings untouched; edits go through
   // the channel card's credentials dialog).
   const [vaults, setVaults] = useState<ResourceRef[]>([]);
+  // The version each new conversation starts on (create mode only; a
+  // reconnect keeps the channel's own): empty for the current one.
+  const [agentVersion, setAgentVersion] = useState("");
   // The serving app — required (no platform Meta app exists).
   // Editable in retry mode too: app_ref is server-mutable while the
   // channel isn't installed, and a wrong app is a likely failure cause.
@@ -253,6 +257,7 @@ function ConnectWhatsAppDialogBody({
           agentRef: {
             org,
             slug: agent.metadata?.slug ?? "",
+            ...(agentVersion !== "" ? { version: agentVersion } : {}),
           },
           enabled: true,
           whatsapp: {
@@ -299,7 +304,7 @@ function ConnectWhatsAppDialogBody({
         installer.error ?? (err instanceof Error ? err : new Error(String(err))),
       );
     }
-  }, [agent, agentName, channel, createChannel, effectiveAppRef, vaults, installer, name, org, onChannelsChanged, update, stigmer, trimmedNumber]);
+  }, [agent, agentName, agentVersion, channel, createChannel, effectiveAppRef, vaults, installer, name, org, onChannelsChanged, update, stigmer, trimmedNumber]);
 
   const busy = isCreating || isSaving || installer.isInProgress;
   const canConnect = trimmedNumber !== "" && effectiveAppRef !== null && !busy;
@@ -398,6 +403,10 @@ function ConnectWhatsAppDialogBody({
 
             {alreadyServed.length > 0 && (
               <AlreadyServedNote channels={alreadyServed} />
+            )}
+
+            {!channel && (
+              <VersionSection agent={agent} value={agentVersion} onChange={setAgentVersion} disabled={busy} />
             )}
 
             {!channel && (

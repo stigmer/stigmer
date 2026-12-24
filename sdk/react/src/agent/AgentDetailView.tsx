@@ -13,7 +13,6 @@ import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { useChannelList } from "../channel/useChannelList.js";
 import { AgentProfileHeader } from "./AgentProfileHeader.js";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
-import { ChannelsPanel } from "../channel/ChannelsPanel.js";
 import { ResourceDetailShell } from "../resource-detail/ResourceDetailShell.js";
 import { useDetailTabs } from "../resource-detail/useDetailTabs.js";
 import type { AdditionalTab, DetailAction, ResourceHeaderMeta } from "../resource-detail/types.js";
@@ -32,9 +31,14 @@ import { EditResourceYamlDialog } from "../manifest/EditResourceYamlDialog.js";
 import type { RenamedResource } from "../resource-detail/useRenameResource.js";
 import type { MakeItYoursLinks } from "../journey/MakeItYoursTab.js";
 import { isJourneyAgentSlug } from "@stigmer/examples/journey";
-import { InAppTab, type InAppLinks } from "../app-handover/InAppTab.js";
+import type { InAppLinks } from "../app-handover/InAppTab.js";
 import { DialogBody, DialogHeader, DialogShell } from "../internal/DialogShell.js";
-import { OVERVIEW_TAB_ID, QUALITY_TAB_ID, resolveAgentTab } from "./agent-tabs.js";
+import { OVERVIEW_TAB_ID, QUALITY_TAB_ID, WHERE_TAB_ID, qualityRoomOf, resolveAgentTab, whereRoomOf } from "./agent-tabs.js";
+import { AgentWhereTab, type WherePlaceOpen } from "./AgentWhereTab.js";
+import { useAgentDelete } from "./useAgentDelete.js";
+import { useAgentViewer } from "./useAgentViewer.js";
+import { deleteTargetOf } from "./where/deleteTarget.js";
+import { useAgentPlaces } from "./where/useAgentPlaces.js";
 import type { QualityPlace } from "./quality/quality-words.js";
 import { ANATOMY_GROUPS, type AnatomyGroupId } from "./overview/anatomy-words.js";
 import { AgentAnatomy, groupScrollTarget, type JourneyChange } from "./overview/AgentAnatomy.js";
@@ -43,14 +47,13 @@ import { MAKE_IT_YOURS_SCROLL_TARGET, MakeItYoursStrip } from "./overview/MakeIt
 import { useAgentParts } from "./overview/useAgentParts.js";
 
 const OVERVIEW_TAB: TabItem = { id: OVERVIEW_TAB_ID, label: "Overview" };
-const IN_APP_TAB: TabItem = { id: "in-app", label: "In your app" };
-const CHANNELS_TAB: TabItem = { id: "channels", label: "Channels" };
+const WHERE_TAB: TabItem = { id: WHERE_TAB_ID, label: "Where it runs" };
 const QUALITY_TAB: TabItem = { id: QUALITY_TAB_ID, label: "Quality" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
 
 const AGENT_NOUN: DetailNoun = { one: "agent", many: "agents" };
 /** The tabs every agent page has, as the outline draws them while it loads. */
-const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, VERSIONS_TAB].map((tab) => tab.label);
+const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, WHERE_TAB, QUALITY_TAB, VERSIONS_TAB].map((tab) => tab.label);
 /** Each part's row title, as the Overview draws it. */
 const OUTLINE_ROW: Readonly<Record<(typeof ANATOMY_GROUPS)[number]["parts"][number], string>> = {
   instructions: "Instructions",
@@ -102,12 +105,23 @@ export interface AgentDetailViewProps {
   readonly primaryAction?: DetailAction;
   /**
    * Secondary actions rendered in the kebab overflow menu.
-   * Typically: Copy ID, Copy slug, Duplicate, Delete. An act that changes
-   * the agent declares the relation it needs (`requires: "can_delete"` for
-   * Delete) and is offered only on the server's yes for this agent, as is
-   * the view's own Edit YAML (`yamlActions`, `requires: "can_edit"`).
+   * Typically: Copy ID, Copy slug, Duplicate. An act that changes the
+   * agent declares the relation it needs (`requires: "can_delete"`) and is
+   * offered only on the server's yes for this agent, as is the view's own
+   * Edit YAML (`yamlActions`, `requires: "can_edit"`). Delete is the
+   * view's own with {@link AgentDetailViewProps.onDeleted}.
    */
   readonly actions?: readonly DetailAction[];
+  /**
+   * Offer the view's own Delete, with where the host goes after: in the
+   * menu (last, on the server's `can_delete` yes) and as Where it runs →
+   * Everywhere's "Delete…". Its confirmation names the channels and routines
+   * that go with the agent, and opens refused while an agent the viewer can
+   * see still lists it as a subagent; a refusal from the server names each
+   * agent that does. Called with the deleted agent. Without it, the view
+   * offers no Delete, and a host's own in `actions` works as before.
+   */
+  readonly onDeleted?: (agent: import("@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb").Agent) => void;
   /**
    * When `true`, the kebab menu also offers Edit YAML, Export YAML, Export
    * JSON and Download YAML, each reading the agent this view shows: the
@@ -195,8 +209,8 @@ export interface AgentDetailViewProps {
    */
   readonly onRenamed?: (agent: import("@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb").Agent) => void;
   /**
-   * Builds the absolute public chat URL for the chat links in the
-   * Channels tab. The host application owns URL construction — its
+   * Builds the absolute public chat URL for the chat links under
+   * Where it runs → Channels. The host application owns URL construction — its
    * configured public origin may differ from the rendering origin (e.g.
    * the desktop app). It receives the channel's id (`metadata.id`), the
    * one identity a link carries. When omitted, chat links fall back to
@@ -205,7 +219,7 @@ export interface AgentDetailViewProps {
   readonly buildChatLinkUrl?: (channelId: string) => string;
   /**
    * Where the host manages Channel Apps (the console passes
-   * `/settings/channel-apps`), for the Channels tab's Slack and WhatsApp
+   * `/settings/channel-apps`), for Where it runs → Channels' Slack and WhatsApp
    * connect dialogs. Absent, their "Register a channel app" affordance
    * degrades to plain guidance text.
    */
@@ -217,8 +231,8 @@ export interface AgentDetailViewProps {
    */
   readonly marketplaceHref?: string;
   /**
-   * Maps a session id to the host's session route, for the Channels tab's
-   * Sessions dialog. Absent, its rows render without links.
+   * Maps a session id to the host's session route, for the Sessions dialog
+   * under Where it runs → Channels. Absent, its rows render without links.
    */
   readonly sessionHref?: (sessionId: string) => string;
   /**
@@ -230,8 +244,8 @@ export interface AgentDetailViewProps {
   /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
   readonly renderLink?: RenderLink;
   /**
-   * The host's hand-off for redirect-style installs (Slack) from the
-   * Channels tab, for a host whose webview cannot open the OAuth popup
+   * The host's hand-off for redirect-style installs (Slack) from
+   * Where it runs → Channels, for a host whose webview cannot open the OAuth popup
    * (the desktop app opens the web console in the system browser). Called
    * with the channel being reconnected, or `null` for a new connection.
    */
@@ -256,12 +270,12 @@ export interface AgentDetailViewProps {
    */
   readonly makeItYours?: MakeItYoursLinks;
   /**
-   * Offer the "In your app" tab, with the host's settings routes: what puts
-   * this agent's chat in the builder's own product (the token route and the
-   * chat for their stack, the service account and sign-in setting they
-   * need, and the first person their app signs in), drawn after Overview
-   * for every agent the viewer can see. The console's links say
-   * `?tab=in-app`. Without it, no tab.
+   * Draw Where it runs → In your app in full, with the host's settings
+   * routes: what puts this agent's chat in the builder's own product (the
+   * token route and the chat for their stack, the service account and
+   * sign-in setting they need, and the first person their app signs in).
+   * The console's links say `?tab=in-app`, which opens that room. Without
+   * it, the room says what it is for, with no settings links.
    */
   readonly inApp?: InAppLinks;
   /**
@@ -286,11 +300,16 @@ export interface AgentDetailViewProps {
  * is for; a reader's empty parts fold into one line per group. An index
  * under the header counts each group and opens it. The MCP servers are
  * edited only by the organization's admins ({@link AgentMcpServersSection}).
- * The tab ids `make-it-yours` and `dependencies`, from before the
- * Overview held both, open the Overview; `evals`, from before Quality held
- * the agent's evals, opens Quality at its Cases.
+ * Where it runs says everywhere the agent runs and which version each
+ * place gets: Everywhere, In your app, Channels, Routines and Other agents,
+ * as rooms ({@link AgentWhereTab}), read once on load so its badge, its
+ * rooms and the Versions tab agree.
  * Quality is the agent's real answers and its evals, as rooms
  * ({@link AgentQualityTab}).
+ * The tab ids `make-it-yours` and `dependencies`, from before the
+ * Overview held both, open the Overview; `evals`, from before Quality held
+ * the agent's evals, opens Quality at its Cases; `in-app` and `channels`,
+ * from before Where it runs held them, open its rooms.
  *
  * The action bar transforms this from a read-only view into an
  * operational hub. Actions are provided by the consumer via
@@ -311,13 +330,13 @@ export interface AgentDetailViewProps {
  * @example
  * ```tsx
  * // Operational hub with actions in a Console page
- * function AgentPage({ onEdit, onDelete, onOpen }: { onEdit: () => void; onDelete: () => void; onOpen: (href: string) => void }) {
+ * function AgentPage({ onEdit, onOpen }: { onEdit: () => void; onOpen: (href: string) => void }) {
  *   return (
  *     <AgentDetailView
  *       org="acme"
  *       slug="reviewer"
  *       primaryAction={{ id: "edit", label: "Edit", onAction: onEdit }}
- *       actions={[{ id: "delete", label: "Delete", variant: "destructive", requires: "can_delete", onAction: onDelete }]}
+ *       onDeleted={() => onOpen("/library/agents")}
  *       onPluginClick={({ org, slug }) => onOpen(`/plugins/${org}/${slug}`)}
  *       onSkillClick={({ org, slug }) => onOpen(`/skills/${org}/${slug}`)}
  *     />
@@ -332,6 +351,7 @@ export function AgentDetailView({
   onResourceLoad,
   primaryAction,
   actions,
+  onDeleted,
   yamlActions = false,
   additionalTabs,
   activeTab,
@@ -441,7 +461,8 @@ export function AgentDetailView({
 
   // Where Quality is open: the room a link named (Cases for the Evals
   // tab's old id), or Runs with the eval run a link named.
-  const linkedRoom = linkedTab !== undefined ? resolveAgentTab(linkedTab).room : undefined;
+  const linkedPlace = linkedTab !== undefined ? resolveAgentTab(linkedTab) : undefined;
+  const linkedRoom = linkedPlace !== undefined ? qualityRoomOf(linkedPlace) : undefined;
   const [qualityPlace, setQualityPlace] = useState<QualityPlace>(() =>
     initialEvalRunId !== undefined && initialEvalRunId !== ""
       ? { room: "runs", evalRunId: initialEvalRunId }
@@ -463,6 +484,15 @@ export function AgentDetailView({
   if (linkedRoom !== seenLinkedRoom) {
     setSeenLinkedRoom(linkedRoom);
     if (linkedRoom !== undefined && !evalRunMoved) setQualityPlace({ room: linkedRoom });
+  }
+  // Where Where it runs is open: the room a link named (In your app's or
+  // Channels' old id), kept once, as Quality's is.
+  const linkedWhereRoom = linkedPlace !== undefined ? whereRoomOf(linkedPlace) : undefined;
+  const [wherePlace, setWherePlace] = useState<WherePlaceOpen>(() => ({ room: linkedWhereRoom ?? "everywhere" }));
+  const [seenWhereRoom, setSeenWhereRoom] = useState(linkedWhereRoom);
+  if (linkedWhereRoom !== seenWhereRoom) {
+    setSeenWhereRoom(linkedWhereRoom);
+    if (linkedWhereRoom !== undefined) setWherePlace({ room: linkedWhereRoom });
   }
   // A place on the Overview to scroll to once it is drawn: a group the
   // index opened, or the strip a Make it yours link opened.
@@ -494,20 +524,36 @@ export function AgentDetailView({
     savedVersion !== undefined && versionsKnown !== undefined && versionCount.newest === savedVersion
       ? `Saved as version ${versionCount.count}.`
       : "Saved.";
-  // One read of the agent's channels, shared by the profile header's count
-  // and the Channels tab, so an add or a delete there changes both.
-  const channels = useChannelList(agent?.metadata?.id ?? "", agent?.metadata?.org ?? "");
+  // One read of the agent's channels, and one of every place that runs it
+  // (its channels, routines and the agents that list it), shared by the
+  // tab's badge, Where it runs' rooms and Versions' lines, so an add or a
+  // delete in one changes them all. A guest's are the agent's
+  // organization's, which their rooms don't list, so nothing is read.
+  const viewer = useAgentViewer(agent);
+  const channels = useChannelList(viewer.guest ? "" : (agent?.metadata?.id ?? ""), agent?.metadata?.org ?? "");
+  const places = useAgentPlaces(agent, channels, viewer);
+  // The view's own Delete, for a host that says where to go after.
+  const deleteCheck = useCheckPermission(onDeleted !== undefined ? resourceRef : null, "can_delete", { fail: "closed" });
+  const agentDelete = useAgentDelete(undefined, renderLink);
+  // Offered once the agent is read, and only to a host that says where to go after.
+  const openDelete =
+    agent !== null && onDeleted !== undefined
+      ? () => {
+          void agentDelete.remove(deleteTargetOf(agent, places)).then((deleted) => {
+            if (deleted) onDeleted(agent);
+          });
+        }
+      : undefined;
 
   // The journey's strip: a host that offers it, an agent the journey made,
   // and a viewer who may edit it.
   const offersMakeItYours = makeItYours !== undefined && editable && isJourneyAgentSlug(agent?.metadata?.slug ?? "");
-  const offersInApp = inApp !== undefined;
-  const channelCount = channels.isLoading ? 0 : channels.channels.length;
+  const placeCount = places.count;
+  const placesLowerBound = places.isLowerBound;
   const builtInTabs = useMemo<readonly TabItem[]>(
     () => [
       OVERVIEW_TAB,
-      ...(offersInApp ? [IN_APP_TAB] : []),
-      { ...CHANNELS_TAB, ...(channelCount > 0 && { badge: channelCount }) },
+      { ...WHERE_TAB, ...(placeCount > 0 && { badge: placeCount, badgeIsLowerBound: placesLowerBound }) },
       QUALITY_TAB,
       {
         ...VERSIONS_TAB,
@@ -517,7 +563,7 @@ export function AgentDetailView({
         }),
       },
     ],
-    [offersInApp, channelCount, versionCount],
+    [placeCount, placesLowerBound, versionCount],
   );
 
   const {
@@ -665,13 +711,18 @@ export function AgentDetailView({
 
   // Manage access is the menu's one sharing item, as on every other kind:
   // "share" means giving people access. Chat links, Slack and WhatsApp are
-  // the Channels tab's, reached by the tab itself.
+  // Where it runs → Channels', reached by the tab itself.
   // The YAML actions go before the host's first destructive one, so the
   // menu reads clipboard, export, danger, sharing, the host's order kept.
   const injectedActions = [access.action].filter(
     (a): a is NonNullable<typeof a> => a != null,
   );
-  const hostActions = actions ?? [];
+  const hostActions = [
+    ...(actions ?? []),
+    ...(openDelete !== undefined
+      ? [{ id: "delete", label: "Delete", variant: "destructive" as const, group: "danger", requires: "can_delete", onAction: openDelete }]
+      : []),
+  ];
   const firstDestructive = hostActions.findIndex((a) => a.variant === "destructive");
   const splitAt = firstDestructive === -1 ? hostActions.length : firstDestructive;
   const mergedActions = [
@@ -684,15 +735,23 @@ export function AgentDetailView({
   let tabContent: React.ReactNode;
   if (activeAdditionalTab) {
     tabContent = activeAdditionalTab.content;
-  } else if (effectiveActiveTab === CHANNELS_TAB.id) {
+  } else if (effectiveActiveTab === WHERE_TAB.id) {
     tabContent = (
-      <ChannelsPanel
+      <AgentWhereTab
         agent={agent}
+        places={places}
+        channelList={channels}
+        editable={editable}
+        place={wherePlace}
+        onPlaceChange={setWherePlace}
+        inApp={inApp}
+        {...(openDelete !== undefined && deleteCheck.allowed ? { onDelete: openDelete } : {})}
+        onAgentClick={onAgentClick}
+        renderLink={renderLink}
         buildChatLinkUrl={buildChatLinkUrl}
         channelAppsHref={channelAppsHref}
         sessionHref={sessionHref}
         onConnectExternal={onConnectExternal}
-        channelList={channels}
       />
     );
   } else if (effectiveActiveTab === QUALITY_TAB.id) {
@@ -728,10 +787,13 @@ export function AgentDetailView({
           setQualityPlace({ room: "cases" });
           effectiveOnTabChange(QUALITY_TAB.id);
         }}
+        places={places}
+        onOpenWhere={() => {
+          setWherePlace({ room: "everywhere" });
+          effectiveOnTabChange(WHERE_TAB.id);
+        }}
       />
     );
-  } else if (effectiveActiveTab === IN_APP_TAB.id && inApp) {
-    tabContent = <InAppTab agent={agent} links={inApp} onOpenChannels={() => effectiveOnTabChange(CHANNELS_TAB.id)} />;
   } else if (landsAtStrip && makeItYours && editableProp && editCheck.isLoading) {
     // Arrived at the strip by its link while the server is still asked
     // whether this viewer may edit: hold its place rather than draw the
@@ -801,6 +863,7 @@ export function AgentDetailView({
         {tabContent}
       </ResourceDetailShell>
       {access.dialog}
+      {agentDelete.dialog}
       {/* Mounted on open, so the editor seeds from the agent as it is then
           and the CodeMirror chunk loads only when asked for. A YAML apply
           that renamed the agent reaches the host through onResourceLoad:

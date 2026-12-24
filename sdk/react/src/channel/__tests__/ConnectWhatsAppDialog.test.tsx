@@ -1,6 +1,7 @@
 // ConnectWhatsAppDialog: connecting an agent to a WhatsApp number. Pins the
 // create-then-direct-install flow on a registered Meta app, the retry of a
-// pending channel, the guided and verbatim refusals, and the cloud notice
+// pending channel, the tag picked under Version as the created channel's
+// version, the guided and verbatim refusals, and the cloud notice
 // that preempts the flow on every edition without vendor installs (open
 // source and Enterprise). The connected tick is drawn in the ready colour the
 // theme contract measures as text in a dialog, never the badge-fill green.
@@ -45,6 +46,15 @@ interface MockOverrides {
   orgChannels?: unknown[];
 }
 
+/** The agent's versions as the Version field reads them: the current one, and `stable` on an older one. */
+const TAGGED_HISTORY = {
+  entries: [
+    { versionHash: "b".repeat(64), number: 2, isCurrent: true },
+    { versionHash: "a".repeat(64), number: 1, tag: "stable" },
+  ],
+  nextPageToken: "",
+};
+
 /** A registered Meta app as channelapp.list returns it. */
 function makeWhatsAppApp(slug = "acme-meta-app", name = "Acme Meta App") {
   return {
@@ -73,6 +83,7 @@ function installedChannel() {
 
 function createMockStigmer(overrides: MockOverrides = {}) {
   return {
+    agent: { listVersions: vi.fn().mockResolvedValue(TAGGED_HISTORY) },
     channelapp: {
       list: vi.fn().mockResolvedValue({
         entries: overrides.channelApps ?? [makeWhatsAppApp()],
@@ -304,6 +315,23 @@ describe("ConnectWhatsAppDialog", () => {
     expect(screen.getByText("Support Agent")).toBeTruthy();
     // Once for the created row, once for the completed install.
     expect(onChannelsChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it("creates the channel on the tag picked under Version", async () => {
+    const create = vi.fn().mockResolvedValue({ metadata: { id: "chn_new", org: "acme" } });
+    render(
+      <Providers client={createMockStigmer({ create })}>
+        <ConnectWhatsAppDialog open onOpenChange={() => {}} agent={makeAgent()} />
+      </Providers>,
+    );
+    await screen.findByRole("radio", { name: /acme meta app/i });
+    fireEvent.change(screen.getByLabelText(/phone number id/i), { target: { value: "106540352242922" } });
+    const follow = await screen.findByRole("radio", { name: /Follow a tag/ });
+    await waitFor(() => expect((follow as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(follow);
+    fireEvent.click(screen.getByRole("button", { name: /connect to whatsapp/i }));
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect((create.mock.calls[0]![0] as ChannelInput).agentRef).toEqual(expect.objectContaining({ version: "stable" }));
   });
 
   it("retries a pending channel without re-creating it, saving only when edits were made", async () => {

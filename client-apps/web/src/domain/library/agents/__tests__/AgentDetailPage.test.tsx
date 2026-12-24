@@ -3,10 +3,13 @@
  * reads by the URL's slug answers its current one, reported on each load,
  * so a URL naming a slug the agent was renamed away from moves to the
  * current slug in place, and a rename made from the view moves it too.
- * Pins that the page holds no copy of the agent: the view owns the actions
- * that read it (`yamlActions`), and the page passes only Copy ID, Copy slug
- * and Delete (stigmer/stigmer#2813). Also pins what the page hands the view's
- * Channels tab: no tab of its own (the view builds Channels), the chat-link
+ * Pins that a skill, a plugin or an agent the view names opens at its own
+ * library page. Pins that the page holds no copy of the agent: the view
+ * owns the actions that read it (`yamlActions`), and the page passes only
+ * Copy ID and Copy slug (stigmer/stigmer#2813); Delete is the view's, and the page says only
+ * where to go once the agent is deleted, the agents list. Also pins what the
+ * page hands the view's Where it runs → Channels: no tab of its own (the
+ * view builds Where it runs), the chat-link
  * URL builder, the channel-apps settings route and the session route, and
  * no external connect hand-off (the browser runs the Slack popup itself);
  * the journey's routes for the view's "Make it yours" tab; and the tab a
@@ -24,6 +27,10 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 interface ViewProps {
   onResourceLoad?: (meta: { name: string; id: string; slug: string }) => void;
   onRenamed?: (agent: Agent) => void;
+  onDeleted?: (agent: Agent) => void;
+  onSkillClick?: (ref: { org: string; slug: string }) => void;
+  onPluginClick?: (ref: { org: string; slug: string }) => void;
+  onAgentClick?: (ref: { org: string; slug: string }) => void;
   yamlActions?: boolean;
   actions?: Array<{ id: string }>;
   additionalTabs?: unknown;
@@ -42,6 +49,8 @@ interface ViewProps {
 const page = vi.hoisted(() => ({
   view: [] as ViewProps[],
   canonical: [] as string[],
+  pushed: [] as string[],
+  details: [] as string[],
 }));
 
 vi.mock("@stigmer/react-sdk", () => ({
@@ -49,28 +58,17 @@ vi.mock("@stigmer/react-sdk", () => ({
     page.view.push(props);
     return null;
   },
-  ConfirmDialog: () => null,
   useCopyResource: () => ({ copyId: () => {}, copyQualifiedSlug: () => {} }),
-  useConfirmAction: () => ({
-    confirmState: null,
-    confirm: () => {},
-    handleConfirm: () => {},
-    handleCancel: () => {},
-  }),
-  useDeleteResource: () => ({
-    deleteResource: async () => {},
-    isDeleting: false,
-  }),
   useBreadcrumbOverride: () => ({ setLabel: () => {} }),
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: (href: string) => page.pushed.push(href) }),
 }));
 
 vi.mock("@/domain/library/library-navigation", () => ({
   useLibraryNavigation: () => ({
-    navigateToDetail: () => {},
+    navigateToDetail: (kind: string, org: string, slug: string) => page.details.push(`${kind}/${org}/${slug}`),
     canonicalSlug: (slug: string) => page.canonical.push(slug),
   }),
   useRouteDetailYieldsToOverlay: () => false,
@@ -92,7 +90,9 @@ import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
 
 beforeEach(() => {
   page.view.length = 0;
+  page.pushed.length = 0;
   page.canonical.length = 0;
+  page.details.length = 0;
 });
 
 /** The view's report of a load of the agent, answering `slug`. */
@@ -133,12 +133,29 @@ describe("web AgentDetailPageInner", () => {
     expect(page.canonical).toEqual(["help-desk"]);
   });
 
+  it("opens a skill, a plugin or an agent the view names at its own library page", () => {
+    render(<AgentDetailPageInner org="acme" slug="support-bot" />);
+    const view = page.view.at(-1);
+    view?.onSkillClick?.({ org: "acme", slug: "variance-report" });
+    view?.onPluginClick?.({ org: "acme", slug: "ledger" });
+    view?.onAgentClick?.({ org: "acme", slug: "month-end-close" });
+    expect(page.details).toEqual(["skills/acme/variance-report", "plugins/acme/ledger", "agents/acme/month-end-close"]);
+  });
+
   it("leaves the actions that read the agent to the view, and passes only its own", () => {
     render(<AgentDetailPageInner org="acme" slug="support-bot" />);
 
     const view = page.view.at(-1);
     expect(view?.yamlActions).toBe(true);
-    expect(view?.actions?.map((a) => a.id)).toEqual(["copy-id", "copy-slug", "delete"]);
+    expect(view?.actions?.map((a) => a.id)).toEqual(["copy-id", "copy-slug"]);
+  });
+
+  it("hands the view its Delete, going to the agents list once the agent is deleted", () => {
+    render(<AgentDetailPageInner org="acme" slug="support-bot" />);
+
+    act(() => page.view.at(-1)?.onDeleted?.({} as Agent));
+
+    expect(page.pushed).toEqual(["/library/agents"]);
   });
 
   it("points the not-here page's Back to agents at the agents list, drawn with the console's links", () => {
@@ -149,7 +166,7 @@ describe("web AgentDetailPageInner", () => {
     expect(view?.renderLink).toBe(RENDER_LINK);
   });
 
-  it("hands the view's Channels tab its routing seams and adds no tab of its own", () => {
+  it("hands the view's Where it runs → Channels its routing seams and adds no tab of its own", () => {
     render(<AgentDetailPageInner org="acme" slug="support-bot" />);
 
     const view = page.view.at(-1);
@@ -188,7 +205,7 @@ describe("web AgentDetailPageInner", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("offers the view's In your app tab with the console's settings routes, and opens it from the journey's link", () => {
+  it("offers the view's Where it runs → In your app with the console's settings routes, and opens it from the journey's link", () => {
     window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=in-app");
     render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
 

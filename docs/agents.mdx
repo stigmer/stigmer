@@ -183,7 +183,14 @@ A [Session](/docs/sessions#which-version-a-session-runs) runs the version it
 started on, so an author's later saves never change a conversation under the
 people in it; they reach an open conversation when someone updates it to the
 current version. Routines and channels start each conversation on the version
-their reference names, or on the current version when it names none.
+their reference names, or on the current version when it names none. Saving one
+that names a tag no version has, or a version the Agent never had, is refused.
+
+The Agent's **Where it runs** tab, in the console, lists every place you can see
+that starts it (its channels and routines, and the Agents that list it as a
+subagent), grouped by the version each one gets today, and changes which version
+each one runs. **Tag it** and **Go back** on its **Versions** tab name the
+places they move before you press them.
 
 ## Subagents
 
@@ -224,8 +231,13 @@ its calls before its own.
 - **Pinned when saved.** Saving `month-end-close` pins each subagent to the
   version it names, or to its latest version when it names none. When the team
   improves `bank-reconciler`, `month-end-close` keeps the version it was saved
-  with until someone saves it again, and the console says a newer version
-  exists. Applying a manifest that names no version takes the latest.
+  with, and the console says a newer version exists. Every save reads each
+  subagent's version again: one that names no version takes the latest, and one
+  that names a tag or a hash takes that. So pressing Update (on
+  `month-end-close`'s page, or on `bank-reconciler`'s Where it runs), applying a
+  manifest or saving through an SDK with no version moves the pin. Saving
+  `month-end-close` in the console for any other change keeps it, because the
+  console sends the pinned version back.
 - **One level.** A subagent cannot hand work on: saving an Agent that lists an
   Agent with subagents of its own is refused.
 - **Who may list one.** You can list only an Agent you can run, at most 20, and

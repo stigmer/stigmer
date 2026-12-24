@@ -53,6 +53,32 @@ message ListAgentsRequest {
   map<string, string> labels = 4;
 }
 
+// Input for listing the agents of one organization that list a given
+// agent as a subagent, newest first.
+message ListAgentsBySubagentRequest {
+  // Identifier of the agent the listed agents hand work to. An id no agent
+  // holds lists nothing.
+  string agent_id = 1 [(buf.validate.field).required = true];
+
+  // Organization whose agents are scanned, by its slug: the agent's own
+  // organization, or one it is shared with. Agents of any other
+  // organization are never named.
+  string org = 2 [(buf.validate.field).string.min_len = 1];
+
+  // The most entries to return: 0 asks for the default page of 50, and a
+  // size above 100 is read as 100.
+  int32 page_size = 3 [(buf.validate.field).int32.gte = 0];
+
+  // The previous response's next_page_token, to continue that list; every
+  // other field must equal that request's, or the call is refused.
+  string page_token = 4 [(buf.validate.field).string.max_len = 1024];
+
+  // Only resources carrying every label given, each matched exactly (AND).
+  // A selective filter may answer short pages, even empty ones, that still
+  // carry a token.
+  map<string, string> labels = 5;
+}
+
 // One page of an organization's agents.
 message AgentList {
   // The agents in this page, newest first.

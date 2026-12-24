@@ -633,7 +633,7 @@ number. Each Channel has one type, and an Agent can have several.
 | Context    | Copy                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------ |
 | Sales site | "Give your Agent a chat link, or connect it to Slack and WhatsApp."                        |
-| How-to     | "Open the **Channels** tab and click **Add channel → Chat link**."                         |
+| How-to     | "Open **Where it runs → Channels** and click **Add channel → Chat link**."                 |
 | Reference  | "`Channel`---one way people reach one Agent; `spec.web`, `spec.slack` or `spec.whatsapp`." |
 
 **Bad examples**:

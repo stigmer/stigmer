@@ -621,14 +621,14 @@ export type { ConnectLinkViewProps, ConnectLinkCallbackProps } from "./connect-l
 
 // Chat links — a web channel's public agent profile, the chat a link's
 // visitors see, and the owner's chat-link dialog with the web channel draft
-// and its save inputs. The agent's Channels tab lists the links
+// and its save inputs. The agent's Where it runs → Channels lists the links
 // (ChannelsPanel, below).
 export { VisitorChat, ChatLinkDialog } from "./chat-link/index.js";
 export type { VisitorChatProps, ChatLinkDialogProps } from "./chat-link/index.js";
 
 // Channel — the one kind for every way people reach an agent (chat links,
 // Slack, WhatsApp): the Channel hooks, the add-a-channel behaviour, the
-// Channels tab panel (every type in one list), and the per-provider connect
+// Where it runs → Channels panel (every type in one list), and the per-provider connect
 // dialogs.
 export {
   useAddChannelOptions,

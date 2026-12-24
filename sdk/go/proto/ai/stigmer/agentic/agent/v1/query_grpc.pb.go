@@ -23,6 +23,7 @@ const (
 	AgentQueryController_Get_FullMethodName                    = "/ai.stigmer.agentic.agent.v1.AgentQueryController/get"
 	AgentQueryController_GetByReference_FullMethodName         = "/ai.stigmer.agentic.agent.v1.AgentQueryController/getByReference"
 	AgentQueryController_List_FullMethodName                   = "/ai.stigmer.agentic.agent.v1.AgentQueryController/list"
+	AgentQueryController_ListBySubagent_FullMethodName         = "/ai.stigmer.agentic.agent.v1.AgentQueryController/listBySubagent"
 	AgentQueryController_ListVersions_FullMethodName           = "/ai.stigmer.agentic.agent.v1.AgentQueryController/listVersions"
 	AgentQueryController_GetVersion_FullMethodName             = "/ai.stigmer.agentic.agent.v1.AgentQueryController/getVersion"
 	AgentQueryController_CheckEmbeddingCoverage_FullMethodName = "/ai.stigmer.agentic.agent.v1.AgentQueryController/checkEmbeddingCoverage"
@@ -49,6 +50,14 @@ type AgentQueryControllerClient interface {
 	// Returns the agents of the input org that the caller may view, one page
 	// at a time. Search finds agents by their words; list browses them.
 	List(ctx context.Context, in *ListAgentsRequest, opts ...grpc.CallOption) (*AgentList, error)
+	// List the agents of one organization that list this agent as a
+	// subagent, newest first.
+	//
+	// Returns the agents of the input org whose spec names agent_id among its
+	// subagents, limited to those the caller may view: the agents a save of
+	// this one reaches only when someone presses Update on them, and the ones
+	// that keep its delete refused. Each keeps the version it was saved with.
+	ListBySubagent(ctx context.Context, in *ListAgentsBySubagentRequest, opts ...grpc.CallOption) (*AgentList, error)
 	// List version history for an agent.
 	//
 	// Returns all historical versions, newest first. Each entry carries the
@@ -112,6 +121,16 @@ func (c *agentQueryControllerClient) List(ctx context.Context, in *ListAgentsReq
 	return out, nil
 }
 
+func (c *agentQueryControllerClient) ListBySubagent(ctx context.Context, in *ListAgentsBySubagentRequest, opts ...grpc.CallOption) (*AgentList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AgentList)
+	err := c.cc.Invoke(ctx, AgentQueryController_ListBySubagent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentQueryControllerClient) ListVersions(ctx context.Context, in *ListAgentVersionsInput, opts ...grpc.CallOption) (*ListAgentVersionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListAgentVersionsResponse)
@@ -163,6 +182,14 @@ type AgentQueryControllerServer interface {
 	// Returns the agents of the input org that the caller may view, one page
 	// at a time. Search finds agents by their words; list browses them.
 	List(context.Context, *ListAgentsRequest) (*AgentList, error)
+	// List the agents of one organization that list this agent as a
+	// subagent, newest first.
+	//
+	// Returns the agents of the input org whose spec names agent_id among its
+	// subagents, limited to those the caller may view: the agents a save of
+	// this one reaches only when someone presses Update on them, and the ones
+	// that keep its delete refused. Each keeps the version it was saved with.
+	ListBySubagent(context.Context, *ListAgentsBySubagentRequest) (*AgentList, error)
 	// List version history for an agent.
 	//
 	// Returns all historical versions, newest first. Each entry carries the
@@ -203,6 +230,9 @@ func (UnimplementedAgentQueryControllerServer) GetByReference(context.Context, *
 }
 func (UnimplementedAgentQueryControllerServer) List(context.Context, *ListAgentsRequest) (*AgentList, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedAgentQueryControllerServer) ListBySubagent(context.Context, *ListAgentsBySubagentRequest) (*AgentList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBySubagent not implemented")
 }
 func (UnimplementedAgentQueryControllerServer) ListVersions(context.Context, *ListAgentVersionsInput) (*ListAgentVersionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListVersions not implemented")
@@ -287,6 +317,24 @@ func _AgentQueryController_List_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentQueryController_ListBySubagent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAgentsBySubagentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentQueryControllerServer).ListBySubagent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentQueryController_ListBySubagent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentQueryControllerServer).ListBySubagent(ctx, req.(*ListAgentsBySubagentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentQueryController_ListVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListAgentVersionsInput)
 	if err := dec(in); err != nil {
@@ -359,6 +407,10 @@ var AgentQueryController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "list",
 			Handler:    _AgentQueryController_List_Handler,
+		},
+		{
+			MethodName: "listBySubagent",
+			Handler:    _AgentQueryController_ListBySubagent_Handler,
 		},
 		{
 			MethodName: "listVersions",

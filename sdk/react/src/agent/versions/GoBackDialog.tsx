@@ -46,6 +46,8 @@ import { plural, type AnatomyPart } from "../overview/anatomy-words.js";
 import { PartChanges } from "./PartChanges.js";
 import { useRunnableAgents } from "./useSubagentReads.js";
 import { lastSaveOf, versionName } from "./version-words.js";
+import type { AgentPlaces } from "../where/useAgentPlaces.js";
+import { BackMoves, BackStays } from "../where/VersionReach.js";
 
 /** Props for {@link GoBackDialog}. */
 export interface GoBackDialogProps {
@@ -67,6 +69,10 @@ export interface GoBackDialogProps {
   readonly onSaved: (agent: Agent) => void;
   /** Called when the save was refused as stale: the page reads the agent again. */
   readonly onStale: () => void;
+  /** Every place that runs the agent, so the dialog names the places it reaches; today's words without it. */
+  readonly places?: AgentPlaces;
+  /** Opens Where it runs, linked where only some places are named. */
+  readonly onOpenWhere?: () => void;
 }
 
 /** "skill", "plugin", "agent": a deleted part's kind, for its note. */
@@ -108,6 +114,8 @@ export function GoBackDialog({
   viewerId,
   onSaved,
   onStale,
+  places,
+  onOpenWhere,
 }: GoBackDialogProps) {
   const { update, isUpdating } = useUpdateAgent();
   const org = agent.metadata?.org ?? "";
@@ -311,7 +319,11 @@ export function GoBackDialog({
             <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
               <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{`Moves to ${savesNew ? newName : label.toLowerCase()} at once`}</p>
               <p className="stg:text-sm">
-                New conversations, and code that asks for the current version.
+                {places !== undefined ? (
+                  <BackMoves places={places} onOpenWhere={onOpenWhere} />
+                ) : (
+                  "New conversations, and code that asks for the current version."
+                )}
               </p>
             </div>
             <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
@@ -321,6 +333,9 @@ export function GoBackDialog({
               <p className="stg:text-sm">
                 Conversations already under way stay on the version they're on.
               </p>
+              {places !== undefined && places.all.some((place) => place.pick.how !== "current") ? (
+                <BackStays places={places} onOpenWhere={onOpenWhere} />
+              ) : (
               <p className="stg:text-sm">
                 {"Anything that names a tag or a version keeps it"}
                 {tagsNow.length > 0 && ": "}
@@ -333,6 +348,7 @@ export function GoBackDialog({
                 ))}
                 .
               </p>
+              )}
               <p className="stg:text-sm stg:text-muted-foreground">
                 {`Every version stays in this list. ${label} keeps its number and its date${version.sublabel !== undefined ? ", and its note" : ""}.${savesNew && newest !== undefined ? ` The new one is ${newName}.` : ""}`}
               </p>

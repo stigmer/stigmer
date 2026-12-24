@@ -49,7 +49,7 @@ import { finishedIn, isRunning } from "./QualityPicture.js";
 import { RoomHead } from "./RoomHead.js";
 import { guestCasesWords, ofWords, plural } from "./quality-words.js";
 import type { UsePluginCasesReturn } from "./useCaseReads.js";
-import type { QualityViewer } from "./useQualityViewer.js";
+import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 
 /** The filters, by result on the current version. */
@@ -166,7 +166,7 @@ export function caseRowsOf(input: {
 /** Props for {@link CasesRoom}. */
 export interface CasesRoomProps {
   readonly agent: Agent;
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   readonly canEdit: boolean;
   readonly evals: UseAgentEvalsReturn;
   readonly plugins: UsePluginCasesReturn;

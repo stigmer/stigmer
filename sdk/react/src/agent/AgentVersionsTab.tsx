@@ -24,6 +24,10 @@ import { VersionAsItWas } from "./versions/VersionAsItWas.js";
 import { VersionDetail } from "./versions/VersionDetail.js";
 import { resultWords } from "./versions/version-results.js";
 import { lastSaveOf, lastSaveWords, versionName } from "./versions/version-words.js";
+import { useChannelList } from "../channel/useChannelList.js";
+import { useAgentViewer } from "./useAgentViewer.js";
+import { useAgentPlaces, type AgentPlaces } from "./where/useAgentPlaces.js";
+import { NewerRuns } from "./where/VersionReach.js";
 
 /** Props for {@link AgentVersionsTab}. */
 export interface AgentVersionsTabProps {
@@ -45,6 +49,15 @@ export interface AgentVersionsTabProps {
   readonly onOpenAnswers?: (versionHash: string) => void;
   /** Opens a version's cases; the count reads as plain words without it. */
   readonly onOpenCases?: (versionHash: string) => void;
+  /**
+   * Every place that runs the agent, as the host already reads them (the
+   * agent page passes its one read), so Tag it, Go back and the
+   * current-again line name the places each reaches. Absent, the tab reads
+   * its own.
+   */
+  readonly places?: AgentPlaces;
+  /** Opens Where it runs, linked where a line names only some places; plain words without it. */
+  readonly onOpenWhere?: () => void;
 }
 
 /** Below this width the opened version takes the list's place. */
@@ -68,7 +81,9 @@ type Popup =
  * and how it did in the last 90 days. Opening one shows it whole, with
  * Compare with…, See it as it was, and for an editor Tag it and Go back to
  * this version. Going back saves that version's definition as the agent's:
- * nothing is deleted, and the list then says it is current again.
+ * nothing is deleted, and the list then says it is current again. Tag it,
+ * Go back and that line name the places each reaches: the channels,
+ * routines and agents that run the agent (`places`).
  *
  * All visual properties flow through `--stgm-*` design tokens.
  * Zero Console dependencies — safe for platform builder embedding.
@@ -90,6 +105,8 @@ export function AgentVersionsTab({
   onStale,
   onOpenAnswers,
   onOpenCases,
+  places,
+  onOpenWhere,
 }: AgentVersionsTabProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -101,6 +118,11 @@ export function AgentVersionsTab({
   const { versions, isLoading, error, refetch, getSpec } = pages;
   const { account } = useWhoAmI();
   const viewerId = account?.metadata?.id;
+  // The places the agent runs: the host's read, or the tab's own.
+  const ownChannels = useChannelList(places ? "" : (agent.metadata?.id ?? ""), agent.metadata?.org ?? "");
+  const viewer = useAgentViewer(agent);
+  const ownPlaces = useAgentPlaces(places ? null : agent, ownChannels, viewer);
+  const reach = places ?? ownPlaces;
 
   // A save here or elsewhere moves the agent's current version: read the
   // history again so Current and the numbers follow.
@@ -157,9 +179,12 @@ export function AgentVersionsTab({
     ];
   };
 
+  // A tag or a Go back changes what the places' versions are named by:
+  // the page's read of them is read again too.
   const saved = (updated: Agent) => {
     onSaved?.(updated);
     refetch();
+    reach.versions.refetch();
   };
 
   if (opened?.view === "asItWas" && openedEntry !== undefined) {
@@ -266,6 +291,12 @@ export function AgentVersionsTab({
       {wentBack && !listNarrow && current !== undefined && (
         <Notice tone="plain" role="status" icon={<RotateCcw aria-hidden="true" />} headline={`${versionName(current)} is current again.`}>
           {`${lastSave !== undefined ? `The agent was last saved ${lastSaveWords(lastSave)}. ` : ""}New conversations get ${versionName(current).toLowerCase()}.`}
+          {current.number !== undefined && (
+            <>
+              {" "}
+              <NewerRuns places={reach} currentNumber={current.number} total={count} onOpenWhere={onOpenWhere} />
+            </>
+          )}
         </Notice>
       )}
       {count === 1 && !listNarrow && !isLoading && (
@@ -361,6 +392,8 @@ export function AgentVersionsTab({
           agent={agent}
           version={popupEntry}
           versions={versions}
+          places={reach}
+          onOpenWhere={onOpenWhere}
           onTagged={saved}
         />
       )}
@@ -374,6 +407,8 @@ export function AgentVersionsTab({
           versions={versions}
           spec={popupSpec}
           words={words}
+          places={reach}
+          onOpenWhere={onOpenWhere}
           {...(viewerId !== undefined ? { viewerId } : {})}
           onSaved={saved}
           onStale={() => onStale?.()}

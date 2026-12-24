@@ -260,8 +260,10 @@ describe("ChannelsPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("No channels yet")).toBeTruthy(),
+      expect(screen.getByText("No channels yet.")).toBeTruthy(),
     );
+    // What a channel is for, and that each one names the version it runs.
+    expect(screen.getByText(/Each one names the version it runs\.$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /connect to slack/i })).toBeTruthy();
   });
 
@@ -585,7 +587,7 @@ describe("ChannelsPanel", () => {
     // A listed vendor channel this edition cannot connect is what the
     // notice explains.
     await waitFor(() =>
-      expect(screen.getByText(/require Stigmer Cloud/i)).toBeTruthy(),
+      expect(screen.getByText("Slack and WhatsApp need Stigmer Cloud.")).toBeTruthy(),
     );
     // No doomed Connect on the card (no external delegate).
     expect(screen.getByText("Pending Slack")).toBeTruthy();
@@ -604,9 +606,10 @@ describe("ChannelsPanel", () => {
     expect(create.getAttribute("data-cursor-target")).toBe("add-chat-link");
     expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
+    // Said once, by the panel's notice, with what a chat link is here
+    // (stigmer/stigmer#3071); the empty card doesn't repeat it.
     expect(screen.getByText("Slack and WhatsApp need Stigmer Cloud.")).toBeTruthy();
-    // An empty tab lists no vendor channel, so no banner explains one.
-    expect(screen.queryByText(/require Stigmer Cloud/i)).toBeNull();
+    expect(screen.getByText(/A chat link here is for people signed in to this server/)).toBeTruthy();
   });
 
   it("treats enterprise like local: the chat link only, Slack and WhatsApp named as needing Stigmer Cloud", async () => {
@@ -621,9 +624,11 @@ describe("ChannelsPanel", () => {
     expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
     expect(screen.getByText("Slack and WhatsApp need Stigmer Cloud.")).toBeTruthy();
+    // Enterprise names its members as the organization's.
+    expect(screen.getByText(/A chat link here is for the organization’s members/)).toBeTruthy();
   });
 
-  it("shows no cloud notice on a tab of chat links in local mode", async () => {
+  it("tells someone who may add a channel, on a tab of chat links in local mode, that a link here is for people signed in", async () => {
     const client = createMockStigmer({ channels: [makeChatLink()] });
     render(
       <Providers client={client} mode="local">
@@ -632,7 +637,7 @@ describe("ChannelsPanel", () => {
     );
 
     await screen.findByText("1 channel");
-    expect(screen.queryByText(/require Stigmer Cloud/i)).toBeNull();
+    expect(screen.getByText(/it can.t be opened by anyone with the link, so it offers no embed line/)).toBeTruthy();
   });
 
   it("keeps CRUD available in local mode: the serving switch still renders", async () => {
@@ -647,8 +652,8 @@ describe("ChannelsPanel", () => {
 
     await waitFor(() => expect(screen.getByText("Support Slack")).toBeTruthy());
     expect(screen.getByRole("switch")).toBeTruthy();
-    // A fully-installed list needs no notice — nothing to connect.
-    expect(screen.queryByText(/require Stigmer Cloud/i)).toBeNull();
+    // An installed channel keeps serving: nothing on the card waits on Stigmer Cloud.
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
   it("hides mutation affordances when the viewer lacks permission", async () => {
@@ -809,7 +814,7 @@ describe("ChannelsPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("No channels yet")).toBeTruthy(),
+      expect(screen.getByText("No channels yet.")).toBeTruthy(),
     );
     await waitFor(() =>
       expect(checkMyPermission).toHaveBeenCalledWith(
@@ -838,7 +843,7 @@ describe("ChannelsPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("No channels yet")).toBeTruthy(),
+      expect(screen.getByText("No channels yet.")).toBeTruthy(),
     );
     await waitFor(() =>
       expect(checkMyPermission).toHaveBeenCalledWith(
@@ -1209,7 +1214,7 @@ describe("ChannelsPanel", () => {
         </Providers>,
       );
 
-      await screen.findByText("No channels yet");
+      await screen.findByText("No channels yet.");
       await waitFor(() =>
         expect(screen.queryByRole("button", { name: /create a chat link/i })).toBeNull(),
       );
@@ -1259,7 +1264,7 @@ describe("ChannelsPanel", () => {
       fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true }));
 
       await waitFor(() => expect(screen.queryByRole("heading", { name: "Create a chat link", hidden: true })).toBeNull());
-      expect(screen.getByText("No channels yet")).toBeTruthy();
+      expect(screen.getByText("No channels yet.")).toBeTruthy();
     });
 
     it("opens the WhatsApp connect dialog from the Add menu", async () => {

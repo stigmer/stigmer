@@ -30,7 +30,7 @@ import { limitWords } from "../../scoring-rule/grading-settings.js";
 import { JudgeSettingsForm, useJudgeState, type JudgeState } from "./JudgeSettings.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { plural } from "./quality-words.js";
-import type { QualityViewer } from "./useQualityViewer.js";
+import type { AgentViewerNames } from "../useAgentViewer.js";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -53,7 +53,7 @@ export function nextMonthStartOf(period: string): string {
 /** Props for {@link ChecksRoom}. */
 export interface ChecksRoomProps {
   readonly agent: Agent;
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   readonly editable: boolean;
   readonly modelsHubHref: string;
   /** The days counted, the room's own; Quality keeps them while another room is open. */
@@ -77,7 +77,7 @@ function JudgeLine({
   onOpen,
 }: {
   readonly judge: JudgeState;
-  readonly viewer: QualityViewer;
+  readonly viewer: AgentViewerNames;
   readonly editable: boolean;
   readonly org: string;
   readonly onOpen: () => void;

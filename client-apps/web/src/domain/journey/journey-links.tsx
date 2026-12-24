@@ -3,8 +3,8 @@
 /**
  * The console's routes for the journey from a first agent to its users,
  * in one place: the dashboard's card, the launcher's next line, the line
- * under a first job and the agent page's "Make it yours" and "In your app"
- * tabs all link through these, drawn with Next's `Link`. An agent's organization arrives
+ * under a first job and the agent page's "Make it yours" and Where it runs →
+ * In your app all link through these, drawn with Next's `Link`. An agent's organization arrives
  * as an id (a session or a stored reference names it so) and is written as
  * its slug, as every console address names an organization.
  */
@@ -28,7 +28,7 @@ export const MEMBERS_HREF = "/settings/members";
 /** The journey's last step: name the organization, invite the team, see who joined. */
 export const BRING_OTHERS_IN_HREF = "/settings/bring-others-in";
 
-/** The settings the agent page's "In your app" tab links: service accounts and embedding. */
+/** The settings the agent page's Where it runs → In your app links: service accounts and embedding. */
 export const SERVICE_ACCOUNTS_HREF = "/settings/service-accounts";
 export const EMBEDDING_HREF = "/settings/org-embedding";
 

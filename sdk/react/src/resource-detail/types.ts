@@ -187,13 +187,30 @@ export interface ConfirmOptions {
    * refused until something else changes.
    */
   readonly refusal?: (error: Error) => ConfirmRefusal | null;
+  /**
+   * Drawn under the sentence, before the acts: what the act takes with it
+   * ("Goes with it: Month-end questions · chat link"). When omitted, the
+   * dialog is the question and its sentence.
+   */
+  readonly content?: ReactNode;
+  /**
+   * Opens already refused, with this answer and Close, when the page knows
+   * the act would be refused (an agent it can see still lists the one
+   * being deleted). When omitted, the dialog asks.
+   */
+  readonly refused?: ConfirmRefusal;
 }
 
 /** What a confirmation says when its act is refused for a reason the page names (see `ConfirmOptions.refusal`). */
 export interface ConfirmRefusal {
   /** The dialog's title in place of the question ("Receipt matcher is still in use."). */
   readonly title: string;
-  /** What happened and what to do, ending with what didn't change ("Nothing was deleted."). */
+  /**
+   * What happened and what to do. A refusal after the act was tried ends
+   * with what didn't change ("Nothing was deleted."); one the dialog opens
+   * with (`ConfirmOptions.refused`) tried nothing, so it says why and what
+   * to do.
+   */
   readonly description: string;
   /** Drawn under the sentence: the things to act on, such as each agent with a link. */
   readonly content?: ReactNode;

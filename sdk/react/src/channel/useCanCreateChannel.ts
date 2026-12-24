@@ -12,7 +12,7 @@ export interface UseCanCreateChannelReturn {
 /**
  * Mirrors the server's Channel create bar so create affordances never
  * appear to a user whose create would be refused. One bar for every
- * type: the Channels tab asks it for a chat link, Slack and WhatsApp
+ * type: Where it runs → Channels asks it for a chat link, Slack and WhatsApp
  * alike (through {@link useAddChannelOptions}).
  *
  * A channel lives in its agent's organization (to share another

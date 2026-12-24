@@ -1,9 +1,10 @@
 // CON-10 end to end: a scratch app built from exactly what the agent page's
-// "In your app" tab hands over shows the agent's chat, and the console says
-// when the app's first user arrived.
+// Where it runs → In your app hands over shows the agent's chat, and the
+// console says when the app's first user arrived.
 //
 // On the open-source server that signs its callers in, with the mock model:
-// the console's owner opens the variance reporter's In your app tab on a
+// the console's owner opens the variance reporter's In your app (its old
+// `?tab=in-app` link, which lands on Where it runs → In your app) on a
 // fresh organization (no admin service account, account creation off, no
 // app user), picks Node, makes the service account there (its key read from
 // the settings file the page hands over while the key is on screen), turns
@@ -156,7 +157,7 @@ function row(page: Page, title: string) {
   return page.getByRole("listitem").filter({ hasText: title });
 }
 
-test.describe("CON-10 a scratch app built from exactly what the In your app tab hands over shows the agent's chat, and the console says its first user arrived", () => {
+test.describe("CON-10 a scratch app built from exactly what Where it runs → In your app hands over shows the agent's chat, and the console says its first user arrived", () => {
   test.skip(!OIDC_STACK || mockUrl === null, "needs the OIDC stack with the mock model — run `make test-e2e-console-login`");
   test.describe.configure({ mode: "serial", timeout: 900_000 });
 

@@ -257,8 +257,9 @@ export type ApiResourceReference = Message<"ai.stigmer.commons.apiresource.ApiRe
   slug: string;
 
   /**
-   * The version of a skill, a plugin or a subagent the reference asks for;
-   * every other kind ignores it.
+   * The version the reference asks for, read where an agent, a skill or a
+   * plugin is named: a skill, a plugin, a subagent, and the agent a channel,
+   * a routine or a conversation runs. Every other kind ignores it.
    *
    * Formats:
    * - empty or "latest": the latest version;
@@ -269,7 +270,10 @@ export type ApiResourceReference = Message<"ai.stigmer.commons.apiresource.ApiRe
    * of each turn, so a reference without a hash follows each new push, and
    * the run records the version it loaded (RunStatus.loaded_versions). A
    * subagent reference is resolved once, when the agent that lists it is
-   * saved, and the saved reference carries the hash it resolved to.
+   * saved, and the saved reference carries the hash it resolved to. The
+   * agent a channel or a routine names is resolved when each conversation
+   * or run starts, and a save refuses a tag or hash the agent does not
+   * hold; a conversation's is resolved when it is created, and kept.
    *
    * @generated from field: string version = 4;
    */

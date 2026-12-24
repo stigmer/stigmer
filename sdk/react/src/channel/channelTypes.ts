@@ -1,4 +1,4 @@
-// The channel types an agent's Channels tab lists and adds, in display
+// The channel types an agent's Where it runs → Channels lists and adds, in display
 // order: a chat link (the `web` type), then the vendors.
 //
 // Every channel shares one card frame and one Add affordance; a type

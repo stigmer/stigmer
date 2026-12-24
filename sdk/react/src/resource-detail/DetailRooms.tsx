@@ -11,7 +11,8 @@
  * wrap into rows above the room, with no group headings: a room is one
  * press away either way, never behind a picker. A room may carry a mark
  * that says it needs the person: a count ("3", "20+"), a short word ("1
- * fail"), a turning circle while something runs, or a warning; every mark
+ * fail"), a turning circle while something runs, or a warning; or one that
+ * only tallies what the room holds ("2"), asking nothing. Every mark
  * carries its own spoken words, since the mark alone is for the eye.
  *
  * The menu is a `nav` of buttons, the open one `aria-current="page"`; the
@@ -19,7 +20,8 @@
  * The open room is the caller's when it passes `room` with `onRoomChange`,
  * else the part's own, starting at `defaultRoom` or the first room, as the
  * detail tabs keep theirs (`useDetailTabs.ts`). Hue is for status only: a
- * count or word mark is red, the rest is the page's black and white. All
+ * count or word mark is red, a tally is muted, the rest is the page's black
+ * and white. All
  * visual properties flow through `--stgm-*` tokens.
  * Pinned by `__tests__/DetailRooms.test.tsx`.
  */
@@ -35,6 +37,13 @@ export type DetailRoomMark =
       readonly kind: "count";
       readonly text: string;
       /** What it means, spoken after the room's name: "3 answers need a look". */
+      readonly say: string;
+    }
+  | {
+      /** How many things the room holds, asking nothing of the person: "2". */
+      readonly kind: "tally";
+      readonly text: string;
+      /** What it counts, spoken after the room's name: "2 channels". */
       readonly say: string;
     }
   | {
@@ -273,6 +282,14 @@ function RoomMark({ mark }: { readonly mark: DetailRoomMark }) {
       <span
         className="stg:min-w-5 stg:whitespace-nowrap stg:rounded-full stg:bg-status-failed-subtle stg:px-1.5 stg:text-center stg:text-xs stg:font-semibold stg:tabular-nums stg:text-status-failed"
       >
+        <span aria-hidden>{mark.text}</span>
+        {spoken}
+      </span>
+    );
+  }
+  if (mark.kind === "tally") {
+    return (
+      <span className="stg:min-w-5 stg:whitespace-nowrap stg:rounded-full stg:bg-muted stg:px-1.5 stg:text-center stg:text-xs stg:font-medium stg:tabular-nums stg:text-muted-foreground">
         <span aria-hidden>{mark.text}</span>
         {spoken}
       </span>

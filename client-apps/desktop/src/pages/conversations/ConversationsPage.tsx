@@ -18,7 +18,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
  * router mapping (`/conversations/:channelId/:key`), the CHANNEL access
  * trigger mount (participant grants are per channel, never per
  * conversation), and the header's channel link to
- * the owning agent's Channels tab.
+ * the owning agent's Where it runs → Channels.
  */
 export default function ConversationsPage() {
   const org = useActiveOrgId();

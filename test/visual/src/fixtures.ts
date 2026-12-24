@@ -375,9 +375,9 @@ export const NO_RUNS: RunSummary = create(RunSummarySchema, {});
 /** The ledger agent's versions: three applies, the newest current. */
 export const LEDGER_AGENT_VERSIONS: ListAgentVersionsResponse = create(ListAgentVersionsResponseSchema, {
   entries: [
-    { versionHash: "9f3c1a7e", appliedAt: timestampFromDate(sampleDate(-DAY_MS)), isCurrent: true, message: "Ask before posting any adjustment" },
-    { versionHash: "4b82d0c5", appliedAt: timestampFromDate(sampleDate(-12 * DAY_MS)), message: "Add the month-end close skill" },
-    { versionHash: "17e6a9b2", appliedAt: timestampFromDate(sampleDate(-30 * DAY_MS)), message: "First version" },
+    { versionHash: "9f3c1a7e", number: 3, appliedAt: timestampFromDate(sampleDate(-DAY_MS)), isCurrent: true, message: "Ask before posting any adjustment" },
+    { versionHash: "4b82d0c5", number: 2, appliedAt: timestampFromDate(sampleDate(-12 * DAY_MS)), message: "Add the month-end close skill" },
+    { versionHash: "17e6a9b2", number: 1, appliedAt: timestampFromDate(sampleDate(-30 * DAY_MS)), message: "First version" },
   ],
 });
 

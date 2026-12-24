@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AgentId, AgentList, CheckEmbeddingCoverageInput, EmbeddingCoverage, ListAgentsRequest } from "./io_pbjs";
+import { AgentId, AgentList, CheckEmbeddingCoverageInput, EmbeddingCoverage, ListAgentsBySubagentRequest, ListAgentsRequest } from "./io_pbjs";
 import { Agent } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
 import { ApiResourceReference } from "../../../commons/apiresource/io_pbjs";
@@ -56,6 +56,23 @@ export const AgentQueryController = {
     list: {
       name: "list",
       I: ListAgentsRequest,
+      O: AgentList,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     *
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     *
+     * @generated from rpc ai.stigmer.agentic.agent.v1.AgentQueryController.listBySubagent
+     */
+    listBySubagent: {
+      name: "listBySubagent",
+      I: ListAgentsBySubagentRequest,
       O: AgentList,
       kind: MethodKind.Unary,
     },

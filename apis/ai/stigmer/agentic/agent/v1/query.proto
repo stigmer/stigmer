@@ -48,6 +48,24 @@ service AgentQueryController {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
+  // List the agents of one organization that list this agent as a
+  // subagent, newest first.
+  //
+  // Returns the agents of the input org whose spec names agent_id among its
+  // subagents, limited to those the caller may view: the agents a save of
+  // this one reaches only when someone presses Update on them, and the ones
+  // that keep its delete refused. Each keeps the version it was saved with.
+  //
+  // @internal
+  // Authorization in-handler: the list read scope keeps the agents the
+  // caller could get by id, as every organization list does. Each row's
+  // spec names its subagents anyway, so the list tells nobody anything new,
+  // and an agent id nobody holds lists nothing rather than answering
+  // NOT_FOUND.
+  rpc listBySubagent(ListAgentsBySubagentRequest) returns (AgentList) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
   // List version history for an agent.
   //
   // Returns all historical versions, newest first. Each entry carries the

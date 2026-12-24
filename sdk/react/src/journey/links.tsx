@@ -16,7 +16,7 @@ export interface JourneyLinks {
    * `/library/agents/<org>/<slug>?tab=make-it-yours`).
    */
   readonly makeItYours?: (agent: ResourceRef) => string;
-  /** Where an agent is put in its builder's own app: its "In your app" tab (`?tab=in-app`). */
+  /** Where an agent is put in its builder's own app: its Where it runs → In your app (`?tab=in-app`, which lands there). */
   readonly putInApp?: (agent: ResourceRef) => string;
   /** Where the team is brought in: the journey's last page (the console's `/settings/bring-others-in`). */
   readonly bringOthers?: string;

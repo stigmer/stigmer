@@ -26,7 +26,9 @@
 // the parent only when the parent is saved again; a subagent that lists
 // subagents of its own is refused (one level); an agent lists each agent
 // once and never itself; and an agent another agent lists cannot be deleted
-// until no agent lists it. Who may list which agent is the run gate's
+// until no agent lists it; listBySubagent answers the agents of one
+// organization that list it, a page at a time, never another
+// organization's. Who may list which agent is the run gate's
 // (run-gate.conformance.test.ts); what a subagent runs with is the
 // execution class's (run-subagent.conformance.test.ts).
 //
@@ -835,6 +837,99 @@ describe("Agent conformance — subagents, judged at save", () => {
     await saveAgain(parent, {});
     await clients.agentCommand.delete({ value: sub!.metadata!.id });
     await expectGrpcCode(() => clients.agentQuery.get({ value: sub!.metadata!.id }), Code.NotFound, "the subagent is gone");
+  });
+});
+
+describe("Agent conformance — the agents that list one", () => {
+  /** Saves `agent` again with `spec`, keeping its identity and labels. */
+  function saveAgain(agent: Agent, spec: AgentSpecOptions) {
+    const { id, name, slug, org, labels } = agent.metadata!;
+    return clients.agentCommand.update({ resource: {
+      apiVersion: AGENT_API_VERSION,
+      kind: AGENT_KIND,
+      metadata: { id, name, slug, org, labels },
+      spec: makeAgentSpec(spec),
+    }, updateMask: { paths: ["*"] } });
+  }
+
+  /** An agent of `org` listing `subagents`, deleted before them. */
+  async function lister(org: string, subagents: readonly Agent[], labels: Record<string, string> = {}) {
+    const agent = await clients.agentCommand.create(
+      makeAgent({ org, name: uniqueName("lister"), labels, subagents: subagentSlugsOf(subagents) }),
+    );
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+    return agent;
+  }
+
+  /** Every id `listBySubagent` answers, one entry a page, following tokens to the end. */
+  async function walkListers(request: { agentId: string; org: string; labels?: Record<string, string> }) {
+    const ids: string[] = [];
+    let pageToken = "";
+    let pages = 0;
+    do {
+      const page = await clients.agentQuery.listBySubagent({ ...request, pageSize: 1, pageToken });
+      expect(page.entries.length, "a page never exceeds page_size").toBeLessThanOrEqual(1);
+      ids.push(...page.entries.map((entry) => entry.metadata!.id));
+      pageToken = page.nextPageToken;
+      pages += 1;
+      expect(pages, "the walk ends").toBeLessThanOrEqual(50);
+    } while (pageToken !== "");
+    return ids;
+  }
+
+  it("[rpc:AgentQueryController.listBySubagent] lists the organization's agents that list it, newest first, a page at a time: never the agent itself, an agent that lists another, or one that stopped listing it", async () => {
+    const { org } = await target.provisionTenancy();
+    const [sub, otherSub] = await createSubagents(clients, fixtures, org, [
+      { name: uniqueName("helper") },
+      { name: uniqueName("other-helper") },
+    ]);
+    const first = await lister(org, [sub!]);
+    await lister(org, [otherSub!]);
+    const both = await lister(org, [otherSub!, sub!]);
+    const dropped = await lister(org, [sub!]);
+    await saveAgain(dropped, {});
+    await createAgent(org, uniqueName("bystander"));
+
+    expect(await walkListers({ agentId: sub!.metadata!.id, org }), "the listers, newest first").toEqual([
+      both.metadata!.id,
+      first.metadata!.id,
+    ]);
+  });
+
+  it("[rpc:AgentQueryController.listBySubagent] narrows by every label named, and an agent id nobody holds lists nothing", async () => {
+    const { org } = await target.provisionTenancy();
+    const [sub] = await createSubagents(clients, fixtures, org, [{ name: uniqueName("helper") }]);
+    const labels = { "lister-walk": uniqueName("walk") };
+    await lister(org, [sub!]);
+    const kept = [await lister(org, [sub!], labels), await lister(org, [sub!], labels)];
+
+    expect(await walkListers({ agentId: sub!.metadata!.id, org, labels }), "only the labelled listers").toEqual(
+      kept.map((agent) => agent.metadata!.id).reverse(),
+    );
+    expect(await walkListers({ agentId: "agt_nobody", org }), "an unknown agent lists nothing").toEqual([]);
+  });
+
+  it("[rpc:AgentQueryController.listBySubagent] names no agent of another organization, and a token is bound to the request it was issued for", async () => {
+    const { org } = await target.provisionTenancy();
+    const { org: otherOrg } = await target.provisionTenancy();
+    const [sub] = await createSubagents(clients, fixtures, org, [{ name: uniqueName("helper") }]);
+    await lister(org, [sub!]);
+    await lister(org, [sub!]);
+
+    expect(await walkListers({ agentId: sub!.metadata!.id, org: otherOrg }), "another organization's scan").toEqual([]);
+
+    const firstPage = await clients.agentQuery.listBySubagent({ agentId: sub!.metadata!.id, org, pageSize: 1 });
+    expect(firstPage.nextPageToken).not.toBe("");
+    await expectGrpcCode(
+      () => clients.agentQuery.listBySubagent({ agentId: "agt_other", org, pageSize: 1, pageToken: firstPage.nextPageToken }),
+      Code.InvalidArgument,
+      "a token reused for another agent's listers",
+    );
+    await expectGrpcCode(
+      () => clients.agentQuery.listBySubagent({ agentId: sub!.metadata!.id, org: otherOrg, pageSize: 1, pageToken: firstPage.nextPageToken }),
+      Code.InvalidArgument,
+      "a token reused on another organization's scan",
+    );
   });
 });
 

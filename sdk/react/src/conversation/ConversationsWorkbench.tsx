@@ -79,7 +79,7 @@ export interface ConversationsWorkbenchProps {
     | ((context: ConversationHeaderContext) => React.ReactNode);
   /**
    * Maps the open conversation's channel to the host's channel surface
-   * — the owning agent's Channels tab (channels have no standalone
+   * — the owning agent's Where it runs → Channels (channels have no standalone
    * page). When provided, the header's channel name renders as a link;
    * `null` for a specific channel keeps it plain text. The SDK never
    * assumes a routing scheme.

@@ -4,9 +4,6 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   AgentDetailView,
   useCopyResource,
-  useConfirmAction,
-  useDeleteResource,
-  ConfirmDialog,
   useBreadcrumbOverride,
   type DetailAction,
   useOrgSlugForId,
@@ -14,7 +11,6 @@ import {
 } from "@stigmer/react-sdk";
 import { buildChatUrl } from "@stigmer/client";
 import { CONSOLE_URL } from "../../config";
-import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
 import { useCanonicalDetailSlug } from "./canonical-slug";
 import { agentSessionUrl, useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
 
@@ -32,15 +28,7 @@ export default function AgentDetailPage() {
   const slugForOrg = useOrgSlugForId();
   const { setLabel } = useBreadcrumbOverride();
   const [resourceId, setResourceId] = useState<string | null>(null);
-  const [resourceName, setResourceName] = useState<string>("Agent");
   const { copyId, copyQualifiedSlug } = useCopyResource();
-  const { confirmState, confirm, handleConfirm, handleCancel } =
-    useConfirmAction();
-  const { deleteResource, isDeleting } = useDeleteResource(
-    "agent",
-    resourceId,
-    resourceName,
-  );
   // An eval's try is a run (run_…); on desktop it is viewed through its
   // parent session, the resolve-then-navigate pattern of the plugin page.
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
@@ -68,7 +56,7 @@ export default function AgentDetailPage() {
   // Tauri's Wry webview blocks window.open(), so the OAuth popup flow
   // cannot run in-app (the same posture as MCP OAuth, which is web-only).
   // Redirect-style connects (Slack) hand off to the web console in the
-  // system browser, landing on this agent's Channels tab via the ?tab=
+  // system browser, landing on this agent's Where it runs → Channels via the ?tab=
   // deep link. Direct-install providers (WhatsApp) never invoke this —
   // the panel runs their flow in-app, popup-free.
   const handleConnectExternal = useCallback(() => {
@@ -89,28 +77,10 @@ export default function AgentDetailPage() {
     ({ name, id, slug: loaded }: { name: string; id: string; slug: string }) => {
       setLabel(name);
       setResourceId(id);
-      setResourceName(name);
       setLoadedSlug(loaded);
     },
     [setLabel],
   );
-
-  const handleDelete = useCallback(async () => {
-    const confirmed = await confirm({
-      title: `Delete ${resourceName}?`,
-      description: AGENT_DELETE_DESCRIPTION,
-      confirmLabel: "Delete",
-      variant: "destructive",
-    });
-    if (confirmed) {
-      try {
-        await deleteResource();
-        navigate("/library/agents");
-      } catch {
-        // error toast handled by useDeleteResource
-      }
-    }
-  }, [confirm, deleteResource, navigate, resourceName]);
 
   const primaryAction: DetailAction = useMemo(
     () => ({
@@ -138,73 +108,51 @@ export default function AgentDetailPage() {
         group: "clipboard",
         onAction: () => copyQualifiedSlug(org ?? "", slug ?? ""),
       },
-      {
-        id: "delete",
-        requires: "can_delete",
-        label: "Delete",
-        variant: "destructive" as const,
-        group: "danger",
-        onAction: handleDelete,
-        disabled: isDeleting,
-      },
     ],
-    [
-      resourceId,
-      copyId,
-      copyQualifiedSlug,
-      org,
-      slug,
-      handleDelete,
-      isDeleting,
-    ],
+    [resourceId, copyId, copyQualifiedSlug, org, slug],
   );
 
   if (!org || !slug) return null;
 
   return (
-    <>
-      <AgentDetailView headingLevel={1}
-        listHref="/library/agents"
-        renderLink={renderJourneyLink}
-        org={org}
-        slug={slug}
-        editable
-        onResourceLoad={handleResourceLoad}
-        onSkillClick={(ref) =>
-          navigate(`/library/skills/${slugForOrg(ref.org)}/${ref.slug}`)
-        }
-        onPluginClick={(ref) =>
-          navigate(`/library/plugins/${slugForOrg(ref.org)}/${ref.slug}`)
-        }
-        onAgentClick={(ref) =>
-          navigate(`/library/agents/${slugForOrg(ref.org)}/${ref.slug}`)
-        }
-        onNavigateToRun={setPendingRunId}
-        onRenamed={(renamed) => moveToSlug(renamed.metadata?.slug ?? "")}
-        primaryAction={primaryAction}
-        actions={actions}
-        yamlActions
-        buildChatLinkUrl={buildChatLinkUrl}
-        onConnectExternal={handleConnectExternal}
-        // A plain-anchor hash URL: the in-app WhatsApp connect dialog links
-        // here, and the hash router picks it up without a reload (parity
-        // with the web's /settings/channel-apps).
-        channelAppsHref="#/settings/channel-apps"
-        marketplaceHref="#/marketplace"
-        // Channel conversations open in the standard session route;
-        // SessionViewer renders them read-only (observer audience).
-        sessionHref={(id) => `#/sessions/${id}`}
-        // The journey's tab, for an agent the journey made.
-        makeItYours={journeyLinks}
-        inApp={journeyLinks}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-      />
-      <ConfirmDialog
-        state={confirmState}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
-    </>
+    <AgentDetailView headingLevel={1}
+      listHref="/library/agents"
+      renderLink={renderJourneyLink}
+      org={org}
+      slug={slug}
+      editable
+      onResourceLoad={handleResourceLoad}
+      onSkillClick={(ref) =>
+        navigate(`/library/skills/${slugForOrg(ref.org)}/${ref.slug}`)
+      }
+      onPluginClick={(ref) =>
+        navigate(`/library/plugins/${slugForOrg(ref.org)}/${ref.slug}`)
+      }
+      onAgentClick={(ref) =>
+        navigate(`/library/agents/${slugForOrg(ref.org)}/${ref.slug}`)
+      }
+      onNavigateToRun={setPendingRunId}
+      onRenamed={(renamed) => moveToSlug(renamed.metadata?.slug ?? "")}
+      primaryAction={primaryAction}
+      actions={actions}
+      // The view's own Delete names what goes with the agent; then the list.
+      onDeleted={() => navigate("/library/agents")}
+      yamlActions
+      buildChatLinkUrl={buildChatLinkUrl}
+      onConnectExternal={handleConnectExternal}
+      // A plain-anchor hash URL: the in-app WhatsApp connect dialog links
+      // here, and the hash router picks it up without a reload (parity
+      // with the web's /settings/channel-apps).
+      channelAppsHref="#/settings/channel-apps"
+      marketplaceHref="#/marketplace"
+      // Channel conversations open in the standard session route;
+      // SessionViewer renders them read-only (observer audience).
+      sessionHref={(id) => `#/sessions/${id}`}
+      // The journey's tab, for an agent the journey made.
+      makeItYours={journeyLinks}
+      inApp={journeyLinks}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    />
   );
 }

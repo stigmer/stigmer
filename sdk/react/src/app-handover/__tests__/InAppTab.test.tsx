@@ -5,8 +5,9 @@
  * needs in place, and says when their app's first user arrives. Pinned on
  * the agent page (`AgentDetailView` with `inApp`) over a client that answers
  * as the server does:
- * - the tab is offered after Overview, for any agent, only with the host's
- *   opt-in;
+ * - it is Where it runs → In your app, the tab after Overview, for any
+ *   agent; the old `in-app` tab id opens it; without the host's links the
+ *   room says what it is for;
  * - on a server that signs people in: the stack picker (remembered in this
  *   browser, and working when storage is blocked) changes the route, whose
  *   text names the organization by its slug and the agent; each file is
@@ -21,6 +22,11 @@
  *   Member; row 5 asks again on a timer only while it waits, and ticks with
  *   the first app user's name; a failed read says so in its row while the
  *   others still work;
+ * - the chat's code asks for the current version, or the tag picked, which
+ *   it names in a declaration of the agent; with no tags, a tag can't be
+ *   picked; with several, a select asks which;
+ * - off Stigmer Cloud no embed line is offered: a chat link there can't
+ *   let visitors in;
  * - a person the server refuses gets no act, and is told who can (CON-01);
  * - on a server that trusts every caller: the development chat, and no
  *   service account, switch or first-user row.
@@ -28,12 +34,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
+import type { ReactNode } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IamRole } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import { OrganizationEmbeddingSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/spec_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import { StigmerError } from "@stigmer/client";
+import { StigmerError, type DeploymentMode } from "@stigmer/client";
+import { DeploymentModeContext } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView, type AgentDetailViewProps } from "../../agent/AgentDetailView";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
@@ -72,6 +80,8 @@ interface Entry {
 }
 
 interface Options {
+  /** The edition; Stigmer Cloud by default. */
+  readonly mode?: DeploymentMode;
   /** Whether the server signs its callers in. */
   readonly signsIn?: boolean;
   /** The permissions the viewer holds; every one by default. */
@@ -93,6 +103,8 @@ interface Options {
   readonly keyFailures?: number;
   /** The client's address, when not Cloud's. */
   readonly baseUrl?: string;
+  /** The tags the agent's versions hold. */
+  readonly tags?: readonly string[];
 }
 
 function renderPage(props: Partial<AgentDetailViewProps> = {}, opts: Options = {}) {
@@ -146,13 +158,18 @@ function renderPage(props: Partial<AgentDetailViewProps> = {}, opts: Options = {
     };
   });
   const refused = new Set(opts.refuse ?? []);
-  render(<AgentDetailView org="acme" slug="variance-reporter" inApp={LINKS} {...props} />, {
-    wrapper: orgWrapper(
+  const Org = orgWrapper(
       {
         baseUrl: opts.baseUrl ?? "https://api.stigmer.ai",
         agent: {
           getByReference: vi.fn(async () => agent),
-          listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+          listVersions: vi.fn(async () => ({
+            entries: [
+              { versionHash: "b".repeat(64), number: 2, isCurrent: true },
+              ...(opts.tags ?? []).map((tag, index) => ({ versionHash: String(index).repeat(64), number: 1 - index, tag })),
+            ],
+            nextPageToken: "",
+          })),
         },
         organization: {
           get: vi.fn(async () => {
@@ -181,13 +198,20 @@ function renderPage(props: Partial<AgentDetailViewProps> = {}, opts: Options = {
       },
       undefined,
       true,
+    );
+  render(<AgentDetailView org="acme" slug="variance-reporter" inApp={LINKS} {...props} />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <DeploymentModeContext.Provider value={opts.mode ?? "cloud"}>
+        <Org>{children}</Org>
+      </DeploymentModeContext.Provider>
     ),
   });
   return { state, createServiceAccount, createForServiceAccount, updateEmbedding, listResourceAccessByPrincipal };
 }
 
 async function openTab(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole("tab", { name: "In your app" }));
+  fireEvent.click(await screen.findByRole("tab", { name: /^Where it runs/ }));
+  fireEvent.click(within(await screen.findByRole("navigation", { name: "Where it runs" })).getByRole("button", { name: /^In your app/ }));
   return screen.findByRole("heading", { name: "Put Variance Reporter in your app" }).then((heading) => heading.parentElement!.parentElement!);
 }
 
@@ -198,15 +222,19 @@ async function row(title: string): Promise<HTMLElement> {
 }
 
 describe("CON-10 the console hands over what puts an agent in the builder's own app, for their stack, with their organization and agent filled in, makes what the route needs in place, and says when their app's first user arrives", () => {
-  it("offers the tab after Overview, only with the host's opt-in", async () => {
+  it("is a room of Where it runs, the tab after Overview, drawn whole only with the host's links", async () => {
     renderPage();
     const list = await screen.findByRole("tablist", { name: "Agent detail sections" });
-    await waitFor(() => expect(within(list).getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+$/, "")).slice(0, 3)).toEqual(["Overview", "In your app", "Channels"]));
+    await waitFor(() => expect(within(list).getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+\+?$/, "")).slice(0, 2)).toEqual(["Overview", "Where it runs"]));
+    expect(within(list).queryByRole("tab", { name: "In your app" })).toBeNull();
+    expect(within(list).queryByRole("tab", { name: "Channels" })).toBeNull();
+    await openTab();
     cleanup();
 
-    renderPage({ inApp: undefined });
-    await screen.findByRole("tab", { name: "Overview" });
-    expect(screen.queryByRole("tab", { name: "In your app" })).toBeNull();
+    // Without the host's links the room still says what it is for.
+    renderPage({ inApp: undefined, defaultTab: "in-app" });
+    expect(await screen.findByText(/hands them this agent.s chat/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Put Variance Reporter in your app" })).toBeNull();
   });
 
   it("writes the route for the picked stack with the organization's slug and the agent, and remembers the stack", async () => {
@@ -266,6 +294,8 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
   it("says plainly why the service account is an admin, and that its key is shown once", async () => {
     renderPage({ defaultTab: "in-app" });
     const account = await row("A service account for your backend");
+    // Whose the row is, read apart from its title.
+    expect(account.querySelector("p")?.textContent).toBe("A service account for your backend your organization\u2019s, once");
     expect(
       await within(account).findByText(
         "Your backend signs your users in with its key, so the key needs admin rights. It belongs to the organization and serves every agent. Its key is shown once.",
@@ -497,7 +527,50 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     await openTab();
     expect(screen.getByText(/Visitors can't attach files/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Channels" }));
-    expect(screen.getByRole("tab", { name: "Channels" }).getAttribute("aria-selected")).toBe("true");
+    const rooms = screen.getByRole("navigation", { name: "Where it runs" });
+    expect(within(rooms).getByRole("button", { name: /^Channels/ }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("off Stigmer Cloud, offers no embed line: a chat link there can't let visitors in", async () => {
+    renderPage({ defaultTab: "in-app" }, { mode: "local" });
+    await openTab();
+    await row("Show the chat in your app");
+    expect(screen.queryByText(/Visitors can't attach files/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Channels" })).toBeNull();
+  });
+
+  it("writes the tag picked into the chat's code, and the current version by default", async () => {
+    renderPage({ defaultTab: "in-app" }, { tags: ["stable"] });
+    await screen.findByRole("heading", { name: "Put Variance Reporter in your app" });
+    const chat = await row("Show the chat in your app");
+    // The chat's file, wherever the picked stack puts it.
+    const code = () => within(chat).getByRole("region", { name: /StigmerAgentChat\.tsx$/ }).textContent ?? "";
+    expect(code()).toContain('agent={"acme/variance-reporter"}');
+    fireEvent.click(await screen.findByRole("radio", { name: "A tag: stable" }));
+    await waitFor(() => expect(code()).toContain('const AGENT = { org: "acme", slug: "variance-reporter", version: "stable" };'));
+    expect(code()).toContain("agent={AGENT}");
+    fireEvent.click(screen.getByRole("radio", { name: "The current version" }));
+    await waitFor(() => expect(code()).toContain('agent={"acme/variance-reporter"}'));
+  });
+
+  it("with several tags, asks which, and writes the one picked", async () => {
+    renderPage({ defaultTab: "in-app" }, { tags: ["stable", "legacy"] });
+    await screen.findByRole("heading", { name: "Put Variance Reporter in your app" });
+    const chat = await row("Show the chat in your app");
+    const code = () => within(chat).getByRole("region", { name: /StigmerAgentChat\.tsx$/ }).textContent ?? "";
+    fireEvent.click(await screen.findByRole("radio", { name: "A tag" }));
+    await waitFor(() => expect(code()).toContain('version: "stable" };'));
+    const select = screen.getByRole("combobox", { name: "Tag" });
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["stable", "legacy"]);
+    fireEvent.change(select, { target: { value: "legacy" } });
+    await waitFor(() => expect(code()).toContain('version: "legacy" };'));
+  });
+
+  it("offers no tag to ask for when the agent has none", async () => {
+    renderPage({ defaultTab: "in-app" });
+    await screen.findByRole("heading", { name: "Put Variance Reporter in your app" });
+    const tag = await screen.findByRole("radio", { name: "A tag" });
+    expect(tag.hasAttribute("disabled") || tag.getAttribute("aria-disabled") === "true").toBe(true);
   });
 
   it("on a server that trusts every caller, hands over the development chat and no account, switch or first-user row", async () => {

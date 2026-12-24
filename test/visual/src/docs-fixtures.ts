@@ -191,7 +191,7 @@ export const MY_FIRST_AGENT: Agent = create(AgentSchema, {
 
 /** The variance reporter's one version: the YAML the agents page prints, applied once. */
 export const VARIANCE_REPORTER_VERSIONS: ListAgentVersionsResponse = create(ListAgentVersionsResponseSchema, {
-  entries: [{ versionHash: "5d0e8b31", appliedAt: timestampFromDate(sampleDate(-30 * DAY_MS)), isCurrent: true, message: "First version" }],
+  entries: [{ versionHash: "5d0e8b31", number: 1, appliedAt: timestampFromDate(sampleDate(-30 * DAY_MS)), isCurrent: true, message: "First version" }],
 });
 
 /**

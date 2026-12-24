@@ -27,7 +27,8 @@
  *
  * Every chain opens with Authorize. create asks can_manage_audience on the
  * referenced agent, then can_create_channel (AuthorizeResolvedTarget);
- * create and delete run the shared tuple-lifecycle steps against the
+ * create, and an update that changes the version, refuse a version the
+ * agent does not hold (admit-version.ts); create and delete run the shared tuple-lifecycle steps against the
  * composed lifecycle; getByReference authorizes the loaded channel as `get`
  * would; listByAgent and list narrow through the composed list read scope.
  * The public profile read skips the Authorizer through is_public, and the
@@ -157,6 +158,7 @@ import type { Store } from "../../store/interface.js";
 import type { ModelCatalogProvider } from "../../modelcatalog/model-catalog-provider.js";
 import { newVaultAttachmentsStep } from "../vault/attachments.js";
 import type { VaultAttachmentOptions } from "../vault/attachments.js";
+import { newAdmitChannelAgentVersionStep } from "./admit-version.js";
 import { channelAdmitsAnyone, newResolveChannelAudienceStep } from "./audience.js";
 import { newEnsureChannelAgentStillExistsStep } from "./cascade.js";
 import type { ChannelRuntime } from "./channel-runtime.js";
@@ -290,6 +292,7 @@ async function createChannel(
         resolveChannelCreateTargets,
       ),
     )
+    .addStep(newAdmitChannelAgentVersionStep(deps.store, deps.authorizer))
     .addStep(newResolveSlugStep())
     .addStep(newCheckDuplicateStep(deps.store))
     .addStep(newBuildNewStateStep())
@@ -351,6 +354,7 @@ async function update(
           deps.channelRuntime,
         ),
       )
+      .addStep(newAdmitChannelAgentVersionStep(deps.store, deps.authorizer))
       .addStep(newResolveChannelAudienceStep())
       .addStep(newGuardReservedLabelsStep(deps.authorizer))
       .addStep(newValidateReferencesStep(deps.store, deps.authorizer))

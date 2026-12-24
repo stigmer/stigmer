@@ -107,7 +107,7 @@ const STEPS: readonly { readonly id: JourneyStepId; readonly title: string; read
   { id: "key", title: "Add a model key", todo: "Add a model provider's key (Anthropic, OpenAI or Google), so your agent has a model to think with." },
   { id: "watch", title: "Watch it work", todo: "Send it the sample and watch it work, step by step. A file comes back." },
   { id: "make-yours", title: "Make it yours", todo: "Change its instructions, run it on your own file, give it a skill." },
-  { id: "in-app", title: "Put it in your app", todo: "Give your users the chat, from the agent's In your app tab." },
+  { id: "in-app", title: "Put it in your app", todo: "Give your users the chat, from the agent's Where it runs → In your app." },
   { id: "others", title: "Bring others in", todo: "Name your organization and invite your team." },
 ];
 

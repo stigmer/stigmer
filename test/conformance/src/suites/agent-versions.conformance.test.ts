@@ -22,7 +22,8 @@
 //   versionTagging capability);
 // - a deleted agent's history is gone with it;
 // - every surface that starts a conversation honours the version its agent
-//   reference names: a routine and a channel store it, and a web channel
+//   reference names: a routine and a channel store it, a channel's save
+//   refuses a version its agent doesn't hold, as a routine's does, and a web channel
 //   hands it to the hosted page on its profile; a session started on that
 //   reference (what a channel does for each conversation) pins
 //   the version it names, not the current one. A routine's fire on it is
@@ -320,6 +321,53 @@ describe("Agent versions — run surfaces", () => {
     expect(await pinOfSessionOn(org, { org: stored!.org, slug: stored!.slug, version: stored!.version })).toBe(
       v1.status?.versionHash,
     );
+  });
+
+  it("[rpc:ChannelCommandController.create] [rpc:ChannelCommandController.update] a channel naming a version its agent doesn't hold is refused at the save, as a routine's is; a tag it holds, latest, and an update that keeps the stored version save", async () => {
+    const { org } = await target.provisionTenancy();
+    const { v1 } = await taggedAgent(org);
+    const slug = v1.metadata!.slug;
+    // The organization is named as the reference stores it; the rest is the routine's sentence.
+    const refusal = `/${slug}' has no version 'nightly'; name one of its tags or content hashes, or 'latest' for its current version.`;
+
+    const atCreate = await expectGrpcCode(
+      () => clients.channelCommand.create(makeSlackChannel(org, uniqueName("channel"), slug, { agentRefVersion: "nightly" })),
+      Code.FailedPrecondition,
+      "create a channel naming a tag nobody holds",
+    );
+    expect(atCreate.rawMessage).toContain(refusal);
+
+    const latest = await clients.channelCommand.create(
+      makeSlackChannel(org, uniqueName("channel"), slug, { agentRefVersion: "latest" }),
+    );
+    fixtures.defer(() => clients.channelCommand.delete({ value: latest.metadata!.id }));
+    expect(latest.spec?.agentRef?.version).toBe("latest");
+
+    const name = uniqueName("channel");
+    const created = await clients.channelCommand.create(makeSlackChannel(org, name, slug, { agentRefVersion: "stable" }));
+    fixtures.defer(() => clients.channelCommand.delete({ value: created.metadata!.id }));
+    // Each update sends the metadata the last save returned: its etag is the
+    // one the server holds, so a refusal here is the version's, never a stale read's.
+    let metadata = created.metadata;
+    const updateTo = async (version: string, enabled = true) => {
+      const saved = await clients.channelCommand.update({ resource: {
+        ...makeSlackChannel(org, name, slug, { agentRefVersion: version, enabled }),
+        metadata,
+      }, updateMask: { paths: ["*"] } });
+      metadata = saved.metadata;
+      return saved;
+    };
+
+    const atUpdate = await expectGrpcCode(
+      () => updateTo("nightly"),
+      Code.FailedPrecondition,
+      "update a channel to a tag nobody holds",
+    );
+    expect(atUpdate.rawMessage).toContain(refusal);
+    const disabled = await updateTo("stable", false);
+    expect([disabled.spec?.enabled, disabled.spec?.agentRef?.version], "another field's update keeps the version").toEqual([false, "stable"]);
+    const pinned = await updateTo(v1.status!.versionHash);
+    expect(pinned.spec?.agentRef?.version, "a hash the agent holds").toBe(v1.status?.versionHash);
   });
 
   it("[rpc:ChannelCommandController.create] [rpc:ChannelQueryController.getAgentProfile] a web channel whose agent reference names a version hands it to the hosted page, and a conversation started on it pins that version", async () => {

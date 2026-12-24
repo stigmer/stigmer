@@ -3,8 +3,9 @@
  * `aria-current="page"`; a press opens a room, kept by the part or handed
  * to the caller when it owns `room`; an unknown room opens the first; the
  * arrow keys, Home and End move focus between rooms without opening one;
- * group headings are for the eye only; and every mark carries its spoken
- * words after the room's name.
+ * group headings are for the eye only; every mark carries its spoken
+ * words after the room's name; and a tally is drawn muted, where a count
+ * (something that needs the person) is red.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -105,5 +106,29 @@ describe("DetailRooms", () => {
     expect(screen.getByRole("button", { name: "Checks , The AI judge has no key for its model" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cases , running now" })).toBeTruthy();
     expect(screen.getByText("Real answers").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws a tally muted, where a count is red", () => {
+    render(
+      <DetailRooms
+        label="Where it runs"
+        groups={[
+          {
+            rooms: [
+              { id: "channels", label: "Channels", mark: { kind: "tally", text: "2", say: "2 channels" } },
+              { id: "look", label: "Needs a look", mark: { kind: "count", text: "3", say: "3 answers need a look" } },
+            ],
+          },
+        ]}
+      >
+        {body}
+      </DetailRooms>,
+    );
+    const tally = screen.getByRole("button", { name: "Channels , 2 channels" });
+    const tallyMark = tally.querySelector("span[aria-hidden]")!.parentElement!;
+    expect(tallyMark.className).toContain("stg:text-muted-foreground");
+    expect(tallyMark.className).not.toContain("status-failed");
+    const countMark = screen.getByRole("button", { name: "Needs a look , 3 answers need a look" }).querySelector("span[aria-hidden]")!.parentElement!;
+    expect(countMark.className).toContain("stg:text-status-failed");
   });
 });

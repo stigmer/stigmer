@@ -660,11 +660,16 @@ what watches it), each part saying what it holds or, when empty, what it
 is for; a reader's empty parts fold into one line per group. An index
 under the header counts each group and opens it. The MCP servers are
 edited only by the organization's admins ([`AgentMcpServersSection`](#agentmcpserverssection)).
-The tab ids `make-it-yours` and `dependencies`, from before the
-Overview held both, open the Overview; `evals`, from before Quality held
-the agent's evals, opens Quality at its Cases.
+Where it runs says everywhere the agent runs and which version each
+place gets: Everywhere, In your app, Channels, Routines and Other agents,
+as rooms (`AgentWhereTab`), read once on load so its badge, its
+rooms and the Versions tab agree.
 Quality is the agent's real answers and its evals, as rooms
 ([`AgentQualityTab`](#agentqualitytab)).
+The tab ids `make-it-yours` and `dependencies`, from before the
+Overview held both, open the Overview; `evals`, from before Quality held
+the agent's evals, opens Quality at its Cases; `in-app` and `channels`,
+from before Where it runs held them, open its rooms.
 
 The action bar transforms this from a read-only view into an
 operational hub. Actions are provided by the consumer via
@@ -680,22 +685,23 @@ All visual properties flow through `--stgm-*` design tokens.
 
 <TypeTable
   type={{
-    actions: { type: "readonly DetailAction[]", description: "Secondary actions rendered in the kebab overflow menu. Typically: Copy ID, Copy slug, Duplicate, Delete. An act that changes the agent declares the relation it needs (`requires: \"can_delete\"` for Delete) and is offered only on the server's yes for this agent, as is the view's own Edit YAML (`yamlActions`, `requires: \"can_edit\"`)." },
+    actions: { type: "readonly DetailAction[]", description: "Secondary actions rendered in the kebab overflow menu. Typically: Copy ID, Copy slug, Duplicate. An act that changes the agent declares the relation it needs (`requires: \"can_delete\"`) and is offered only on the server's yes for this agent, as is the view's own Edit YAML (`yamlActions`, `requires: \"can_edit\"`). Delete is the view's own with AgentDetailViewProps.onDeleted." },
     activeTab: { type: "string", description: "Controlled active tab ID. When provided together with `onTabChange`, the component operates in controlled mode — the consumer owns tab state. When omitted, the component manages its own internal tab state." },
     additionalTabs: { type: "readonly AdditionalTab[]", description: "Additional tabs to render alongside the built-in \"Overview\" tab. When provided (with at least one entry), a tab bar appears. When omitted or empty, no tab bar is shown (single-tab suppression).  Each entry provides both the tab metadata and the content to render. The SDK manages the tab switching logic internally." },
-    buildChatLinkUrl: { type: "(channelId: string) => string", description: "Builds the absolute public chat URL for the chat links in the Channels tab. The host application owns URL construction — its configured public origin may differ from the rendering origin (e.g. the desktop app). It receives the channel's id (`metadata.id`), the one identity a link carries. When omitted, chat links fall back to the relative `/chat/<channel id>` path." },
-    channelAppsHref: { type: "string", description: "Where the host manages Channel Apps (the console passes `/settings/channel-apps`), for the Channels tab's Slack and WhatsApp connect dialogs. Absent, their \"Register a channel app\" affordance degrades to plain guidance text." },
+    buildChatLinkUrl: { type: "(channelId: string) => string", description: "Builds the absolute public chat URL for the chat links under Where it runs → Channels. The host application owns URL construction — its configured public origin may differ from the rendering origin (e.g. the desktop app). It receives the channel's id (`metadata.id`), the one identity a link carries. When omitted, chat links fall back to the relative `/chat/<channel id>` path." },
+    channelAppsHref: { type: "string", description: "Where the host manages Channel Apps (the console passes `/settings/channel-apps`), for Where it runs → Channels' Slack and WhatsApp connect dialogs. Absent, their \"Register a channel app\" affordance degrades to plain guidance text." },
     className: { type: "string", description: "Additional CSS classes for the root container." },
     defaultTab: { type: "string", description: "Default active tab ID when in uncontrolled mode." },
     editable: { type: "boolean", description: "When `true`, this host allows editing: fields on the detail view become click-to-edit for a person the server lets edit the agent (`can_edit`, asked by the view; a reader sees a read-only page from the first frame). Each field saves independently via `stigmer.agent.update()`, naming only that field and carrying the etag the agent was loaded at." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
-    inApp: { type: "InAppLinks", description: "Offer the \"In your app\" tab, with the host's settings routes: what puts this agent's chat in the builder's own product (the token route and the chat for their stack, the service account and sign-in setting they need, and the first person their app signs in), drawn after Overview for every agent the viewer can see. The console's links say `?tab=in-app`. Without it, no tab.", typeDescriptionLink: "/docs/sdk/react/app-handover#inapplinks" },
+    inApp: { type: "InAppLinks", description: "Draw Where it runs → In your app in full, with the host's settings routes: what puts this agent's chat in the builder's own product (the token route and the chat for their stack, the service account and sign-in setting they need, and the first person their app signs in). The console's links say `?tab=in-app`, which opens that room. Without it, the room says what it is for, with no settings links.", typeDescriptionLink: "/docs/sdk/react/app-handover#inapplinks" },
     initialEvalRunId: { type: "string", description: "An eval run Quality opens on, in its Runs, as in a link from a conversation's case to its run (the console's `?tab=quality&evalRun=<id>`, or the older `?tab=evals&evalRun=<id>`); a later value moves Quality to that run." },
     listHref: { type: "string", description: "Where the host lists agents (the console passes `/library/agents`), for the not-here page's \"Back to agents\". Absent, that page offers no way back of its own." },
     makeItYours: { type: "MakeItYoursLinks", description: "Offer \"Make it yours\", with the host's routes for its acts: a strip at the top of the Overview for an agent the journey made (an example's agent, or one described in the person's own words) that the viewer may edit (`editable` and the server's `can_edit`). Its two changes are made in the Overview's own parts (the instructions, and a ready-made skill under Skills), and it links the launcher for a run on the sample or on the person's own file. `activeTab` or `defaultTab` `\"make-it-yours\"`, the console's `?tab=make-it-yours`, opens the Overview at the strip. Without it, no strip.", typeDescriptionLink: "/docs/sdk/react/journey#makeityourslinks" },
     marketplaceHref: { type: "string", description: "The Marketplace's address in the host's routing (e.g. `/marketplace`): the Plugins editor links there for someone who may add plugins to the organization. No link when omitted." },
     onAgentClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when an agent this agent lists as a subagent is selected, in its Subagents section or its dependency graph. The host owns the route to that agent's page; without it the rows are not links." },
-    onConnectExternal: { type: "(channel: Channel | null) => void", description: "The host's hand-off for redirect-style installs (Slack) from the Channels tab, for a host whose webview cannot open the OAuth popup (the desktop app opens the web console in the system browser). Called with the channel being reconnected, or `null` for a new connection." },
+    onConnectExternal: { type: "(channel: Channel | null) => void", description: "The host's hand-off for redirect-style installs (Slack) from Where it runs → Channels, for a host whose webview cannot open the OAuth popup (the desktop app opens the web console in the system browser). Called with the channel being reconnected, or `null` for a new connection." },
+    onDeleted: { type: "(agent: Agent) => void", description: "Offer the view's own Delete, with where the host goes after: in the menu (last, on the server's `can_delete` yes) and as Where it runs → Everywhere's \"Delete…\". Its confirmation names the channels and routines that go with the agent, and opens refused while an agent the viewer can see still lists it as a subagent; a refusal from the server names each agent that does. Called with the deleted agent. Without it, the view offers no Delete, and a host's own in `actions` works as before." },
     onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries, or an answer that needs a look, from the Quality tab; the host owns the route. Tries and flagged conversations are listed without links when omitted." },
     onPluginClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when a plugin is selected: one the agent lists in its Plugins section or its dependency graph. The host owns the route to the plugin's page." },
     onRenamed: { type: "(agent: Agent) => void", description: "Fired with the renamed agent after a rename from the Overview tab's slug field (shown when `editable` and the caller may delete the agent). A host whose address names the slug moves it to the new one; the old slug keeps leading to the agent for 30 days." },
@@ -706,7 +712,7 @@ All visual properties flow through `--stgm-*` design tokens.
     org: { type: "string", description: "Id of the organization that owns the agent (a slug is also accepted).", required: true },
     primaryAction: { type: "DetailAction", description: "Primary action rendered as a visible button in the header area. Typically \"Edit\" for agent detail pages.", typeDescriptionLink: "/docs/sdk/react/resource-detail#detailaction" },
     renderLink: { type: "RenderLink", description: "Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
-    sessionHref: { type: "(sessionId: string) => string", description: "Maps a session id to the host's session route, for the Channels tab's Sessions dialog. Absent, its rows render without links." },
+    sessionHref: { type: "(sessionId: string) => string", description: "Maps a session id to the host's session route, for the Sessions dialog under Where it runs → Channels. Absent, its rows render without links." },
     slug: { type: "string", description: "Agent slug (URL-friendly identifier unique within the org).", required: true },
     yamlActions: { type: "boolean", description: "When `true`, the kebab menu also offers Edit YAML, Export YAML, Export JSON and Download YAML, each reading the agent this view shows: the editor opens on what is stored, after any edit made on the page, and an apply shows here at once. They sit after the host's `actions` and before its first `\"destructive\"` one. Edit YAML is offered only while the agent is editable (`editable` and the server's `can_edit`)." },
   }}
@@ -719,13 +725,13 @@ All visual properties flow through `--stgm-*` design tokens.
 
 ```tsx
 // Operational hub with actions in a Console page
-function AgentPage({ onEdit, onDelete, onOpen }: { onEdit: () => void; onDelete: () => void; onOpen: (href: string) => void }) {
+function AgentPage({ onEdit, onOpen }: { onEdit: () => void; onOpen: (href: string) => void }) {
   return (
     <AgentDetailView
       org="acme"
       slug="reviewer"
       primaryAction={{ id: "edit", label: "Edit", onAction: onEdit }}
-      actions={[{ id: "delete", label: "Delete", variant: "destructive", requires: "can_delete", onAction: onDelete }]}
+      onDeleted={() => onOpen("/library/agents")}
       onPluginClick={({ org, slug }) => onOpen(`/plugins/${org}/${slug}`)}
       onSkillClick={({ org, slug }) => onOpen(`/skills/${org}/${slug}`)}
     />
@@ -940,7 +946,9 @@ saved it and when, its note, what it changed against the one before it,
 and how it did in the last 90 days. Opening one shows it whole, with
 Compare with…, See it as it was, and for an editor Tag it and Go back to
 this version. Going back saves that version's definition as the agent's:
-nothing is deleted, and the list then says it is current again.
+nothing is deleted, and the list then says it is current again. Tag it,
+Go back and that line name the places each reaches: the channels,
+routines and agents that run the agent (`places`).
 
 All visual properties flow through `--stgm-*` design tokens.
 Zero Console dependencies — safe for platform builder embedding.
@@ -954,8 +962,10 @@ Zero Console dependencies — safe for platform builder embedding.
     editable: { type: "boolean", description: "The viewer may edit the agent: Tag it and Go back to this version are offered. The server judges each act again." },
     onOpenAnswers: { type: "(versionHash: string) => void", description: "Opens the agent's answers on a version (Quality); the count reads as plain words without it." },
     onOpenCases: { type: "(versionHash: string) => void", description: "Opens a version's cases; the count reads as plain words without it." },
+    onOpenWhere: { type: "() => void", description: "Opens Where it runs, linked where a line names only some places; plain words without it." },
     onSaved: { type: "(agent: Agent) => void", description: "Called with the agent as saved by Go back or tagged by Tag it." },
     onStale: { type: "() => void", description: "Called when Go back was refused because the agent changed: read it again." },
+    places: { type: "AgentPlaces", description: "Every place that runs the agent, as the host already reads them (the agent page passes its one read), so Tag it, Go back and the current-again line name the places each reaches. Absent, the tab reads its own." },
   }}
 />
 

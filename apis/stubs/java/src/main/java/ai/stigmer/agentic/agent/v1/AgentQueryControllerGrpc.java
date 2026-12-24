@@ -108,6 +108,37 @@ public final class AgentQueryControllerGrpc {
     return getListMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest,
+      ai.stigmer.agentic.agent.v1.AgentList> getListBySubagentMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "listBySubagent",
+      requestType = ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest.class,
+      responseType = ai.stigmer.agentic.agent.v1.AgentList.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest,
+      ai.stigmer.agentic.agent.v1.AgentList> getListBySubagentMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest, ai.stigmer.agentic.agent.v1.AgentList> getListBySubagentMethod;
+    if ((getListBySubagentMethod = AgentQueryControllerGrpc.getListBySubagentMethod) == null) {
+      synchronized (AgentQueryControllerGrpc.class) {
+        if ((getListBySubagentMethod = AgentQueryControllerGrpc.getListBySubagentMethod) == null) {
+          AgentQueryControllerGrpc.getListBySubagentMethod = getListBySubagentMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest, ai.stigmer.agentic.agent.v1.AgentList>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "listBySubagent"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.AgentList.getDefaultInstance()))
+              .setSchemaDescriptor(new AgentQueryControllerMethodDescriptorSupplier("listBySubagent"))
+              .build();
+        }
+      }
+    }
+    return getListBySubagentMethod;
+  }
+
   private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentVersionsInput,
       ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse> getListVersionsMethod;
 
@@ -306,6 +337,21 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     * </pre>
+     */
+    default void listBySubagent(ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListBySubagentMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -424,6 +470,22 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     * </pre>
+     */
+    public void listBySubagent(ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getListBySubagentMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -528,6 +590,21 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.AgentList listBySubagent(ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getListBySubagentMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -625,6 +702,21 @@ public final class AgentQueryControllerGrpc {
     public ai.stigmer.agentic.agent.v1.AgentList list(ai.stigmer.agentic.agent.v1.ListAgentsRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getListMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.AgentList listBySubagent(ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getListBySubagentMethod(), getCallOptions(), request);
     }
 
     /**
@@ -733,6 +825,22 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that list this agent as a
+     * subagent, newest first.
+     * Returns the agents of the input org whose spec names agent_id among its
+     * subagents, limited to those the caller may view: the agents a save of
+     * this one reaches only when someone presses Update on them, and the ones
+     * that keep its delete refused. Each keeps the version it was saved with.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.agent.v1.AgentList> listBySubagent(
+        ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getListBySubagentMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -782,9 +890,10 @@ public final class AgentQueryControllerGrpc {
   private static final int METHODID_GET = 0;
   private static final int METHODID_GET_BY_REFERENCE = 1;
   private static final int METHODID_LIST = 2;
-  private static final int METHODID_LIST_VERSIONS = 3;
-  private static final int METHODID_GET_VERSION = 4;
-  private static final int METHODID_CHECK_EMBEDDING_COVERAGE = 5;
+  private static final int METHODID_LIST_BY_SUBAGENT = 3;
+  private static final int METHODID_LIST_VERSIONS = 4;
+  private static final int METHODID_GET_VERSION = 5;
+  private static final int METHODID_CHECK_EMBEDDING_COVERAGE = 6;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -813,6 +922,10 @@ public final class AgentQueryControllerGrpc {
           break;
         case METHODID_LIST:
           serviceImpl.list((ai.stigmer.agentic.agent.v1.ListAgentsRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList>) responseObserver);
+          break;
+        case METHODID_LIST_BY_SUBAGENT:
+          serviceImpl.listBySubagent((ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList>) responseObserver);
           break;
         case METHODID_LIST_VERSIONS:
@@ -866,6 +979,13 @@ public final class AgentQueryControllerGrpc {
               ai.stigmer.agentic.agent.v1.ListAgentsRequest,
               ai.stigmer.agentic.agent.v1.AgentList>(
                 service, METHODID_LIST)))
+        .addMethod(
+          getListBySubagentMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest,
+              ai.stigmer.agentic.agent.v1.AgentList>(
+                service, METHODID_LIST_BY_SUBAGENT)))
         .addMethod(
           getListVersionsMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
@@ -938,6 +1058,7 @@ public final class AgentQueryControllerGrpc {
               .addMethod(getGetMethod())
               .addMethod(getGetByReferenceMethod())
               .addMethod(getListMethod())
+              .addMethod(getListBySubagentMethod())
               .addMethod(getListVersionsMethod())
               .addMethod(getGetVersionMethod())
               .addMethod(getCheckEmbeddingCoverageMethod())

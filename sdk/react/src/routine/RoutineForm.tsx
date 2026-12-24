@@ -10,6 +10,7 @@ import {
 import type { Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 import { Popover } from "@base-ui/react/popover";
 import { AgentPicker } from "../agent/AgentPicker.js";
+import { AgentVersionField } from "../agent/where/AgentVersionPicker.js";
 import { VaultPicker } from "../vault/VaultPicker.js";
 import { RoutineEnvironmentField } from "./RoutineEnvironmentField.js";
 import { useMyVault } from "../vault/useMyVault.js";
@@ -65,6 +66,12 @@ export interface RoutineFormProps {
   readonly routineHref?: (ref: ResourceRef) => string;
   /** Draws that link; a plain `<a>` when omitted. */
   readonly renderLink?: RenderLink;
+  /**
+   * The agent the form opens with picked, as on the agent's own Where it
+   * runs (`org` its organization's id, as `org` takes it); still
+   * changeable. Empty when omitted.
+   */
+  readonly agent?: { readonly org: string; readonly slug: string; readonly name?: string };
   /** Additional CSS class names for the root form element. */
   readonly className?: string;
 }
@@ -94,6 +101,11 @@ const MESSAGE_COUNTER_THRESHOLD = 500;
  * default (an omitted `enabled` is false) and the platform's
  * recommended practice — create staged-disabled, validate with
  * "Run now" on the detail page, then enable.
+ *
+ * The Version field says which version of the agent each run starts on:
+ * the current one (the default), a tag, or one version
+ * (`AgentVersionField`, the one picker every place that runs an agent
+ * asks with). The server refuses a tag or hash the agent doesn't hold.
  *
  * A name the organization already has is refused, nothing existing changes,
  * and the form says so under Name with a link to the routine that has it
@@ -126,6 +138,7 @@ export function RoutineForm({
   onCancel,
   routineHref,
   renderLink,
+  agent: initialAgent,
   className,
 }: RoutineFormProps) {
   const slugForOrg = useOrgSlugForId();
@@ -137,8 +150,12 @@ export function RoutineForm({
   const nameRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
-  const [agentRef, setAgentRef] = useState<ResourceRef | null>(null);
-  const [agentName, setAgentName] = useState<string | null>(null);
+  const [agentRef, setAgentRef] = useState<ResourceRef | null>(
+    initialAgent !== undefined ? { org: initialAgent.org, slug: initialAgent.slug } : null,
+  );
+  const [agentName, setAgentName] = useState<string | null>(initialAgent?.name ?? null);
+  // The version each run starts on: empty for the agent's current one.
+  const [agentVersion, setAgentVersion] = useState("");
   const [message, setMessage] = useState("");
   const [cadence, setCadence] = useState<CadencePreset>({
     kind: "daily",
@@ -235,6 +252,8 @@ export function RoutineForm({
   const handleAgentChange = useCallback((ref: ResourceRef | null) => {
     setAgentRef(ref);
     if (ref === null) setAgentName(null);
+    // Another agent's tags and versions are its own.
+    setAgentVersion("");
     setPickerOpen(false);
   }, []);
 
@@ -253,7 +272,7 @@ export function RoutineForm({
           timeZone,
           enabled,
           agent: {
-            agentRef,
+            agentRef: agentVersion !== "" ? { ...agentRef, version: agentVersion } : agentRef,
             message: trimmedMessage,
             // The harness travels with the model it was picked under;
             // no model means no harness — the platform defaults apply.
@@ -281,6 +300,7 @@ export function RoutineForm({
     [
       canSubmit,
       agentRef,
+      agentVersion,
       clearError,
       create,
       trimmedName,
@@ -404,6 +424,24 @@ export function RoutineForm({
         </p>
         )}
       </div>
+
+      {/* Version */}
+      {agentRef !== null && (
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <span id={`${baseId}-version-label`} className={labelClasses}>
+            Version
+          </span>
+          <AgentVersionField
+            agentOrg={agentRef.org}
+            agentSlug={agentRef.slug}
+            value={agentVersion}
+            onChange={setAgentVersion}
+            label="Version"
+            disabled={isCreating}
+          />
+          <p className={hintClasses}>Each run starts on the version you pick.</p>
+        </div>
+      )}
 
       {/* Message */}
       <div className="stg:flex stg:flex-col stg:gap-1">
