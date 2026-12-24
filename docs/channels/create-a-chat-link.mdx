@@ -29,14 +29,14 @@ so it is an admin-level decision; members who can edit the Agent but are not
 admins do not see **Add channel** or **Create a chat link**.
 
 1. Open your Agent in the web console under **Library → Agents**.
-2. Open the **Channels** tab.
-3. Click **Add channel → Chat link** (on a tab with no channels yet, **Create a
-   chat link**), keep the suggested name and slug (or pick your own), and
-   confirm.
+2. Open **Where it runs → Channels**.
+3. Click **Add channel → Chat link** (with no channels yet, **Create a chat
+   link**), keep the suggested name and slug (or pick your own), pick which
+   version of the Agent it runs, and confirm.
 
 <Screen
   name="channels-add"
-  alt="The Agent's Channels tab with one chat link, and the Add channel menu open on Chat link, Slack and WhatsApp"
+  alt="The Agent's Where it runs on Channels, with one chat link, and the Add channel menu open on Chat link, Slack and WhatsApp"
 />
 
 The link is live the moment you create it. It names the chat link by its
@@ -55,12 +55,16 @@ Agent's slug. Click **Copy** to copy the link, or **Open** to try it yourself.
 
 ## Manage chat links
 
-The **Channels** tab lists every chat link of the Agent you can see, with its
-link, audience, and status, beside the Agent's Slack and WhatsApp channels. An
-Agent can carry several chat links — say, one for your docs site and one for a
-partner — and each is its own channel with its own link, audience, embed
-origins, visitor messages, and tool credentials. Every chat link of an Agent
-lives in the Agent's own Organization.
+**Where it runs → Channels** lists every chat link of the Agent you can see,
+with its link, audience, and status, beside the Agent's Slack and WhatsApp
+channels. An Agent can carry several chat links — say, one for your docs site
+and one for a partner — and each is its own channel with its own link, audience,
+embed origins, visitor messages, and tool credentials. Every chat link of an
+Agent lives in the Agent's own Organization.
+
+Each card says which version of the Agent the link's new conversations start on:
+the current version, the one holding a tag, or one version it stays on. **Change
+version** picks another; conversations under way keep theirs.
 
 On its card you can copy the link and turn it off or on with the switch; its
 menu has **Edit** (the dialog), **Reset link** on public links, and **Delete**.
@@ -69,7 +73,7 @@ deleting removes the chat link and its configuration for good.
 
 <Screen
   name="chat-link-card"
-  alt="A chat link's card on the Channels tab: its name, Chat link, Active, the link with a copy button, Anyone with the link, the on switch and the actions menu"
+  alt="A chat link's card under Where it runs → Channels: its name, Chat link, Active, the link with a copy button, Anyone with the link, the on switch, the actions menu, and the version it runs with Change version"
 />
 
 ## Choose who can chat
@@ -82,6 +86,13 @@ Below the chat link's on/off switch, pick the audience:
 - **Anyone with the link** — anyone who opens the link can chat, with no
   account. Choose it for product assistants, public help pages, and demos; a
   link reaches the internet only when you pick it.
+
+**Anyone with the link** needs Stigmer Cloud: a public link's visitors are let
+in by guest tokens, which only Stigmer Cloud issues. On your own server a chat
+link is for the people signed in to it (on Stigmer Enterprise, the
+Organization's members), and its dialog offers no **Embed** tab. A public link
+made there earlier says on its card that the server can't let its visitors in,
+and its dialog offers to make it one for the people signed in.
 
 <Screen
   name="chat-link-link"
@@ -220,11 +231,11 @@ org-members-only link needs no reset, because access ends with membership.
 
 ## Turn a chat link off
 
-Turn the switch off in the dialog — or on the link's card in the **Channels**
-tab — to revoke the link. The public page stops working immediately — visitors
-see the same "not found" page as for an Agent that never existed. Pausing keeps
-the chat link's configuration for when you turn it back on; **Delete** in the
-card's menu removes the chat link entirely.
+Turn the switch off in the dialog — or on the link's card under **Where it runs
+→ Channels** — to revoke the link. The public page stops working immediately —
+visitors see the same "not found" page as for an Agent that never existed.
+Pausing keeps the chat link's configuration for when you turn it back on;
+**Delete** in the card's menu removes the chat link entirely.
 
 ## A chat link to another Organization's Agent
 

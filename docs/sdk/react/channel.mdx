@@ -51,7 +51,7 @@ function useAddChannelOptions(agent: Agent | null, options?: UseAddChannelOption
 
 Mirrors the server's Channel create bar so create affordances never
 appear to a user whose create would be refused. One bar for every
-type: the Channels tab asks it for a chat link, Slack and WhatsApp
+type: Where it runs → Channels asks it for a chat link, Slack and WhatsApp
 alike (through [`useAddChannelOptions`](#useaddchanneloptions)).
 
 A channel lives in its agent's organization (to share another
@@ -145,12 +145,12 @@ const { channel, isLoading, refetch } = useChannel("chn_01jabc");
 
 Data hook that loads an agent's `Channel` resources of every type —
 its chat links (`web`), its Slack workspaces and its WhatsApp numbers.
-One list for the one kind: the Channels tab renders every type in it,
+One list for the one kind: Where it runs → Channels renders every type in it,
 and a surface that needs one type filters it by `spec.type.case`.
 
 A Slack or WhatsApp channel serves traffic only when its provider install
 completed (`status.installState === installed`) AND the owner's serving
-switch is on (`spec.enabled`) — the two axes the Channels tab renders. A
+switch is on (`spec.enabled`) — the two axes Where it runs → Channels renders. A
 web channel serves while `spec.enabled` is on.
 
 Pass `org` to scope the list to one organization's channels — the
@@ -708,23 +708,25 @@ channel card action.
 
 Every channel of an agent in one list — its chat links, Slack
 workspaces and WhatsApp numbers — rendered as the agent detail view's
-Channels tab.
+Where it runs → Channels.
 
 One card per channel, in the frame every type shares: the type's mark
 and label, the channel's name, its state, its on/off switch where it can
 serve, and its menu. A chat link (`ChatLinkCard`) shows its link,
 audience and Active/Paused; a Slack or WhatsApp channel
 (`VendorChannelCard`) shows its install state and serving app, and
-serves only when installed and on.
+serves only when installed and on. Every card says which version of the
+agent each new conversation starts on, and offers Change version to
+someone the server lets edit that channel.
 
 Adding runs through one affordance for every type
 ([`useAddChannelOptions`](#useaddchanneloptions)): with channels listed, one "Add channel"
 menu; on an empty tab, one visible button per type, where a newcomer
 chooses. A chat link opens the chat-link dialog ([`ChatLinkDialog`](/docs/sdk/react/chat-link#chatlinkdialog));
 Slack and WhatsApp open their connect dialogs. Vendor installs need
-Stigmer Cloud ([`channelInstallsAvailable`](#channelinstallsavailable)); elsewhere those options
-say so, and a notice explains only when the list holds a vendor channel
-this edition cannot connect. Channels always live in the agent's own
+Stigmer Cloud ([`channelInstallsAvailable`](#channelinstallsavailable)), and so do public chat
+links (`publicChatLinksAvailable`); elsewhere one notice says what
+this server can do instead. Channels always live in the agent's own
 org, so no org selector is needed.
 
 Self-contained: owns its dialogs, its confirmation prompts, and its
@@ -742,8 +744,10 @@ This is an SDK component — embeddable by platform builders.
     channelAppsHref: { type: "string", description: "Where the host manages Channel Apps (the console passes `/settings/channel-apps`). Threaded to the connect dialog's \"Register a channel app\" affordance; absent, the affordance degrades to plain guidance text." },
     channelList: { type: "UseChannelListReturn", description: "The agent's channels as the host already reads them (`useChannelList(agent id, agent org)`), so the panel and the rest of the host's page show one list: every add, edit and delete made here refetches it. Absent, the panel reads its own.", typeDescriptionLink: "#usechannellistreturn" },
     className: { type: "string", description: "Additional CSS class names." },
+    focus: { type: "string", description: "The id of the channel to draw marked, as a row under Everywhere opened it." },
     onConnectExternal: { type: "(channel: Channel | null) => void", description: "When provided, connect actions for redirect-style providers (Slack) delegate to the host instead of running the in-app popup flow. For hosts whose webview cannot open popups (the desktop app): the delegate typically opens the web console in the system browser. Called with the channel being (re)connected, or `null` for a brand-new connection. Direct-install providers (WhatsApp) always connect in-app — their flow is a plain API call with nothing for a popup to do — so they never invoke the delegate." },
     sessionHref: { type: "(sessionId: string) => string", description: "Maps a session id to the host's session route (the console passes `` (id) => `/sessions/${id}` ``). Threaded to each vendor card's Sessions dialog so rows link to the read-only transcript; absent, the rows render without links (the SDK never assumes a routing scheme)." },
+    versions: { type: "NamedVersions", description: "The agent's versions, named, as the host already reads them (Where it runs passes its one read). Absent, the panel reads its own. Each card says which version it runs from them." },
   }}
 />
 
@@ -824,7 +828,7 @@ Built on the native `<dialog>` element for focus trapping and escape
 handling, matching the SDK's modal convention ([`ChatLinkDialog`](/docs/sdk/react/chat-link#chatlinkdialog)).
 All visual properties flow through `--stgm-*` design tokens.
 
-Most hosts mount it via [`ChannelsPanel`](#channelspanel) (the Channels tab).
+Most hosts mount it via [`ChannelsPanel`](#channelspanel) (Where it runs → Channels).
 Render it directly only when you own the open-state.
 
 **Props** — `ConnectSlackDialogProps`
@@ -867,7 +871,7 @@ handling, matching the SDK's modal convention
 ([`ConnectSlackDialog`](#connectslackdialog)). All visual properties flow through
 `--stgm-*` design tokens.
 
-Most hosts mount it via [`ChannelsPanel`](#channelspanel) (the Channels tab).
+Most hosts mount it via [`ChannelsPanel`](#channelspanel) (Where it runs → Channels).
 Render it directly only when you own the open-state.
 
 **Props** — `ConnectWhatsAppDialogProps`

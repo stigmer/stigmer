@@ -178,7 +178,9 @@ said in the dialog (the kit's `ErrorMessage`, with `failureComfort`
 under it when given) with the confirm button reading "Try again"; the
 dialog closes once the act succeeds. A failure the confirmation's
 `refusal` names is said as that answer instead (its title, sentence and
-content), with Close as the only act.
+content), with Close as the only act; so is a confirmation given
+`refused`, from the moment it opens. A confirmation's `content` is drawn
+under its sentence.
 
 **Props** — `ConfirmDialogProps`
 
@@ -475,10 +477,12 @@ Options passed to `confirm()` to show a confirmation prompt.
     action: { type: "() => Promise<void>", description: "The act itself, run when the person confirms. Given, the dialog stays open while it runs (the confirm button waits with a spinner, Cancel and the close button are held), says a failure inside the dialog with the confirm button reading \"Try again\", and closes only once the act succeeds, so `confirm()` resolves `true` only after it is done. Omitted, the dialog closes on confirm and the caller acts, as before." },
     cancelLabel: { type: "string", description: "Label for the cancel button." },
     confirmLabel: { type: "string", description: "Label for the confirm button." },
+    content: { type: "ReactNode", description: "Drawn under the sentence, before the acts: what the act takes with it (\"Goes with it: Month-end questions · chat link\"). When omitted, the dialog is the question and its sentence." },
     description: { type: "string", description: "Descriptive body text explaining the consequences.", required: true },
     failureComfort: { type: "string", description: "What did not change when `action` fails, said under the failure (\"The key is still connected.\"), as `ErrorMessage`'s `comfort` says it. When omitted, the failure says only what went wrong." },
     failureTitle: { type: "string", description: "The failure's headline when `action` fails, in the page's words (\"Couldn't remove Grace Hopper.\"). When omitted, a plain sentence for the failure's kind." },
     refusal: { type: "(error: Error) => ConfirmRefusal | null", description: "A failure the act can't get past by trying again, said as its own answer: given the failure, return what the dialog says instead (its title, its sentence, and what to do, such as links to the agents that still use the one being deleted), or `null` for any other failure. A refusal replaces the confirm button with Close, since the act stays refused until something else changes." },
+    refused: { type: "ConfirmRefusal", description: "Opens already refused, with this answer and Close, when the page knows the act would be refused (an agent it can see still lists the one being deleted). When omitted, the dialog asks.", typeDescriptionLink: "#confirmrefusal" },
     title: { type: "string", description: "Dialog title (e.g. \"Delete agent?\").", required: true },
     variant: { type: "\"default\" | \"destructive\"", description: "Visual variant for the confirm button." },
   }}
@@ -492,7 +496,7 @@ What a confirmation says when its act is refused for a reason the page names (se
 <TypeTable
   type={{
     content: { type: "ReactNode", description: "Drawn under the sentence: the things to act on, such as each agent with a link." },
-    description: { type: "string", description: "What happened and what to do, ending with what didn't change (\"Nothing was deleted.\").", required: true },
+    description: { type: "string", description: "What happened and what to do. A refusal after the act was tried ends with what didn't change (\"Nothing was deleted.\"); one the dialog opens with (`ConfirmOptions.refused`) tried nothing, so it says why and what to do.", required: true },
     title: { type: "string", description: "The dialog's title in place of the question (\"Receipt matcher is still in use.\").", required: true },
   }}
 />
@@ -508,11 +512,13 @@ Internal state of a pending confirmation.
     busy: { type: "boolean", description: "The confirmation's `action` is running." },
     cancelLabel: { type: "string", description: "Label for the cancel button." },
     confirmLabel: { type: "string", description: "Label for the confirm button." },
+    content: { type: "ReactNode", description: "Drawn under the sentence, before the acts: what the act takes with it (\"Goes with it: Month-end questions · chat link\"). When omitted, the dialog is the question and its sentence." },
     description: { type: "string", description: "Descriptive body text explaining the consequences.", required: true },
     error: { type: "Error | null", description: "The last run of the confirmation's `action` failed with this." },
     failureComfort: { type: "string", description: "What did not change when `action` fails, said under the failure (\"The key is still connected.\"), as `ErrorMessage`'s `comfort` says it. When omitted, the failure says only what went wrong." },
     failureTitle: { type: "string", description: "The failure's headline when `action` fails, in the page's words (\"Couldn't remove Grace Hopper.\"). When omitted, a plain sentence for the failure's kind." },
     refusal: { type: "(error: Error) => ConfirmRefusal | null", description: "A failure the act can't get past by trying again, said as its own answer: given the failure, return what the dialog says instead (its title, its sentence, and what to do, such as links to the agents that still use the one being deleted), or `null` for any other failure. A refusal replaces the confirm button with Close, since the act stays refused until something else changes." },
+    refused: { type: "ConfirmRefusal", description: "Opens already refused, with this answer and Close, when the page knows the act would be refused (an agent it can see still lists the one being deleted). When omitted, the dialog asks.", typeDescriptionLink: "#confirmrefusal" },
     resolve: { type: "(confirmed: boolean) => void", description: "Resolves the promise returned by `confirm()`.", required: true },
     title: { type: "string", description: "Dialog title (e.g. \"Delete agent?\").", required: true },
     variant: { type: "\"default\" | \"destructive\"", description: "Visual variant for the confirm button." },

@@ -183,7 +183,14 @@ A [Session](/docs/sessions#which-version-a-session-runs) runs the version it
 started on, so an author's later saves never change a conversation under the
 people in it; they reach an open conversation when someone updates it to the
 current version. Routines and channels start each conversation on the version
-their reference names, or on the current version when it names none.
+their reference names, or on the current version when it names none. Saving one
+that names a tag no version has, or a version the Agent never had, is refused.
+
+The Agent's **Where it runs** tab, in the console, lists every place you can see
+that starts it (its channels and routines, and the Agents that list it as a
+subagent), grouped by the version each one gets today, and changes which version
+each one runs. **Tag it** and **Go back** on its **Versions** tab name the
+places they move before you press them.
 
 ## Subagents
 

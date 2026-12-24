@@ -540,6 +540,11 @@ default (an omitted `enabled` is false) and the platform's
 recommended practice — create staged-disabled, validate with
 "Run now" on the detail page, then enable.
 
+The Version field says which version of the agent each run starts on:
+the current one (the default), a tag, or one version
+(`AgentVersionField`, the one picker every place that runs an agent
+asks with). The server refuses a tag or hash the agent doesn't hold.
+
 A name the organization already has is refused, nothing existing changes,
 and the form says so under Name with a link to the routine that has it
 (`routineHref`).
@@ -554,6 +559,7 @@ carries the slug.
 
 <TypeTable
   type={{
+    agent: { type: "{ name?: string; org: string; slug: string }", description: "The agent the form opens with picked, as on the agent's own Where it runs (`org` its organization's id, as `org` takes it); still changeable. Empty when omitted." },
     className: { type: "string", description: "Additional CSS class names for the root form element." },
     onCancel: { type: "() => void", description: "Fired when the user cancels." },
     onComplete: { type: "(routine: Routine) => void", description: "Fired with the created routine after a successful submit." },

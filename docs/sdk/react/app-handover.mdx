@@ -10,7 +10,7 @@ Import from `@stigmer/react-sdk`.
 
 ### InAppTab
 
-The "In your app" tab's body: what puts the agent's chat in the builder's app, for the server it runs on.
+The In your app room's body: what puts the agent's chat in the builder's app, for the server it runs on.
 
 **Props** — `InAppTabProps`
 
@@ -18,7 +18,8 @@ The "In your app" tab's body: what puts the agent's chat in the builder's app, f
   type={{
     agent: { type: "Agent", description: "The agent, as the page holds it.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
     links: { type: "InAppLinks", description: "Where its settings links lead.", required: true, typeDescriptionLink: "#inapplinks" },
-    onOpenChannels: { type: "() => void", description: "Opens the agent's Channels tab, where a chat link's Embed tab is; the embed line is drawn only with it." },
+    onOpenChannels: { type: "() => void", description: "Opens the agent's channels, where a chat link's Embed tab is; the embed line is drawn only with it." },
+    versions: { type: "NamedVersions", description: "The agent's versions, named, as the host already reads them (Where it runs passes its one read), for the version the app's code asks for. Absent, the tab reads its own." },
   }}
 />
 
