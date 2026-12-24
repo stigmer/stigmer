@@ -55,7 +55,7 @@ export const PLUGIN_DOCUMENT_LIMITS = {
   settings: 256 * 1024,
   /**
    * A `SKILL.md`. The server's skill push gate inflates a `SKILL.md` alone
-   * under the same 1 MB cap, so a skill this library accepts is one the push
+   * under the same 1 MB cap, so a size this library accepts is one the push
    * gate accepts.
    */
   skillMd: 1024 * 1024,

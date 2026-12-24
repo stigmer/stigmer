@@ -19,7 +19,10 @@
  * quietly stripped.
  *
  * `model` is classified into an alias, never a model id (see `ModelHint`).
- * Claude `skills:` names are matched against the plugin's own skills.
+ * Claude `skills:` names are matched against the plugin's own skills, as
+ * written or by the name a title derives (`deriveSkillName`), so an agent
+ * finds a skill by the title its `SKILL.md` carries; the skill's own name is
+ * what is recorded, once.
  * Claude's two tool lists, `tools` ("only these") and `disallowedTools`
  * ("never these"), are read as written: a comma-separated string split on
  * commas outside parentheses (so `Agent(a, b)` stays one entry), or a YAML
@@ -37,7 +40,7 @@
 import type { ManifestSet } from "../detect.js";
 import { readText } from "../documents.js";
 import { basename, comparePaths, joinPath, type PluginFileIndex } from "../files.js";
-import { extractFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
+import { deriveSkillName, extractFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
 import type { Findings } from "../messages.js";
 import type { ModelAlias, ModelHint, PluginSkill, PluginSubAgent } from "../types.js";
 
@@ -141,8 +144,12 @@ function readSubAgent(
   if (Array.isArray(requested)) {
     for (const skill of requested) {
       if (typeof skill !== "string") continue;
-      if (skillNames.has(skill)) matchedSkills.push(skill);
-      else findings.warn("sub-agent-skill-unknown", { path, subject: name, detail: skill });
+      const matched = skillNames.has(skill) ? skill : deriveSkillName(skill);
+      if (matched === undefined || !skillNames.has(matched)) {
+        findings.warn("sub-agent-skill-unknown", { path, subject: name, detail: skill });
+      } else if (!matchedSkills.includes(matched)) {
+        matchedSkills.push(matched);
+      }
     }
   }
 
