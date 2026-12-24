@@ -9,9 +9,10 @@
  * hash; the list's own refusal in the SDK's error pattern; an empty first
  * page that may have more after it offering to look further back; what an
  * empty room says, and when every problem is in a conversation only others
- * can open; five rows of many, then the rest; a version picked: the
- * request carrying its hash, the chip naming it with a way back, and its
- * counts, saying how many the viewer can open only once its list is read
+ * can open; five rows of many, then the rest; the next page read once
+ * every row read is shown, a grade naming no answer never a row; a
+ * version picked: the request carrying its hash, the chip naming it with a
+ * way back, and its counts, saying how many the viewer can open only once its list is read
  * to its end; Make a case opening the pop-up for the row's answer, or the
  * case already made, by name; and the footers a guest and a non-editor
  * read in place of Make a case.
@@ -269,6 +270,25 @@ describe("NeedsALookRoom", () => {
     fireEvent.click(further);
     await rows(2);
     expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+  });
+
+  it("reads the next page on Show the next 20 when every row read is shown, and lists no grade that names no answer", async () => {
+    const mock = client({
+      "": {
+        entries: [...twoAnswers(), flaggedScore("s0", "run-health", "", ["loop"])],
+        nextPageToken: "t1",
+      },
+      t1: {
+        entries: [flaggedScore("s6", "judge", "run_later", ["did-the-task"], VERSION_HASH, "", { sessionId: "ses_ledger" })],
+        nextPageToken: "",
+      },
+    });
+    render(<Room />, { wrapper: orgWrapper(mock) });
+    await rows(2);
+    fireEvent.click(screen.getByRole("button", { name: "Show the next 20" }));
+    await rows(3);
+    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+    expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
   });
 
   it("asks for an organization when none is active, reading nothing", async () => {

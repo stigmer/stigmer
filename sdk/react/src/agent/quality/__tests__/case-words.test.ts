@@ -1,9 +1,11 @@
 /**
  * Pins Quality's words for one case: the rubric a case made here carries
  * split back into what a good answer does and what it must not do; every
- * other check said from its type; the tools a case may use in words, "off"
- * when it lists none; and where a case came from, a conversation on its
- * UTC day (the newest source for the name), files in git, or a plugin.
+ * other check said from its type, with what it reads when that is not the
+ * final answer, and a kind it doesn't know still said rather than failing;
+ * the tools a case may use in words, "off" when it lists none; and where a
+ * case came from, a conversation on its UTC day (the newest source for the
+ * name), files in git, or a plugin.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
@@ -85,6 +87,34 @@ describe("a check in words", () => {
     ).toBe("The files it leaves don\u2019t have the text \u201cTODO\u201d.");
     expect(checkWordsOf(grader("g", { type: "tool_order", before: { tool: "Read" }, after: { tool: "Edit" } }))).toBe("It uses Read before Edit.");
   });
+
+  it("names what a check reads when it is not the final answer", () => {
+    expect(
+      checkWordsOf(grader("h", { type: "regex", pattern: "approve", flags: "", match: { kind: "contains" }, target: { kind: "trace" } })),
+    ).toBe("Its whole conversation has the text \u201capprove\u201d.");
+    expect(
+      checkWordsOf(grader("i", { type: "regex", pattern: "4100", flags: "", match: { kind: "count", count: 1 }, target: { kind: "file", path: "report.md" } })),
+    ).toBe("The file report.md has the text \u201c4100\u201d exactly 1 time.");
+    expect(
+      checkWordsOf(grader("j", { type: "llm", criteria: "PASS if it posts one entry.", focus: { kind: "mock_calls" } })),
+    ).toBe("An AI judge reads its calls to the stand-ins. It passes if it posts one entry.");
+  });
+
+  it("says an AI judge's check and a comparison with a past conversation", () => {
+    expect(
+      checkWordsOf(grader("k", { type: "llm", criteria: "PASS if the report names every account over 10%.\n", focus: { kind: "trace" } })),
+    ).toBe("An AI judge reads its whole conversation. It passes if the report names every account over 10%.");
+    expect(checkWordsOf(grader("l", { type: "baseline", baselineFile: "good-run.jsonl", criteria: " It asks before posting. " }))).toBe(
+      "An AI judge compares it with a past conversation (good-run.jsonl). It asks before posting.",
+    );
+  });
+
+  it("still says something for a check or a target of a kind it doesn't know, rather than failing", () => {
+    const unknownCheck = { type: "screenshot", path: "page.png" } as unknown as EvalGrader["check"];
+    expect(typeof checkWordsOf(grader("m", unknownCheck))).toBe("string");
+    const unknownTarget = { kind: "screen" } as unknown as Extract<EvalGrader["check"], { type: "llm" }>["focus"];
+    expect(checkWordsOf(grader("n", { type: "llm", criteria: "It is polite.", focus: unknownTarget }))).toMatch(/^An AI judge reads /);
+  });
 });
 
 describe("what a case works with", () => {
@@ -92,6 +122,7 @@ describe("what a case works with", () => {
     expect(toolWordsOf("Read")).toBe("read files");
     expect(toolWordsOf("mcp__github__create_issue")).toBe("use github: create_issue");
     expect(toolWordsOf("mcp__github__*")).toBe("use every github action");
+    expect(toolWordsOf("NotebookEdit")).toBe("use NotebookEdit");
     expect(toolsSentenceOf([])).toBe("Its tools are off.");
     expect(toolsSentenceOf(["Read", "Bash"])).toBe("It may read files and run commands.");
     expect(toolsSentenceOf(["Read", "Grep", "Bash"])).toBe("It may read files, search inside files and run commands.");
