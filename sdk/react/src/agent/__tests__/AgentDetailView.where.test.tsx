@@ -16,8 +16,14 @@
  *   own organization's places, and Channels and Routines say whose they
  *   are, with no read of either;
  * - Delete from Everywhere or the menu names what goes with the agent and
- *   calls the host's `onDeleted`; while a visible agent lists it, it opens
- *   refused with Delete held; with nothing running it there is no line;
+ *   calls the host's `onDeleted`; declined, it deletes nothing and stays;
+ *   while the channels or routines are still reading or failed, it says
+ *   they go with it without naming them; while a visible agent of the
+ *   agent's own organization lists it, it opens refused with Delete held,
+ *   and a guest's own organization's agents never refuse it; with nothing
+ *   running it there is no line;
+ * - after Tag it on Versions, each place is filed by where the tag is now;
+ * - Update on a list that no longer names the agent by id says why;
  * - a row under Everywhere opens its room with the place brought into view;
  *   with nothing running it, each way opens its room; past twelve places a
  *   version shows four and links the rest's room; a controlled host's old

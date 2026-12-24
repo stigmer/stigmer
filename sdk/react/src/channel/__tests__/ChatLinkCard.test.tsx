@@ -5,8 +5,9 @@
 // public link, the clean URL on an organization link, the relative
 // /chat/<channel id> when the host builds no URL), that its switch
 // changes `spec.enabled` alone on the card's own channel, that Reset link
-// rotates the card's own channel and only on a public link, and that the
-// switch and menu follow the viewer's permissions. The list around it, its
+// rotates the card's own channel and only on a public link, that off
+// Stigmer Cloud a public link made earlier says its visitors can't get in,
+// and that the switch and menu follow the viewer's permissions. The list around it, its
 // count, empty state, create, edit and delete flows, is pinned in
 // ChannelsPanel.test.tsx.
 
@@ -16,7 +17,8 @@ import type { ReactNode } from "react";
 import { ChannelAudience } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/spec_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
-import { StigmerContext } from "@stigmer/react-core";
+import type { DeploymentMode } from "@stigmer/client";
+import { DeploymentModeContext, StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 import { toast } from "../../feedback/toast";
@@ -73,11 +75,13 @@ function createMockStigmer(overrides: MockOverrides = {}) {
   } as never;
 }
 
-function Providers({ client, children }: { client: unknown; children: ReactNode }) {
+function Providers({ client, mode = "cloud", children }: { client: unknown; mode?: DeploymentMode; children: ReactNode }) {
   return (
-    <FetchCacheContext.Provider value={null}>
-      <StigmerContext.Provider value={client as never}>{children}</StigmerContext.Provider>
-    </FetchCacheContext.Provider>
+    <DeploymentModeContext.Provider value={mode}>
+      <FetchCacheContext.Provider value={null}>
+        <StigmerContext.Provider value={client as never}>{children}</StigmerContext.Provider>
+      </FetchCacheContext.Provider>
+    </DeploymentModeContext.Provider>
   );
 }
 
@@ -125,6 +129,7 @@ function renderCard(
   client: unknown,
   channel: Channel,
   props: Partial<Omit<ChatLinkCardProps, "channel">> = {},
+  mode: DeploymentMode = "cloud",
 ) {
   const handlers = {
     onEditClick: vi.fn(),
@@ -132,7 +137,7 @@ function renderCard(
     refetch: vi.fn(),
   };
   render(
-    <Providers client={client}>
+    <Providers client={client} mode={mode}>
       <ChatLinkCard
         channel={channel}
         buildChatLinkUrl={buildChatLinkUrl}
@@ -163,6 +168,13 @@ describe("ChatLinkCard", () => {
     expect(screen.queryByText(/tok123/)).toBeNull();
     expect(screen.getByText("Anyone with the link")).toBeTruthy();
     expect(screen.getByText("Active").className.split(" ")).toContain("stg:text-[var(--stgm-status-ready)]");
+  });
+
+  it("off Stigmer Cloud, says a public link made earlier can't let its visitors in, and how to fix it", () => {
+    renderCard(createMockStigmer(), makeChatLink(), {}, "local");
+    expect(
+      screen.getByText("Anyone with the link, but this server can\u2019t let its visitors in. Edit it to make it for people signed in."),
+    ).toBeTruthy();
   });
 
   it("shows an organization link's audience and a paused link's state", () => {

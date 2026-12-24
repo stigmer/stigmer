@@ -3,8 +3,9 @@
  * older pages are read only while a tag or hash the places name is still
  * unfound, so an agent whose tags and pins are among its newest versions
  * costs one page; a tag no version holds is known to be held by none only
- * once the last page is read; and the current version comes from the
- * history when the caller passes none.
+ * once the last page is read; the current version comes from the
+ * history when the caller passes none; and a new current version (a save)
+ * reads the history again.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -40,7 +41,10 @@ function renderNamed(named: NamedRefs, current = "") {
       <Org>{children}</Org>
     </FetchCacheContext.Provider>
   );
-  const hook = renderHook(() => useNamedVersions("org_acme", "ledger", current, named), { wrapper });
+  const hook = renderHook(({ now }: { now: string }) => useNamedVersions("org_acme", "ledger", now, named), {
+    wrapper,
+    initialProps: { now: current },
+  });
   return { ...hook, listVersions };
 }
 
@@ -68,6 +72,15 @@ describe("useNamedVersions", () => {
     expect(result.current.holderOf("nightly")).toBeUndefined();
     await waitFor(() => expect(result.current.holderOf("nightly")).toBeNull());
     expect(listVersions).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads the history again when the current version moves, and not before", async () => {
+    const { result, rerender, listVersions } = renderNamed({ tags: [], hashes: [] }, hash(8));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    rerender({ now: hash(8) });
+    expect(listVersions).toHaveBeenCalledTimes(1);
+    rerender({ now: hash(9) });
+    await waitFor(() => expect(listVersions).toHaveBeenCalledTimes(2));
   });
 
   it("keeps the current version the caller passes", async () => {

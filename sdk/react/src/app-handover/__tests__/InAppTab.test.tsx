@@ -24,7 +24,9 @@
  *   others still work;
  * - the chat's code asks for the current version, or the tag picked, which
  *   it names in a declaration of the agent; with no tags, a tag can't be
- *   picked;
+ *   picked; with several, a select asks which;
+ * - off Stigmer Cloud no embed line is offered: a chat link there can't
+ *   let visitors in;
  * - a person the server refuses gets no act, and is told who can (CON-01);
  * - on a server that trusts every caller: the development chat, and no
  *   service account, switch or first-user row.
@@ -32,12 +34,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
+import type { ReactNode } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IamRole } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import { OrganizationEmbeddingSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/spec_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import { StigmerError } from "@stigmer/client";
+import { StigmerError, type DeploymentMode } from "@stigmer/client";
+import { DeploymentModeContext } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView, type AgentDetailViewProps } from "../../agent/AgentDetailView";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
@@ -76,6 +80,8 @@ interface Entry {
 }
 
 interface Options {
+  /** The edition; Stigmer Cloud by default. */
+  readonly mode?: DeploymentMode;
   /** Whether the server signs its callers in. */
   readonly signsIn?: boolean;
   /** The permissions the viewer holds; every one by default. */
@@ -152,8 +158,7 @@ function renderPage(props: Partial<AgentDetailViewProps> = {}, opts: Options = {
     };
   });
   const refused = new Set(opts.refuse ?? []);
-  render(<AgentDetailView org="acme" slug="variance-reporter" inApp={LINKS} {...props} />, {
-    wrapper: orgWrapper(
+  const Org = orgWrapper(
       {
         baseUrl: opts.baseUrl ?? "https://api.stigmer.ai",
         agent: {
@@ -193,6 +198,12 @@ function renderPage(props: Partial<AgentDetailViewProps> = {}, opts: Options = {
       },
       undefined,
       true,
+    );
+  render(<AgentDetailView org="acme" slug="variance-reporter" inApp={LINKS} {...props} />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <DeploymentModeContext.Provider value={opts.mode ?? "cloud"}>
+        <Org>{children}</Org>
+      </DeploymentModeContext.Provider>
     ),
   });
   return { state, createServiceAccount, createForServiceAccount, updateEmbedding, listResourceAccessByPrincipal };
@@ -518,6 +529,14 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     fireEvent.click(screen.getByRole("button", { name: "Open Channels" }));
     const rooms = screen.getByRole("navigation", { name: "Where it runs" });
     expect(within(rooms).getByRole("button", { name: /^Channels/ }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("off Stigmer Cloud, offers no embed line: a chat link there can't let visitors in", async () => {
+    renderPage({ defaultTab: "in-app" }, { mode: "local" });
+    await openTab();
+    await row("Show the chat in your app");
+    expect(screen.queryByText(/Visitors can't attach files/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Channels" })).toBeNull();
   });
 
   it("writes the tag picked into the chat's code, and the current version by default", async () => {
