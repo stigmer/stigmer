@@ -6,7 +6,8 @@
 // SearchService.search is one RPC whose behavior forks on its parameters:
 // empty query = list mode (created_at ordering, score pinned 1.0), non-empty
 // query = full-text search (relevance ordering), empty kinds = discover
-// across every searchable kind. The suite asserts MEMBERSHIP and
+// across every searchable kind. A result names its resource's creator, the
+// one a get returns. The suite asserts MEMBERSHIP and
 // stable-property contracts only — never BM25 scores or relative ranking,
 // which are implementation-tunable.
 //
@@ -112,6 +113,23 @@ describe("Search conformance — list mode (empty query)", () => {
 });
 
 describe("Search conformance — search mode (text query)", () => {
+  it("[rpc:SearchService.search] a result names who created the resource, the same creator a get returns", async () => {
+    const { org } = await target.provisionTenancy();
+    const token = uniqueToken();
+    const created = await createAgentNamed(org, `maker ${token}`);
+    const got = await clients.agentQuery.get({ value: created.metadata!.id });
+    const creator = got.status?.audit?.specAudit?.createdBy;
+
+    const response = await clients.search.search({ query: token, kinds: [ApiResourceKind.agent], org });
+
+    expect(response.entries).toHaveLength(1);
+    expect(creator?.id).toBeTruthy();
+    const made = response.entries[0]?.createdBy;
+    expect(made?.id).toBe(creator?.id);
+    expect(made?.displayName ?? "").toBe(creator?.displayName ?? "");
+    expect(made?.email ?? "").toBe(creator?.email ?? "");
+  });
+
   it("[rpc:SearchService.search] finds resources by a name token with a positive relevance score", async () => {
     const { org } = await target.provisionTenancy();
     const token = uniqueToken();

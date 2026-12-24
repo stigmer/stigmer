@@ -4,6 +4,7 @@ package ai.stigmer.search.v1;
 
 import "ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind.proto";
 import "ai/stigmer/commons/apiresource/enum.proto";
+import "ai/stigmer/commons/apiresource/status.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -110,14 +111,14 @@ message SearchResponse {
 // Contains only the fields needed for search result display:
 // - Identity: kind, id, slug, org
 // - Display: name, description, icon_url, tags
-// - Metadata: visibility, timestamps, relevance score
+// - Metadata: visibility, timestamps, creator, relevance score
 //
 // This is not the full resource. To get the complete resource, call the
 // get method for that resource kind (e.g., client.agent.get()).
 //
 // @internal
 // The description field is populated by each resource's Searchable interface:
-// - Agent: spec.instructions (may be truncated)
+// - Agent: spec.description, else spec.instructions
 // - Skill: spec.description
 // - Plugin: spec.description
 message SearchResult {
@@ -167,7 +168,7 @@ message SearchResult {
   // @internal
   // Extracted from the resource spec via the Searchable interface.
   // The source field varies by resource type:
-  // - Agent: spec.instructions (may be truncated)
+  // - Agent: spec.description, else spec.instructions
   // - Skill: spec.description
   // - Plugin: spec.description
   // Truncation for display is a presentation concern (CLI/UI responsibility).
@@ -219,4 +220,15 @@ message SearchResult {
   //
   // Must be a publicly accessible URL (SVG, PNG, or JPEG).
   string icon_url = 13;
+
+  // Who created the resource, so a listing can say who made it while a
+  // person searches, as it does while they browse.
+  //
+  // Unset when the resource was never stamped with a creator.
+  //
+  // @internal
+  // From status.audit.spec_audit.created_by: the same actor a get of the
+  // resource returns to the same caller, so a result shows nothing a get
+  // would not.
+  ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14;
 }
