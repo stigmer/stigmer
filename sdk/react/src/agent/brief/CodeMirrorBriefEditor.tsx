@@ -130,7 +130,11 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
         const held = view.state.doc.toString();
         const { anchor, head } = view.state.selection.main;
         plainBox.current = {
-          typed: held === pageValueRef.current ? undefined : held,
+          // The editor holds every line ending as "\n"; the page's own "\r\n" is not an edit.
+          typed:
+            held === pageValueRef.current.replace(/\r\n?/g, "\n")
+              ? undefined
+              : held,
           anchor,
           head,
           focused: view.hasFocus,

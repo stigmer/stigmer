@@ -177,13 +177,16 @@ describe("BriefEditor — the editor arrives while the plain box is in use", () 
     expect(focusedEditor().state.selection.main.head).toBe(6);
   });
 
-  it("does not count a Windows line ending as an edit", async () => {
-    const { container, onChange } = renderPage("One\r\nTwo");
+  it.each([false, true])(
+    "does not count a Windows line ending as an edit (StrictMode: %s)",
+    async (strict) => {
+      const { container, onChange } = renderPage("One\r\nTwo", {}, strict);
 
-    await arrive(container);
+      await arrive(container);
 
-    expect(onChange).not.toHaveBeenCalled();
-  });
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
 
   it("leaves the focus where it is when the box didn't have it", async () => {
     const { container } = renderPage("Review");
@@ -232,6 +235,15 @@ describe("BriefEditor — the editor shown again after the swap", () => {
     resuspend();
 
     expect(editorIn(container).state.doc.toString()).toBe("Hi");
+  });
+
+  it("does not count a Windows line ending as an edit when shown again", async () => {
+    const { container, onChange, resuspend } = renderSuspendable("One\r\nTwo");
+    await arrive(container);
+
+    resuspend();
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("does not take the focus back from where the person went", async () => {
