@@ -50,8 +50,8 @@ export function SessionPageInner({ id }: { id: string }) {
   const journeyLinks = useJourneyLinks();
   const router = useRouter();
   const { navigateToRun } = useRunNavigation();
-  // A test made from an answer runs on the conversation's agent, so "See
-  // the run" opens that agent's Evals tab on the eval run.
+  // A case made from an answer runs on the conversation's agent, so "See
+  // the run" opens that agent's Quality tab at Runs, on the eval run.
   const agentRef = session?.spec?.agentRef;
   const agentPath =
     agentRef !== undefined && agentRef.slug !== ""
@@ -59,7 +59,7 @@ export function SessionPageInner({ id }: { id: string }) {
       : null;
   const openEvalRun = useCallback(
     (_agentId: string, evalRunId: string) => {
-      if (agentPath !== null) router.push(`${agentPath}?tab=evals&evalRun=${encodeURIComponent(evalRunId)}`);
+      if (agentPath !== null) router.push(`${agentPath}?tab=quality&evalRun=${encodeURIComponent(evalRunId)}`);
     },
     [agentPath, router],
   );

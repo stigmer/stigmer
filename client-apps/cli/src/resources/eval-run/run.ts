@@ -171,7 +171,7 @@ async function resolveSubject(client: Stigmer, org: string, options: EvalRunOpti
   return {
     slug,
     on: compared === undefined ? on : `${on} with and without ${compared.metadata?.slug || subject.compared}`,
-    cancelElsewhere: "cancel it from the agent's Evals tab in the console",
+    cancelElsewhere: "cancel it from the agent's Quality tab, under Runs, in the console",
     ...(compared !== undefined && { named: compared }),
     vaults: await resolveRunVaults(client, options.vaults, agentOrg),
     input: {

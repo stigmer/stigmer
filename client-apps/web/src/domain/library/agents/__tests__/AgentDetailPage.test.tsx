@@ -11,7 +11,9 @@
  * no external connect hand-off (the browser runs the Slack popup itself);
  * the journey's routes for the view's "Make it yours" tab; and the tab a
  * `?tab=` link names, read again once the address holds it; and the eval
- * run a `?tab=evals&evalRun=` link names, which the Evals tab opens on.
+ * run a `?tab=quality&evalRun=` link names, which the Quality tab opens at
+ * Runs; the Evals tab's old `?tab=evals&evalRun=` is handed on as it is,
+ * and the view lands it on Quality.
  * The detail view itself is pinned in @stigmer/react-sdk; here it is stubbed to
  * capture its props.
  */
@@ -196,7 +198,17 @@ describe("web AgentDetailPageInner", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("opens the Evals tab on the eval run a conversation's test links to", () => {
+  it("opens the Quality tab on the eval run a conversation's case links to", () => {
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=quality&evalRun=evr_1");
+    render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+
+    const view = page.view.at(-1);
+    expect(view?.activeTab).toBe("quality");
+    expect(view?.initialEvalRunId).toBe("evr_1");
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("hands on the Evals tab's old link as it is, for the view to land on Quality", () => {
     window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1");
     render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
 
@@ -212,13 +224,13 @@ describe("web AgentDetailPageInner", () => {
     const { rerender } = render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
     expect(page.view.at(-1)?.initialEvalRunId).toBeUndefined();
 
-    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1");
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=quality&evalRun=evr_1");
     rerender(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
-    expect(page.view.at(-1)?.activeTab).toBe("evals");
+    expect(page.view.at(-1)?.activeTab).toBe("quality");
     expect(page.view.at(-1)?.initialEvalRunId).toBe("evr_1");
 
     // A later link to another run moves it again.
-    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_2");
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=quality&evalRun=evr_2");
     rerender(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
     expect(page.view.at(-1)?.initialEvalRunId).toBe("evr_2");
     window.history.replaceState({}, "", "/");

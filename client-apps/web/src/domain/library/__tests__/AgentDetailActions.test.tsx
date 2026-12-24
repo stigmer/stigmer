@@ -6,7 +6,7 @@
  * deletes and returns to the list only once the person confirms. The detail view, the confirm dialog and the delete hook
  * are pinned in @stigmer/react-sdk; this file pins only the page's wiring.
  * A listed subagent opens the agents detail for its org and slug, and an
- * eval try's run, from the Evals tab, opens through run navigation. Delete
+ * eval try's run, from Quality's Runs, opens through run navigation. Delete
  * declares the relation it needs (CON-01), so the view offers it only on
  * the server's yes; Start session and the copies declare none (the view's
  * own Edit YAML declares `can_edit`, pinned in @stigmer/react-sdk).

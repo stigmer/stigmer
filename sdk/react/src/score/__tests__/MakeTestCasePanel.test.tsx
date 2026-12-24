@@ -401,7 +401,7 @@ describe("Make a test case", () => {
     render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
     fireEvent.click(await screen.findByRole("button", { name: "Open the test" }));
     const panel = screen.getByRole("region", { name: "The test" });
-    expect(await within(panel).findByText("An editor of variance-reporter can run it from the agent's Evals tab.")).toBeDefined();
+    expect(await within(panel).findByText("An editor of variance-reporter can run it from the agent's Quality tab, under Cases.")).toBeDefined();
     expect(within(panel).queryByRole("button", { name: "Run it now" })).toBeNull();
   });
 
