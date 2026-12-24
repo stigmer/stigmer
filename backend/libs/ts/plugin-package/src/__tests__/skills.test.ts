@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
-import { parseFrontmatter } from "../frontmatter.js";
+import { parseFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
 import { claudePlugin, cursorPlugin, openPlugin, withFile } from "../testing.js";
 import { accepted, kindsOf, read } from "../__test-utils__/read.js";
 
@@ -158,9 +158,26 @@ describe("frontmatter", () => {
       detail = (error as Error).message;
     }
     expect(detail).not.toBe("");
-    expect(parseFrontmatter(frontmatter)).toEqual({ ok: false, detail });
+    expect(parseVendorFrontmatter(frontmatter)).toEqual({ ok: false, detail });
     const outcome = read(withFile(openPlugin(), "skills/compat/SKILL.md", `---\n${frontmatter}\n---\nbody`));
     expect(kindsOf(outcome).errors).toEqual(["skill-frontmatter-unreadable"]);
+  });
+
+  it("keeps a trailing comment out of a value whose only colon is in the comment", () => {
+    const frontmatter = "name: my-skill # note: kebab\ndescription: Run the pass: score";
+    expect(parseVendorFrontmatter(frontmatter)).toEqual({ ok: true, fields: { name: "my-skill", description: "Run the pass: score" } });
+  });
+
+  it("reads a very long line of colons that ends in a line separator without backtracking", () => {
+    const text = "x: ".repeat(350_000);
+    const started = performance.now();
+    const parsed = parseVendorFrontmatter(`name: compat\ndescription: ${text}\u2028`);
+    expect(performance.now() - started).toBeLessThan(30_000);
+    expect(parsed).toEqual({ ok: true, fields: { name: "compat", description: text.trim() } });
+  }, 60_000);
+
+  it("leaves the strict read, which eval files use, refusing an unquoted colon", () => {
+    expect(parseFrontmatter("description: Run the pass: score")).toMatchObject({ ok: false });
   });
 
   it("warns when the name differs from the directory and when the description is missing", () => {

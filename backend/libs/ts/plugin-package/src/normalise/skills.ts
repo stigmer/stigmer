@@ -35,7 +35,7 @@ import type { ManifestSet } from "../detect.js";
 import { readText } from "../documents.js";
 import { DEFAULT_EVAL_DIR, DEFAULT_SKILLS_DIR, resolveEvalDir } from "../evals/eval-dir.js";
 import { basename, comparePaths, joinPath, type PluginFileIndex } from "../files.js";
-import { extractFrontmatter, parseFrontmatter, SKILL_NAME_PATTERN } from "../frontmatter.js";
+import { extractFrontmatter, parseVendorFrontmatter, SKILL_NAME_PATTERN } from "../frontmatter.js";
 import type { Findings } from "../messages.js";
 import type { PluginSkill } from "../types.js";
 
@@ -101,7 +101,7 @@ function readSkill(index: PluginFileIndex, dir: string, set: ManifestSet, suiteD
     findings.error(extracted.reason === "missing" ? "skill-frontmatter-missing" : "skill-frontmatter-unclosed", { path });
     return undefined;
   }
-  const parsed = parseFrontmatter(extracted.yaml);
+  const parsed = parseVendorFrontmatter(extracted.yaml);
   if (!parsed.ok) {
     findings.error("skill-frontmatter-unreadable", { path, detail: parsed.detail });
     return undefined;
