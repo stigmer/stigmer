@@ -2,151 +2,105 @@
 
 Complete examples for granting access, revoking access, and querying authorization.
 
+Each example is a TypeScript call on a `stigmer` client set up as the [SDK overview](https://stigmer.ai/docs/sdk/overview) shows. [Grant access to federated users](https://stigmer.ai/docs/guides/authentication/federation/grant-access) has the same calls in Go, Python and Java.
+
+To grant or revoke access, the caller needs `can_grant_access` on the resource. The open source server gives roles on the Organization only; a role on one resource needs [Enterprise or Cloud](https://stigmer.ai/docs/sharing-and-access#editions).
+
 ## Grant a User Viewer Access to an Organization
 
-```yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: alice-demo-org-viewer
-  org: acme-corp
-spec:
-  principal:
-    kind: identity_account
-    id: ia-01HQUSER123
-  resource:
-    kind: organization
-    id: org-01HQDEMO456
-  relation: viewer
+```typescript
+const grant = await stigmer.grant.create({
+  principal: { kind: "identity_account", id: "ida_01hqalice" },
+  resource: { kind: "organization", id: "org_01hqdemo" },
+  relation: "viewer",
+});
+
+console.log(`Granted viewer role: ${grant.metadata?.id}`);
 ```
 
-## Grant a User Admin Access to an Agent
+## Grant a User Editor Access to an Agent
 
-```yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: alice-deploy-agent-admin
-  org: acme-corp
-spec:
-  principal:
-    kind: identity_account
-    id: ia-01HQALICE
-  resource:
-    kind: agent
-    id: agt_01hqdeploy
-  relation: admin
+The `editor` relation lets Alice change and run this one Agent, and neither delete it nor decide who has access. Needs Enterprise or Cloud.
+
+```typescript
+await stigmer.grant.create({
+  principal: { kind: "identity_account", id: "ida_01hqalice" },
+  resource: { kind: "agent", id: "agt_01hqdeploy" },
+  relation: "editor",
+});
 ```
 
 ## Let a Team Use a Shared Vault
 
-Using the `principal.relation` qualifier to target all members of a team. The `user` relation is the console's **Can use** role: the team's runs may read the vault's secrets and logins, but nobody on the team can see a value or change the vault.
+Using the `principal.relation` qualifier to target all members of a team. The `user` relation is the console's **Can use** role: the team's runs may read the vault's secrets and logins, but nobody on the team can see a value or change the vault. Needs Enterprise or Cloud.
 
-```yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: finance-team-ledger-keys-user
-  org: acme-corp
-spec:
-  principal:
-    kind: team
-    id: tm-01HQFINANCE
-    relation: member  # all members of this team
-  resource:
-    kind: vault
-    id: vlt-01HQLEDGERKEYS
-  relation: user
+```typescript
+await stigmer.grant.create({
+  principal: {
+    kind: "team",
+    id: "tm_01hqfinance",
+    relation: "member", // all members of this team
+  },
+  resource: { kind: "vault", id: "vlt_01hqledgerkeys" },
+  relation: "user",
+});
 ```
 
 ## Revoke Access
 
-Revoking access uses the same spec as granting. The grant is identified by the combination of principal, resource, and relation.
+Revoking access uses the same three fields as granting. The grant is identified by the combination of principal, resource, and relation. Revoking a grant that doesn't exist is not an error.
 
-```yaml
-# revoke-alice-viewer.yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: alice-demo-org-viewer
-  org: acme-corp
-spec:
-  principal:
-    kind: identity_account
-    id: ia-01HQUSER123
-  resource:
-    kind: organization
-    id: org-01HQDEMO456
-  relation: viewer
+```typescript
+await stigmer.grant.delete({
+  principal: { kind: "identity_account", id: "ida_01hqalice" },
+  resource: { kind: "organization", id: "org_01hqdemo" },
+  relation: "viewer",
+});
 ```
 
-```bash
-stigmer grant delete revoke-alice-viewer.yaml
+## Check What the Caller May Do
+
+`checkMyPermission` is the one check meant for clients. It answers for whoever the client is signed in as, so it takes no principal. Its `relation` is a permission, such as `can_edit` or `can_grant_access`, not a role.
+
+```typescript
+// May I edit this Agent?
+const canEdit = await stigmer.grant.checkMyPermission({
+  resource: { kind: "agent", id: "agt_01hqdeploy" },
+  relation: "can_edit",
+});
+
+console.log(canEdit.isAuthorized);
 ```
 
-## CLI: Check Authorization
+```typescript
+// May I give others access to this Organization?
+const canGrant = await stigmer.grant.checkMyPermission({
+  resource: { kind: "organization", id: "org_01hqdemo" },
+  relation: "can_grant_access",
+});
 
-```bash
-# Does Alice have viewer access on the Demo organization?
-stigmer grant check-authorization \
-  --principal-kind identity_account \
-  --principal-id ia-01HQUSER123 \
-  --resource-kind organization \
-  --resource-id org-01HQDEMO456 \
-  --relation viewer
-
-# Output:
-# is_authorized: true
+console.log(canGrant.isAuthorized);
 ```
 
-## CLI: List Resources a Principal Can Access
+`checkAuthorization` (may this principal do this?) and `listAuthorizedResourceIds` (which resources can this principal reach?) are the platform's own checks. A client may call them only for its own identity account; asking about anyone else is refused.
 
-```bash
-# Which organizations can Alice view?
-stigmer grant list-authorized-resources \
-  --principal-kind identity_account \
-  --principal-id ia-01HQUSER123 \
-  --resource-kind organization \
-  --relation viewer
+## List Principals With Access to a Resource
 
-# Output:
-# resource_ids:
-#   - org-01HQDEMO456
-#   - org-01HQSTAGING789
+The caller needs `can_view_access` on the resource; on a shared vault, the Organization's owners and admins have it. The open source server doesn't answer this call.
+
+```typescript
+// Which accounts were given Can use on the Ledger keys vault?
+const { principalIds } = await stigmer.grant.listAuthorizedPrincipalIds({
+  resource: { kind: "vault", id: "vlt_01hqledgerkeys" },
+  principalKind: "identity_account",
+  relation: "user",
+});
+
+console.log(principalIds);
 ```
 
-## CLI: List Principals With Access to a Resource
-
-```bash
-# Who may use the Ledger keys vault?
-stigmer grant list-authorized-principals \
-  --resource-kind vault \
-  --resource-id vlt-01HQLEDGERKEYS \
-  --principal-kind identity_account \
-  --relation user
-
-# Output:
-# principal_ids:
-#   - ia-01HQALICE
-#   - ia-01HQBOB
-```
+The answer names the accounts that hold the role directly. It doesn't list the members of a team that holds it.
 
 ## Grant a Machine Account Operator Access (Platform Operations)
 
-This is an operator-only operation performed by platform services, not end users.
-
-```yaml
-apiVersion: iam.stigmer.ai/v1
-kind: Grant
-metadata:
-  name: platform-link-alice
-  org: stigmer
-spec:
-  principal:
-    kind: platform
-    id: stigmer
-  resource:
-    kind: identity_account
-    id: ia-01HQALICE
-  relation: platform
-```
+The platform makes this grant itself, and no client can: there is nothing to call.
