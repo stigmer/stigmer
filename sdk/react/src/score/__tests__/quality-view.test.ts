@@ -232,6 +232,47 @@ describe("evals by version", () => {
     expect(latest?.runId).toBe("after");
   });
 
+  it("leaves out a deleted case an older run graded while the newest whole run's list still waits on a result", () => {
+    const after = agentEvalRunWith([], {
+      id: "after",
+      version: "v",
+      evals: [{ slug: "own", cases: [{ name: "a", score: 1 }, { name: "new", score: 1 }] }],
+    });
+    // "new" was listed but no try of it was graded, so older runs are still read for it.
+    after.status!.evals[0]!.cases[1]!.targets[0]!.withPlugin!.tries = [];
+    const before = agentEvalRunWith([], {
+      id: "before",
+      version: "v",
+      evals: [{ slug: "own", cases: [{ name: "new", score: 0 }, { name: "old", score: 1 }] }],
+    });
+    const scores = new VersionEvals();
+    scores.add(after);
+    expect(scores.complete(["v"])).toBe(false);
+    scores.add(before);
+    expect(scores.results().get("v")?.cases.map((result) => [result.caseName, result.passed, result.runId])).toEqual([
+      ["a", true, "after"],
+      ["new", false, "before"],
+    ]);
+    expect(scores.complete(["v"])).toBe(true);
+  });
+
+  it("keeps reading older runs for a source the newest whole run didn't run", () => {
+    const newest = agentEvalRunWith([{ slug: "p", notRun: "the plugin couldn't be read" }], {
+      id: "newest",
+      version: "v",
+      evals: [{ slug: "own", cases: [{ name: "a", score: 1 }] }],
+    });
+    const older = agentEvalRunWith([{ slug: "p", cases: [{ name: "x", score: 1 }] }], { id: "older", version: "v" });
+    const scores = new VersionEvals();
+    scores.add(newest);
+    expect(scores.complete(["v"])).toBe(false);
+    scores.add(older);
+    expect(scores.results().get("v")?.cases.map((result) => [result.set, result.caseName, result.runId])).toEqual([
+      ["agent", "a", "newest"],
+      ["plugin", "x", "older"],
+    ]);
+  });
+
   it("lets a filtered run fill no case past its source's newest whole run", () => {
     const one = agentEvalRunWith([{ slug: "p", cases: [{ name: "b", score: 0 }] }], { id: "one", version: "v", caseGlob: "b" });
     const whole = agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 1 }, { name: "b", score: 1 }] }], { id: "whole", version: "v" });

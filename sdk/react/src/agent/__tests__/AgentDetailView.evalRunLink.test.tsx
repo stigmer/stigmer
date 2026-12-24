@@ -4,7 +4,9 @@
  * not the agent's newest, whether the link names the Quality tab or the
  * Evals tab's old id; and a link that names another eval run while the
  * view is already drawn moves Runs to it, as a client-side arrival does
- * once the address holds its `evalRun`.
+ * once the address holds its `evalRun`; a link that names the Evals tab's
+ * old id once the view is drawn moves Quality to Cases, and one back to
+ * Quality's own id leaves it where it is.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -111,5 +113,24 @@ describe("AgentDetailView's initialEvalRunId", () => {
     );
     expect((await screen.findByRole("tab", { name: /Quality/ })).getAttribute("aria-selected")).toBe("true");
     expect(await openRun()).toContain("11111111");
+  });
+
+  it("moves Quality to Cases when a later link names the Evals tab's old id, and leaves it there for Quality's own", async () => {
+    const Wrapper = wrapper();
+    const view = (tab: string) => (
+      <Wrapper>
+        <AgentDetailView org="acme" slug="support-bot" activeTab={tab} onTabChange={() => undefined} />
+      </Wrapper>
+    );
+    const room = async (name: RegExp) =>
+      within(await screen.findByRole("navigation", { name: "Quality" })).getByRole("button", { name }).getAttribute("aria-current");
+    const { rerender } = render(view("quality"));
+    await waitFor(async () => expect(await room(/^Overview/)).toBe("page"));
+
+    rerender(view("evals"));
+    await waitFor(async () => expect(await room(/^Cases/)).toBe("page"));
+
+    rerender(view("quality"));
+    await waitFor(async () => expect(await room(/^Cases/)).toBe("page"));
   });
 });

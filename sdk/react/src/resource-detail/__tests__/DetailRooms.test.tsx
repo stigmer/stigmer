@@ -90,6 +90,15 @@ describe("DetailRooms", () => {
     expect(screen.getByText("Room: overview")).toBeTruthy();
   });
 
+  it("leaves focus alone when an arrow key reaches the menu while no room has focus", () => {
+    render(<DetailRooms label="Quality" groups={GROUPS}>{body}</DetailRooms>);
+    const nav = screen.getByRole("navigation", { name: "Quality" });
+    const before = document.activeElement;
+    fireEvent.keyDown(nav, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(before);
+    expect(screen.getByText("Room: overview")).toBeTruthy();
+  });
+
   it("says each mark after the room's name, and keeps group headings from a screen reader", () => {
     render(<DetailRooms label="Quality" groups={GROUPS}>{body}</DetailRooms>);
     expect(screen.getByRole("button", { name: "Needs a look , 3 answers need a look" })).toBeTruthy();

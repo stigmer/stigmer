@@ -21,8 +21,13 @@
  *   yet; a run that skipped the case; loading and a failed read;
  * - `WriteCaseDialog`, `UploadCasesDialog` (a folder or a zip picked
  *   through the hidden inputs, the Adds/Keeps/Removes preview, Download
- *   first, Upload and remove N) and `CasesHistoryDialog` (each version,
- *   the current one marked, Download per version, Show earlier versions).
+ *   first, Upload and remove N, what the folder's preview found wrong) and
+ *   `CasesHistoryDialog` (each version, the current one marked, Download
+ *   per version, Show earlier versions);
+ * - a download that fails (the folder from More or from Add a case, one
+ *   case, Download first, a past version) leaves the room or the pop-up
+ *   as it was; Add a case and History close; an editor's empty Cases
+ *   opens Upload a folder in place.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -578,6 +583,18 @@ describe("the Cases room", () => {
     expect(screen.getByRole("dialog", { name: "Upload a folder" })).toBeTruthy();
   });
 
+  it("closes Add a case, and keeps the room when the folder's download from it fails", async () => {
+    mocks.downloadAll.download.mockRejectedValueOnce(new Error("the archive's digest didn't match"));
+    renderRoom();
+    fireEvent.click(screen.getByRole("button", { name: "Add a case" }));
+    const ways = screen.getByRole("dialog", { name: "Add a case" });
+    fireEvent.click(within(ways).getByRole("button", { name: "Download the folder" }));
+    await waitFor(() => expect(mocks.downloadAll.download).toHaveBeenCalledTimes(1));
+    fireEvent.click(within(ways).getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
+    expect(screen.queryByRole("dialog", { name: "Add a case" })).toBeNull();
+    expect(screen.getByRole("region", { name: "This agent's own" })).toBeTruthy();
+  });
+
   describe("the banner", () => {
     it("says a run on the current version is going, with Cancel for an editor that cancels it", async () => {
       const going = ranOn("evr_4", V3, { phase: EvalRunPhase.running });
@@ -708,6 +725,23 @@ describe("the Cases room", () => {
       expect(screen.queryByRole("menu")).toBeNull();
     });
 
+    it("keeps the room when the folder's download fails", async () => {
+      mocks.downloadAll.download.mockRejectedValueOnce(new Error("the archive's digest didn't match"));
+      renderRoom();
+      fireEvent.click(within(openMore()).getByRole("menuitem", { name: /^Download as a folder/ }));
+      await waitFor(() => expect(mocks.downloadAll.download).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(screen.getByRole("region", { name: "This agent's own" })).toBeTruthy();
+    });
+
+    it("closes History", () => {
+      renderRoom();
+      fireEvent.click(within(openMore()).getByRole("menuitem", { name: /^History/ }));
+      const history = screen.getByRole("dialog", { name: "History of its evals" });
+      fireEvent.click(within(history).getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
+      expect(screen.queryByRole("dialog", { name: "History of its evals" })).toBeNull();
+    });
+
     it("shows why a download failed", () => {
       mocks.downloadAll.error = new Error("the archive's digest didn't match");
       renderRoom();
@@ -752,6 +786,14 @@ describe("the Cases room", () => {
     await waitFor(() => expect(onRunOne).toHaveBeenCalledWith(name));
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog", { name: "Write a case" })).toBeNull();
+  });
+
+  it("opens Upload a folder from an editor's empty Cases, offering no download of a folder it doesn't have", () => {
+    renderRoom({ evals: evalsReturn(null), plugins: { plugins: [], isLoading: false } });
+    expect(screen.queryByRole("button", { name: "Download the folder" })).toBeNull();
+    const inPlace = screen.getAllByRole("button", { name: "Upload a folder" }).filter((button) => button.closest("dialog") === null);
+    fireEvent.click(inPlace[0] as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Upload a folder" })).toBeTruthy();
   });
 
   it("tells a reader with no cases who can add them", () => {
@@ -891,6 +933,15 @@ describe("CaseDialog", () => {
     renderCase();
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     expect(mocks.downloadCase.download).toHaveBeenCalledWith("late-invoice");
+  });
+
+  it("keeps the pop-up open when an own case's download fails", async () => {
+    mocks.downloadCase.download.mockRejectedValueOnce(new Error("the archive's digest didn't match"));
+    const { onClose } = renderCase();
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(mocks.downloadCase.download).toHaveBeenCalledWith("late-invoice"));
+    expect(screen.getByRole("dialog", { name: "late-invoice" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("removes an own case only after its confirm step, then says the evals changed and closes", async () => {
@@ -1109,6 +1160,27 @@ describe("UploadCasesDialog", () => {
     expect(client.eval.push).toHaveBeenCalledWith(expect.objectContaining({ replaces: HEAD_DIGEST }));
   });
 
+  it("keeps the preview when Download first fails, still offering the upload", async () => {
+    mocks.downloadAll.download.mockRejectedValueOnce(new Error("the archive's digest didn't match"));
+    const { dialog, onClose } = renderUpload();
+    fireEvent.change(screen.getByTestId("evals-folder-input"), { target: { files: folderInput("evals", ONE_KEPT_ONE_NEW) } });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Download first" }));
+    await waitFor(() => expect(mocks.downloadAll.download).toHaveBeenCalledTimes(1));
+    expect(within(dialog).getByRole("button", { name: "Upload and remove 1" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lists what the folder's preview found wrong, such as a case that doesn't load", async () => {
+    const { dialog } = renderUpload();
+    const withBroken = { ...SAME_TWO, "no-graders/prompt.md": "A question with no way to check its answer." };
+    fireEvent.change(screen.getByTestId("evals-folder-input"), { target: { files: folderInput("evals", withBroken) } });
+    await within(dialog).findByRole("button", { name: "Upload" });
+    const body = within(dialog).getByRole("region", { name: "The folder to upload" });
+    const findings = within(body).getAllByRole("listitem");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.textContent).toMatch(/^no-graders: graders is required/);
+  });
+
   it("previews a zip, offering a plain Upload when it removes nothing", async () => {
     const { dialog, onUploaded } = renderUpload();
     const encoder = new TextEncoder();
@@ -1161,6 +1233,16 @@ describe("CasesHistoryDialog", () => {
     expect(items[1]?.textContent).toContain("2026-07-01 \u00b7 version 1");
     fireEvent.click(within(items[1] as HTMLElement).getByRole("button", { name: "Download" }));
     expect(mocks.downloadAll.download).toHaveBeenCalledWith({ version: "a".repeat(64) });
+  });
+
+  it("keeps the history open when a past version's download fails", async () => {
+    mocks.downloadAll.download.mockRejectedValueOnce(new Error("the archive's digest didn't match"));
+    renderHistory();
+    const dialog = screen.getByRole("dialog", { name: "History of its evals" });
+    const items = await within(dialog).findAllByRole("listitem");
+    fireEvent.click(within(items[0] as HTMLElement).getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(mocks.downloadAll.download).toHaveBeenCalledWith({ version: "b".repeat(64) }));
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("reads earlier versions on Show earlier versions, numbering none until every one is read", async () => {
