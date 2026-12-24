@@ -26,10 +26,14 @@ as generated tells them nobody looked.
   top get two or three about what happens next, since the findings are in their
   threads. Only a fix that needs steps (a regenerated file, new screenshots)
   gets more, and then it is the steps, with paths and commands.
-- **Not the same words twice.** No sentence is written the same way every time,
-  an invitation included. The one exception is the first sentence of the quiet
-  claim question in `.agents/skills/write-a-starter-issue/SKILL.md`, section 5,
-  kept word for word because it is how the question is recognised later.
+- **Vary the prose.** What you write in your own words, an invitation included,
+  is not worded the same way every time. A short line that is simply the plain
+  thing to say ("Merged, closes #4077.") is fine to repeat, and so are the lines
+  a skill gives as a template: the opening of the comment in
+  `.agents/skills/wrap-up-github-issue/SKILL.md`, and the quiet claim question
+  in `.agents/skills/write-a-starter-issue/SKILL.md`, section 5, whose first
+  sentence is kept word for word because it is how the question is recognised
+  later.
 - **First person, contractions, ordinary words.** "I've turned off the armed
   merge until then" reads like a person; "The armed merge has been disabled"
   does not.
@@ -40,5 +44,5 @@ These pairs show the shape. Do not reuse their words.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | It's yours, @a, thank you! The setup is in Start here, step 3, and the two commands under "Set up and test" build the SDK once.                                                                                                                   | Assigned, @a. The setup is in [Start here, step 3](…). The test goes in `…`, and it should fail on `main` before your fix.             |
 | Merged, thank you @b! A skill written with a plain colon in its description now installs instead of being refused, while eval files stay strict YAML. That closes #4077. As always, the help wanted list is there whenever you want the next one. | Merged, closes #4077.                                                                                                                  |
-| Merged, thanks @c, and congratulations on your first one here! Someone marking an Agent Private now reads who can really open it. Come and join us on Discord, where we and the other contributors talk.                                          | Merged, closes #4071. If you want to stick around, a few of us talk on [Discord](…).                                                   |
+| Merged, thanks @c, and congratulations on your first one here! Someone marking an Agent Private now reads who can really open it. Come and join us on Discord, where we and the other contributors talk.                                          | Merged. That closes #4071, and if you want to stick around, a few of us talk on [Discord](…).                                          |
 | Thank you, @d, that was fast! Counting 24-hour days means the default link now gets made every time. The review found nothing that has to change. The merge is armed and lands once the checks pass.                                              | Nothing here has to change. There's one note on the description, which I'll fix in the squash message. It merges once the checks pass. |
