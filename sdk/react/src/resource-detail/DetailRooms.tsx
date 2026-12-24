@@ -271,7 +271,6 @@ function RoomMark({ mark }: { readonly mark: DetailRoomMark }) {
   if (mark.kind === "count") {
     return (
       <span
-        title={mark.say}
         className="stg:min-w-5 stg:whitespace-nowrap stg:rounded-full stg:bg-status-failed-subtle stg:px-1.5 stg:text-center stg:text-xs stg:font-semibold stg:tabular-nums stg:text-status-failed"
       >
         <span aria-hidden>{mark.text}</span>
@@ -281,7 +280,7 @@ function RoomMark({ mark }: { readonly mark: DetailRoomMark }) {
   }
   if (mark.kind === "running") {
     return (
-      <span title={mark.say} className="stg:inline-flex stg:items-center stg:justify-center stg:px-1">
+      <span className="stg:inline-flex stg:items-center stg:justify-center stg:px-1">
         <span
           aria-hidden
           className="stg:size-3 stg:animate-spin stg:rounded-full stg:border-2 stg:border-border stg:border-t-foreground stg:motion-reduce:animate-none"
@@ -292,7 +291,6 @@ function RoomMark({ mark }: { readonly mark: DetailRoomMark }) {
   }
   return (
     <span
-      title={mark.say}
       className="stg:inline-flex stg:items-center stg:justify-center stg:rounded-full stg:bg-status-failed-subtle stg:px-1.5 stg:py-0.5"
     >
       <TriangleAlert aria-hidden className="stg:size-3 stg:text-status-failed" />
