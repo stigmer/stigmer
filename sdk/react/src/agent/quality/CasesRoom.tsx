@@ -349,7 +349,6 @@ export function CasesRoom({
             onWrite={() => setPop("write")}
             {...(onFromAnswer !== undefined ? { onFromAnswer } : {})}
             onUpload={() => setPop("upload")}
-            onDownload={() => undefined}
           />
         ) : (
           <Card>

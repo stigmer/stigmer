@@ -55,7 +55,8 @@ export interface AddCaseDialogProps {
   /** Opens Needs a look; the way from an answer says where to find one when omitted. */
   readonly onFromAnswer?: () => void;
   readonly onUpload: () => void;
-  readonly onDownload: () => void;
+  /** Downloads the agent's cases as a folder; offered only while it has cases of its own, and never when omitted. */
+  readonly onDownload?: () => void;
 }
 
 /** Add a case: the three ways (the module header). */
@@ -112,7 +113,7 @@ export function AddCaseWays({
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
           For teams that keep cases as files. The folder becomes this agent&apos;s cases, so: download it, change it, upload it.
         </p>
-        {ownCount > 0 && (
+        {ownCount > 0 && onDownload !== undefined && (
           <button
             type="button"
             onClick={onDownload}
@@ -284,10 +285,9 @@ export function UploadCasesDialog({ open, onClose, agentId, onUploaded }: Upload
     onClose();
   };
 
-  const push = async (): Promise<void> => {
-    if (phase.kind !== "previewed") return;
+  const push = async (removeCases: boolean): Promise<void> => {
     try {
-      const pushed = await upload.push({ removeCases: phase.preview.removesCases });
+      const pushed = await upload.push({ removeCases });
       if (pushed !== null) {
         onUploaded();
         close();
@@ -325,7 +325,7 @@ export function UploadCasesDialog({ open, onClose, agentId, onUploaded }: Upload
             </Button>
           )}
           {preview !== null && (
-            <Button size="sm" disabled={upload.isPushing} onClick={() => void push()}>
+            <Button size="sm" disabled={upload.isPushing} onClick={() => void push(preview.removesCases)}>
               {upload.isPushing ? "Uploading\u2026" : removed > 0 ? `Upload and remove ${removed}` : "Upload"}
             </Button>
           )}
