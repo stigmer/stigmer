@@ -10,6 +10,17 @@
  * format requires it), while a sub-agent file without frontmatter is a
  * prompt named after its file (the Claude Code posture).
  *
+ * One thing strict YAML refuses is read anyway: a line such as
+ * `description: Run the full pass: score, then report`, whose value holds a
+ * colon and a space without quotes. YAML takes `pass: score` for a second
+ * mapping and refuses the whole block, but Claude Code and Cursor read the
+ * line as plain text, and vendors publish plugins written that way. So when
+ * the YAML read fails, those lines alone are read as the text they hold; if
+ * the block still can't be read, it is refused with the first error. Only
+ * `SKILL.md` and agent files are read so (`parseVendorFrontmatter`): an eval
+ * file is the eval format's own document and stays strict YAML
+ * (`parseFrontmatter`).
+ *
  * `SKILL_NAME_PATTERN` is the server's rule for a skill name (kebab-case,
  * optionally dot-scoped), a strict superset of the Agent Skills rule
  * (lowercase alphanumerics and hyphens), so no skill valid under the open
@@ -52,6 +63,33 @@ export type FrontmatterParse =
   | { readonly ok: false; readonly detail: string };
 
 /**
+ * A `key: value` line at the left edge whose value starts like plain text, not
+ * like a quoted string, a list, a map, a block, an anchor, an alias, a tag or a
+ * comment. The value is matched once, with nothing to backtrack over: the line
+ * comes from an uploaded plugin and can be as long as the file.
+ */
+const PLAIN_LINE = /^([A-Za-z_][\w.-]*):[ \t]+([^\s"'[{|>&*!#][^]*)$/;
+
+/** Whether the value holds `: ` before any trailing comment, which is what YAML refuses. */
+function hasPlainColon(value: string): boolean {
+  const colon = value.indexOf(": ");
+  if (colon === -1) return false;
+  const comment = value.indexOf(" #");
+  return comment === -1 || colon < comment;
+}
+
+/** The block with each such line's value quoted; the block itself when it has none. */
+function quotePlainColons(yaml: string): string {
+  return yaml
+    .split("\n")
+    .map((line) => {
+      const match = PLAIN_LINE.exec(line);
+      return match === null || !hasPlainColon(match[2]!) ? line : `${match[1]}: ${JSON.stringify(match[2]!.trim())}`;
+    })
+    .join("\n");
+}
+
+/**
  * Parse frontmatter YAML into a field map. An empty block is an empty map
  * (the caller decides whether required fields are missing); a scalar or a
  * list where a map was expected is a parse failure with its own detail.
@@ -67,4 +105,17 @@ export function parseFrontmatter(yaml: string): FrontmatterParse {
   if (value === null || value === undefined) return { ok: true, fields: {} };
   if (!isJsonObject(value)) return { ok: false, detail: "the frontmatter is not a mapping" };
   return { ok: true, fields: value };
+}
+
+/**
+ * `parseFrontmatter` for a `SKILL.md` or an agent file: a block that is not
+ * YAML is read once more with its plain colons as text (module header).
+ */
+export function parseVendorFrontmatter(yaml: string): FrontmatterParse {
+  const strict = parseFrontmatter(yaml);
+  if (strict.ok) return strict;
+  const quoted = quotePlainColons(yaml);
+  if (quoted === yaml) return strict;
+  const loose = parseFrontmatter(quoted);
+  return loose.ok ? loose : strict;
 }

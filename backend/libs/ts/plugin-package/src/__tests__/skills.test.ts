@@ -2,14 +2,17 @@
  * Pins skill discovery across the dialects (the fixed `skills/` children,
  * declared paths that are a skill or a directory of skills, Claude's root
  * single skill) and the frontmatter check's relaxations (name defaulted to
- * the directory, name differing from the directory, description missing),
+ * the directory, name differing from the directory, description missing, a
+ * colon left unquoted in a one-line value),
  * plus the per-skill file listing the installer builds archives from, which
  * leaves the eval suite out and keeps the files of skills declared in
  * `evals/`, where the suite then is not.
  */
 
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 
+import { parseFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
 import { claudePlugin, cursorPlugin, openPlugin, withFile } from "../testing.js";
 import { accepted, kindsOf, read } from "../__test-utils__/read.js";
 
@@ -125,6 +128,56 @@ describe("frontmatter", () => {
     const outcome = read(files);
     expect(kindsOf(outcome).warnings).toEqual(["skill-name-defaulted"]);
     expect(accepted(outcome).skills[0]?.name).toBe("from-dir");
+  });
+
+  it("reads an unquoted colon in a one-line value as text, as the vendors do, with no warning", () => {
+    const outcome = read(
+      withFile(
+        openPlugin(),
+        "skills/compat/SKILL.md",
+        "---\nname: compat\ndescription:  Run the full pass: scanner score, \"startup\" # and a: fix \nlicense: MIT\n---\nbody",
+      ),
+    );
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: [] });
+    expect(accepted(outcome).skills[0]).toMatchObject({
+      name: "compat",
+      description: 'Run the full pass: scanner score, "startup" # and a: fix',
+    });
+  });
+
+  it.each([
+    ["a bad indent", "name: compat\n  description: d"],
+    ["an unclosed list", "name: compat\ndescription: a pass: b\ntools: [Read"],
+    ["a value over two lines", "name: compat\ndescription: a pass: b\n  and more"],
+    ["a quoted value with more after it", 'name: compat\ndescription: "a" pass: b'],
+  ])("still refuses %s, with YAML's own error", (_what, frontmatter) => {
+    let detail = "";
+    try {
+      parseYaml(frontmatter);
+    } catch (error) {
+      detail = (error as Error).message;
+    }
+    expect(detail).not.toBe("");
+    expect(parseVendorFrontmatter(frontmatter)).toEqual({ ok: false, detail });
+    const outcome = read(withFile(openPlugin(), "skills/compat/SKILL.md", `---\n${frontmatter}\n---\nbody`));
+    expect(kindsOf(outcome).errors).toEqual(["skill-frontmatter-unreadable"]);
+  });
+
+  it("keeps a trailing comment out of a value whose only colon is in the comment", () => {
+    const frontmatter = "name: my-skill # note: kebab\ndescription: Run the pass: score";
+    expect(parseVendorFrontmatter(frontmatter)).toEqual({ ok: true, fields: { name: "my-skill", description: "Run the pass: score" } });
+  });
+
+  it("reads a very long line of colons that ends in a line separator without backtracking", () => {
+    const text = "x: ".repeat(350_000);
+    const started = performance.now();
+    const parsed = parseVendorFrontmatter(`name: compat\ndescription: ${text}\u2028`);
+    expect(performance.now() - started).toBeLessThan(30_000);
+    expect(parsed).toEqual({ ok: true, fields: { name: "compat", description: text.trim() } });
+  }, 60_000);
+
+  it("leaves the strict read, which eval files use, refusing an unquoted colon", () => {
+    expect(parseFrontmatter("description: Run the pass: score")).toMatchObject({ ok: false });
   });
 
   it("warns when the name differs from the directory and when the description is missing", () => {

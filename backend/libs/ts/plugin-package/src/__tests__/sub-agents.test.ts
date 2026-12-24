@@ -58,6 +58,14 @@ describe("discovery", () => {
 });
 
 describe("frontmatter fields", () => {
+  it("reads an unquoted colon in a one-line value as text", () => {
+    const files = claudePlugin();
+    files.set("agents/a.md", "---\nname: a\ndescription: Use for one thing: reviews.\n---\nReview the diff carefully.");
+    const outcome = read(files);
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: [] });
+    expect(accepted(outcome).subAgents[0]).toMatchObject({ name: "a", description: "Use for one thing: reviews." });
+  });
+
   it("matches Claude skills: to the plugin's skills and warns on the rest", () => {
     const outcome = read(
       claudePlugin({

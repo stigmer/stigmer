@@ -37,7 +37,7 @@
 import type { ManifestSet } from "../detect.js";
 import { readText } from "../documents.js";
 import { basename, comparePaths, joinPath, type PluginFileIndex } from "../files.js";
-import { extractFrontmatter, parseFrontmatter } from "../frontmatter.js";
+import { extractFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
 import type { Findings } from "../messages.js";
 import type { ModelAlias, ModelHint, PluginSkill, PluginSubAgent } from "../types.js";
 
@@ -108,7 +108,7 @@ function readSubAgent(
   let fieldsMap: Readonly<Record<string, unknown>> = {};
   let body = text;
   if (extracted.ok) {
-    const parsed = parseFrontmatter(extracted.yaml);
+    const parsed = parseVendorFrontmatter(extracted.yaml);
     if (!parsed.ok) {
       findings.error("sub-agent-frontmatter-unreadable", { path, detail: parsed.detail });
       return undefined;
