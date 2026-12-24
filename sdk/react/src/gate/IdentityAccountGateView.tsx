@@ -8,12 +8,16 @@
 // error's kind (signed out, the server didn't answer), never its raw line
 // alone. The host keeps its sign-in wiring and passes its mark and the
 // account's corner (who is signed in, and Sign out), so a person stuck here
-// can always leave.
+// can always leave. One error is a question rather than a failure: the
+// person's email already has an account, made by signing in another way. A
+// host that hands in both answers gets it drawn as a choice.
 
 import type { ReactNode } from "react";
-import { classifyError } from "@stigmer/client";
+import { classifyError, getExistingAccount, type ExistingAccount } from "@stigmer/client";
+import { Button } from "../button/Button.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 import type { IdentityAccountGateState } from "../identity-account/useIdentityAccountGate.js";
+import { formatDate } from "../internal/format-date.js";
 import { ScreenWait, StandaloneScreen } from "../standalone-screen/StandaloneScreen.js";
 
 /** Props for {@link IdentityAccountGateView}. */
@@ -24,6 +28,15 @@ export interface IdentityAccountGateViewProps {
   readonly retry: () => void;
   /** Signs the person in again, offered when the failure is that they're signed out. */
   readonly signIn?: () => void;
+  /**
+   * Takes the person back to sign in the way they did before: sign them out
+   * and show your sign-in page. With `startSeparateAccount`, the gate offers
+   * the choice when their email already has an account; without both, it
+   * shows the server's message.
+   */
+  readonly signInAnotherWay?: () => void;
+  /** Goes on without the account their email already has, from `useIdentityAccountGate`. */
+  readonly startSeparateAccount?: () => void;
   /** The signed-in person's name (or email), for the welcome while their account is set up. */
   readonly displayName?: string;
   /** The host's mark, on top of every screen the gate draws. */
@@ -49,7 +62,17 @@ export interface IdentityAccountGateViewProps {
  * }
  * ```
  */
-export function IdentityAccountGateView({ state, retry, signIn, displayName, mark, corner, children }: IdentityAccountGateViewProps) {
+export function IdentityAccountGateView({
+  state,
+  retry,
+  signIn,
+  signInAnotherWay,
+  startSeparateAccount,
+  displayName,
+  mark,
+  corner,
+  children,
+}: IdentityAccountGateViewProps) {
   switch (state.status) {
     case "ready":
       return <>{children}</>;
@@ -66,7 +89,19 @@ export function IdentityAccountGateView({ state, retry, signIn, displayName, mar
           <ScreenWait />
         </StandaloneScreen>
       );
-    case "error":
+    case "error": {
+      const existing = getExistingAccount(state.error);
+      if (existing !== null && signInAnotherWay !== undefined && startSeparateAccount !== undefined) {
+        return (
+          <AccountExists
+            mark={mark}
+            corner={corner}
+            existing={existing}
+            signInAnotherWay={signInAnotherWay}
+            startSeparateAccount={startSeparateAccount}
+          />
+        );
+      }
       return (
         <GateFailure
           mark={mark}
@@ -77,7 +112,51 @@ export function IdentityAccountGateView({ state, retry, signIn, displayName, mar
           signIn={signIn}
         />
       );
+    }
   }
+}
+
+/**
+ * The choice for a person whose email already has an account. It can't say
+ * which way they signed in before (the server doesn't know), so it names
+ * both, and the last line is for someone the older account isn't familiar
+ * to: another person may have made it with their address.
+ */
+function AccountExists({
+  mark,
+  corner,
+  existing,
+  signInAnotherWay,
+  startSeparateAccount,
+}: {
+  readonly mark?: ReactNode;
+  readonly corner?: ReactNode;
+  readonly existing: ExistingAccount;
+  readonly signInAnotherWay: () => void;
+  readonly startSeparateAccount: () => void;
+}) {
+  const made = existing.createdAt === undefined ? "" : ` on ${formatDate(existing.createdAt)}`;
+  return (
+    <StandaloneScreen
+      mark={mark}
+      corner={corner}
+      title="You already have an account"
+      lead={`It was made with this email${made}, and your organizations are in it.`}
+      acts={
+        <>
+          <Button onClick={signInAnotherWay}>Sign in another way</Button>
+          <Button variant="ghost" onClick={startSeparateAccount}>
+            Start a new, empty account
+          </Button>
+          <p className="stg:m-0 stg:mt-4 stg:text-center stg:text-sm stg:text-muted-foreground">
+            Don&apos;t remember that account? Start a new one.
+          </p>
+        </>
+      }
+    >
+      <p className="stg:m-0 stg:text-center stg:text-sm">Sign in the way you did then: Google, or your email and a password.</p>
+    </StandaloneScreen>
+  );
 }
 
 /**

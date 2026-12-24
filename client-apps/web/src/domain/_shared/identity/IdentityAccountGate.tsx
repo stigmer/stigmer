@@ -13,7 +13,9 @@ import { GateAccount } from "./GateAccount";
  *
  * Delegates the whoAmI / provisionMyAccount state machine to
  * `useIdentityAccountGate()` from the SDK and draws its states with the
- * kit's `IdentityAccountGateView`, passing the signed-in corner.
+ * kit's `IdentityAccountGateView`, passing the signed-in corner. A person
+ * whose email already has an account signs in another way by signing out:
+ * that ends the provider's session too, so the next sign-in asks again.
  *
  * Disabled-auth deployments bypass the gate entirely — the hook receives
  * `isEnabled: false` and immediately reports ready.
@@ -24,8 +26,8 @@ import { GateAccount } from "./GateAccount";
  * before `listMine()` is called.
  */
 export function IdentityAccountGate({ children }: { children: React.ReactNode }) {
-  const { user, login } = useAuth();
-  const { state, retry } = useIdentityAccountGate({
+  const { user, login, logout } = useAuth();
+  const { state, retry, startSeparateAccount } = useIdentityAccountGate({
     isEnabled: getRuntimeConfig().authMode === "oidc",
   });
 
@@ -34,6 +36,8 @@ export function IdentityAccountGate({ children }: { children: React.ReactNode })
       state={state}
       retry={retry}
       signIn={login}
+      signInAnotherWay={logout}
+      startSeparateAccount={startSeparateAccount}
       displayName={user ? (user.name ?? user.email) : undefined}
       mark={<StigmerLogo size={40} />}
       corner={<GateAccount />}

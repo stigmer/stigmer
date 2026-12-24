@@ -11,7 +11,10 @@
 // email). The order matters for the result: the tokens are already saved when the
 // account step runs, so its failure is a WARNING that says the login stood
 // and how to finish (`auth whoami` runs the same flow), never an error that
-// sends the person back to the browser. Either way the result ends saying
+// sends the person back to the browser. One failure does send them back: an
+// email that already has an account, made by signing in another way, where
+// `whoami` would only repeat the refusal, so the hint is the refusal's own
+// (../../errors/classify.ts). Either way the result ends saying
 // that Stigmer is in Beta (../../beta.ts), on every sign-in: a person who
 // signed up in the console meets the CLI as a newcomer too.
 //
@@ -19,7 +22,7 @@
 // the command refuses first, with the same refusal the `stigmer config` writes
 // give (../config/write.ts), before it contacts the server or opens a browser.
 
-import { ensureMyIdentityAccount } from "@stigmer/client";
+import { ensureMyIdentityAccount, getExistingAccount } from "@stigmer/client";
 import type { LoginOptions, LoginOutcome } from "../../auth/index.js";
 import { BETA_HINT } from "../../beta.js";
 import { refuseStandaloneWrite } from "../config/write.js";
@@ -30,7 +33,12 @@ import { CommandResult } from "../../output/index.js";
 /** How the account step went, after the tokens were persisted. */
 export type AccountSetup =
   | { readonly status: "ensured"; readonly created: boolean }
-  | { readonly status: "failed"; readonly message: string };
+  | {
+      readonly status: "failed";
+      readonly message: string;
+      /** What to do about it, when finishing with `whoami` can't work. */
+      readonly hints?: readonly string[];
+    };
 
 /** Where the sign-in landed, as the result names it. */
 export type SignedIn = Pick<LoginOutcome, "backendName" | "type" | "address" | "email">;
@@ -56,12 +64,15 @@ export function loginResult(signedIn: SignedIn, setup: AccountSetup): CommandRes
         .hint(`Run commands against backend "${signedIn.backendName}", e.g.:`)
         .hint("  stigmer list agents")
         .hint(BETA_HINT);
-    case "failed":
-      return CommandResult.warning(
+    case "failed": {
+      const result = CommandResult.warning(
         `Authenticated with ${label}, but your account could not be set up: ${setup.message}`,
-      )
-        .hint("Run 'stigmer auth whoami' to finish setting up your account.")
-        .hint(BETA_HINT);
+      );
+      for (const hint of setup.hints ?? ["Run 'stigmer auth whoami' to finish setting up your account."]) {
+        result.hint(hint);
+      }
+      return result.hint(BETA_HINT);
+    }
     default: {
       const _exhaustive: never = setup;
       throw new Error(`unknown account setup: ${String(_exhaustive)}`);
@@ -76,6 +87,16 @@ export async function runLogin(options: LoginOptions = {}): Promise<CommandResul
   return loginResult(outcome, await ensureAccount());
 }
 
+/** How a failed account step reads: the refusal's own hints only when `whoami` can't finish it. */
+export function setupFailure(err: unknown): AccountSetup {
+  const classified = classify(err);
+  return {
+    status: "failed",
+    message: classified?.message ?? String(err),
+    ...(getExistingAccount(err) === null ? {} : { hints: classified?.hints }),
+  };
+}
+
 // The tokens are on disk by now; connectBackend() reads them fresh.
 async function ensureAccount(): Promise<AccountSetup> {
   const { connectBackend } = await import("../../backend.js");
@@ -87,6 +108,6 @@ async function ensureAccount(): Promise<AccountSetup> {
     });
     return { status: "ensured", created };
   } catch (err: unknown) {
-    return { status: "failed", message: classify(err)?.message ?? String(err) };
+    return setupFailure(err);
   }
 }

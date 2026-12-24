@@ -22,6 +22,8 @@ Draws the identity account gate's states, and the app once it's ready.
     mark: { type: "ReactNode", description: "The host's mark, on top of every screen the gate draws." },
     retry: { type: "() => void", description: "Tries again after a failure, from `useIdentityAccountGate`.", required: true },
     signIn: { type: "() => void", description: "Signs the person in again, offered when the failure is that they're signed out." },
+    signInAnotherWay: { type: "() => void", description: "Takes the person back to sign in the way they did before: sign them out and show your sign-in page. With `startSeparateAccount`, the gate offers the choice when their email already has an account; without both, it shows the server's message." },
+    startSeparateAccount: { type: "() => void", description: "Goes on without the account their email already has, from `useIdentityAccountGate`." },
     state: { type: "IdentityAccountGateState", description: "The gate's state, from `useIdentityAccountGate`.", required: true, typeDescriptionLink: "/docs/sdk/react/identity-account#identityaccountgatestate" },
   }}
 />
