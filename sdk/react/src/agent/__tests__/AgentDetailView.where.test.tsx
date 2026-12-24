@@ -249,7 +249,7 @@ describe("AgentDetailView's Where it runs", () => {
     const { agentUpdate } = renderPage();
     await openRoom(/^Other agents/);
     const row = (await screen.findByText("Month-end close")).closest("[id^=where-place-]") as HTMLElement;
-    // The version it keeps, said once (G6: no date the server doesn't keep).
+    // The version it keeps, said once, with no date: the server keeps none for when a pin was taken.
     expect(within(row).getByText(/A newer version exists: version 8\./).closest("p")?.textContent).toBe("Saved with version 6. A newer version exists: version 8.");
     fireEvent.click(await within(row).findByRole("button", { name: "Update to version 8" }));
     const dialog = (await screen.findByText("Update Month-end close to version 8?")).closest("dialog") as HTMLElement;
