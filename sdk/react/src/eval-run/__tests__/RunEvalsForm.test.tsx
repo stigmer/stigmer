@@ -268,6 +268,17 @@ describe("RunEvalsForm in a pop-up", () => {
     fireEvent.click(run);
     expect(mock.evalrun.create).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["a pattern", "Cases matching", "billing-*"],
+    ["tags", "Case tags", "billing"],
+  ])("leaves a run narrowed by %s to the server's own limit, however many cases the agent has", (_what, label, value) => {
+    renderForm(client(), { ownCaseCount: 250, variant: "dialog" });
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(screen.queryByText(/^Too many for one run/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Run evals" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });
 
 describe("caseGlobOf", () => {

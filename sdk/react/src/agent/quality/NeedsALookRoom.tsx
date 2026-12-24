@@ -18,7 +18,8 @@
  * How many of them the viewer can open is said only once that version's
  * list is read to its end; before then, the line says the rest are other
  * people's conversations. Five rows show when there are more than eight,
- * then up to twenty, then the next page is read. Empty, it says what will
+ * then up to twenty, then twenty more at a time, reading the next page
+ * only once every row read is shown. Empty, it says what will
  * land here, and when every problem is in a conversation only others can
  * open, says that. A guest, or someone who can't edit the agent, reads
  * who makes cases. All visual properties flow through `--stgm-*` tokens.
@@ -129,14 +130,19 @@ export function NeedsALookRoom({
   const org = useActiveOrgId();
   const flagged = useFlaggedRuns(agentId, PICTURE_DAYS, version !== undefined ? { agentVersionHash: version } : {});
   const answers = useMemo(() => answersOf(flagged.items), [flagged.items]);
-  const [more, setMore] = useState(false);
+  // How many rows were asked for, for the version shown when they were;
+  // another version starts again at the first rows.
+  const [asked, setAsked] = useState<{ readonly version: string | undefined; readonly rows: number } | null>(null);
   const [making, setMaking] = useState<Answer | null>(null);
   const { account } = useWhoAmI();
   const who: ViewerIdentity | null =
     account === null ? null : { accountId: account.metadata?.id ?? "", subject: account.spec?.idpId ?? "" };
   const makes = editable && !viewer.guest;
   const n = answers.length;
-  const cut = more ? Math.min(PAGE_ROWS, n) : Math.min(n > FEW ? FIRST_ROWS : PAGE_ROWS, n);
+  const rows = asked !== null && asked.version === version ? asked.rows : n > FEW ? FIRST_ROWS : PAGE_ROWS;
+  const cut = Math.min(rows, n);
+  // The next step: up to twenty, then twenty at a time.
+  const next = cut < PAGE_ROWS ? PAGE_ROWS : cut + PAGE_ROWS;
   const versionSummary = version === undefined
     ? undefined
     : report?.versions.find((entry) => entry.agentVersionHash === version)?.summary;
@@ -260,19 +266,19 @@ export function NeedsALookRoom({
             />
           ))}
         </ul>
-        {cut < Math.min(PAGE_ROWS, n) ? (
+        {cut < n ? (
           <button
             type="button"
-            onClick={() => setMore(true)}
+            onClick={() => setAsked({ version, rows: next })}
             className="stg:w-full stg:border-t stg:border-border stg:px-4 stg:py-2.5 stg:text-left stg:text-sm stg:font-medium stg:text-foreground stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
           >
-            Show {Math.min(PAGE_ROWS, n) - cut} more
+            {cut < PAGE_ROWS ? `Show ${Math.min(next, n) - cut} more` : `Show the next ${Math.min(PAGE_ROWS, n - cut)}`}
           </button>
-        ) : flagged.hasMore || n > cut ? (
+        ) : flagged.hasMore ? (
           <button
             type="button"
             onClick={() => {
-              setMore(true);
+              setAsked({ version, rows: next });
               flagged.loadMore();
             }}
             disabled={flagged.isLoadingMore}

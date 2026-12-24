@@ -115,6 +115,28 @@ describe("AgentDetailView's initialEvalRunId", () => {
     expect(await openRun()).toContain("11111111");
   });
 
+  it("lands an old link arriving a render late, naming the Evals tab and an eval run at once, at Runs with that run open", async () => {
+    const Wrapper = wrapper();
+    const view = (tab: string, id?: string) => (
+      <Wrapper>
+        <AgentDetailView
+          org="acme"
+          slug="support-bot"
+          activeTab={tab}
+          onTabChange={() => undefined}
+          {...(id !== undefined ? { initialEvalRunId: id } : {})}
+        />
+      </Wrapper>
+    );
+    const { rerender } = render(view("quality"));
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    await waitFor(() => expect(within(rooms).getByRole("button", { name: /^Overview/ }).getAttribute("aria-current")).toBe("page"));
+
+    rerender(view("evals", "evr_linked"));
+    await waitFor(() => expect(within(rooms).getByRole("button", { name: /^Runs/ }).getAttribute("aria-current")).toBe("page"));
+    expect(await openRun()).toContain("11111111");
+  });
+
   it("moves Quality to Cases when a later link names the Evals tab's old id, and leaves it there for Quality's own", async () => {
     const Wrapper = wrapper();
     const view = (tab: string) => (

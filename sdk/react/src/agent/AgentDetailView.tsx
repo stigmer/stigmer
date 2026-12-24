@@ -451,15 +451,18 @@ export function AgentDetailView({
   // view is drawn (a host's client-side arrival reads its address a render
   // late) moves Quality to it; set during render, as React allows for a
   // component's own state.
+  // A new eval run wins over a room named in the same render: an old
+  // `?tab=evals&evalRun=` link arriving late names both at once.
   const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
+  const evalRunMoved = initialEvalRunId !== linkedEvalRunId && initialEvalRunId !== undefined && initialEvalRunId !== "";
   if (initialEvalRunId !== linkedEvalRunId) {
     setLinkedEvalRunId(initialEvalRunId);
-    if (initialEvalRunId !== undefined && initialEvalRunId !== "") setQualityPlace({ room: "runs", evalRunId: initialEvalRunId });
+    if (evalRunMoved) setQualityPlace({ room: "runs", evalRunId: initialEvalRunId });
   }
   const [seenLinkedRoom, setSeenLinkedRoom] = useState(linkedRoom);
   if (linkedRoom !== seenLinkedRoom) {
     setSeenLinkedRoom(linkedRoom);
-    if (linkedRoom !== undefined) setQualityPlace({ room: linkedRoom });
+    if (linkedRoom !== undefined && !evalRunMoved) setQualityPlace({ room: linkedRoom });
   }
   // A place on the Overview to scroll to once it is drawn: a group the
   // index opened, or the strip a Make it yours link opened.

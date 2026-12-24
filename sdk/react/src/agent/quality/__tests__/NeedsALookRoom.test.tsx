@@ -333,6 +333,24 @@ describe("NeedsALookRoom", () => {
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
   });
 
+  it("shows twenty more on each press across pages, and reads a page only when every row read is shown", async () => {
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => flaggedScore(`p${from + index}`, "run-health", `run_${from + index}`, ["loop"]));
+    const mock = client({
+      "": { entries: page(0, 20), nextPageToken: "t1" },
+      t1: { entries: page(20, 15), nextPageToken: "" },
+    });
+    render(<Room />, { wrapper: orgWrapper(mock) });
+    await rows(5);
+    fireEvent.click(screen.getByRole("button", { name: "Show 15 more" }));
+    await rows(20);
+    expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show the next 20" }));
+    await rows(35);
+    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+    expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
+  });
+
   it("narrows to a picked version, says how many of its answers the viewer can open once its list is read to its end", async () => {
     const onVersionChange = vi.fn();
     const mock = client();

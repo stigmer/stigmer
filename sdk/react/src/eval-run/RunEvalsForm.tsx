@@ -364,7 +364,10 @@ export function RunEvalsForm({
     const counted = settings.agentEvals && ownCaseCount !== null ? own : 0;
     const tries = draft.runs > 0 ? draft.runs : 3;
     const triesTotal = counted * tries * (settings.comparedPluginId !== "" && settings.compare ? 2 : 1);
-    const tooBig = counted > MAX_RUN_CASES || triesTotal > MAX_RUN_TRIES;
+    // A typed pattern or tags narrow the cases in ways only the server
+    // counts, so a filtered run is left to the server's own limit.
+    const filtered = (settings.caseGlob.trim() !== "" && settings.caseGlob !== onlyGlob) || draft.caseTags.length > 0;
+    const tooBig = !filtered && (counted > MAX_RUN_CASES || triesTotal > MAX_RUN_TRIES);
     const picked = settings.agentEvals || settings.caseSources.length > 0;
     return (
       <div className="stg:flex stg:flex-col stg:gap-4">
