@@ -34,7 +34,7 @@ spec:
 ```
 
 Key points:
-- `slug` is explicit and within the 2–15 character limit
+- `slug` is explicit and within the 2–63 character limit
 - `parent_org` and `external_id` are omitted: this organization has no parent
 - a link such as Acme's internal guide (`https://internal.acme.com/stigmer`)
   belongs in `spec.description`; metadata carries labels only

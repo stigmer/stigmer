@@ -15,7 +15,7 @@ Run through this list before applying an Organization YAML with `stigmer org app
 
 ### Slug Constraints
 
-- [ ] `metadata.slug` (if set) is **2–15 characters** — shorter than most other resources
+- [ ] `metadata.slug` (if set) is **2–63 characters**
 - [ ] `metadata.slug` contains only lowercase letters, numbers, and hyphens
 - [ ] `metadata.slug` starts with a lowercase letter
 - [ ] `metadata.slug` has no underscores or uppercase letters
@@ -39,12 +39,12 @@ Run through this list before applying an Organization YAML with `stigmer org app
 
 ### Slug too long
 
-Organization slugs have a maximum of **15 characters** — much shorter than the 63-character limit on other resources like agents and skills.
+Organization slugs have a maximum of **63 characters** (the same limit as other resources like agents and skills).
 
 ```yaml
-# Wrong — slug exceeds 15 characters
+# Wrong — slug exceeds 63 characters
 metadata:
-  slug: my-engineering-org
+  slug: a-very-long-organization-slug-that-exceeds-the-sixty-three-chars
 
 # Correct
 metadata:
