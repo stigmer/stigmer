@@ -14,7 +14,7 @@
  */
 
 import { Fragment, type ReactNode } from "react";
-import { versionOfPlace, type WherePlace } from "./places.js";
+import { versionOfPlace, type VersionPick, type VersionedPlace } from "./places.js";
 import type { AgentPlaces } from "./useAgentPlaces.js";
 import type { NamedVersions } from "./useNamedVersions.js";
 import { TagName, versionPhrase } from "./WhereParts.js";
@@ -48,13 +48,10 @@ function WhereLink({ onOpenWhere }: { readonly onOpenWhere?: () => void }) {
 }
 
 /** "the chat link Month-end questions", "the Slack channel #finance", "the routine Nightly sweep". */
-function placePhrase(place: WherePlace): string {
+function placePhrase(place: VersionedPlace): string {
   if (place.room === "routines") return `the routine ${place.name}`;
-  if (place.room === "channels") {
-    if (place.kind === "chat") return `the chat link ${place.name}`;
-    return `the ${place.kind === "slack" ? "Slack" : "WhatsApp"} channel ${place.name}`;
-  }
-  return place.name;
+  if (place.kind === "chat") return `the chat link ${place.name}`;
+  return `the ${place.kind === "slack" ? "Slack" : "WhatsApp"} channel ${place.name}`;
 }
 
 /** Tag it: who follows the tag, and what moving it here does to them. */
@@ -96,9 +93,11 @@ export function TagReach({
   );
 }
 
+/** A pick that keeps its version: every way but following the current one. */
+type KeptPick = Exclude<VersionPick, { readonly how: "current" }>;
+
 /** How a place that keeps its version keeps it, as Go back's box says it. */
-function keepsWords(place: WherePlace, named: NamedVersions): ReactNode {
-  const pick = place.pick;
+function keepsWords(pick: KeptPick, named: NamedVersions): ReactNode {
   switch (pick.how) {
     case "tag": {
       const holder = named.holderOf(pick.tag);
@@ -120,14 +119,12 @@ function keepsWords(place: WherePlace, named: NamedVersions): ReactNode {
       return <>is held on {versionPhrase(named, pick.hash)}</>;
     case "pin":
       return <>stays on {versionPhrase(named, pick.hash)}, the version it was saved with</>;
-    case "current":
-      return <>follows the current version</>;
   }
 }
 
 /** Go back's "Moves to … at once": new conversations, the places following the current version, and code that asks for it. */
 export function BackMoves({ places, onOpenWhere }: { readonly places: AgentPlaces; readonly onOpenWhere?: () => void }) {
-  const moves = places.all.filter((place) => place.pick.how === "current" && place.room !== "agents");
+  const moves = places.all.filter((place): place is VersionedPlace => place.pick.how === "current" && place.room !== "agents");
   if (moves.length === 0) return <>New conversations, and code that asks for the current version.</>;
   return (
     <>
@@ -144,14 +141,14 @@ export function BackMoves({ places, onOpenWhere }: { readonly places: AgentPlace
 
 /** Go back's "What it doesn't change": each place that names a tag or a version, and how it keeps it; `null` when none does. */
 export function BackStays({ places, onOpenWhere }: { readonly places: AgentPlaces; readonly onOpenWhere?: () => void }) {
-  const stays = places.all.filter((place) => place.pick.how !== "current");
+  const stays = places.all.flatMap((place) => (place.pick.how === "current" ? [] : [{ place, pick: place.pick }]));
   if (stays.length === 0) return null;
   const shown = stays.length > 4 ? stays.slice(0, 3) : stays;
   return (
     <>
-      {shown.map((place) => (
+      {shown.map(({ place, pick }) => (
         <p key={place.id} className="stg:m-0 stg:text-sm">
-          {place.name} {keepsWords(place, places.versions)}.
+          {place.name} {keepsWords(pick, places.versions)}.
         </p>
       ))}
       {stays.length > 4 && (

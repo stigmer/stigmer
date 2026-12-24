@@ -64,8 +64,6 @@ export interface AgentWhereTabProps {
   readonly onDelete?: () => void;
   /** Opens a listing agent's page. */
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
-  /** A routine's address, for the New routine form's "Open it". */
-  readonly routineHref?: (org: string, slug: string) => string;
   readonly renderLink?: RenderLink;
   readonly buildChatLinkUrl?: (channelId: string) => string;
   readonly channelAppsHref?: string;
@@ -117,7 +115,6 @@ export function AgentWhereTab({
   inApp,
   onDelete,
   onAgentClick,
-  routineHref,
   renderLink,
   buildChatLinkUrl,
   channelAppsHref,
@@ -194,7 +191,6 @@ export function AgentWhereTab({
                 places={places}
                 editable={editable}
                 focus={open.focus}
-                routineHref={routineHref}
                 renderLink={renderLink}
               />
             );

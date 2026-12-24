@@ -50,6 +50,9 @@ export function UpdateListingAgentDialog({ agent, lister, pinned, named, onClose
   const save = async () => {
     const refs = lister.spec?.subagents ?? [];
     const index = refs.findIndex((ref) => ref.id === agent.metadata?.id);
+    // The server lists an agent here only when its spec names this one by id;
+    // the guard keeps any other answer from saving its list unchanged as an update.
+    /* v8 ignore next -- @preserve: listBySubagent answers only agents whose subagents name this one by id */
     if (index === -1) return;
     setError(null);
     try {

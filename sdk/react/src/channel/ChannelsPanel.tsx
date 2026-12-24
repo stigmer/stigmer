@@ -367,11 +367,7 @@ export function ChannelsPanel({
       )}
 
       {channels.length === 0 ? (
-        <ChannelEmptyState
-          options={canAdd ? addOptions : []}
-          onAddClick={handleAdd}
-          cloudSaid={showOffCloudNotice}
-        />
+        <ChannelEmptyState options={canAdd ? addOptions : []} onAddClick={handleAdd} />
       ) : (
         <>
           <div className="stg:flex stg:flex-col stg:gap-2">
@@ -609,31 +605,14 @@ function AddChannelMenu({
 function ChannelEmptyState({
   options,
   onAddClick,
-  cloudSaid,
 }: {
   /** Every type with its availability; empty when the viewer may add none. */
   readonly options: readonly AddChannelOption[];
   readonly onAddClick: (option: AddChannelOption) => void;
-  /** The panel's notice already says what needs Stigmer Cloud: not said twice. */
-  readonly cloudSaid: boolean;
 }) {
+  // A type the viewer may add but this edition can't is never a disabled
+  // button: it needs Stigmer Cloud, which the panel's notice already says.
   const available = options.filter((o) => o.available);
-  // Unavailable types are named in one sentence per reason, never as
-  // disabled buttons: a newcomer reads what exists and what it needs.
-  const unavailableNotes = [
-    ...new Set(
-      options
-        .filter((o) => !o.available && !(cloudSaid && o.reason === ADD_CHANNEL_NEEDS_CLOUD))
-        .map((o) => o.reason),
-    ),
-  ].map((reason) => {
-    const labels = options
-      .filter((o) => !o.available && o.reason === reason)
-      .map((o) => o.type.label);
-    // "Needs Stigmer Cloud" reads as "Slack and WhatsApp need Stigmer Cloud."
-    const verb = labels.length > 1 ? "need " : "needs ";
-    return `${labels.join(" and ")} ${(reason ?? "").replace(/^Needs /, verb)}.`;
-  });
   return (
     <EmptyState
       variant="first-use"
@@ -658,11 +637,6 @@ function ChannelEmptyState({
               {o.type.addLabel}
             </Button>
           ))}
-        </span>
-      )}
-      {unavailableNotes.length > 0 && available.length > 0 && (
-        <span className="stg:mt-2 stg:block stg:text-xs stg:text-muted-foreground">
-          {unavailableNotes.join(" ")}
         </span>
       )}
     </EmptyState>

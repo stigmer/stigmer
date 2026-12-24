@@ -10,7 +10,6 @@
  */
 
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { ResourceRef } from "@stigmer/client";
 import type { RenderLink } from "../../button/LinkButton.js";
 import { DialogBody, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
 import { RoutineForm } from "../../routine/RoutineForm.js";
@@ -21,13 +20,11 @@ export interface NewRoutineDialogProps {
   readonly onClose: () => void;
   /** Called after the routine is made. */
   readonly onCreated: () => void;
-  /** A routine's address, for the form's "Open it" when a name is taken. */
-  readonly routineHref?: (org: string, slug: string) => string;
   readonly renderLink?: RenderLink;
 }
 
 /** The New routine dialog (the module header). */
-export function NewRoutineDialog({ agent, onClose, onCreated, routineHref, renderLink }: NewRoutineDialogProps) {
+export function NewRoutineDialog({ agent, onClose, onCreated, renderLink }: NewRoutineDialogProps) {
   const org = agent.metadata?.org ?? "";
   const slug = agent.metadata?.slug ?? "";
   const name = agent.metadata?.name || undefined;
@@ -47,7 +44,6 @@ export function NewRoutineDialog({ agent, onClose, onCreated, routineHref, rende
             onClose();
           }}
           onCancel={onClose}
-          {...(routineHref !== undefined ? { routineHref: (ref: ResourceRef) => routineHref(ref.org, ref.slug) } : {})}
           renderLink={renderLink}
         />
       </DialogBody>

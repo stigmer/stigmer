@@ -16,17 +16,16 @@
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { makerName } from "../../internal/maker-name.js";
 import type { AgentDeleteTarget } from "../useAgentDelete.js";
-import type { WherePlace } from "./places.js";
+import type { VersionedPlace } from "./places.js";
 import type { AgentPlaces } from "./useAgentPlaces.js";
 
 /** A place as "Goes with it" names its kind: "Slack channel", "chat link", "routine". */
-function goesKind(place: WherePlace): string {
+function goesKind(place: VersionedPlace): string {
   if (place.room === "routines") return "routine";
-  if (place.room === "channels") return place.kind === "chat" ? "chat link" : place.kind === "slack" ? "Slack channel" : "WhatsApp channel";
-  return "agent";
+  return place.kind === "chat" ? "chat link" : place.kind === "slack" ? "Slack channel" : "WhatsApp channel";
 }
 
-function GoesWithIt({ places }: { readonly places: readonly WherePlace[] }) {
+function GoesWithIt({ places }: { readonly places: readonly VersionedPlace[] }) {
   return (
     <div className="stg:flex stg:flex-col stg:gap-2">
       <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-md stg:bg-muted stg:px-3 stg:py-2.5">

@@ -535,10 +535,15 @@ export function AgentDetailView({
   // The view's own Delete, for a host that says where to go after.
   const deleteCheck = useCheckPermission(onDeleted !== undefined ? resourceRef : null, "can_delete", { fail: "closed" });
   const agentDelete = useAgentDelete(undefined, renderLink);
-  const openDelete = useCallback(async () => {
-    if (agent === null || onDeleted === undefined) return;
-    if (await agentDelete.remove(deleteTargetOf(agent, places))) onDeleted(agent);
-  }, [agent, onDeleted, agentDelete, places]);
+  // Offered once the agent is read, and only to a host that says where to go after.
+  const openDelete =
+    agent !== null && onDeleted !== undefined
+      ? () => {
+          void agentDelete.remove(deleteTargetOf(agent, places)).then((deleted) => {
+            if (deleted) onDeleted(agent);
+          });
+        }
+      : undefined;
 
   // The journey's strip: a host that offers it, an agent the journey made,
   // and a viewer who may edit it.
@@ -714,8 +719,8 @@ export function AgentDetailView({
   );
   const hostActions = [
     ...(actions ?? []),
-    ...(onDeleted !== undefined
-      ? [{ id: "delete", label: "Delete", variant: "destructive" as const, group: "danger", requires: "can_delete", onAction: () => void openDelete() }]
+    ...(openDelete !== undefined
+      ? [{ id: "delete", label: "Delete", variant: "destructive" as const, group: "danger", requires: "can_delete", onAction: openDelete }]
       : []),
   ];
   const firstDestructive = hostActions.findIndex((a) => a.variant === "destructive");
@@ -740,7 +745,7 @@ export function AgentDetailView({
         place={wherePlace}
         onPlaceChange={setWherePlace}
         inApp={inApp}
-        {...(onDeleted !== undefined && deleteCheck.allowed ? { onDelete: () => void openDelete() } : {})}
+        {...(openDelete !== undefined && deleteCheck.allowed ? { onDelete: openDelete } : {})}
         onAgentClick={onAgentClick}
         renderLink={renderLink}
         buildChatLinkUrl={buildChatLinkUrl}

@@ -39,8 +39,6 @@ export interface RoutinesRoomProps {
   readonly editable: boolean;
   /** The place a row under Everywhere opened: drawn marked. */
   readonly focus?: string;
-  /** Where a new routine's page is, for the form's done step. */
-  readonly routineHref?: (org: string, slug: string) => string;
   readonly renderLink?: RenderLink;
   /** The clock the next run is counted from; the live one when omitted. */
   readonly now?: () => Date;
@@ -52,7 +50,7 @@ function ownerOf(routine: Routine) {
 }
 
 /** The Routines room (the module header). */
-export function RoutinesRoom({ agent, places, editable, focus, routineHref, renderLink, now = () => new Date() }: RoutinesRoomProps) {
+export function RoutinesRoom({ agent, places, editable, focus, renderLink, now = () => new Date() }: RoutinesRoomProps) {
   const read = places.routines;
   const { viewer, versions } = places;
   const { account } = useWhoAmI();
@@ -97,7 +95,6 @@ export function RoutinesRoom({ agent, places, editable, focus, routineHref, rend
           agent={agent}
           onClose={() => setCreating(false)}
           onCreated={() => read.refetch()}
-          routineHref={routineHref}
           renderLink={renderLink}
         />
       )}

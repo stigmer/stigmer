@@ -24,7 +24,7 @@
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { create } from "@bufbuild/protobuf";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ListAgentsBySubagentRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
@@ -80,8 +80,6 @@ export interface AgentPlaces {
   readonly versions: NamedVersions;
   /** Who is looking. */
   readonly viewer: AgentViewer;
-  /** Reads every room and the history again. */
-  readonly refetch: () => void;
 }
 
 const NO_ROUTINES: Routine[] = [];
@@ -165,17 +163,6 @@ export function useAgentPlaces(agent: Agent | null, channelList: UseChannelListR
     named,
   );
 
-  const refetchChannels = channelList.refetch;
-  const refetchRoutines = routinesRead.refetch;
-  const refetchListers = listersRead.refetch;
-  const refetchVersions = versions.refetch;
-  const refetch = useCallback(() => {
-    refetchChannels();
-    refetchRoutines();
-    refetchListers();
-    refetchVersions();
-  }, [refetchChannels, refetchRoutines, refetchListers, refetchVersions]);
-
   return {
     channels,
     routines,
@@ -186,6 +173,5 @@ export function useAgentPlaces(agent: Agent | null, channelList: UseChannelListR
     isLowerBound: [channels, routines, agents].some((read) => read.places === null),
     versions,
     viewer,
-    refetch,
   };
 }
