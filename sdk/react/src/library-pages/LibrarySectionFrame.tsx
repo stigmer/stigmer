@@ -2,22 +2,24 @@
 
 // What every Library list section shares: the page header (the kind's name,
 // what it is for, its acts) above the section's list; the row a kind you open
-// draws (its icon, name, tags, one line and when it last changed); the row's
-// acts, each offered only when the server allows it (Copy slug always, Delete
-// only on the server's yes for that row); and the three columns a kind listed
-// through search shows in a table. Each section is then its own kind's words
-// and acts, not a copy of this.
+// draws (its icon, name, tags, one line and when it last changed, or, for the
+// agents list, who made it and when, its main act and its menu); the row's
+// acts, each offered only when the server allows it (Start session where the
+// host offers it, Copy slug always, Delete only on the server's yes for that
+// row); and the three columns a kind listed through search shows in a table.
+// Each section is then its own kind's words and acts, not a copy of this.
 
 import { anchorLink, type RenderLink } from "../button/LinkButton.js";
 import { isPlainClick, type LibraryResourceRef } from "./navigation.js";
 import { useCallback, useReducer, type ReactNode } from "react";
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, MessageCircle, Trash2 } from "lucide-react";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { ResourceActionBar } from "../resource-detail/ResourceActionBar.js";
 import type { DetailAction } from "../resource-detail/types.js";
 import type { PermissionCheckResource } from "../grant/useCheckPermission.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { formatRelativeTime } from "../activity/format-relative-time.js";
+import { formatTimeAgo } from "../internal/format-date.js";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import { PageHeader } from "../page/PageHeader.js";
@@ -84,9 +86,17 @@ export function withNameControl<T>(
     : column);
 }
 
+/** Who made a row's thing and when, for {@link LibraryRow}'s made line. */
+export interface LibraryRowMade {
+  /** The maker as people know them; "" when the account is gone. */
+  readonly by: string;
+  /** When it was made; unset (seconds 0) says nothing. */
+  readonly at: Timestamp | undefined;
+}
+
 /** Props for {@link LibraryRow}. */
 export interface LibraryRowProps {
-  /** The kind's icon, drawn in a 32px square before the name. */
+  /** The kind's icon, or the thing's own picture, drawn in a 32px square before the name. */
   readonly icon: ReactNode;
   /** What the thing is called. */
   readonly name: ReactNode;
@@ -94,27 +104,71 @@ export interface LibraryRowProps {
   readonly tags?: readonly string[];
   /** One line on what it is. */
   readonly description?: string;
-  /** When it last changed, drawn at the row's end ("2h", "Jul 12"); nothing when absent or unset. */
+  /** When it last changed, drawn at the row's end ("2h", "Jul 12"); nothing when absent or unset. Not read with `made`. */
   readonly changedAt?: Timestamp;
+  /** Who made it and when, drawn at the row's end in place of `changedAt` ("Made by Ada Lovelace, 3 days ago"). */
+  readonly made?: LibraryRowMade;
+  /** The row's main act (Start session), between the text and the made line; the caller sets when it shows. */
+  readonly act?: ReactNode;
+  /** The row's menu ({@link LibraryRowActions}), at its end, inside the row so the phone's shape can set it on the first line. */
+  readonly menu?: ReactNode;
 }
 
-/** One row of a Library list you open: its icon, name and tags, one line under them, and when it last changed. */
-export function LibraryRow({ icon, name, tags = [], description, changedAt }: LibraryRowProps) {
+const ROW_FACE =
+  "stg:grid stg:size-8 stg:shrink-0 stg:place-items-center stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:bg-card stg:text-muted-foreground stg:[&_svg]:size-4";
+
+/** "Made by Ada Lovelace, 3 days ago", "Made 3 days ago" with no maker, "" with no day. */
+export function madeLine({ by, at }: LibraryRowMade, now?: Date): string {
+  // An item that carries no creation time (seconds 0) says nothing rather than 1970.
+  if (at === undefined || at.seconds <= 0) return "";
+  const when = formatTimeAgo(timestampDate(at), now);
+  return by === "" ? `Made ${when}` : `Made by ${by}, ${when}`;
+}
+
+/**
+ * One row of a Library list you open: its icon, name and tags, one line under
+ * them, and when it last changed.
+ *
+ * With `made`, `act` or `menu` it is the agents list's row, in two shapes:
+ * from the `sm` width up one line (face, text, act, made line, menu); below
+ * it the face, the text (its line wrapping to two) and the menu, then the
+ * made line under the text, then the act.
+ */
+export function LibraryRow({ icon, name, tags = [], description, changedAt, made, act, menu }: LibraryRowProps) {
+  const nameLine = (
+    <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-2">
+      <span className="stg:truncate stg:font-medium stg:text-foreground">{name}</span>
+      {tags.map((tag) => (
+        <Tag key={tag}>{tag}</Tag>
+      ))}
+    </span>
+  );
+  if (made !== undefined || act !== undefined || menu !== undefined) {
+    const line = made === undefined ? "" : madeLine(made);
+    return (
+      <div className="stg:grid stg:min-w-0 stg:grid-cols-[2rem_minmax(0,1fr)_auto] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:sm:flex stg:sm:items-center">
+        <span aria-hidden="true" className={ROW_FACE}>
+          {icon}
+        </span>
+        <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
+          {nameLine}
+          {description && <span className="stg:line-clamp-2 stg:text-xs stg:text-muted-foreground stg:sm:line-clamp-1">{description}</span>}
+        </div>
+        {act !== undefined && <span className="stg:col-span-2 stg:col-start-2 stg:row-start-3 stg:mt-1 stg:justify-self-start stg:sm:mt-0">{act}</span>}
+        {line !== "" && (
+          <span className="stg:col-span-2 stg:col-start-2 stg:row-start-2 stg:text-xs stg:text-muted-foreground stg:sm:shrink-0">{line}</span>
+        )}
+        {menu !== undefined && <span className="stg:col-start-3 stg:row-start-1">{menu}</span>}
+      </div>
+    );
+  }
   return (
     <div className="stg:flex stg:min-w-0 stg:items-center stg:gap-3">
-      <span
-        aria-hidden="true"
-        className="stg:grid stg:size-8 stg:shrink-0 stg:place-items-center stg:rounded-lg stg:border stg:border-border stg:bg-card stg:text-muted-foreground stg:[&_svg]:size-4"
-      >
+      <span aria-hidden="true" className={ROW_FACE}>
         {icon}
       </span>
       <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
-        <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-2">
-          <span className="stg:truncate stg:font-medium stg:text-foreground">{name}</span>
-          {tags.map((tag) => (
-            <Tag key={tag}>{tag}</Tag>
-          ))}
-        </span>
+        {nameLine}
         {description && <span className="stg:truncate stg:text-xs stg:text-muted-foreground">{description}</span>}
       </div>
       {/* An item that carries no change time (seconds 0) says nothing rather than 1970. */}
@@ -133,6 +187,8 @@ export interface LibraryRowActionsProps {
   readonly resource: PermissionCheckResource;
   /** The row's name, for the menu's accessible name ("Actions for linear"). */
   readonly name: string;
+  /** Opens a new session with the row's agent chosen; drawn first, only when given. */
+  readonly onStartSession?: () => void;
   /** Copies the row's reference. */
   readonly onCopySlug: () => void;
   /** Deletes the row after its confirmation; offered only on the server's yes for `can_delete`. */
@@ -142,14 +198,17 @@ export interface LibraryRowActionsProps {
 }
 
 /**
- * A Library row's acts behind one icon button: Copy slug always, and Delete
- * only when the server answered yes for this row (asked once per row, fail
- * closed), so a person is never offered an act the server refuses.
+ * A Library row's acts behind one icon button: Start session first where the
+ * host offers it, Copy slug always, and Delete only when the server answered
+ * yes for this row (asked once per row, fail closed), so a person is never
+ * offered an act the server refuses.
  */
-export function LibraryRowActions({ resource, name, onCopySlug, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
-  const actions: DetailAction[] = [
-    { id: "copy-slug", label: "Copy slug", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopySlug },
-  ];
+export function LibraryRowActions({ resource, name, onStartSession, onCopySlug, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
+  const actions: DetailAction[] = [];
+  if (onStartSession) {
+    actions.push({ id: "start-session", label: "Start session", icon: <MessageCircle className="stg:size-4" />, group: "row", onAction: onStartSession });
+  }
+  actions.push({ id: "copy-slug", label: "Copy slug", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopySlug });
   if (onDelete) {
     actions.push({
       id: "delete",

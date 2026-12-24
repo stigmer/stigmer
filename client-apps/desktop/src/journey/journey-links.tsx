@@ -35,6 +35,16 @@ function agentTabHref(org: string, agent: ResourceRef, tab: string): string {
 }
 
 /**
+ * The home-route URL that opens the new-session screen with the agent
+ * pre-selected; the conversation starts on the agent itself. The agent
+ * page's Start session and the agents list's both go here. Mirrors the web
+ * `getAgentSessionUrl` helper; the hash router resolves this to `#/?...`.
+ */
+export function agentSessionUrl(org: string, slug: string): string {
+  return `/?agent=${encodeURIComponent(`${org}/${slug}`)}`;
+}
+
+/**
  * The launcher on an agent, for a run on its example's sample or on a file
  * of the person's own; mirrors the web console's `getAgentLaunchUrl`.
  */

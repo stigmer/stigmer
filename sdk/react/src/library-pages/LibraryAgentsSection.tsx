@@ -5,9 +5,15 @@
 // someone the server lets create one (admins, and members while the
 // organization lets members create agents). YAML is applied from the
 // Library home and New agent's "Have it as a file?", and an agent's own is
-// edited on its page. A row opens
-// the agent; its acts copy its reference and, only on the server's yes for
-// that agent, delete it after a confirmation in the agent page's words. A
+// edited on its page. A row shows the agent's own picture (the robot when
+// it has none), "Private" when only its owner can see it, and who made it
+// and when, by the maker rule the agent page's header keeps; the same row
+// while searching, so nothing moves as you type. A row opens the agent;
+// Start session, at the row's end when it is pointed at (always on a phone)
+// and first in its menu, opens a new session with that agent chosen, where
+// the host offers it; its other acts copy its reference and, only on the
+// server's yes for that agent, delete it after a confirmation in the agent
+// page's words. A
 // delete refused because other agents list it as a subagent names each of
 // them with a link (agentStillInUse.tsx), reading their names once, only
 // after that refusal.
@@ -17,7 +23,10 @@ import { Bot, Plus } from "lucide-react";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import { createLibraryListFn, useStigmer } from "@stigmer/react-core";
+import { Button } from "../button/Button.js";
 import { LinkButton } from "../button/LinkButton.js";
+import { makerName } from "../internal/maker-name.js";
+import { ROW_ACT_REVEAL } from "../internal/quiet-reveal.js";
 import { ResourceWorkbench } from "../resource-workbench/components/ResourceWorkbench.js";
 import { useActiveOrgId, useOptionalOrg } from "../organization/OrgProvider.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
@@ -27,7 +36,7 @@ import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
 import { AGENT_DELETE_DESCRIPTION } from "./agentDeleteDescription.js";
 import { agentStillInUse, stillListedBy, type ListingAgent } from "./agentStillInUse.js";
 import { toast } from "../feedback/toast.js";
-import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
+import { LIBRARY_HREFS, type LibraryResourceRef, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
   libraryNameLink,
@@ -43,6 +52,12 @@ import {
 export interface LibraryAgentsSectionProps extends LibrarySectionNavigation {
   /** Where New agent goes. @default "/library/agents/new" */
   readonly createHref?: string;
+  /**
+   * Opens a new session with the row's agent chosen, as the agent page's own
+   * Start session does. It gets the ref `onOpen` gets (the organization as
+   * the agent names it). Without it, no row offers Start session.
+   */
+  readonly onStartSession?: (agent: LibraryResourceRef) => void;
 }
 
 /** A search that matches no agent, in the drawn words. */
@@ -57,10 +72,13 @@ const NO_MATCH = {
  *
  * @example
  * ```tsx
- * <LibraryAgentsSection onOpen={({ kind, org, slug }) => window.location.assign(`/library/${kind}/${org}/${slug}`)} />
+ * <LibraryAgentsSection
+ *   onOpen={({ kind, org, slug }) => window.location.assign(`/library/${kind}/${org}/${slug}`)}
+ *   onStartSession={({ org, slug }) => window.location.assign(`/?agent=${encodeURIComponent(`${org}/${slug}`)}`)}
+ * />
  * ```
  */
-export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_HREFS.newAgent }: LibraryAgentsSectionProps) {
+export function LibraryAgentsSection({ onOpen, onStartSession, renderLink, createHref = LIBRARY_HREFS.newAgent }: LibraryAgentsSectionProps) {
   const org = useActiveOrgId();
   const { allowed: canCreateAgent } = useCanCreateAgent(org || null);
   const slugForOrg = useOrgSlugForId();
@@ -70,6 +88,10 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
   const [refetchToken, refreshList] = useRefetchToken();
 
   const open = useCallback((item: SearchResult) => onOpen({ kind: "agents", org: item.org, slug: item.slug }), [onOpen]);
+  const startSession = useMemo(
+    () => (onStartSession ? (item: SearchResult) => onStartSession({ kind: "agents", org: item.org, slug: item.slug }) : undefined),
+    [onStartSession],
+  );
   // The names of the agents a refused delete names, read once after the refusal.
   const listers = useRef<readonly ListingAgent[]>([]);
   const agentHref = useCallback(
@@ -154,23 +176,43 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         }
         emptyAction={canCreateAgent ? createAgent : undefined}
         onItemClick={open}
-        renderRow={(item) => (
-          <LibraryRow
-            icon={<Bot />}
-            name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
-            tags={visibilityTag(item.visibility)}
-            description={item.description}
-            changedAt={item.updatedAt}
-          />
-        )}
-        renderItemAction={(item) => (
-          <LibraryRowActions
-            resource={{ kind: "agent", id: item.id }}
-            name={item.name || item.slug}
-            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
-            onDelete={() => void handleDeleteItem(item)}
-          />
-        )}
+        renderRow={(item) => {
+          const name = item.name || item.slug;
+          return (
+            <LibraryRow
+              icon={item.iconUrl ? <img src={item.iconUrl} alt="" className="stg:size-full stg:object-cover" /> : <Bot />}
+              name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, name, () => open(item), renderLink)}
+              tags={visibilityTag(item.visibility)}
+              description={item.description}
+              made={{ by: makerName(item.createdBy), at: item.createdAt }}
+              act={
+                startSession && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    aria-label={`Start session with ${name}`}
+                    className={ROW_ACT_REVEAL}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startSession(item);
+                    }}
+                  >
+                    Start session
+                  </Button>
+                )
+              }
+              menu={
+                <LibraryRowActions
+                  resource={{ kind: "agent", id: item.id }}
+                  name={name}
+                  onStartSession={startSession && (() => startSession(item))}
+                  onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
+                  onDelete={() => void handleDeleteItem(item)}
+                />
+              }
+            />
+          );
+        }}
         aria-label="Agent workbench"
       />
 

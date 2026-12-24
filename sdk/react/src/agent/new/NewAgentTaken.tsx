@@ -11,6 +11,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Button } from "../../button/Button.js";
 import { LinkButton, type RenderLink } from "../../button/LinkButton.js";
 import { formatTimeAgo } from "../../internal/format-date.js";
+import { makerName } from "../../internal/maker-name.js";
 
 /** Props for {@link NewAgentTaken}. */
 export interface NewAgentTakenProps {
@@ -33,7 +34,7 @@ export interface NewAgentTakenProps {
 /** "Ada Lovelace made it 3 days ago.", "… made it on Jul 11.", or "It was made 3 days ago." with no maker. */
 function madeSentence(agent: Agent, now: Date): string {
   const audit = agent.status?.audit?.specAudit;
-  const maker = audit?.createdBy?.displayName || audit?.createdBy?.email || "";
+  const maker = makerName(audit?.createdBy);
   const at = audit?.createdAt;
   if (at === undefined) return maker === "" ? "" : `${maker} made it.`;
   const ago = formatTimeAgo(timestampDate(at), now);

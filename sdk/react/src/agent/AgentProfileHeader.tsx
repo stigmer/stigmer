@@ -18,6 +18,7 @@ import { useModelRegistry } from "../models/useModelRegistry.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { IconButton } from "../button/IconButton.js";
 import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
+import { makerName } from "../internal/maker-name.js";
 import { utcDayOf } from "../score/quality-view.js";
 import { agentHarnessOf } from "./run-defaults.js";
 
@@ -63,7 +64,7 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, onSaveDescr
   const spec = agent.spec;
   const audit = agent.status?.audit?.specAudit;
   const slugForOrg = useOrgSlugForId();
-  const maker = audit?.createdBy?.displayName || audit?.createdBy?.email || "";
+  const maker = makerName(audit?.createdBy);
   const updated = audit?.updatedAt ? timestampDate(audit.updatedAt) : null;
   const [editing, setEditing] = useState(false);
   const description = spec?.description ?? "";
