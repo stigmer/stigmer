@@ -34,7 +34,7 @@ CLOUDNATIVE_PG_VERSION := 1.30.2
 BARMAN_CLOUD_PLUGIN_VERSION := 0.16.0
 TEMPORAL_CHART_VERSION := 1.8.0
 AGENT_SANDBOX_VERSION := v1.0.5
-SUBSTRATE_VERSION := v1.0.1
+SUBSTRATE_VERSION := v1.1.0
 
 OPERATOR_CHART := ../helm/stigmer-operator
 VERSION_FLAG := -X github.com/stigmer/stigmer/deploy/operator/internal/version.Stigmer=$(STIGMER_VERSION) -X github.com/stigmer/stigmer/deploy/operator/internal/version.SandboxRunnerDigest=$(SANDBOX_RUNNER_DIGEST)

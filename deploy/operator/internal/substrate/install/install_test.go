@@ -13,6 +13,7 @@ package install
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -104,7 +105,7 @@ func (h *harness) create(obj client.Object) {
 }
 
 func (h *harness) establishDefinitions() {
-	for _, name := range []string{"csidriverconfigs.ate.dev", "sandboxconfigs.ate.dev", WorkerPoolCRD} {
+	for _, name := range []string{"sandboxconfigs.ate.dev", WorkerPoolCRD} {
 		h.create(&apiextensionsv1.CustomResourceDefinition{
 			ObjectMeta: metav1.ObjectMeta{Name: name},
 			Status: apiextensionsv1.CustomResourceDefinitionStatus{Conditions: []apiextensionsv1.CustomResourceDefinitionCondition{
@@ -235,14 +236,23 @@ func TestAClusterWithoutPodCertificatesIsRefused(t *testing.T) {
 	}
 }
 
-func TestASkippedMinorReleaseIsRefused(t *testing.T) {
-	h := newHarness(t, fakeDiscovery{served: podCertAPIs})
-	h.create(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: Namespace, Labels: map[string]string{VersionLabel: "v1.2.0"}}})
-	res := h.pass()
-	if res.Refusal == "" || !strings.Contains(res.Refusal, "v1.2.0") {
-		t.Fatalf("refusal = %q, want one naming the installed release", res.Refusal)
+func TestAnInPlaceMinorMoveIsRefused(t *testing.T) {
+	version, err := Version()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(h.applied) != 0 {
-		t.Fatalf("applied %d objects over a release step Substrate forbids", len(h.applied))
+	major, minor, _ := majorMinor(version)
+	for _, installedMinor := range []int{minor - 1, minor + 1} {
+		installed := fmt.Sprintf("v%d.%d.1", major, installedMinor)
+		keep := fmt.Sprintf("v%d.%d", major, installedMinor)
+		h := newHarness(t, fakeDiscovery{served: podCertAPIs})
+		h.create(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: Namespace, Labels: map[string]string{VersionLabel: installed}}})
+		res := h.pass()
+		if res.Refusal == "" || !strings.Contains(res.Refusal, installed) || !strings.Contains(res.Refusal, "carries Agent Substrate "+keep) || !strings.Contains(res.Refusal, "reinstall") {
+			t.Fatalf("refusal = %q, want one naming the installed release, the operator release to keep and the reinstall", res.Refusal)
+		}
+		if len(h.applied) != 0 {
+			t.Fatalf("applied %d objects over a minor move the operator cannot walk", len(h.applied))
+		}
 	}
 }
