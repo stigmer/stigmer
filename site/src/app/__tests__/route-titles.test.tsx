@@ -9,6 +9,10 @@
  * build time, so the source is mocked with one post and one page; the docs
  * page's Fumadocs frame is replaced by plain elements that pass on the class
  * names the page gives them, which is all this file reads.
+ *
+ * A docs page may set `searchTitle`, the words a developer searches with; it
+ * becomes the page's <title> and link preview while the heading keeps the
+ * page's own title, so both are read here from the same mocked source.
  */
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -34,7 +38,17 @@ vi.mock("@/lib/source", () => {
         slug === "a-post" ? { ...page, url: "/blog/a-post", data: { ...page.data, title: "A post" } } : undefined,
     },
     source: {
-      getPage: (slugs?: string[]) => (slugs?.[0] === "a-page" ? page : undefined),
+      getPage: (slugs?: string[]) =>
+        slugs?.[0] === "a-page"
+          ? page
+          : slugs?.[0] === "a-searched-page"
+            ? {
+                ...page,
+                url: "/docs/a-searched-page",
+                slugs: ["a-searched-page"],
+                data: { ...page.data, title: "Approval Flows", searchTitle: "Human approval for AI agent tool calls" },
+              }
+            : undefined,
       pageTree: { name: "Docs", children: [] },
     },
   };
@@ -94,6 +108,24 @@ describe("the route pages' titles", () => {
 
     expect(titleOf(container).textContent).toBe("A page");
     expect(titleOf(container).classList.contains("font-display")).toBe(true);
+  });
+
+  it("gives a docs page's search title to its <title> and keeps its own as the heading", async () => {
+    const { default: DocsRoute, generateMetadata } = await import("../docs/[[...slug]]/page");
+    const params = Promise.resolve({ slug: ["a-searched-page"] });
+    const { container } = render(await DocsRoute({ params }));
+    const metadata = await generateMetadata({ params });
+
+    expect(titleOf(container).textContent).toBe("Approval Flows");
+    expect(metadata.title).toBe("Human approval for AI agent tool calls");
+    expect(metadata.openGraph?.title).toBe("Human approval for AI agent tool calls | Stigmer");
+  });
+
+  it("titles a docs page without a search title by its own title", async () => {
+    const { generateMetadata } = await import("../docs/[[...slug]]/page");
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: ["a-page"] }) });
+
+    expect(metadata.title).toBe("A page");
   });
 
   it("sets the download page's title in the display face", async () => {

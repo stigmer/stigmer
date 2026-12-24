@@ -483,6 +483,14 @@ exported diagram. A screen of the product is a `Screen`, never an image file.
 - **Naming**: lowercase with hyphens (`agent-lifecycle.mdx`, not
   `AgentLifecycle.mdx`).
 - **Front matter**: every file must have `title` and `description`.
+- **Search title**: a page whose `title` is one of Stigmer's terms, where a
+  developer would search in other words, may add `searchTitle`. It becomes the
+  page's browser title, search result and link preview, while the heading,
+  sidebar and `llms.txt` keep `title`. Give one only to a page that stands alone
+  (an explanation, a reference or the quickstart, never a later step of a
+  sequence), in the words people search with, kept under about 50 characters,
+  since the site adds " | Stigmer" and search results cut near 60; the
+  vocabulary's rules hold in it as in the body.
 
 ```yaml no-validate="docs-page frontmatter example, not resource YAML"
 ---

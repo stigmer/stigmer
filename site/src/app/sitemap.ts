@@ -6,24 +6,24 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.url;
-  const now = new Date();
 
+  // A date is given only where the page knows when it last changed: a blog
+  // post's frontmatter `date`. Search engines use a sitemap's dates only while
+  // they prove accurate, and a build-time stamp on every page would teach
+  // them to ignore all of them.
   const routes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${baseUrl}/llms.txt`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.3,
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
@@ -41,7 +41,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ]) {
     routes.push({
       url: `${baseUrl}${path}`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     });
@@ -50,7 +49,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const page of source.getPages()) {
     routes.push({
       url: `${baseUrl}${page.url}`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     });
@@ -59,7 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const page of blog.getPages()) {
     routes.push({
       url: `${baseUrl}${page.url}`,
-      lastModified: now,
+      lastModified: new Date(page.data.date),
       changeFrequency: "monthly",
       priority: 0.6,
     });

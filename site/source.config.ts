@@ -19,6 +19,12 @@ export const docs = defineDocs({
       // — same per-page layout-control idiom as Fumadocs' built-in `full`.
       // Consumed in app/docs/[[...slug]]/page.tsx.
       hero: z.boolean().optional(),
+      // A page whose title is one of Stigmer's terms ("Approval Flows") can
+      // set `searchTitle` to the words a developer searches with ("Human
+      // approval for AI agent tool calls"). It becomes the page's <title> and
+      // link preview only; the heading, sidebar, search and llms.txt keep
+      // `title`. Consumed in app/docs/[[...slug]]/page.tsx.
+      searchTitle: z.string().optional(),
     }),
   },
   meta: {

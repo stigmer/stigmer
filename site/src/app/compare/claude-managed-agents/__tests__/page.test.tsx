@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 describe("/compare/claude-managed-agents route", () => {
   it("names both products in its title and describes what it compares", () => {
-    expect(metadata.title).toBe("Stigmer and Claude Managed Agents");
+    expect(metadata.title).toBe("Stigmer vs Claude Managed Agents");
     expect(metadata.description).toMatch(/^How Stigmer and Claude Managed Agents compare:/);
     expect(metadata.openGraph?.description).toBe(metadata.description);
   });

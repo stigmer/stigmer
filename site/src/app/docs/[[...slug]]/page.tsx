@@ -92,7 +92,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   if (!page) notFound();
 
   return pageMetadata({
-    title: page.data.title,
+    title: page.data.searchTitle ?? page.data.title,
     description: page.data.description,
     path: page.url,
   });
