@@ -137,7 +137,7 @@ export function resolveConsoleURL(
     if (serverOverride === DEFAULT_CLOUD_ENDPOINT) return DEFAULT_CLOUD_CONSOLE_URL;
     if (serverOverride === DEFAULT_LOCAL_ENDPOINT) return `http://localhost:${SERVER_PORT}`;
     throw new UsageError(
-      "the CLI does not know this server's console address\n\n" +
+      `STIGMER_SERVER_ADDRESS names ${serverOverride}, and the CLI does not know this server's console address\n\n` +
         "Set STIGMER_CONSOLE_URL to it (for example https://console.example.com) and run this again.",
     );
   }
@@ -154,13 +154,12 @@ export function resolveConsoleURL(
 /**
  * The console's address when the CLI knows it for certain, or `undefined`:
  * the `STIGMER_CONSOLE_URL` override; Stigmer Cloud's console when
- * `STIGMER_SERVER_ADDRESS` names Stigmer Cloud's API; the local daemon's
- * console when it names `localhost:7234`; or Stigmer Cloud's own console for
- * a `cloud` entry that talks to Stigmer Cloud's own API. Where a person is
- * sent to a page, a guess must not stand in for it: a hosted deployment
- * registered by its API address (an address entry, or a `cloud` entry given
- * another endpoint) can serve its console from another origin, so the rule
- * {@link resolveConsoleURL} applies there would name the wrong host.
+ * `STIGMER_SERVER_ADDRESS` names Stigmer Cloud's API; or Stigmer Cloud's own
+ * console for a `cloud` entry that talks to Stigmer Cloud's own API. Where a
+ * person is sent to a page, a guess must not stand in for it: a hosted
+ * deployment registered by its API address (an address entry, or a `cloud`
+ * entry given another endpoint) can serve its console from another origin, so
+ * the rule {@link resolveConsoleURL} applies there would name the wrong host.
  */
 export function knownConsoleURL(
   config: Config,
@@ -171,7 +170,6 @@ export function knownConsoleURL(
   const serverOverride = env.STIGMER_SERVER_ADDRESS;
   if (serverOverride !== undefined && serverOverride !== "") {
     if (serverOverride === DEFAULT_CLOUD_ENDPOINT) return DEFAULT_CLOUD_CONSOLE_URL;
-    if (serverOverride === DEFAULT_LOCAL_ENDPOINT) return `http://localhost:${SERVER_PORT}`;
     return undefined;
   }
   const { entry } = activeBackend(config);

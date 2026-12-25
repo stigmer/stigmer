@@ -77,6 +77,8 @@ vi.mock("../../backend.js", async (importOriginal) => {
 // and its organization as the backend returned them, and two tools.
 // What the command handed the listing: whether it may run the browser sign-in.
 let handedCanSignIn: boolean | undefined;
+// When true, the mock resolves the console URL as a real sign-in would.
+let shouldResolveConsoleURL = false;
 
 // Whether the CLI's browser check (auth/browser.ts) says a browser can open.
 let browserOpens = false;
@@ -90,15 +92,18 @@ vi.mock("../../resources/connect/connect.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resources/connect/connect.js")>();
   return {
     ...actual,
-    connectPlugin: async (_client: unknown, opts: { canSignIn: boolean }) => {
+    connectPlugin: async (_client: unknown, opts: { canSignIn: boolean; consoleURL: () => string }) => {
       handedCanSignIn = opts.canSignIn;
+      if (shouldResolveConsoleURL) {
+        opts.consoleURL();
+      }
       return connected();
     },
   };
 });
 
 // What the command handed the agent's listing, and what the listing answers.
-let handedAgent: { reference: string; server?: string; org: string; canSignIn: boolean; signInAgain: boolean } | undefined;
+let handedAgent: { reference: string; server?: string; org: string; canSignIn: boolean; signInAgain: boolean; consoleURL: () => string } | undefined;
 
 vi.mock("../../resources/connect/connect-agent.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resources/connect/connect-agent.js")>();
@@ -106,6 +111,9 @@ vi.mock("../../resources/connect/connect-agent.js", async (importOriginal) => {
     ...actual,
     connectAgent: async (_client: unknown, opts: NonNullable<typeof handedAgent>) => {
       handedAgent = opts;
+      if (shouldResolveConsoleURL) {
+        opts.consoleURL();
+      }
       return {
         agent: { metadata: { slug: "support", org: serverOrg, id: "agt_1" } },
         server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
@@ -210,6 +218,7 @@ beforeEach(() => {
   browserOpens = false;
   serverOrg = "stigmer";
   organizationGet = undefined;
+  shouldResolveConsoleURL = false;
   savedOrg = process.env.STIGMER_ORG;
   savedApiKey = process.env.STIGMER_API_KEY;
   savedServerAddress = process.env.STIGMER_SERVER_ADDRESS;
@@ -296,15 +305,25 @@ describe("connect plugin org guard", () => {
     });
   });
 
-  it("refuses when STIGMER_SERVER_ADDRESS names another server (no console URL known)", async () => {
+  it("--dry-run with STIGMER_SERVER_ADDRESS naming another server still lists (does not refuse)", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    singleOrg = true;
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    const outcome = await runConnect("plg_test", "--dry-run");
+    expect(outcome.message).not.toContain("does not know this server's console address");
+    expect(outcome.stdout).toContain("Plugin:     orders");
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+  });
+
+  it("refuses with the console URL error when sign-in is about to run with STIGMER_SERVER_ADDRESS naming another server", async () => {
     configOverride = cloudConfigWithoutOrg();
     process.env.STIGMER_ORG = "stigmer";
     process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    shouldResolveConsoleURL = true;
     const outcome = await runConnect("plg_test");
     expect(outcome.message).toContain("does not know this server's console address");
     expect(outcome.message).toContain("STIGMER_CONSOLE_URL");
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(handedCanSignIn).toBeUndefined();
   });
 });
 
@@ -419,14 +438,24 @@ describe("connect agent", () => {
     });
   });
 
-  it("refuses when STIGMER_SERVER_ADDRESS names another server (no console URL known)", async () => {
+  it("does not refuse eagerly when STIGMER_SERVER_ADDRESS names another server and no sign-in is about to run", async () => {
     configOverride = cloudConfigWithoutOrg();
     process.env.STIGMER_ORG = "stigmer";
     process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
     const outcome = await runConnectAs("agent", "support");
+    expect(outcome.message).not.toContain("does not know this server's console address");
+    expect(outcome.stdout).toContain("Agent:      stigmer/support");
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+  });
+
+  it("refuses with the console URL error when sign-in is about to run with STIGMER_SERVER_ADDRESS naming another server", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    shouldResolveConsoleURL = true;
+    const outcome = await runConnectAs("agent", "support");
     expect(outcome.message).toContain("does not know this server's console address");
     expect(outcome.message).toContain("STIGMER_CONSOLE_URL");
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(handedAgent).toBeUndefined();
   });
 });

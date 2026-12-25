@@ -96,7 +96,7 @@ function options(overrides: Partial<ConnectAgentOptions> = {}): ConnectAgentOpti
   return {
     reference: "support",
     org: "acme",
-    consoleURL: "https://app.stigmer.ai",
+    consoleURL: () => "https://app.stigmer.ai",
     probeLocalConsole: false,
     canSignIn: false,
     ...overrides,

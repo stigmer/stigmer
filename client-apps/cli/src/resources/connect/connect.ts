@@ -60,8 +60,8 @@ export interface ConnectOptions {
   /** Bounds --dry-run's local discovery. */
   readonly timeoutMs: number;
   readonly dryRun: boolean;
-  /** The web console origin, where a sign-in returns (resolveConsoleURL). */
-  readonly consoleURL: string;
+  /** Returns the web console origin, where a sign-in returns. Resolved only when a sign-in runs. */
+  readonly consoleURL: () => string;
   /** Probe the console before opening the browser (local daemon only). */
   readonly probeLocalConsole: boolean;
   /**

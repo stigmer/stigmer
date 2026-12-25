@@ -215,6 +215,15 @@ describe("stigmer channel link", () => {
     const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
     expect(options.appOrigin).toBe("https://console.example.com");
   });
+
+  it("STIGMER_CONSOLE_URL wins when STIGMER_SERVER_ADDRESS names Stigmer Cloud's API", async () => {
+    process.env.STIGMER_SERVER_ADDRESS = "api.stigmer.ai:443";
+    process.env.STIGMER_CONSOLE_URL = "https://console.example.com";
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.appOrigin).toBe("https://console.example.com");
+  });
 });
 
 describe("stigmer channel enable and disable", () => {

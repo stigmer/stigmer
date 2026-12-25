@@ -307,10 +307,10 @@ describe("knownConsoleURL", () => {
     ).toBe(DEFAULT_CLOUD_CONSOLE_URL);
   });
 
-  it("knows the local console when STIGMER_SERVER_ADDRESS names localhost:7234", () => {
+  it("knows no console when STIGMER_SERVER_ADDRESS names localhost:7234 (invite/provider-key must refuse, not guess)", () => {
     expect(
       knownConsoleURL(cloudConfig(), { STIGMER_SERVER_ADDRESS: "localhost:7234" } as NodeJS.ProcessEnv),
-    ).toBe("http://localhost:7234");
+    ).toBeUndefined();
   });
 
   it("knows no console when STIGMER_SERVER_ADDRESS names another server", () => {
