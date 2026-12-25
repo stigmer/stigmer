@@ -25,10 +25,11 @@ describe("canOpenBrowser", () => {
 describe.skipIf(process.platform === "win32")("openBrowser with BROWSER", () => {
   it("runs the command with the address as one argument, shell syntax kept as text", async () => {
     const dir = mkdtempSync(join(tmpdir(), "stigmer-browser-"));
+    const tmp = join(dir, "received.tmp");
     const received = join(dir, "received");
     const planted = join(dir, "planted");
     const script = join(dir, "fake-browser");
-    writeFileSync(script, `#!/bin/sh\nprintf '%s' "$1" > '${received}'\n`);
+    writeFileSync(script, `#!/bin/sh\nprintf '%s' "$1" > '${tmp}' && mv '${tmp}' '${received}'\n`);
     chmodSync(script, 0o755);
     const url = `https://id.example.test/authorize?state=a&x=$(touch ${planted});touch ${planted}`;
 
