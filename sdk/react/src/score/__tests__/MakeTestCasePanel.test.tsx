@@ -61,6 +61,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { MessageThread } from "../../run/MessageThread";
 import { MakeTestCasePanel, goesWithWordsOf, wentWrongHintOf } from "../MakeTestCasePanel";
+import type { WentWrong } from "../test-case-view";
 import { samples } from "@stigmer/react-core/test";
 
 const download = vi.hoisted(() => ({
@@ -712,7 +713,7 @@ describe("the answer remembers its test", () => {
 });
 
 describe("Make a case, in Quality's pop-up", () => {
-  function renderDialog(mock: unknown, more: { readonly othersThumbsDown?: boolean } = {}) {
+  function renderDialog(mock: unknown, more: { readonly othersThumbsDown?: boolean; readonly wentWrong?: WentWrong } = {}) {
     const onMade = vi.fn();
     const onCancel = vi.fn();
     render(
@@ -723,7 +724,7 @@ describe("Make a case, in Quality's pop-up", () => {
         agentId="agt_1"
         fileIds={["file_ledger"]}
         earlierTurns={2}
-        wentWrong={null}
+        wentWrong={more.wentWrong ?? null}
         title="June close, first pass"
         variant="dialog"
         onMade={onMade}
@@ -754,6 +755,18 @@ describe("Make a case, in Quality's pop-up", () => {
     fireEvent.click(button);
     await waitFor(() => expect(onMade).toHaveBeenCalledWith(adds[0]?.caseName));
     expect(adds[0]?.message).toBe(`Added June close first pass, from the conversation June close, first pass`);
+  });
+
+  it("starts What went wrong as a sentence, the judge's reason capitalised, and saves it so", async () => {
+    const { mock, adds } = client();
+    const { panel } = renderDialog(mock, { wentWrong: { text: "it gave the invoice date as July 3", from: "judge" } });
+    const field = within(panel).getByRole("textbox", { name: /What went wrong/ }) as HTMLTextAreaElement;
+    expect(field.value).toBe("It gave the invoice date as July 3");
+    fireEvent.change(within(panel).getByRole("textbox", { name: /What should a good answer do\?/ }), { target: { value: PASS } });
+    const button = within(panel).getByRole("button", { name: "Save the case" });
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
+    fireEvent.click(button);
+    await waitFor(() => expect(adds[0]?.failWhen).toBe("It gave the invoice date as July 3"));
   });
 
   it("asks for someone else's thumbs down in the person's own words", () => {

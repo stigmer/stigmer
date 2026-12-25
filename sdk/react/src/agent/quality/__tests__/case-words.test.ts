@@ -122,6 +122,9 @@ describe("a check in words", () => {
     expect(
       checkWordsOf(grader("k", { type: "llm", criteria: "PASS if the report names every account over 10%.\n", focus: { kind: "trace" } })),
     ).toBe("An AI judge reads its whole conversation. It passes if the report names every account over 10%.");
+    expect(checkWordsOf(grader("m", { type: "llm", criteria: "PASS if the invoice is put in March, with the reason.", focus: { kind: "last_message" } }))).toBe(
+      "An AI judge reads the final answer. It passes if the invoice is put in March, with the reason.",
+    );
     expect(checkWordsOf(grader("l", { type: "baseline", baselineFile: "good-run.jsonl", criteria: " It asks before posting. " }))).toBe(
       "An AI judge compares it with a past conversation (good-run.jsonl). It asks before posting.",
     );
@@ -249,6 +252,10 @@ describe("a change to the cases in words", () => {
     expect(historyWordsOf("Added Never wrote the report, from the conversation June close, first pass")).toEqual({
       title: "Added Never wrote the report",
       from: "from the conversation June close, first pass",
+    });
+    expect(historyWordsOf("Added Posted without asking, from a conversation")).toEqual({
+      title: "Added Posted without asking",
+      from: "from a conversation",
     });
     expect(historyWordsOf("case never-wrote-the-report from run run_1")).toEqual({
       title: "Case never-wrote-the-report from run run_1",

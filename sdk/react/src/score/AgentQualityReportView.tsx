@@ -445,8 +445,8 @@ function Ways({
               {thumbsCount > 0 ? `${thumbs?.passed ?? 0} up, ${thumbs?.failed ?? 0} down` : "None yet"}
             </p>
             <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              People using it inside your product or through a chat link aren&apos;t offered thumbs, so an agent used only
-              there stays at none.
+              People using it inside your product or through a chat link aren&apos;t offered thumbs
+              {thumbsCount > 0 ? "." : ", so an agent used only there stays at none."}
             </p>
           </div>
           {thumbsCount > 0 && (

@@ -1391,7 +1391,7 @@ describe("CasesHistoryDialog", () => {
     const dialog = screen.getByRole("dialog", { name: "History of its evals" });
     const items = await within(dialog).findAllByRole("listitem");
     expect(items).toHaveLength(2);
-    expect(items[0]?.textContent).toContain("Added Late invoicecurrent");
+    expect(items[0]?.textContent).toContain("Added Late invoice current");
     expect(items[0]?.textContent).toContain("2026-07-18 \u00b7 from the conversation June close, first pass \u00b7 version 2");
     expect(items[1]?.textContent).toContain("Pushed");
     expect(items[1]?.textContent).not.toContain("current");

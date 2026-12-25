@@ -364,7 +364,7 @@ function CaseTable({
 }) {
   return (
     <table className="stg:w-full stg:text-sm">
-      <caption className="stg:pb-1 stg:text-left stg:text-xs stg:font-medium stg:text-muted-foreground">
+      <caption className="stg:pb-1 stg:text-left stg:text-xs stg:text-muted-foreground">
         {caption}
       </caption>
       <thead>
@@ -380,7 +380,7 @@ function CaseTable({
             <th
               scope="row"
               className={cn(
-                "stg:break-words stg:py-1.5 stg:pr-3 stg:text-left stg:font-normal",
+                "stg:break-words stg:py-1.5 stg:pr-3 stg:text-left stg:font-medium",
                 row.differs ? "stg:text-foreground" : "stg:text-muted-foreground",
               )}
             >

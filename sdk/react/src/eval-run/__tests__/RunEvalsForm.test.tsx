@@ -248,7 +248,7 @@ describe("RunEvalsForm on an agent", () => {
 });
 
 describe("RunEvalsForm in a pop-up", () => {
-  it("asks which ones first, its own cases by name and its plugins' counted, with every other setting under More options", () => {
+  it("asks which ones first, its own cases by name and ticked, its plugins' counted and left to pick, with every other setting under More options", () => {
     const onCancel = vi.fn();
     renderForm(client(), {
       attached: ["thermos"],
@@ -263,6 +263,9 @@ describe("RunEvalsForm in a pop-up", () => {
       "This agent\u2019s cases (2)Late invoice, Two currencies",
       "Cases that came with its plugins (3)Written for the plugins. They may use only tools that read, unless you allow more.",
     ]);
+    expect(within(which).getAllByRole("checkbox").map((box) => (box as HTMLInputElement).checked)).toEqual([true, false]);
+    expect(screen.getByText(/^2 cases on the current version, usually 3 tries each\. Stops at \$5\./)).toBeDefined();
+    fireEvent.click(within(which).getAllByRole("checkbox")[1] as HTMLElement);
     expect(screen.getByText(/^5 cases on the current version, usually 3 tries each\. Stops at \$5\./)).toBeDefined();
     const more = screen.getByRole("button", { name: "More options" });
     expect((which.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
@@ -289,14 +292,23 @@ describe("RunEvalsForm in a pop-up", () => {
     const which = screen.getByRole("group", { name: "Which ones?" });
     const [own, theirs] = within(which).getAllByRole("checkbox");
     fireEvent.click(theirs as HTMLElement);
-    expect(screen.getByText(/^2 cases on the current version/)).toBeDefined();
-    expect(screen.getByRole("button", { name: "Run 2" })).toBeDefined();
     fireEvent.click(own as HTMLElement);
+    expect(screen.getByText(/^3 cases on the current version/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run 3" })).toBeDefined();
+    fireEvent.click(theirs as HTMLElement);
     expect(screen.getByText("Pick at least one.")).toBeDefined();
+  });
+
+  it("starts with its plugins' cases ticked when the agent has none of its own", () => {
+    renderForm(client(), { attached: ["thermos"], ownCaseCount: null, pluginCaseCount: 3, variant: "dialog" });
+    expect(screen.getByText(/^3 cases on the current version/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run 3" })).toBeDefined();
   });
 
   it("runs them when its plugins' cases aren't counted yet", () => {
     renderForm(client(), { attached: ["thermos"], ownCaseCount: 2, variant: "dialog" });
+    const [, theirs] = within(screen.getByRole("group", { name: "Which ones?" })).getAllByRole("checkbox");
+    fireEvent.click(theirs as HTMLElement);
     expect(screen.getByText(/^2 cases and its plugins\u2019 cases on the current version/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Run them" })).toBeDefined();
   });

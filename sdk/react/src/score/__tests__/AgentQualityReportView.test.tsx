@@ -9,8 +9,8 @@
  * through onDaysChange, or read again when the view keeps its own days;
  * each automatic check's count, what it didn't apply to, and its days as
  * bars (every version, the tallest day, the days with a failure, the new
- * version marked); people's thumbs, and why an agent used only in a
- * product or chat link has none; the AI judge's questions in words, each
+ * version marked); people's thumbs, who isn't offered them, and why an
+ * agent with none may stay at none; the AI judge's questions in words, each
  * with its count or "Doesn't apply", "Not asked" while it is off, and where
  * people and the judge differ; the scope line naming whose runs are
  * counted (the current version, or every version when nobody used it);
@@ -362,12 +362,21 @@ describe("AgentQualityReportView", () => {
     expect(screen.getByRole("button", { name: "Hide the days Automatic checks" })).toBe(checksDays);
   });
 
-  it("counts people's thumbs", async () => {
+  it("counts people's thumbs, and says who isn't offered them", async () => {
     render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(client(async () => report())) });
     expect(await screen.findByText("3 up, 1 down")).toBeDefined();
     expect(screen.getByText("4 ratings")).toBeDefined();
+    expect(screen.getByText("People using it inside your product or through a chat link aren't offered thumbs.")).toBeDefined();
+  });
+
+  it("says why an agent with no thumbs may stay at none", async () => {
+    const none = report();
+    for (const summary of [none.total, ...none.days.map((day) => day.summary), ...none.versions.map((version) => version.summary)]) {
+      if (summary !== undefined) summary.metrics = summary.metrics.filter((tally) => tally.metric !== "feedback");
+    }
+    render(<AgentQualityReportView agent={agent} />, { wrapper: orgWrapper(client(async () => none)) });
     expect(
-      screen.getByText(
+      await screen.findByText(
         "People using it inside your product or through a chat link aren't offered thumbs, so an agent used only there stays at none.",
       ),
     ).toBeDefined();

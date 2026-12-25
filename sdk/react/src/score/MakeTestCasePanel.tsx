@@ -241,7 +241,10 @@ function WriteTheCase({
   // What went wrong follows the note or the judge, which may still be read
   // as the panel opens, until the person types in it; then it is theirs.
   const [typedFail, setFail] = useState<string | null>(null);
-  const fail = typedFail ?? wentWrong?.text ?? "";
+  // The pop-up starts it as a sentence, as its pass line is one; the inline
+  // panel keeps the words as they came.
+  const prefill = wentWrong?.text ?? "";
+  const fail = typedFail ?? (dialog ? `${prefill.charAt(0).toUpperCase()}${prefill.slice(1)}` : prefill);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<{ readonly name: string; readonly notes: readonly string[] } | null>(null);

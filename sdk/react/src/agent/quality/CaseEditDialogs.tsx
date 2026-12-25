@@ -463,6 +463,7 @@ export function CasesHistoryDialog({ open, onClose, agentId }: CasesHistoryDialo
                   <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
                     <span className="stg:text-sm stg:font-medium">
                       {words.title}
+                      {entry.isCurrent && " "}
                       {entry.isCurrent && (
                         <span className="stg:ml-2 stg:rounded-full stg:border stg:border-border stg:px-1.5 stg:text-xs stg:font-normal stg:text-muted-foreground">
                           current

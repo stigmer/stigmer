@@ -129,7 +129,8 @@ export function checkWordsOf(grader: EvalGrader): string {
     case "file_exists":
       return check.exists ? `It leaves a file that matches ${check.path}.` : `It leaves no file that matches ${check.path}.`;
     case "llm":
-      return `An AI judge reads ${focusWords(check.focus).toLowerCase()}. It passes if ${check.criteria.trim().replace(/^PASS if /, "")}`;
+      // The final answer is "the" final answer, as the rubric's line says it.
+      return `An AI judge reads ${check.focus.kind === "last_message" ? "the final answer" : focusWords(check.focus).toLowerCase()}. It passes if ${check.criteria.trim().replace(/^PASS if /, "")}`;
     case "baseline":
       return `An AI judge compares it with a past conversation (${check.baselineFile}). ${check.criteria.trim()}`;
     default: {
@@ -253,6 +254,8 @@ export type CaseChange =
 
 /** Joins an added case's words to the conversation it came from; History splits there. */
 const FROM_CONVERSATION = ", from the conversation ";
+/** How the message ends when the conversation had no title. */
+const FROM_UNTITLED = ", from a conversation";
 
 /**
  * The version message the console writes for a change to the cases:
@@ -264,22 +267,23 @@ export function caseChangeMessageOf(change: CaseChange): string {
   const title = caseTitleOf(change.caseName);
   if (change.act !== "added") return `${change.act === "wrote" ? "Wrote" : "Removed"} ${title}`;
   const conversation = change.conversation.trim();
-  return conversation === "" ? `Added ${title}, from a conversation` : `Added ${title}${FROM_CONVERSATION}${conversation}`;
+  return conversation === "" ? `Added ${title}${FROM_UNTITLED}` : `Added ${title}${FROM_CONVERSATION}${conversation}`;
 }
 
 /**
  * One History entry's words from its version's message: the change, sentence-cased,
  * and the conversation it came from when the console wrote one ("from the
- * conversation June close"), for the entry's second line. An entry with no
- * message was pushed.
+ * conversation June close", or "from a conversation" when it had no title),
+ * for the entry's second line. An entry with no message was pushed.
  */
 export function historyWordsOf(message: string): { readonly title: string; readonly from: string } {
   const text = message.trim();
   if (text === "") return { title: "Pushed", from: "" };
   const at = text.indexOf(FROM_CONVERSATION);
-  const title = at < 0 ? text : text.slice(0, at);
+  const untitled = at < 0 && text.endsWith(FROM_UNTITLED) ? text.length - FROM_UNTITLED.length : -1;
+  const title = at >= 0 ? text.slice(0, at) : untitled >= 0 ? text.slice(0, untitled) : text;
   return {
     title: `${title.charAt(0).toUpperCase()}${title.slice(1)}`,
-    from: at < 0 ? "" : `from the conversation ${text.slice(at + FROM_CONVERSATION.length)}`,
+    from: at >= 0 ? `from the conversation ${text.slice(at + FROM_CONVERSATION.length)}` : untitled >= 0 ? "from a conversation" : "",
   };
 }

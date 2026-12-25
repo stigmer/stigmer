@@ -113,9 +113,12 @@ export function RunEvalsForm({
     pageSize: COMPARE_PICKER_PAGE,
   });
   const onlyGlob = only === undefined ? "" : caseGlobOf(only);
+  // The pop-up starts with the agent's own cases alone when it has some, and
+  // its plugins' cases when it has none; the section keeps its plugins ticked.
+  const startsWithPlugins = onlyGlob === "" && (variant !== "dialog" || ownCaseCount === null);
   const [settings, setSettings] = useState<EvalFormSettings>(() =>
     onAgent
-      ? { ...evalFormForAgent(onlyGlob === "" ? attached : []), caseGlob: onlyGlob }
+      ? { ...evalFormForAgent(startsWithPlugins ? attached : []), caseGlob: onlyGlob }
       : DEFAULT_EVAL_FORM,
   );
   const [costText, setCostText] = useState(String(settings.maxCostUsd));
@@ -472,7 +475,7 @@ export function RunEvalsForm({
             </span>
           </OptionRow>
           <OptionRow label="Tries each">
-            <span role="group" aria-label="Tries each" className="stg:inline-flex stg:overflow-hidden stg:rounded-md stg:border stg:border-border">
+            <span role="group" aria-label="Tries each" className="stg:inline-flex stg:overflow-hidden stg:rounded-md stg:border stg:border-border stg:text-xs">
               {TRIES_CHOICES.map(([runs, label]) => (
                 <button
                   key={runs}
