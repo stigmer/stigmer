@@ -57,7 +57,7 @@ const SUBJECTLESS = new Set(["never", "always", "only", "does", "doesn\u2019t", 
  * its own subject stays as written: "the invoice is put in March.".
  */
 export function clauseOf(sentence: string): string {
-  const text = sentence.trim().replace(/[.\s]+$/, "");
+  const text = trimEnd(sentence.trim(), isStopOrSpace);
   if (text === "") return "";
   const first = text.split(/\s/, 1)[0] ?? "";
   const lower = first.toLowerCase();
@@ -241,9 +241,25 @@ export function tryProgressOf(test: RunCase | undefined): string {
   return `Running, ${settled} of ${tries.length} ${tries.length === 1 ? "try" : "tries"} done`;
 }
 
+/**
+ * `text` with every trailing character `drop` matches taken off. A loop
+ * from the end, not an end-anchored pattern, which backtracks on a long run
+ * of what it drops: these texts come from pushed files and the server.
+ */
+export function trimEnd(text: string, drop: (character: string) => boolean): string {
+  let end = text.length;
+  while (end > 0 && drop(text.charAt(end - 1))) end -= 1;
+  return text.slice(0, end);
+}
+
+/** Whether a character ends a sentence's tail: a full stop or white space. */
+function isStopOrSpace(character: string): boolean {
+  return character === "." || character.trim() === "";
+}
+
 /** A sentence someone else wrote, as one of ours: its first letter capitalised, one full stop at its end. */
 export function sentenceOf(text: string): string {
-  const trimmed = text.trim().replace(/[.\s]+$/, "");
+  const trimmed = trimEnd(text.trim(), isStopOrSpace);
   return trimmed === "" ? "" : `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`;
 }
 

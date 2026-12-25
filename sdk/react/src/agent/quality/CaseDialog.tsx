@@ -36,7 +36,7 @@ import { utcDayOf, utcMinuteBareOf } from "../../score/quality-view.js";
 import { useConversationTitle } from "../../score/useConversationTitle.js";
 import type { ApiResourceAudit } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { EvalCase } from "@stigmer/plugin-package";
-import { caseChangeMessageOf, caseTitleOf, checkLinesOf, rubricOf, toolsSentenceOf } from "./case-words.js";
+import { caseChangeMessageOf, caseTitleOf, checkLinesOf, rubricOf, toolsSentenceOf, trimEnd } from "./case-words.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { useCaseDetail } from "./useCaseReads.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
@@ -89,7 +89,7 @@ export interface CaseDialogProps {
 export function broughtFilesOf(evalCase: EvalCase): readonly string[] {
   const brought: string[] = [];
   for (const dir of evalCase.context.addDirs) {
-    const root = `${evalCase.dir}/${dir.replace(/\/+$/, "")}/`;
+    const root = `${evalCase.dir}/${trimEnd(dir, (character) => character === "/")}/`;
     for (const file of evalCase.files) if (file.startsWith(root)) brought.push(file.slice(root.length));
   }
   return brought;

@@ -35,6 +35,7 @@ import {
   rubricOf,
   toolWordsOf,
   toolsSentenceOf,
+  trimEnd,
 } from "../case-words";
 
 function grader(name: string, check: EvalGrader["check"]): EvalGrader {
@@ -262,5 +263,22 @@ describe("a change to the cases in words", () => {
       from: "",
     });
     expect(historyWordsOf("")).toEqual({ title: "Pushed", from: "" });
+  });
+});
+
+describe("trimEnd", () => {
+  it("takes off only the trailing characters it is told to, in time linear in a long run of them", () => {
+    const isSlash = (character: string) => character === "/";
+    expect(trimEnd("files///", isSlash)).toBe("files");
+    expect(trimEnd("a/b", isSlash)).toBe("a/b");
+    expect(trimEnd("///", isSlash)).toBe("");
+    expect(trimEnd("", isSlash)).toBe("");
+    // A long run inside the text, which an end-anchored pattern retries from each of its characters.
+    const inside = `a${"\t".repeat(50_000)}b`;
+    const started = performance.now();
+    expect(sentenceOf(inside)).toBe(`A${"\t".repeat(50_000)}b.`);
+    expect(clauseOf(inside).endsWith("b.")).toBe(true);
+    expect(trimEnd(`a${"/".repeat(50_000)}b`, isSlash)).toHaveLength(50_002);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });
