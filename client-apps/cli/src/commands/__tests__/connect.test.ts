@@ -199,6 +199,8 @@ async function runConnectAs(
 
 let savedOrg: string | undefined;
 let savedApiKey: string | undefined;
+let savedServerAddress: string | undefined;
+let savedConsoleUrl: string | undefined;
 
 beforeEach(() => {
   configOverride = undefined;
@@ -210,8 +212,12 @@ beforeEach(() => {
   organizationGet = undefined;
   savedOrg = process.env.STIGMER_ORG;
   savedApiKey = process.env.STIGMER_API_KEY;
+  savedServerAddress = process.env.STIGMER_SERVER_ADDRESS;
+  savedConsoleUrl = process.env.STIGMER_CONSOLE_URL;
   delete process.env.STIGMER_ORG;
   delete process.env.STIGMER_API_KEY;
+  delete process.env.STIGMER_SERVER_ADDRESS;
+  delete process.env.STIGMER_CONSOLE_URL;
 });
 
 afterEach(() => {
@@ -219,6 +225,10 @@ afterEach(() => {
   else process.env.STIGMER_ORG = savedOrg;
   if (savedApiKey === undefined) delete process.env.STIGMER_API_KEY;
   else process.env.STIGMER_API_KEY = savedApiKey;
+  if (savedServerAddress === undefined) delete process.env.STIGMER_SERVER_ADDRESS;
+  else process.env.STIGMER_SERVER_ADDRESS = savedServerAddress;
+  if (savedConsoleUrl === undefined) delete process.env.STIGMER_CONSOLE_URL;
+  else process.env.STIGMER_CONSOLE_URL = savedConsoleUrl;
 });
 
 describe("connect plugin org guard", () => {
@@ -284,6 +294,17 @@ describe("connect plugin org guard", () => {
         { name: "cancel_order", description: "Cancel an order", destructive: true },
       ],
     });
+  });
+
+  it("refuses when STIGMER_SERVER_ADDRESS names another server (no console URL known)", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    const outcome = await runConnect("plg_test");
+    expect(outcome.message).toContain("does not know this server's console address");
+    expect(outcome.message).toContain("STIGMER_CONSOLE_URL");
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(handedCanSignIn).toBeUndefined();
   });
 });
 
@@ -396,5 +417,16 @@ describe("connect agent", () => {
       server: "orders",
       tools: [{ name: "look_up_order", description: "Look up an order", destructive: false }],
     });
+  });
+
+  it("refuses when STIGMER_SERVER_ADDRESS names another server (no console URL known)", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    const outcome = await runConnectAs("agent", "support");
+    expect(outcome.message).toContain("does not know this server's console address");
+    expect(outcome.message).toContain("STIGMER_CONSOLE_URL");
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(handedAgent).toBeUndefined();
   });
 });

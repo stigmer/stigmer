@@ -43,6 +43,8 @@ function linkResult(): CommandResult {
 
 let stdout: string[];
 let stderr: string[];
+let savedServerAddress: string | undefined;
+let savedConsoleUrl: string | undefined;
 
 /** Runs `stigmer ...`, returning what it wrote to stdout. */
 async function run(...args: string[]): Promise<string> {
@@ -56,6 +58,10 @@ beforeEach(() => {
   backend.serverInfo.mockResolvedValue({ deploymentMode: "cloud" });
   stdout = [];
   stderr = [];
+  savedServerAddress = process.env.STIGMER_SERVER_ADDRESS;
+  savedConsoleUrl = process.env.STIGMER_CONSOLE_URL;
+  delete process.env.STIGMER_SERVER_ADDRESS;
+  delete process.env.STIGMER_CONSOLE_URL;
   vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
     stdout.push(String(chunk));
     return true;
@@ -67,6 +73,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (savedServerAddress === undefined) delete process.env.STIGMER_SERVER_ADDRESS;
+  else process.env.STIGMER_SERVER_ADDRESS = savedServerAddress;
+  if (savedConsoleUrl === undefined) delete process.env.STIGMER_CONSOLE_URL;
+  else process.env.STIGMER_CONSOLE_URL = savedConsoleUrl;
   vi.restoreAllMocks();
   backend.config = undefined;
   backend.serverInfo.mockReset();
@@ -177,6 +187,33 @@ describe("stigmer channel link", () => {
     channel.linkAgent.mockResolvedValue(linkResult());
     await run("channel", "link", "acme/support", "--open", "--off");
     expect(opener.open).not.toHaveBeenCalled();
+  });
+
+  it("prints the link on Stigmer Cloud's console when STIGMER_SERVER_ADDRESS names Stigmer Cloud's API with nothing saved", async () => {
+    backend.config = { backend: {}, current_backend: "local" };
+    process.env.STIGMER_SERVER_ADDRESS = "api.stigmer.ai:443";
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.appOrigin).toBe("https://app.stigmer.ai");
+  });
+
+  it("refuses when STIGMER_SERVER_ADDRESS names another server, before making or changing anything", async () => {
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    await expect(run("channel", "link", "acme/support")).rejects.toThrow(
+      /does not know this server's console address/,
+    );
+    expect(channel.linkAgent).not.toHaveBeenCalled();
+    expect(backend.serverInfo).not.toHaveBeenCalled();
+  });
+
+  it("STIGMER_CONSOLE_URL wins over STIGMER_SERVER_ADDRESS", async () => {
+    process.env.STIGMER_SERVER_ADDRESS = "staging.example.com:7234";
+    process.env.STIGMER_CONSOLE_URL = "https://console.example.com";
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.appOrigin).toBe("https://console.example.com");
   });
 });
 
