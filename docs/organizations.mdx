@@ -267,8 +267,11 @@ the license's number like any other. In Stigmer Enterprise and Stigmer Cloud, an
 admin invites people into their Organization with a link, made in the Console
 under **Settings**, **Invitations** or with
 [`stigmer invite`](/docs/cli/commands/invite). On the open source server there
-are no invitations: everyone the sign-in provider lets in joins its one
-Organization as a member.
+are no invitations. The operator owns its one Organization: the account whose
+email matches the operator email or, with none set, the first person to sign in.
+Everyone else the sign-in provider lets in joins as a member, except that the
+first person to sign in before the operator becomes an administrator.
+[Sign in](/docs/guides/self-hosting/authentication#sign-in) has the details.
 
 ## Resource visibility
 
