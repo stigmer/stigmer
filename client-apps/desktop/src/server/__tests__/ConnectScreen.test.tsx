@@ -172,6 +172,23 @@ describe("DSK-07 connecting to the chosen server", () => {
     expect(sdk.asked).toEqual([ACME, ACME]);
   });
 
+  it("stops waiting when the server never answers, and says it can't reach it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      host(ACME);
+      renderScreen();
+
+      expect(await screen.findByText("Connecting to stigmer.acme.internal…")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+
+      expect(screen.getByRole("alert").textContent).toContain("Stigmer Desktop can't reach stigmer.acme.internal.");
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(sdk.asked).toEqual([ACME]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says when what answered is not a Stigmer server, with nothing to try again", async () => {
     host(ACME);
     answers(ACME, notStigmer);

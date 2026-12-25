@@ -32,6 +32,13 @@ import {
   type ConnectOutcome,
 } from "./connect";
 
+/**
+ * How long the app waits for a server to answer before saying it cannot be
+ * reached. A server that takes the connection and then never answers would
+ * leave the person on "Connecting" for good, with no way back to another one.
+ */
+const CONNECT_TIMEOUT_MS = 15_000;
+
 /** Where connecting stands. */
 export type ServerConnection =
   | { readonly phase: "connecting" }
@@ -109,9 +116,23 @@ export function ServerProvider({
     setConnection({ phase: "connecting" });
     // Asked before anyone signs in: the client sends no credential.
     const client = new Stigmer({ baseUrl: origin, getAccessToken: () => null, fetch: tauriFetch });
+    // Past the time limit the app stops waiting and says what it says about a
+    // server that refused the connection, so the person gets Try again and Use
+    // another server rather than "Connecting" for good. `cancelled` is set
+    // first, so an answer that arrives afterwards is ignored, as is one from a
+    // server the person has since left.
+    const timeLimit = setTimeout(() => {
+      cancelled = true;
+      setConnection({
+        phase: "failed",
+        failure: "unreachable",
+        detail: `The server did not answer within ${CONNECT_TIMEOUT_MS / 1000} seconds.`,
+      });
+    }, CONNECT_TIMEOUT_MS);
     client.platform.getServerInfo().then(
       (info) => {
         if (cancelled) return;
+        clearTimeout(timeLimit);
         setConnection({
           phase: "connected",
           outcome: connectOutcome(info),
@@ -120,11 +141,13 @@ export function ServerProvider({
       },
       (error: unknown) => {
         if (cancelled) return;
+        clearTimeout(timeLimit);
         setConnection({ phase: "failed", failure: connectFailureOf(error), detail: messageOf(error) });
       },
     );
     return () => {
       cancelled = true;
+      clearTimeout(timeLimit);
     };
   }, [origin, attempt]);
 
