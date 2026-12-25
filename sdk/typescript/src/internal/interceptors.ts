@@ -143,7 +143,10 @@ export const cancellationInterceptor: Interceptor =
     const asCancellation = (error: unknown): unknown =>
       request.signal.aborted
         ? new ConnectError(
-            abortMessage(request.signal.reason) || "This operation was aborted",
+            abortMessage(request.signal.reason) ||
+              // Worded by the runtime, as a plain abort() is; an empty message
+              // would show up as "[canceled]".
+              abortMessage(AbortSignal.abort().reason),
             Code.Canceled,
             undefined,
             undefined,
