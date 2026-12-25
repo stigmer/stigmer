@@ -32,6 +32,13 @@ export interface ChannelConversationsDialogProps {
    */
   readonly sessionHref?: (sessionId: string) => string;
   /**
+   * Names a version of the channel's agent by its hash ("Version 7"):
+   * given, each row says the version its conversation ran ("on version
+   * 7"). `ChannelsPanel` passes the agent's named versions. When absent,
+   * rows say no version.
+   */
+  readonly versionName?: (versionHash: string) => string;
+  /**
    * When `false`, renders as an in-flow open dialog instead of a
    * top-layer modal — for embedding in constrained surfaces
    * (documentation demos, visual tests). Interactive hosts keep the
@@ -42,19 +49,15 @@ export interface ChannelConversationsDialogProps {
 }
 
 /**
- * Lists the SESSIONS a channel created — the session-level forensics view
- * (which run containers served the channel's traffic), visible to
- * exactly the channel's viewers (the connector and org admins).
+ * Lists the conversations a channel served, newest first: each a session
+ * its visitors (a chat link's) or its Slack or WhatsApp runtime started
+ * (`session.listByChannel`), as the server lets the reader see them (the
+ * channel's owner and the organization's admins).
  *
- * Deliberately titled "Sessions", not "Conversations": the customer-facing
- * Conversations surface is the top-level `ConversationsWorkbench` over the
- * conversation timeline API, which supersedes this read for that purpose.
- * This dialog remains what it actually is — the observability view
- * underneath a conversation. The component name keeps its historical
- * export for API stability.
- *
- * Each row shows the session subject, the external platform user it
- * belongs to (an opaque provider id in v1), and the last activity time.
+ * Each row shows the conversation's subject, the external platform user it
+ * belongs to (an opaque provider id in v1), the version of the agent it
+ * ran when the host names versions (`versionName`), and the last activity
+ * time.
  * Rows link to the host's session route, where `SessionViewer` renders the
  * transcript read-only (the observer audience — channel viewers hold
  * `can_view` only, never `can_create_run_in`, which a session grants only
@@ -69,6 +72,7 @@ export function ChannelConversationsDialog({
   onOpenChange,
   channel,
   sessionHref,
+  versionName,
   modal = true,
 }: ChannelConversationsDialogProps) {
   const titleId = useId();
@@ -91,6 +95,7 @@ export function ChannelConversationsDialog({
           titleId={titleId}
           channel={channel}
           sessionHref={sessionHref}
+          versionName={versionName}
           onClose={handleClose}
         />
       )}
@@ -102,11 +107,13 @@ function ChannelConversationsDialogBody({
   titleId,
   channel,
   sessionHref,
+  versionName,
   onClose,
 }: {
   readonly titleId: string;
   readonly channel: Channel;
   readonly sessionHref?: (sessionId: string) => string;
+  readonly versionName?: (versionHash: string) => string;
   readonly onClose: () => void;
 }) {
   const channelName =
@@ -118,14 +125,14 @@ function ChannelConversationsDialogBody({
     <div className="stg:flex stg:max-h-[70vh] stg:flex-col">
       <DialogHeader
         id={titleId}
-        title="Sessions"
+        title="Conversations"
         description={
           <>
-            The sessions {channelName} created — read-only, visible to the
-            channel&apos;s owner and org admins.
+            The conversations in {channelName}, newest first, each on the
+            version it ran. Only the ones you may read are listed.
           </>
         }
-        closeLabel="Close sessions"
+        closeLabel="Close conversations"
         onClose={onClose}
       />
 
@@ -133,13 +140,13 @@ function ChannelConversationsDialogBody({
         {isLoading ? (
           <ConversationsSkeleton />
         ) : error ? (
-          <ErrorMessage error={error} title="Couldn't load the sessions." retry={refetch} />
+          <ErrorMessage error={error} title="Couldn't load the conversations." retry={refetch} />
         ) : sessions.length === 0 ? (
           <EmptyState
             variant="first-use"
             icon={<MessageSquare className="stg:size-8" />}
-            title="No sessions yet"
-            description="When someone messages this channel, the sessions serving them appear here."
+            title="No conversations yet"
+            description="When someone messages this channel, their conversations appear here."
           />
         ) : (
           <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1")}>
@@ -147,6 +154,7 @@ function ChannelConversationsDialogBody({
               <ConversationRow
                 key={session.metadata?.id}
                 session={session}
+                versionName={versionName}
                 href={
                   sessionHref && session.metadata?.id
                     ? sessionHref(session.metadata.id)
@@ -169,14 +177,21 @@ function ChannelConversationsDialogBody({
 
 function ConversationRow({
   session,
+  versionName,
   href,
 }: {
   readonly session: Session;
+  readonly versionName?: (versionHash: string) => string;
   readonly href?: string;
 }) {
-  const subject = session.spec?.subject || "Untitled session";
+  const subject = session.spec?.subject || "Untitled conversation";
   const externalUser = channelSessionExternalUserKey(session);
   const lastActivity = lastActivityDate(session);
+  // "on version 7", lower case mid-line; a conversation that recorded no
+  // version (its agent had none when it started) says none.
+  const hash = session.status?.agentVersionHash ?? "";
+  const named = versionName !== undefined && hash !== "" ? versionName(hash) : "";
+  const version = named !== "" ? `on ${named.charAt(0).toLowerCase()}${named.slice(1)}` : "";
 
   const content = (
     <>
@@ -185,10 +200,10 @@ function ConversationRow({
           text={subject}
           className="stg:block stg:text-sm stg:text-foreground"
         />
-        {externalUser && (
+        {(externalUser || version !== "") && (
           <p className="stg:mt-0.5 stg:flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground">
-            <User aria-hidden="true" className="stg:size-3" />
-            {externalUser}
+            {externalUser && <User aria-hidden="true" className="stg:size-3" />}
+            {[externalUser, version].filter(Boolean).join(" \u00b7 ")}
           </p>
         )}
       </div>
