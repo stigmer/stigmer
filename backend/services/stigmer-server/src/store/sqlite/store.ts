@@ -268,6 +268,29 @@ type RowJudgement =
   | { readonly decoded: true; readonly facts: ListIndexFacts }
   | { readonly decoded: false; readonly marked: boolean };
 
+/**
+ * Probes the opened connection for SQLite FTS5 support before migrations run.
+ * Uses a TEMP virtual table so the probe leaves nothing in the database file
+ * (`PRAGMA temp_store=MEMORY` keeps it in memory). When FTS5 is absent, fails
+ * with a clear error naming the Node version instead of the raw SQLite error
+ * from migration v1.
+ */
+function assertFts5Available(db: DatabaseSync): void {
+  try {
+    db.exec("CREATE VIRTUAL TABLE temp._stigmer_fts5_probe USING fts5(x)");
+    db.exec("DROP TABLE temp._stigmer_fts5_probe");
+  } catch (error) {
+    if (error instanceof Error && /no such module:\s*fts5/i.test(error.message)) {
+      throw new Error(
+        `The SQLite built into Node ${process.version} has no FTS5 (needed for search). ` +
+          "Use Node 22 (22.19 or newer) or Node 24 or newer.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
 export class SqliteStore implements Store {
   readonly bootstrapState: BootstrapStateStore;
   readonly resourceNames: ResourceNameStore;
@@ -341,6 +364,7 @@ export class SqliteStore implements Store {
     db.exec("PRAGMA temp_store=MEMORY"); // Keep temp tables in memory
 
     try {
+      assertFts5Available(db);
       runMigrations(db, { logger });
     } catch (error) {
       db.close();
