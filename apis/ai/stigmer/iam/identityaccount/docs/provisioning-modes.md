@@ -8,31 +8,31 @@ Every IdentityAccount is created in one of four provisioning modes. The mode is 
 
 | Mode | `provisioning_mode` value | Who creates it | `idp_id` format |
 |---|---|---|---|
-| Direct | `direct` | Auth0 authentication (JIT on first login) | `auth0\|{subject}` |
+| Direct | `direct` | First sign-in through the server's configured OIDC provider (JIT) | The provider's `sub` claim (e.g., `auth0\|{subject}` on Stigmer Cloud, which signs in with Auth0) |
 | Federated | `federated` | The platform via API, or Stigmer on the first sign-in when the FederationIssuer provisions accounts | Raw OIDC sub (e.g., `google-oauth2\|109876543210`) |
 | App user | `app_user` | `TokenService.mintUserToken`, called with a service account's key | `stgm_pc\|{org}\|{external_user_id}` |
 | Service account | `service_account` | An organization admin, through `createServiceAccount` | `stgm_sa\|{org id}\|{random}` |
 
 ## Direct Mode
 
-A direct account is created when a user signs up through Stigmer's own Auth0 tenant.
+A direct account is created when a user first signs in through the OIDC provider the server is configured with (`STIGMER_OIDC_ISSUER` - Keycloak, Okta, Dex, Google, or Auth0). Stigmer Cloud signs in with Auth0, so its direct accounts have `auth0|...` ids; a self-hosted server's ids are whatever its own provider issues.
 
 ### Flow
 
 ```
-1. User signs up at Stigmer via Auth0
-2. On first login, the authentication pipeline resolves the Auth0 subject ID
+1. User signs in to Stigmer through the server's configured OIDC provider
+2. On first sign-in, the authentication pipeline resolves the provider's `sub` claim
 3. If no IdentityAccount exists, the account is provisioned through the standard auth flow
 4. A self-ownership FGA tuple is written
-5. The user can now authenticate to Stigmer using their Auth0 credentials
+5. The user can now authenticate to Stigmer using their provider credentials
 ```
 
 ### Characteristics
 
 - `provisioning_mode`: `direct`
-- `idp_id`: Auth0 subject ID (e.g., `auth0|abc123def456`)
-- `email`: from the Auth0 profile at signup
-- `picture_url`: from the Auth0 profile (Google, GitHub, etc.)
+- `idp_id`: the provider's `sub` claim as it arrives (e.g., `auth0|abc123def456` on Stigmer Cloud, which signs in with Auth0)
+- `email`: from the provider's profile at first sign-in
+- `picture_url`: from the provider's profile
 - The account can log in to Stigmer directly
 
 ## Federated Mode
@@ -71,7 +71,7 @@ The [sign-in flow](../../federationissuer/docs/sign-in-flow.md) shows how each r
 - `federation_issuer_ref`: points to the owning FederationIssuer resource
 - Uniqueness: the pair `(federation_issuer_ref, idp_id)` is unique
 - `email`, `first_name`, `last_name`, `picture_url`: provided by the platform at account creation, or read from the first sign-in's token (or userinfo) when Stigmer creates the account
-- The account **cannot** log in to Stigmer directly — it has no credentials in Stigmer's Auth0
+- The account **cannot** log in to Stigmer directly — it has no credentials with the server's own sign-in provider
 
 ### `idp_id` for Federated Accounts
 
