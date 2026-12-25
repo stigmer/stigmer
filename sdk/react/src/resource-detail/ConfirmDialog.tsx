@@ -5,6 +5,7 @@ import { Button } from "../button/Button.js";
 import { ErrorMessage, canTryAgain } from "../error/ErrorMessage.js";
 import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../internal/DialogShell.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
+import { Notice } from "../internal/surface/Notice.js";
 import type { ConfirmState } from "./types.js";
 
 export interface ConfirmDialogProps {
@@ -30,9 +31,12 @@ export interface ConfirmDialogProps {
  * under it when given) with the confirm button reading "Try again"; the
  * dialog closes once the act succeeds. A failure the confirmation's
  * `refusal` names is said as that answer instead (its title, sentence and
- * content), with Close as the only act; so is a confirmation given
- * `refused`, from the moment it opens. A confirmation's `content` is drawn
- * under its sentence.
+ * content), with Close as the only act. A confirmation given `refused`
+ * keeps its question: the refusal is a failed notice under the sentence
+ * (its title as the headline, its sentence and content under it), and the
+ * confirm button is held beside Cancel, since nothing was tried. A
+ * confirmation's `content` is drawn under its sentence (and under the
+ * notice).
  *
  * @example
  * ```tsx
@@ -77,7 +81,10 @@ export function ConfirmDialog({
 
   const isDestructive = state.variant === "destructive";
   const failure = !busy && state.error ? state.error : null;
-  const refusal = (failure && state.refusal ? state.refusal(failure) : null) ?? state.refused ?? null;
+  // Tried and refused: the answer replaces the question.
+  const refusal = failure && state.refusal ? state.refusal(failure) : null;
+  // Known before trying: the question stays, and says why it can't go ahead.
+  const refused = refusal === null ? (state.refused ?? null) : null;
 
   if (refusal) {
     return (
@@ -96,8 +103,14 @@ export function ConfirmDialog({
   return (
     <DialogShell open onOpenChange={handleOpenChange} width="sm">
       <DialogHeader title={state.title} description={state.description} onClose={onCancel} closeDisabled={busy} />
-      {(failure || state.content != null) && (
+      {(failure || refused || state.content != null) && (
         <DialogBody className="stg:flex stg:flex-col stg:gap-3">
+          {refused && (
+            <Notice tone="failed" role="alert" headline={refused.title}>
+              <p className="stg:m-0">{refused.description}</p>
+              {refused.content}
+            </Notice>
+          )}
           {state.content}
           {failure && <ErrorMessage error={failure} title={state.failureTitle} comfort={state.failureComfort} />}
         </DialogBody>
@@ -110,7 +123,7 @@ export function ConfirmDialog({
         <Button
           variant={isDestructive ? "destructive" : "primary"}
           onClick={onConfirm}
-          disabled={busy}
+          disabled={busy || refused !== null}
           aria-busy={busy || undefined}
           icon={busy ? <SpinnerIcon size={14} /> : undefined}
         >

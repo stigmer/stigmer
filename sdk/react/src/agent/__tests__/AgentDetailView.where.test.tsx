@@ -482,8 +482,16 @@ describe("AgentDetailView's Where it runs", () => {
     const { agentDelete } = renderPage({ props: { onDeleted: vi.fn() } });
     expect(await screen.findByText(/It\u2019s refused while Month-end close lists it\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
-    const dialog = (await screen.findByText(/Can.t delete it yet: Month-end close lists it as a subagent/)).closest("dialog") as HTMLElement;
-    expect(within(dialog).queryByRole("button", { name: "Delete", hidden: true })).toBeNull();
+    // The question stays; why it can't go yet is a failed notice under it, Delete held beside Cancel.
+    const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+    const notice = within(dialog).getByRole("alert", { hidden: true });
+    expect(within(notice).getByText("Can\u2019t delete it yet: Month-end close lists it as a subagent.")).toBeTruthy();
+    expect(within(notice).getByText("Remove it there first, or ask Grace Hopper.")).toBeTruthy();
+    expect(within(dialog).getByText("Goes with it")).toBeTruthy();
+    const remove = within(dialog).getByRole("button", { name: "Delete", hidden: true }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    fireEvent.click(remove);
+    expect(within(dialog).getByRole("button", { name: "Cancel", hidden: true }).hasAttribute("data-autofocus")).toBe(true);
     expect(agentDelete).not.toHaveBeenCalled();
   });
 

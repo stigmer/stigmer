@@ -116,8 +116,9 @@ export interface AgentDetailViewProps {
    * Offer the view's own Delete, with where the host goes after: in the
    * menu (last, on the server's `can_delete` yes) and as Where it runs →
    * Everywhere's "Delete…". Its confirmation names the channels and routines
-   * that go with the agent, and opens refused while an agent the viewer can
-   * see still lists it as a subagent; a refusal from the server names each
+   * that go with the agent, and holds Delete, saying why under its question,
+   * while an agent the viewer can see still lists it as a subagent; a
+   * refusal from the server names each
    * agent that does. Called with the deleted agent. Without it, the view
    * offers no Delete, and a host's own in `actions` works as before.
    */
