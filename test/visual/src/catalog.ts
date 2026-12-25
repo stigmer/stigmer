@@ -2693,8 +2693,11 @@ const LISTED: readonly Scene[] = [
     id: "agent-quality-run-more",
     title: "Agent page, Quality, Run evals, more options: Model, A plugin, Only some, Tries each, Stops at, At once and Extra tools as rows",
     widths: ["desktop"],
-    // Read once the rows have opened, the last of them included.
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }, { press: "More options", role: "button" }, { see: "Extra tools" }],
+    // Read once the rows have opened, scrolled to the last of them: the
+    // pop-up's foot stays at the bottom of its scrolling body, and only at
+    // the body's end does it cover no row. The link drawn there has no
+    // hover shade, so the pointer on it changes nothing pictured.
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }, { press: "More options", role: "button" }, { see: "Extra tools" }, { hover: "None.", role: "button" }],
   },
   {
     id: "agent-quality-judge",

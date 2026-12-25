@@ -475,7 +475,7 @@ export function RunEvalsForm({
             </span>
           </OptionRow>
           <OptionRow label="Tries each">
-            <span role="group" aria-label="Tries each" className="stg:inline-flex stg:overflow-hidden stg:rounded-md stg:border stg:border-border stg:text-xs">
+            <span role="group" aria-label="Tries each" className="stg:inline-flex stg:gap-px stg:overflow-hidden stg:rounded-md stg:border stg:border-border stg:bg-border stg:text-xs">
               {TRIES_CHOICES.map(([runs, label]) => (
                 <button
                   key={runs}
@@ -484,8 +484,10 @@ export function RunEvalsForm({
                   disabled={isStarting}
                   onClick={() => setRunsText(runs === 0 ? "" : String(runs))}
                   className={cn(
-                    "stg:border-l stg:border-border stg:px-2.5 stg:py-1 stg:text-xs stg:first:border-l-0 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-                    draft.runs === runs ? "stg:bg-foreground stg:text-background" : "stg:hover:bg-accent",
+                    // The hairlines between the choices are the group's own colour
+                    // showing between them, so no choice draws a border another meets.
+                    "stg:px-2.5 stg:py-1 stg:text-xs stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
+                    draft.runs === runs ? "stg:bg-foreground stg:text-background" : "stg:bg-popover stg:hover:bg-accent",
                   )}
                 >
                   {label}
