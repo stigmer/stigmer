@@ -4,22 +4,30 @@
  * Quality's Cases: the agent's own cases, and apart from them the cases
  * its plugins bring, each with its result on the current version.
  *
- * A row is one case: its name, where it came from (a conversation on a
- * day, files in git, a plugin), and on the current version "Passed 3 of
- * 3", "Failed 2 of 3: <why>", "Not run on this version" (with how it did
- * on the newest older version that ran it), "Running" while a run goes,
- * or "Can't run" with the reason its files give. Find a case narrows by
- * name; All, Failing, Not run and Passing narrow by result, each with its
- * count. The own group comes first and failing cases first within each;
+ * A row is one case: its name in words, where it came from (a
+ * conversation on a day, files in git, a plugin), and on the current
+ * version "Passed 3 of 3", "Failed 2 of 3: <why>", "Not run on this
+ * version" (with how it did on the newest older version that ran it,
+ * "Failed on version 6"), "Running, 1 of 3 tries done" or "Waiting its
+ * turn" while a run goes, "Can't run" with the reason its files give, or
+ * "Can't be read" for a case folder the push couldn't read, with the
+ * push's own sentence. Find a case narrows by name, in words or as its
+ * folder's; All, Failing, Not run and Passing narrow by result, each with
+ * its count; while a run goes, a case it finished counts with its new
+ * result. The own group comes first and failing cases first within each;
  * past 10, a group shows 8 and Show all. The plugins' group says why its
  * cases are counted apart.
  *
- * A banner above says what the newest eval run is doing: running (with
- * Cancel for an editor), stopped at its limit or cancelled (what it found
- * counts; Run the other N), or couldn't start (Try again). An editor adds
+ * A banner above says what the newest eval run is doing: running, in
+ * Runs' words for what it runs (with Cancel for an editor), stopped at its
+ * limit or cancelled (what it found counts; Run the other N), or couldn't
+ * start, in the server's sentence (Try again); or, once a case was just
+ * made from an answer, that it is saved and should fail on this version
+ * (Run this one), until the next run starts. An editor adds
  * a case (`AddCaseDialog`), runs evals, and from More downloads the
  * folder, uploads one and reads the history; a reader downloads and reads
- * the history. A guest is told the cases are the owner's. A case opens in
+ * the history. A guest is told the cases are the owner's. A read that
+ * fails says what failed and that nothing was lost. A case opens in
  * `CaseDialog`. All visual properties flow through `--stgm-*` tokens.
  * Pinned by `__tests__/CasesRoom.test.tsx`.
  *
@@ -30,6 +38,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal, Play, Search, TriangleAlert, X } from "lucide-react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import type { EvalCaseSource } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { EvalRunPartialReason, EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { cn } from "@stigmer/design-tokens";
 import { Button } from "../../button/Button.js";
@@ -40,14 +49,23 @@ import type { UseAgentEvalsReturn } from "../../eval/useAgentEvals.js";
 import { useDownloadAgentEvals } from "../../eval/useDownloadAgentEvals.js";
 import { evalRunVersionOf, formatUsd } from "../../eval-run/eval-view.js";
 import { useCancelEvalRun } from "../../eval-run/useCancelEvalRun.js";
-import { caseKeyOf, type VersionCaseResult, type VersionEval } from "../../score/quality-view.js";
+import { caseKeyOf, caseResultOf, type VersionCaseResult, type VersionEval } from "../../score/quality-view.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
 import { CaseDialog, type OpenedCase } from "./CaseDialog.js";
 import { AddCaseDialog, AddCaseWays, CasesHistoryDialog, UploadCasesDialog, WriteCaseDialog } from "./CaseEditDialogs.js";
-import { ownCaseFromWords, pluginCaseFromWords } from "./case-words.js";
+import {
+  caseMatches,
+  caseTitleOf,
+  ownCaseFromWords,
+  pluginCaseFromWords,
+  resultWordsOf,
+  sentenceOf,
+  tryProgressOf,
+} from "./case-words.js";
 import { finishedIn, isRunning } from "./QualityPicture.js";
 import { RoomHead } from "./RoomHead.js";
-import { guestCasesWords, ofWords, plural } from "./quality-words.js";
+import { runWhatOf, useRunModelNames } from "./RunsRoom.js";
+import { NOTHING_LOST, couldntRead, guestCasesWords, ofWords, plural } from "./quality-words.js";
 import type { UsePluginCasesReturn } from "./useCaseReads.js";
 import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
@@ -76,17 +94,44 @@ export interface CaseRow {
   readonly pluginSlug: string;
   readonly from: string;
   readonly cant: string;
-  /** Its result on the current version, if it has one. */
+  /** Why the push couldn't read the case's folder, in the push's own sentence; empty for a case it read. */
+  readonly unreadable: string;
+  /** Its result on the current version, if it has one: from the run going now once that run finished it. */
   readonly result: VersionCaseResult | undefined;
   /** How it did on the newest older version that ran it, when it has none on this one. */
   readonly older: { readonly hash: string; readonly passed: boolean } | undefined;
   readonly running: boolean;
+  /** While it runs: "Running, 1 of 3 tries done" or "Waiting its turn". */
+  readonly progress: string;
 }
 
 /** Which filter a row falls under. */
 export function filterOf(row: CaseRow): Exclude<CaseFilter, "all"> {
-  if (row.result === undefined || row.running || row.cant !== "") return "not-run";
+  if (row.result === undefined || row.running || row.cant !== "" || row.unreadable !== "") return "not-run";
   return row.result.passed ? "passing" : "failing";
+}
+
+/** The finding kind the push writes for a case folder it couldn't read. */
+const CASE_INVALID = "eval-case-invalid";
+
+/**
+ * The case folder a push finding points at: the path itself, or the folder
+ * holding the file it names (`<case>/case.yaml`, `<case>/prompt.md`,
+ * `<case>/graders/<name>.md`).
+ */
+export function findingCaseDirOf(path: string): string {
+  const graders = path.indexOf("/graders/");
+  if (graders > 0) return path.slice(0, graders);
+  const last = path.lastIndexOf("/");
+  const tail = last < 0 ? path : path.slice(last + 1);
+  return /\.[a-z0-9]+$/i.test(tail) && last > 0 ? path.slice(0, last) : path;
+}
+
+/** Why a case can't run, in words: the server's phrase names a feature Stigmer doesn't run yet. */
+export function cantRunWordsOf(unsupported: string): string {
+  if (unsupported === "") return "";
+  if (unsupported === "plugins") return "It runs with another plugin, which Stigmer doesn\u2019t do yet.";
+  return `Stigmer doesn\u2019t run ${unsupported} yet.`;
 }
 
 /** The rows of every case, the agent's own first, failing first within each set. */
@@ -101,7 +146,20 @@ export function caseRowsOf(input: {
 }): readonly CaseRow[] {
   const { evals, plugins, results, versions, current, running } = input;
   const going = running !== undefined && evalRunVersionOf(running) === current ? running : undefined;
+  const goingId = going?.metadata?.id ?? "";
   const finished = finishedIn(going);
+  // The going run's own case of that name, for its tries and, once finished, its result.
+  const goingCaseOf = (set: "agent" | "plugin", plugin?: { readonly pluginId: string; readonly slug: string }) => {
+    const sources =
+      set === "agent"
+        ? (going?.status?.evals ?? [])
+        : (going?.status?.plugins ?? []).filter(
+            (source) =>
+              plugin !== undefined &&
+              ((plugin.pluginId !== "" && source.pluginId === plugin.pluginId) || source.pluginSlug === plugin.slug),
+          );
+    return (caseName: string) => sources.flatMap((source) => source.cases).find((test) => test.caseName === caseName);
+  };
   // Whether the going run runs this plugin's cases at all.
   const runsPlugin = (plugin: { readonly pluginId: string; readonly slug: string }) =>
     going !== undefined &&
@@ -120,9 +178,13 @@ export function caseRowsOf(input: {
   };
   const rows: CaseRow[] = [];
   const sources = evals?.status?.caseSources ?? [];
+  const ownInGoing = goingCaseOf("agent");
   for (const summary of evals?.status?.cases ?? []) {
     const key = caseKeyOf("agent", "", summary.caseName);
-    const result = resultOf(current, key);
+    const test = ownInGoing(summary.caseName);
+    const isRunningNow = going !== undefined && !finished.has(summary.caseName);
+    const fresh = going !== undefined && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
+    const result = fresh ?? resultOf(current, key);
     rows.push({
       key,
       set: "agent",
@@ -130,10 +192,39 @@ export function caseRowsOf(input: {
       pluginId: "",
       pluginSlug: "",
       from: ownCaseFromWords(summary.caseName, sources),
-      cant: summary.unsupported === "" ? "" : `Stigmer doesn\u2019t run ${summary.unsupported} yet.`,
+      cant: cantRunWordsOf(summary.unsupported),
+      unreadable: "",
       result,
       older: result === undefined ? olderOf(key) : undefined,
-      running: going !== undefined && !finished.has(summary.caseName),
+      running: isRunningNow,
+      progress: isRunningNow ? tryProgressOf(test) || "Waiting its turn" : "",
+    });
+  }
+  // A case folder the push couldn't read: one row per folder, its first finding's sentence.
+  const listed = new Set((evals?.status?.cases ?? []).flatMap((summary) => [summary.path, summary.caseName]));
+  const unreadable = new Map<string, string>();
+  for (const finding of evals?.status?.findings ?? []) {
+    if (finding.kind !== CASE_INVALID) continue;
+    const dir = findingCaseDirOf(finding.path);
+    const name = dir.slice(dir.lastIndexOf("/") + 1);
+    if (name === "" || listed.has(dir) || listed.has(name) || unreadable.has(dir)) continue;
+    unreadable.set(dir, finding.message);
+  }
+  for (const [dir, message] of unreadable) {
+    const caseName = dir.slice(dir.lastIndexOf("/") + 1);
+    rows.push({
+      key: caseKeyOf("agent", "", `\u0000${dir}`),
+      set: "agent",
+      caseName,
+      pluginId: "",
+      pluginSlug: "",
+      from: "From files in git",
+      cant: "",
+      unreadable: sentenceOf(message) === "" ? "Its files couldn\u2019t be read." : message.trim().replace(/\.?$/, "."),
+      result: undefined,
+      older: undefined,
+      running: false,
+      progress: "",
     });
   }
   for (const plugin of plugins) {
@@ -141,7 +232,14 @@ export function caseRowsOf(input: {
       // A plugin's case is known by the plugin's id in a result, else its slug.
       const byId = caseKeyOf("plugin", plugin.pluginId, summary.caseName);
       const bySlug = caseKeyOf("plugin", plugin.slug, summary.caseName);
-      const result = resultOf(current, byId) ?? resultOf(current, bySlug);
+      const isRunningNow =
+        runsPlugin(plugin) && !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName);
+      const test = runsPlugin(plugin) ? goingCaseOf("plugin", plugin)(summary.caseName) : undefined;
+      const fresh =
+        !isRunningNow && test !== undefined
+          ? caseResultOf(test, { set: "plugin", plugin: plugin.pluginId || plugin.slug, slug: plugin.slug }, goingId)
+          : undefined;
+      const result = fresh ?? resultOf(current, byId) ?? resultOf(current, bySlug);
       rows.push({
         key: byId,
         set: "plugin",
@@ -149,10 +247,12 @@ export function caseRowsOf(input: {
         pluginId: plugin.pluginId,
         pluginSlug: plugin.slug,
         from: pluginCaseFromWords(plugin.slug),
-        cant: summary.unsupported === "" ? "" : `Stigmer doesn\u2019t run ${summary.unsupported} yet.`,
+        cant: cantRunWordsOf(summary.unsupported),
+        unreadable: "",
         result,
         older: result === undefined ? (olderOf(byId) ?? olderOf(bySlug)) : undefined,
-        running: runsPlugin(plugin) && !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName),
+        running: isRunningNow,
+        progress: isRunningNow ? tryProgressOf(test) || "Waiting its turn" : "",
       });
     }
   }
@@ -190,6 +290,10 @@ export interface CasesRoomProps {
   /** Says the cases or their runs changed. */
   readonly onChanged: () => void;
   readonly onNavigateToRun?: (runId: string) => void;
+  /** A case just made from an answer: the banner says it is saved and offers Run this one. */
+  readonly justMade?: string;
+  /** Opens the agent's instructions to change them, from a failing case of its own; offered when given. */
+  readonly onChangeInstructions?: () => void;
 }
 
 type CasesPop = "add" | "write" | "upload" | "history" | null;
@@ -213,6 +317,8 @@ export function CasesRoom({
   onFromAnswer,
   onChanged,
   onNavigateToRun,
+  justMade,
+  onChangeInstructions,
 }: CasesRoomProps) {
   const agentId = agent.metadata?.id ?? "";
   const [query, setQuery] = useState("");
@@ -331,10 +437,12 @@ export function CasesRoom({
     return (
       <>
         {head}
-        <Card>
-          <p className="stg:m-0 stg:text-sm">Couldn&apos;t read the cases. The rest of Quality doesn&apos;t depend on them.</p>
-          <ErrorMessage error={evals.error} retry={evals.refetch} />
-        </Card>
+        <ErrorMessage
+          error={evals.error}
+          title={couldntRead("the cases")}
+          comfort={`${NOTHING_LOST} The rest of Quality doesn\u2019t depend on it.`}
+          retry={evals.refetch}
+        />
       </>
     );
   }
@@ -364,15 +472,17 @@ export function CasesRoom({
   const counts: Record<CaseFilter, number> = { all: rows.length, failing: 0, "not-run": 0, passing: 0 };
   for (const row of rows) counts[filterOf(row)] += 1;
   const needle = query.trim().toLowerCase();
-  const shown = rows.filter(
-    (row) => (filter === "all" || filterOf(row) === filter) && (needle === "" || row.caseName.toLowerCase().includes(needle)),
-  );
+  const shown = rows.filter((row) => (filter === "all" || filterOf(row) === filter) && caseMatches(row.caseName, needle));
   const opened = rows.find((row) => row.set === "agent" && row.caseName === openCase) ?? rows.find((row) => row.key === openCase);
 
   return (
     <>
       {head}
-      <RunBanner latest={latest} current={current} canEdit={canEdit} ownCount={own.length} onRunEvals={onRunEvals} onChanged={onChanged} />
+      {justMade !== undefined && !going ? (
+        <MadeBanner canEdit={canEdit} onRun={() => onRunOne(justMade)} />
+      ) : (
+        <RunBanner latest={latest} current={current} canEdit={canEdit} ownCount={own.length} onRunEvals={onRunEvals} onChanged={onChanged} />
+      )}
       {downloader.error !== null && <ErrorMessage error={downloader.error} />}
       <div className="stg:overflow-hidden stg:rounded-lg stg:border stg:border-border">
         <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2 stg:border-b stg:border-border stg:px-4 stg:py-2.5">
@@ -407,7 +517,7 @@ export function CasesRoom({
           const group = shown.filter((row) => row.set === set);
           if (group.length === 0) return null;
           const all = rows.filter((row) => row.set === set);
-          const ran = all.filter((row) => row.result !== undefined);
+          const ran = all.filter((row) => row.result !== undefined && !row.running && row.cant === "" && row.unreadable === "");
           const passing = ran.filter((row) => row.result?.passed === true).length;
           const cut = showAll[set] || group.length <= GROUP_ALL_UP_TO ? group.length : GROUP_CUT;
           return (
@@ -434,11 +544,12 @@ export function CasesRoom({
                   <li key={row.key} className="stg:border-b stg:border-border stg:last:border-b-0">
                     <button
                       type="button"
+                      disabled={row.unreadable !== ""}
                       onClick={() => onOpenCase(row.set === "agent" ? row.caseName : row.key)}
                       className="stg:grid stg:w-full stg:grid-cols-1 stg:gap-1 stg:px-4 stg:py-2.5 stg:text-left stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:sm:grid-cols-2 stg:sm:gap-4"
                     >
                       <span className="stg:flex stg:min-w-0 stg:flex-col">
-                        <span className="stg:break-words stg:text-sm stg:font-medium">{row.caseName}</span>
+                        <span className="stg:break-words stg:text-sm stg:font-medium">{caseTitleOf(row.caseName)}</span>
                         <span className="stg:text-xs stg:text-muted-foreground">{row.from}</span>
                       </span>
                       <CaseResult row={row} labelOf={labelOf} />
@@ -462,20 +573,32 @@ export function CasesRoom({
       </div>
       <CaseDialog
         agentId={agentId}
-        opened={opened === undefined ? null : openedOf(opened)}
+        opened={
+          opened === undefined
+            ? null
+            : openedOf(
+                opened,
+                opened.set === "agent"
+                  ? (evals.evals?.status?.caseSources ?? []).filter((each) => each.caseName === opened.caseName).at(-1)
+                  : undefined,
+              )
+        }
+        evalsAudit={evals.evals?.status?.audit}
+        evalsDigest={evals.evals?.status?.digest ?? ""}
         onClose={() => onOpenCase(undefined)}
         canEdit={canEdit}
         going={going}
         onRunOne={onRunOne}
         onChanged={onChanged}
         onNavigateToRun={onNavigateToRun}
+        {...(onChangeInstructions !== undefined ? { onChangeInstructions } : {})}
       />
       {dialogs}
     </>
   );
 }
 
-function openedOf(row: CaseRow): OpenedCase {
+function openedOf(row: CaseRow, source: EvalCaseSource | undefined): OpenedCase {
   return {
     set: row.set,
     caseName: row.caseName,
@@ -483,6 +606,8 @@ function openedOf(row: CaseRow): OpenedCase {
     from: row.from,
     cant: row.cant === "" ? undefined : row.cant,
     runId: row.result?.runId ?? "",
+    passed: row.result?.passed,
+    ...(source !== undefined ? { conversation: { sessionId: source.sessionId, runId: source.runId } } : {}),
   };
 }
 
@@ -503,6 +628,16 @@ function Dot({ tone }: { readonly tone: "ok" | "fail" | "none" }) {
 }
 
 function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf: VersionNamer }) {
+  if (row.unreadable !== "") {
+    return (
+      <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
+        <Dot tone="none" />
+        <span>
+          Can&apos;t be read. <span className="stg:text-muted-foreground">{row.unreadable}</span>
+        </span>
+      </span>
+    );
+  }
   if (row.cant !== "") {
     return (
       <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
@@ -514,10 +649,15 @@ function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf:
     );
   }
   if (row.running) {
-    return (
+    return row.progress === "Waiting its turn" ? (
+      <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm stg:text-muted-foreground">
+        <Dot tone="none" />
+        {row.progress}
+      </span>
+    ) : (
       <span className="stg:flex stg:items-center stg:gap-2 stg:text-sm">
         <span aria-hidden className="stg:size-2.5 stg:animate-spin stg:rounded-full stg:border-2 stg:border-border stg:border-t-foreground stg:motion-reduce:animate-none" />
-        Running
+        {row.progress}
       </span>
     );
   }
@@ -525,7 +665,7 @@ function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf:
     return (
       <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
         <Dot tone={row.result.passed ? "ok" : "fail"} />
-        {row.result.passed ? "Passed" : "Failed"} on this version
+        <span className="stg:min-w-0 stg:break-words">{resultWordsOf(row.result, { why: true })}</span>
       </span>
     );
   }
@@ -536,7 +676,7 @@ function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf:
         Not run on this version
         {row.older !== undefined && (
           <span className="stg:text-xs stg:text-muted-foreground">
-            {row.older.passed ? "Passed" : "Failed"} on {labelOf(row.older.hash)}
+            {row.older.passed ? "Passed" : "Failed"} on {labelOf(row.older.hash).replace(/^Version /, "version ")}
           </span>
         )}
       </span>
@@ -561,6 +701,7 @@ function RunBanner({
   readonly onChanged: () => void;
 }) {
   const canceller = useCancelEvalRun();
+  const modelNames = useRunModelNames(latest);
   if (latest === undefined || evalRunVersionOf(latest) !== current) return null;
   const phase = latest.status?.phase;
   const id = latest.metadata?.id ?? "";
@@ -575,7 +716,8 @@ function RunBanner({
   let action: ReactNode = null;
   if (isRunning(latest)) {
     tone = "spin";
-    title = "Running.";
+    const what = runWhatOf(latest, { modelNames });
+    title = `Running ${what.charAt(0).toLowerCase()}${what.slice(1)}.`;
     line = `${ofWords(latest.status?.triesFinished ?? 0, latest.status?.triesTotal ?? 0)} tries done, ${formatUsd(latest.status?.costUsd ?? 0)} so far. You can leave this page.`;
     action = canEdit ? (
       <Button
@@ -591,7 +733,9 @@ function RunBanner({
     const cancelled = latest.status?.partialReason === EvalRunPartialReason.cancelled;
     tone = cancelled ? "plain" : "warn";
     title = cancelled ? "The last eval run was cancelled." : `Stopped at the ${formatUsd(latest.spec?.maxCostUsd ?? 0)} limit.`;
-    line = `${plural(ran.length, "case")} had finished, and what ${ran.length === 1 ? "it" : "they"} found counts. ${notRun.length} didn\u2019t run.`;
+    line = cancelled
+      ? `${plural(ran.length, "case")} had finished, and what ${ran.length === 1 ? "it" : "they"} found counts. ${notRun.length} didn\u2019t run.`
+      : `${ofWords(ran.length, ran.length + notRun.length)} cases ran, and what ${ran.length === 1 ? "it" : "they"} found counts. ${notRun.length} didn\u2019t run.`;
     action =
       canEdit && notRun.length > 0 ? (
         <Button variant="outline" size="xs" onClick={() => onRunEvals(notRun)}>
@@ -601,7 +745,8 @@ function RunBanner({
   } else if (phase === EvalRunPhase.failed) {
     tone = "fail";
     title = "The last eval run couldn\u2019t start.";
-    line = `${latest.status?.error ? `${latest.status.error}. ` : ""}Nothing ran and nothing was charged. The results below are from before.`;
+    const why = sentenceOf(latest.status?.error ?? "");
+    line = `${why === "" ? "" : `${why} `}Nothing ran and nothing was charged. The results below are from before.`;
     action =
       canEdit && ownCount > 0 ? (
         <Button variant="outline" size="xs" onClick={() => onRunEvals()}>
@@ -631,6 +776,23 @@ function RunBanner({
       </p>
       {action}
       {canceller.error !== null && <span className="stg:text-xs stg:text-destructive">{canceller.error.message}</span>}
+    </div>
+  );
+}
+
+/** The banner once a case was just made from an answer: saved, should fail on this version, Run this one. */
+function MadeBanner({ canEdit, onRun }: { readonly canEdit: boolean; readonly onRun: () => void }) {
+  return (
+    <div role="status" className="stg:flex stg:items-start stg:gap-3 stg:rounded-lg stg:border stg:border-border stg:px-4 stg:py-3">
+      <p className="stg:m-0 stg:min-w-0 stg:flex-1 stg:text-sm">
+        <span className="stg:font-medium">Saved as a case.</span>{" "}
+        <span className="stg:text-muted-foreground">It asks the same question, so on this version it should fail. Run it to be sure.</span>
+      </p>
+      {canEdit && (
+        <Button size="xs" onClick={onRun}>
+          Run this one
+        </Button>
+      )}
     </div>
   );
 }

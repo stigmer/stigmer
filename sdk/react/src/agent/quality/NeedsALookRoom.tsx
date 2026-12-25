@@ -9,8 +9,10 @@
  * it, each problem, then its day and version. At the right, for an editor
  * of the agent in its own organization, Make a case (a pop-up holding the
  * answer's own Make a test case panel), or the case already made from the
- * answer, by name, which opens it in Cases. Another member's note stays
- * theirs.
+ * answer, by name, which opens it in Cases, with how that case does on the
+ * current version ("passes now", "fails 2 of 3"). Each problem reads as a
+ * muted lead naming what found it ("Automatic check:", "Your thumbs
+ * down:") and its words. Another member's note stays theirs.
  *
  * Narrowed to one version (from a column of the picture, or Versions), a
  * chip names the version with a way back to every version, and a line
@@ -22,7 +24,8 @@
  * only once every row read is shown. Empty, it says what will
  * land here, and when every problem is in a conversation only others can
  * open, says that. A guest, or someone who can't edit the agent, reads
- * who makes cases. All visual properties flow through `--stgm-*` tokens.
+ * who makes cases. A read that fails says which read failed and that
+ * nothing was lost. All visual properties flow through `--stgm-*` tokens.
  * Pinned by `__tests__/NeedsALookRoom.test.tsx`.
  */
 
@@ -37,7 +40,7 @@ import { Button } from "../../button/Button.js";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
 import { LoadingRegion } from "../../internal/LoadingRegion.js";
 import { useActiveOrgId, useOrg } from "../../organization/OrgProvider.js";
-import { flaggedWhyOf, utcDayOf } from "../../score/quality-view.js";
+import { flaggedWhyPartsOf, utcDayOf } from "../../score/quality-view.js";
 import { FEEDBACK_METRIC, JUDGE_METRIC, type ViewerIdentity } from "../../score/score-view.js";
 import { useConversationTitle } from "../../score/useConversationTitle.js";
 import { useFlaggedRuns } from "../../score/useFlaggedRuns.js";
@@ -45,7 +48,8 @@ import { testOfRun, useSessionTestCases } from "../../score/useSessionTestCases.
 import type { VersionNamer } from "../../score/useVersionName.js";
 import { MakeTestDialog } from "./MakeTestDialog.js";
 import { RoomHead } from "./RoomHead.js";
-import { PICTURE_DAYS, ofWords, plural } from "./quality-words.js";
+import { NOTHING_LOST, PICTURE_DAYS, couldntRead, ofWords, plural } from "./quality-words.js";
+import { caseTitleOf } from "./case-words.js";
 import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 import { cn } from "@stigmer/design-tokens";
@@ -71,6 +75,10 @@ export interface NeedsALookRoomProps {
   readonly onOpenCase: (caseName: string) => void;
   /** Called once a case is made or run from an answer. */
   readonly onCasesChanged?: () => void;
+  /** Called with the case's name once a case is saved from an answer; Cases then says it was just made. */
+  readonly onCaseMade?: (caseName: string) => void;
+  /** How one of the agent's own cases does on the current version: "passes now", "fails 2 of 3", "not run on this version", "can't run now". */
+  readonly caseStateOf?: (caseName: string) => string;
 }
 
 /** One answer and its problems, in the list's order. */
@@ -124,6 +132,8 @@ export function NeedsALookRoom({
   onOpenEvalRun,
   onOpenCase,
   onCasesChanged,
+  onCaseMade,
+  caseStateOf,
 }: NeedsALookRoomProps) {
   const agentId = agent.metadata?.id ?? "";
   const { isLoading: orgLoading } = useOrg();
@@ -133,7 +143,7 @@ export function NeedsALookRoom({
   // How many rows were asked for, for the version shown when they were;
   // another version starts again at the first rows.
   const [asked, setAsked] = useState<{ readonly version: string | undefined; readonly rows: number } | null>(null);
-  const [making, setMaking] = useState<Answer | null>(null);
+  const [making, setMaking] = useState<(Answer & { readonly title: string }) | null>(null);
   const { account } = useWhoAmI();
   const who: ViewerIdentity | null =
     account === null ? null : { accountId: account.metadata?.id ?? "", subject: account.spec?.idpId ?? "" };
@@ -151,7 +161,7 @@ export function NeedsALookRoom({
   const head = (
     <RoomHead
       title="Needs a look"
-      line={`Answers someone marked down, or that failed a check or the judge.${!flagged.isLoading && n > 0 ? " Only the ones you can open are listed." : ""}`}
+      line={`Answers someone marked down, or that failed a check or the judge.${!flagged.isLoading && (n > 0 || flagged.error !== null) ? " Only the ones you can open are listed." : ""}`}
       aside={
         flagged.isLoading || flagged.error !== null || n === 0 ? undefined : (
           <span className="stg:text-sm stg:tabular-nums stg:text-muted-foreground">
@@ -213,7 +223,12 @@ export function NeedsALookRoom({
   } else if (flagged.error !== null) {
     body = (
       <div className="stg:p-4">
-        <ErrorMessage error={flagged.error} retry={flagged.refetch} />
+        <ErrorMessage
+          error={flagged.error}
+          title={couldntRead("the answers that need a look")}
+          comfort={NOTHING_LOST}
+          retry={flagged.refetch}
+        />
       </div>
     );
   } else if (n === 0) {
@@ -261,8 +276,9 @@ export function NeedsALookRoom({
               makes={makes}
               caseReadable={!viewer.guest}
               onNavigateToRun={onNavigateToRun}
-              onMake={() => setMaking(answer)}
+              onMake={(title) => setMaking({ ...answer, title })}
               onOpenCase={onOpenCase}
+              {...(caseStateOf !== undefined ? { caseStateOf } : {})}
             />
           ))}
         </ul>
@@ -314,7 +330,10 @@ export function NeedsALookRoom({
           onClose={() => setMaking(null)}
           runId={making.runId}
           sessionId={making.sessionId}
+          title={making.title}
+          at={making.at}
           onChanged={onCasesChanged}
+          {...(onCaseMade !== undefined ? { onSaved: onCaseMade } : {})}
           onOpenEvalRun={onOpenEvalRun}
           onNavigateToRun={onNavigateToRun}
         />
@@ -327,14 +346,14 @@ export function NeedsALookRoom({
 function ProblemLine({ score, mine }: { readonly score: Score; readonly mine: boolean }) {
   const metric = score.spec?.metric ?? "";
   const Icon = metric === FEEDBACK_METRIC ? ThumbsDown : metric === JUDGE_METRIC ? Eye : TriangleAlert;
+  const { lead, words } = flaggedWhyPartsOf(score, mine);
   return (
     <p className="stg:m-0 stg:flex stg:items-start stg:gap-1.5 stg:text-sm stg:text-foreground">
       <Icon aria-hidden className="stg:mt-0.5 stg:size-3.5 stg:shrink-0 stg:text-muted-foreground" />
       <span>
-        {metric !== FEEDBACK_METRIC && (
-          <span className="stg:text-muted-foreground">{metric === JUDGE_METRIC ? "AI judge, " : "Automatic check, "}</span>
-        )}
-        {flaggedWhyOf(score, mine)}
+        {lead !== "" && <span className="stg:text-muted-foreground">{lead}</span>}
+        {lead !== "" && " "}
+        {words}
       </span>
     </p>
   );
@@ -350,6 +369,7 @@ function AnswerRow({
   onNavigateToRun,
   onMake,
   onOpenCase,
+  caseStateOf,
 }: {
   readonly answer: Answer;
   readonly who: ViewerIdentity | null;
@@ -358,8 +378,10 @@ function AnswerRow({
   readonly makes: boolean;
   readonly caseReadable: boolean;
   readonly onNavigateToRun?: (runId: string) => void;
-  readonly onMake: () => void;
+  /** Opens Make a case, with the conversation's title as read. */
+  readonly onMake: (title: string) => void;
   readonly onOpenCase: (caseName: string) => void;
+  readonly caseStateOf?: (caseName: string) => string;
 }) {
   const title = useConversationTitle(answer.sessionId, answer.runId);
   const { cases } = useSessionTestCases(caseReadable && answer.sessionId !== "" ? answer.sessionId : null);
@@ -393,15 +415,20 @@ function AnswerRow({
       </div>
       <div className="stg:flex stg:shrink-0 stg:flex-col stg:items-end stg:gap-0.5 stg:max-sm:items-start">
         {made !== undefined ? (
-          <button
-            type="button"
-            onClick={() => onOpenCase(made.caseName)}
-            className="stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
-          >
-            Case: {made.caseName}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => onOpenCase(made.caseName)}
+              className="stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+            >
+              Case: {caseTitleOf(made.caseName).toLowerCase()}
+            </button>
+            {caseStateOf !== undefined && caseStateOf(made.caseName) !== "" && (
+              <span className="stg:text-xs stg:text-muted-foreground">{caseStateOf(made.caseName)}</span>
+            )}
+          </>
         ) : makes ? (
-          <Button variant="outline" size="xs" onClick={onMake} aria-label={`Make a case from \u201c${title.text}\u201d`}>
+          <Button variant="outline" size="xs" onClick={() => onMake(title.known ? title.text : "")} aria-label={`Make a case from \u201c${title.text}\u201d`}>
             Make a case
           </Button>
         ) : null}

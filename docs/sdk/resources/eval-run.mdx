@@ -615,7 +615,7 @@ EvalRunStatus holds an eval run's progress and results: per plugin, per case, pe
   type={{
     phase: { type: "EvalRunPhase", description: "Where the eval run is.", typeDescriptionLink: "#evalrunphase" },
     partialReason: { type: "EvalRunPartialReason", description: "Why a partial eval run stopped early; unspecified otherwise.", typeDescriptionLink: "#evalrunpartialreason" },
-    error: { type: "string", description: "One sentence naming what failed when the phase is failed, as in \"the plugins' evals could not be read\"; empty otherwise." },
+    error: { type: "string", description: "One sentence naming what failed when the phase is failed, as in \"the cases' files could not be read\"; empty otherwise." },
     agentVersionHash: { type: "string", description: "The agent version every try ran, as a version hash; empty on an eval run of a plugin, whose tries run the built-in assistant." },
     plugins: { type: "EvalRunPlugin[]", description: "Every plugin a try loads: the plugins the agent version attaches, in the agent's order, then the compared plugin when the agent does not attach it; on an eval run of a plugin, that plugin alone.", typeDescriptionLink: "#evalrunplugin" },
     aggregates: { type: "EvalRunAggregates", description: "The totals over every case that ran, a plugin's or an Eval's.", typeDescriptionLink: "#evalrunaggregates" },

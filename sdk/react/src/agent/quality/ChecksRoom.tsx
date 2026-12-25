@@ -238,6 +238,7 @@ export function ChecksRoom({ agent, viewer, editable, modelsHubHref, days, onDay
         description="It reads a finished run, asks four questions and gives a reason for each. It can be wrong: treat a grade as a reason to look closer."
         bodyLabel="The AI judge's settings"
         width="2xl"
+        footer={false}
       >
         {open && (
           <JudgeSettingsForm
@@ -245,6 +246,8 @@ export function ChecksRoom({ agent, viewer, editable, modelsHubHref, days, onDay
             agent={agent}
             editable={editable && !viewer.guest}
             modelsHubHref={modelsHubHref}
+            orgName={viewer.guest ? (viewer.owner ?? "") : org === "your organization" ? "" : org}
+            onClose={close}
           />
         )}
       </QualityDialog>

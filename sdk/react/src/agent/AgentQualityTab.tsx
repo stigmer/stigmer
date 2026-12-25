@@ -134,17 +134,25 @@ export function QualityRoomsView({
   onOpenVersions,
   className,
   evalsOnly = false,
-}: AgentQualityTabProps & { readonly evalsOnly?: boolean }) {
+  onChangeInstructions,
+}: AgentQualityTabProps & {
+  readonly evalsOnly?: boolean;
+  /** Opens the agent's instructions to change them, from a failing case: the agent page's Overview with its editor open. */
+  readonly onChangeInstructions?: () => void;
+}) {
   const [ownPlace, setOwnPlace] = useState<QualityPlace>(() =>
     initialEvalRunId !== undefined && initialEvalRunId !== ""
       ? { room: "runs", evalRunId: initialEvalRunId }
       : { room: evalsOnly ? "cases" : "overview" },
   );
   const place = givenPlace ?? ownPlace;
+  // A case just made from an answer: Cases says so until the next run starts or the room is left.
+  const [justMade, setJustMade] = useState<string | undefined>(undefined);
   const go = useCallback(
     (next: QualityPlace) => {
       if (givenPlace === undefined) setOwnPlace(next);
       onPlaceChange?.(next);
+      if (next.room !== "cases") setJustMade(undefined);
       if (next.evalRunId !== undefined && next.evalRunId !== place.evalRunId) onOpenEval?.(next.evalRunId);
     },
     [givenPlace, onPlaceChange, onOpenEval, place.evalRunId],
@@ -274,7 +282,17 @@ export function QualityRoomsView({
 
   const groups = evalsOnly ? allGroups.slice(2) : allGroups;
 
+  // How one of the agent's own cases does on the current version, as Needs a look says it beside the case made from an answer.
+  const caseStateOf = (caseName: string): string => {
+    const row = rows.find((each) => each.set === "agent" && each.caseName === caseName);
+    if (row === undefined) return "";
+    if (row.cant !== "") return "can\u2019t run now";
+    if (row.running || row.result === undefined) return "not run on this version";
+    return row.result.passed ? "passes now" : `fails ${row.result.tries - row.result.triesPassed} of ${row.result.tries}`;
+  };
+
   const runOne = (caseName: string) => {
+    setJustMade(undefined);
     void starter
       .start({
         name: "",
@@ -323,6 +341,11 @@ export function QualityRoomsView({
                   onOpenEvalRun={(_agentId, evalRunId) => go({ room: "runs", evalRunId })}
                   onOpenCase={(caseName) => go({ room: "cases", caseName })}
                   onCasesChanged={refreshCases}
+                  onCaseMade={(caseName) => {
+                    go({ room: "cases" });
+                    setJustMade(caseName);
+                  }}
+                  caseStateOf={caseStateOf}
                 />
               );
             case "checks":
@@ -357,6 +380,8 @@ export function QualityRoomsView({
                   {...(evalsOnly ? {} : { onFromAnswer: () => go({ room: "needs-a-look" }) })}
                   onChanged={refreshCases}
                   onNavigateToRun={onNavigateToRun}
+                  {...(justMade !== undefined ? { justMade } : {})}
+                  {...(onChangeInstructions !== undefined && !evalsOnly ? { onChangeInstructions } : {})}
                 />
               );
             case "runs":
@@ -372,6 +397,7 @@ export function QualityRoomsView({
                   onOpenRun={(evalRunId) => go({ room: "runs", ...(evalRunId !== undefined ? { evalRunId } : {}) })}
                   onRunEvals={() => setRunForm({})}
                   onNavigateToRun={onNavigateToRun}
+                  {...(evals.evals !== null && !evals.isLoading ? { ownNow: evals.evals.status?.cases.length ?? 0 } : {})}
                 />
               );
             default:
@@ -413,7 +439,7 @@ export function QualityRoomsView({
         open={runForm !== null}
         onClose={() => setRunForm(null)}
         title="Run evals"
-        description="Which cases?"
+        description="Which ones?"
         bodyLabel="What the run asks"
         width="xl"
         footer={false}
@@ -425,8 +451,12 @@ export function QualityRoomsView({
             ownCaseCount={evals.caseCount > 0 ? evals.caseCount : null}
             variant="dialog"
             {...(runForm.only !== undefined ? { only: runForm.only } : {})}
+            ownCaseNames={rows.filter((row) => row.set === "agent" && row.unreadable === "").map((row) => row.caseName)}
+            {...(evals.evals !== null ? { pluginCaseCount: rows.filter((row) => row.set === "plugin").length } : {})}
+            onCancel={() => setRunForm(null)}
             onStarted={(started) => {
               setRunForm(null);
+              setJustMade(undefined);
               runs.refetch();
               go({ room: "runs", evalRunId: started.metadata?.id ?? "" });
             }}

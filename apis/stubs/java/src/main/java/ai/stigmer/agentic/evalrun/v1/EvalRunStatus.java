@@ -131,7 +131,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * One sentence naming what failed when the phase is failed, as in "the
-   * plugins' evals could not be read"; empty otherwise.
+   * cases' files could not be read"; empty otherwise.
    * </pre>
    *
    * <code>string error = 3 [json_name = "error"];</code>
@@ -153,7 +153,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * One sentence naming what failed when the phase is failed, as in "the
-   * plugins' evals could not be read"; empty otherwise.
+   * cases' files could not be read"; empty otherwise.
    * </pre>
    *
    * <code>string error = 3 [json_name = "error"];</code>
@@ -1614,7 +1614,7 @@ java.lang.String defaultValue) {
     /**
      * <pre>
      * One sentence naming what failed when the phase is failed, as in "the
-     * plugins' evals could not be read"; empty otherwise.
+     * cases' files could not be read"; empty otherwise.
      * </pre>
      *
      * <code>string error = 3 [json_name = "error"];</code>
@@ -1635,7 +1635,7 @@ java.lang.String defaultValue) {
     /**
      * <pre>
      * One sentence naming what failed when the phase is failed, as in "the
-     * plugins' evals could not be read"; empty otherwise.
+     * cases' files could not be read"; empty otherwise.
      * </pre>
      *
      * <code>string error = 3 [json_name = "error"];</code>
@@ -1657,7 +1657,7 @@ java.lang.String defaultValue) {
     /**
      * <pre>
      * One sentence naming what failed when the phase is failed, as in "the
-     * plugins' evals could not be read"; empty otherwise.
+     * cases' files could not be read"; empty otherwise.
      * </pre>
      *
      * <code>string error = 3 [json_name = "error"];</code>
@@ -1675,7 +1675,7 @@ java.lang.String defaultValue) {
     /**
      * <pre>
      * One sentence naming what failed when the phase is failed, as in "the
-     * plugins' evals could not be read"; empty otherwise.
+     * cases' files could not be read"; empty otherwise.
      * </pre>
      *
      * <code>string error = 3 [json_name = "error"];</code>
@@ -1690,7 +1690,7 @@ java.lang.String defaultValue) {
     /**
      * <pre>
      * One sentence naming what failed when the phase is failed, as in "the
-     * plugins' evals could not be read"; empty otherwise.
+     * cases' files could not be read"; empty otherwise.
      * </pre>
      *
      * <code>string error = 3 [json_name = "error"];</code>

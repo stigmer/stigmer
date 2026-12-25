@@ -34,6 +34,18 @@
  * why, never a zero; a reason the eval run stopped that a newer server
  * added reads "stopped early".
  *
+ * Two shapes, one component: the section above, the plugin page's; and
+ * the dialog body an agent's Quality draws inside its pop-up (`variant`
+ * `"dialog"`), whose host heads it with the run's day, what it ran and
+ * who started it. The body reads as a list of cases in words: "Passed 3
+ * of 3" or "Failed 2 of 3: <why>" each, With and Without columns when it
+ * compared a plugin, "Running, 1 of 3 tries done" or "Waiting its turn"
+ * while it goes, "Didn't run" for a case a stopped run never reached; why
+ * a run on another model or with a plugin the agent doesn't use isn't the
+ * version's result; "It couldn't start: …" with nothing charged; and
+ * Download results and Close at its foot, with Cancel for an editor while
+ * it runs.
+ *
  * All visual properties flow through `--stgm-*` tokens.
  */
 
@@ -41,6 +53,8 @@ import { toResultDocument } from "@stigmer/client";
 import {
   EvalRunPartialReason,
   EvalRunPhase,
+  EvalRunTryState,
+  type EvalRunCase,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { cn } from "@stigmer/design-tokens";
 import { useDeploymentMode } from "@stigmer/react-core";
@@ -52,6 +66,7 @@ import { Button } from "../button/Button.js";
 import { EvalCaseTable, type EvalCaseTableArms } from "./EvalCaseTable.js";
 import {
   caseProgressOf,
+  comparedPluginOf,
   evalRunLabelOf,
   evalRunSectionsOf,
   formatDelta,
@@ -68,6 +83,10 @@ import { utcMinuteOf } from "../score/quality-view.js";
 import { useCancelEvalRun } from "./useCancelEvalRun.js";
 import { useEvalRun } from "./useEvalRun.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { caseResultOf, measuresVersion, type VersionCaseResult } from "../score/quality-view.js";
+import { caseTitleOf, resultWordsOf, tryProgressOf } from "../agent/quality/case-words.js";
+import { UNSTYLED_LIST } from "../internal/element-resets.js";
 
 /** Props for {@link EvalRunResults}. */
 export interface EvalRunResultsProps {
@@ -94,6 +113,15 @@ export interface EvalRunResultsProps {
    * Evals tab passes its agent's namer. Its short hash when omitted.
    */
   readonly nameVersion?: (hash: string) => string;
+  /**
+   * `"section"` (the default) heads the results itself, as the plugin page
+   * shows them; `"dialog"` is the body of an agent's Quality pop-up,
+   * headed by its host, with its own foot (Download results, Close).
+   * @default "section"
+   */
+  readonly variant?: "section" | "dialog";
+  /** Closes the pop-up the dialog variant sits in; its foot's Close. */
+  readonly onClose?: () => void;
   /** Additional CSS class names for the root element. */
   readonly className?: string;
 }
@@ -115,6 +143,8 @@ export function EvalRunResults({
   onNavigateToRun,
   onChanged,
   nameVersion,
+  variant = "section",
+  onClose,
   className,
 }: EvalRunResultsProps) {
   const { evalRun, isLoading, error, refetch } = useEvalRun(evalRunId);
@@ -175,6 +205,22 @@ export function EvalRunResults({
       "application/json",
     );
   };
+
+  if (variant === "dialog") {
+    return (
+      <EvalRunDialogBody
+        evalRun={evalRun}
+        readError={error}
+        canCancel={canEdit && active}
+        isCancelling={isCancelling}
+        cancelError={cancelError}
+        onCancel={() => void onCancel()}
+        onDownload={onDownload}
+        onClose={onClose}
+        className={className}
+      />
+    );
+  }
 
   return (
     <Section
@@ -316,5 +362,182 @@ function PluginSectionView({
         />
       )}
     </section>
+  );
+}
+
+/** One case's line in the dialog: its title and its result in each arm the run ran. */
+interface DialogCaseRow {
+  readonly key: string;
+  readonly title: string;
+  readonly plugin: string;
+  readonly cells: readonly DialogCell[];
+}
+
+/** One result in words, and how it reads: a pass, a failure, or neither. */
+interface DialogCell {
+  readonly words: string;
+  readonly tone: "ok" | "fail" | "none";
+}
+
+/** A case's result in one arm, in words: graded, running, waiting, or never reached. */
+function dialogCellOf(test: EvalRunCase, result: VersionCaseResult | undefined, active: boolean): DialogCell {
+  if (result !== undefined) return { words: resultWordsOf(result, { why: true }), tone: result.passed ? "ok" : "fail" };
+  const states = test.targets.flatMap((target) => [...(target.withPlugin?.tries ?? []), ...(target.withoutPlugin?.tries ?? [])]);
+  if (active && states.some((attempt) => attempt.state === EvalRunTryState.running || attempt.state === EvalRunTryState.graded)) {
+    return { words: tryProgressOf(test) || "Running", tone: "none" };
+  }
+  if (active) return { words: "Waiting its turn", tone: "none" };
+  return { words: test.notRunReason !== "" ? `Didn\u2019t run: ${test.notRunReason.replace(/\.$/, "")}` : "Didn\u2019t run", tone: "none" };
+}
+
+/**
+ * The run's cases as the dialog lists them: the agent's own first, then
+ * each plugin's, with a second cell for the run without the compared plugin.
+ */
+export function dialogCaseRowsOf(evalRun: EvalRun): readonly DialogCaseRow[] {
+  const runId = evalRun.metadata?.id ?? "";
+  const comparing = isComparing(evalRun);
+  const active = isEvalActive(evalRun);
+  const cellsOf = (test: EvalRunCase, source: { set: "agent" | "plugin"; plugin: string; slug: string }) => {
+    const withCell = dialogCellOf(test, caseResultOf(test, source, runId, "with"), active);
+    return comparing ? [withCell, dialogCellOf(test, caseResultOf(test, source, runId, "without"), active)] : [withCell];
+  };
+  const own = (evalRun.status?.evals ?? []).flatMap((source) =>
+    source.cases.map((test) => ({
+      key: `agent:${test.caseName}`,
+      title: caseTitleOf(test.caseName),
+      plugin: "",
+      cells: cellsOf(test, { set: "agent", plugin: "", slug: "" }),
+    })),
+  );
+  const plugins = (evalRun.status?.plugins ?? []).flatMap((source) =>
+    source.cases.map((test) => ({
+      key: `plugin:${source.pluginId || source.pluginSlug}:${test.caseName}`,
+      title: caseTitleOf(test.caseName),
+      plugin: source.pluginSlug,
+      cells: cellsOf(test, { set: "plugin", plugin: source.pluginId || source.pluginSlug, slug: source.pluginSlug }),
+    })),
+  );
+  return [...own, ...plugins];
+}
+
+/** Why a finished run isn't the version's result, in a sentence; empty when it is. */
+export function notCountedWhyOf(evalRun: EvalRun): string {
+  if (isEvalActive(evalRun) || measuresVersion(evalRun)) return "";
+  if ((evalRun.status?.phase ?? EvalRunPhase.unspecified) === EvalRunPhase.failed && !(evalRun.status?.evals.length || evalRun.status?.plugins.length)) return "";
+  const compared = comparedPluginOf(evalRun);
+  if (compared !== undefined && !compared.attached) {
+    return `This ran with ${compared.pluginSlug}, a plugin this agent doesn\u2019t use, so it isn\u2019t counted as the version\u2019s result.`;
+  }
+  if ((evalRun.spec?.targets.length ?? 0) > 0) {
+    return "This ran on a model this agent doesn\u2019t use, so it isn\u2019t counted as the version\u2019s result.";
+  }
+  return "";
+}
+
+const DOT: Record<DialogCell["tone"], string> = {
+  ok: "stg:bg-status-ready",
+  fail: "stg:bg-status-failed",
+  none: "stg:border stg:border-border",
+};
+
+function Cell({ cell }: { readonly cell: DialogCell }) {
+  return (
+    <span className="stg:flex stg:min-w-0 stg:items-start stg:gap-2 stg:text-sm">
+      <span aria-hidden className={cn("stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full", DOT[cell.tone])} />
+      <span className={cn("stg:min-w-0 stg:break-words", cell.tone === "none" && "stg:text-muted-foreground")}>{cell.words}</span>
+    </span>
+  );
+}
+
+/** The dialog variant's body (the module header). */
+function EvalRunDialogBody({
+  evalRun,
+  readError,
+  canCancel,
+  isCancelling,
+  cancelError,
+  onCancel,
+  onDownload,
+  onClose,
+  className,
+}: {
+  readonly evalRun: EvalRun;
+  readonly readError: Error | null;
+  readonly canCancel: boolean;
+  readonly isCancelling: boolean;
+  readonly cancelError: Error | null;
+  readonly onCancel: () => void;
+  readonly onDownload: () => void;
+  readonly onClose?: () => void;
+  readonly className?: string;
+}) {
+  const rows = dialogCaseRowsOf(evalRun);
+  const comparing = isComparing(evalRun);
+  const compared = comparedPluginOf(evalRun);
+  const why = notCountedWhyOf(evalRun);
+  const startError = (evalRun.status?.error ?? "").trim().replace(/\.$/, "");
+  const columns = comparing ? "minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr) minmax(0,1.4fr)";
+  return (
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
+      {readError !== null && (
+        <p role="status" className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          Couldn\u2019t read the eval run again just now; these are its last results.
+        </p>
+      )}
+      {why !== "" && <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{why}</p>}
+      {rows.length > 0 ? (
+        <div className="stg:overflow-hidden stg:rounded-lg stg:border stg:border-border">
+          {comparing && (
+            <div
+              className="stg:grid stg:gap-x-3 stg:border-b stg:border-border stg:px-4 stg:py-2 stg:text-xs stg:text-muted-foreground"
+              style={{ gridTemplateColumns: columns }}
+            >
+              <span>Case</span>
+              <span>With {compared?.pluginSlug ?? "the plugin"}</span>
+              <span>Without</span>
+            </div>
+          )}
+          <ul aria-label="Its cases" className={cn(UNSTYLED_LIST, "stg:divide-y stg:divide-border")}>
+            {rows.map((row) => (
+              <li key={row.key} className="stg:grid stg:items-start stg:gap-x-3 stg:gap-y-1 stg:px-4 stg:py-2.5" style={{ gridTemplateColumns: columns }}>
+                <span className="stg:min-w-0 stg:break-words stg:text-sm stg:font-medium">
+                  {row.title}
+                  {row.plugin !== "" && <span className="stg:ml-1.5 stg:text-xs stg:font-normal stg:text-muted-foreground">{row.plugin}</span>}
+                </span>
+                {row.cells.map((cell, at) => (
+                  <Cell key={at} cell={cell} />
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : startError !== "" ? (
+        <p className="stg:m-0 stg:text-sm">It couldn\u2019t start: {startError}. Nothing ran and nothing was charged.</p>
+      ) : (
+        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">No case has started yet.</p>
+      )}
+      {cancelError !== null && (
+        <p role="alert" className="stg:m-0 stg:text-xs stg:text-destructive">
+          {cancelError.message}
+        </p>
+      )}
+      <div className="stg:sticky stg:bottom-0 stg:-mx-6 stg:mt-2 stg:flex stg:items-center stg:gap-2 stg:border-t stg:border-border stg:bg-popover stg:px-6 stg:py-3">
+        <Button variant="ghost" size="sm" onClick={onDownload}>
+          Download results
+        </Button>
+        <span className="stg:flex-1" />
+        {canCancel && (
+          <Button variant="outline" size="sm" disabled={isCancelling} onClick={onCancel}>
+            {isCancelling ? "Cancelling\u2026" : "Cancel the run"}
+          </Button>
+        )}
+        {onClose !== undefined && (
+          <Button size="sm" onClick={onClose}>
+            Close
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

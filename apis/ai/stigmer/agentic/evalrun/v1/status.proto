@@ -25,7 +25,7 @@ message EvalRunStatus {
   EvalRunPartialReason partial_reason = 2;
 
   // One sentence naming what failed when the phase is failed, as in "the
-  // plugins' evals could not be read"; empty otherwise.
+  // cases' files could not be read"; empty otherwise.
   string error = 3;
 
   // The agent version every try ran, as a version hash; empty on an eval

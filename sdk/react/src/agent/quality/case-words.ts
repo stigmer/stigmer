@@ -7,20 +7,65 @@
  * an optional "FAIL if …: …") is split back into its two sentences; every
  * other check is said from its type ("It uses Bash.", "Its answer has the
  * text …"). A case's row says where it came from: a conversation on a day
- * (the evals' `case_sources`), files in git, or a plugin.
+ * (the evals' `case_sources`), files in git, or a plugin. A case is named
+ * in words from its folder's name ({@link caseTitleOf}: `late-invoice`
+ * reads "Late invoice"), everywhere Quality names one.
  * Pinned by `__tests__/case-words.test.ts`.
  *
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 
 import type { EvalCaseSource } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { EvalCase, EvalFocus, EvalGrader } from "@stigmer/plugin-package";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { CASE_RUBRIC_GRADER } from "../../eval-run/eval-view.js";
-import { utcDayOf } from "../../score/quality-view.js";
+import { utcDayOf, type VersionCaseResult } from "../../score/quality-view.js";
 
 const PASS_LEAD = /^PASS if the response does this:\s*/;
 const FAIL_LEAD = /^FAIL if [^:]*:\s*/;
+
+/**
+ * A case's name in words, from its folder's name: dashes and underscores
+ * read as spaces, the first letter capitalised. `late-invoice` reads
+ * "Late invoice". The format has no title of its own; the folder's name
+ * is the case's name in every surface, and this is how a person reads it.
+ */
+export function caseTitleOf(caseName: string): string {
+  const words = caseName.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  return words === "" ? caseName : `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+/** Whether a case matches what someone typed to find it: by its name in words or its folder's name. */
+export function caseMatches(caseName: string, needle: string): boolean {
+  const typed = needle.trim().toLowerCase();
+  return typed === "" || caseName.toLowerCase().includes(typed) || caseTitleOf(caseName).toLowerCase().includes(typed);
+}
+
+/** Words ending in "s" that start a clause without being its verb. */
+const NOT_VERBS = new Set(["this", "its", "his", "hers", "ours", "yours", "theirs", "thus", "plus", "less", "unless", "as", "is", "was", "always"]);
+/** Words that start a clause whose subject is left out. */
+const SUBJECTLESS = new Set(["never", "always", "only", "does", "doesn\u2019t", "doesn't"]);
+
+/**
+ * What a good (or bad) answer does, as a person wrote it, as the end of
+ * "It passes if …": its first letter lower-cased (unless its first word
+ * is an acronym or a name with capitals inside it), "it" put first when
+ * the sentence starts with its verb ("Names each trip once." reads "it
+ * names each trip once."), and one full stop at its end. A sentence with
+ * its own subject stays as written: "the invoice is put in March.".
+ */
+export function clauseOf(sentence: string): string {
+  const text = sentence.trim().replace(/[.\s]+$/, "");
+  if (text === "") return "";
+  const first = text.split(/\s/, 1)[0] ?? "";
+  const lower = first.toLowerCase();
+  const keep = /[A-Z]/.test(first.slice(1));
+  const clause = keep ? text : `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  const verbFirst = !keep && (SUBJECTLESS.has(lower) || (/^[a-z]{3,}s$/.test(lower) && !NOT_VERBS.has(lower)));
+  return `${verbFirst ? "it " : ""}${clause}.`;
+}
 
 /** The rubric's two sentences, when the case carries the rubric a case made here carries. */
 export interface CaseRubric {
@@ -102,9 +147,9 @@ export function checkLinesOf(evalCase: EvalCase): readonly string[] {
     lines.push(
       rubric.good === ""
         ? "An AI judge reads the final answer. What a good answer does is still to be written."
-        : `An AI judge reads the final answer. It passes if the answer does this: ${rubric.good}`,
+        : `An AI judge reads the final answer. It passes if ${clauseOf(rubric.good)}`,
     );
-    if (rubric.bad !== "") lines.push(`The same judge fails it if it does this: ${rubric.bad}`);
+    if (rubric.bad !== "") lines.push(`The same judge fails it if ${clauseOf(rubric.bad)}`);
   }
   for (const grader of evalCase.graders) {
     if (rubric !== null && grader.name === CASE_RUBRIC_GRADER) continue;
@@ -158,4 +203,83 @@ export function ownCaseFromWords(caseName: string, sources: readonly EvalCaseSou
 /** Where one of a plugin's cases came from. */
 export function pluginCaseFromWords(slug: string): string {
   return `Came with the plugin ${slug}`;
+}
+
+/**
+ * How a case did in its tries: "Passed 3 of 3", or "Failed 2 of 3" (its
+ * failed tries) and, with `why`, the first failure's reason ("Failed 2 of
+ * 3: put it in April, the month it arrived").
+ */
+export function resultWordsOf(result: VersionCaseResult, options: { readonly why?: boolean } = {}): string {
+  if (result.passed) return `Passed ${result.triesPassed} of ${result.tries}`;
+  const failed = `Failed ${result.tries - result.triesPassed} of ${result.tries}`;
+  return options.why === true && result.why !== "" ? `${failed}: ${result.why}` : failed;
+}
+
+/** One case of one eval run, as the run's status lists it. */
+type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
+
+/**
+ * Where a case stands in a run still going: "Running, 1 of 3 tries done"
+ * once a try started, "Waiting its turn" while every try is pending, and
+ * empty once every try is settled (graded or not graded) or the case
+ * didn't run.
+ */
+export function tryProgressOf(test: RunCase | undefined): string {
+  if (test === undefined || test.notRunReason !== "") return "";
+  const tries = test.targets.flatMap((target) => [
+    ...(target.withPlugin?.tries ?? []),
+    ...(target.withoutPlugin?.tries ?? []),
+  ]);
+  if (tries.length === 0) return "Waiting its turn";
+  const settled = tries.filter(
+    (attempt) => attempt.state === EvalRunTryState.graded || attempt.state === EvalRunTryState.not_graded,
+  ).length;
+  if (settled === tries.length) return "";
+  if (tries.every((attempt) => attempt.state === EvalRunTryState.pending)) return "Waiting its turn";
+  return `Running, ${settled} of ${tries.length} ${tries.length === 1 ? "try" : "tries"} done`;
+}
+
+/** A sentence someone else wrote, as one of ours: its first letter capitalised, one full stop at its end. */
+export function sentenceOf(text: string): string {
+  const trimmed = text.trim().replace(/[.\s]+$/, "");
+  return trimmed === "" ? "" : `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`;
+}
+
+/** What a change to the cases did, as the console writes its version's message. */
+export type CaseChange =
+  | { readonly act: "added"; readonly caseName: string; readonly conversation: string }
+  | { readonly act: "wrote" | "removed"; readonly caseName: string };
+
+/** Joins an added case's words to the conversation it came from; History splits there. */
+const FROM_CONVERSATION = ", from the conversation ";
+
+/**
+ * The version message the console writes for a change to the cases:
+ * "Added Never wrote the report, from the conversation June close",
+ * "Wrote Late invoice", "Removed Late invoice". The server's own default
+ * stays for every other caller.
+ */
+export function caseChangeMessageOf(change: CaseChange): string {
+  const title = caseTitleOf(change.caseName);
+  if (change.act !== "added") return `${change.act === "wrote" ? "Wrote" : "Removed"} ${title}`;
+  const conversation = change.conversation.trim();
+  return conversation === "" ? `Added ${title}, from a conversation` : `Added ${title}${FROM_CONVERSATION}${conversation}`;
+}
+
+/**
+ * One History entry's words from its version's message: the change, sentence-cased,
+ * and the conversation it came from when the console wrote one ("from the
+ * conversation June close"), for the entry's second line. An entry with no
+ * message was pushed.
+ */
+export function historyWordsOf(message: string): { readonly title: string; readonly from: string } {
+  const text = message.trim();
+  if (text === "") return { title: "Pushed", from: "" };
+  const at = text.indexOf(FROM_CONVERSATION);
+  const title = at < 0 ? text : text.slice(0, at);
+  return {
+    title: `${title.charAt(0).toUpperCase()}${title.slice(1)}`,
+    from: at < 0 ? "" : `from the conversation ${text.slice(at + FROM_CONVERSATION.length)}`,
+  };
 }

@@ -7,8 +7,9 @@
  * the current one yet, and the heading says which.
  *
  * Three ways a finished run is checked, each with what it costs and, where
- * there is something to draw, its days ("Day by day" opens a trend of its
- * daily pass rate, a dot marking the day a new version was first seen):
+ * there is something to draw, its days ("Day by day" opens `DayBarsChart`:
+ * each UTC day's failures over its passes, every version, a dashed line on
+ * the day a new version was first seen, and the days with a failure):
  * - The automatic checks, every finished run, free: each of the three
  *   checks with its count ("41 of 42"), the runs it didn't apply to said
  *   ("Doesn't apply to 3 that used no tools"), and how many runs passed
@@ -38,8 +39,7 @@ import type { AgentQualityReport, QualitySummary } from "@stigmer/apis/ai/stigme
 import { getErrorReason } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import { useAgentVersions } from "@stigmer/react-core";
-import { TrendChart } from "../charts/TrendChart.js";
-import type { TrendMarker } from "../charts/trend-layout.js";
+import { DayBarsChart, type DayMark } from "../charts/DayBarsChart.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { useActiveOrgId, useOrg } from "../organization/OrgProvider.js";
@@ -48,8 +48,7 @@ import { SubHeading } from "../resource-detail/headingLevel.js";
 import {
   QUALITY_WINDOWS,
   currentEvaluatorVersionOf,
-  dailyRateSeries,
-  formatPercent,
+  dayCountsSeries,
   metricTallyOf,
   versionChangesOf,
   type QualityWindow,
@@ -224,7 +223,7 @@ export function AgentQualityReportView({
             ? []
             : versionChangesOf(report).map((change) => ({
                 date: change.date,
-                label: `${labelOf(change.agentVersionHash)} first seen`,
+                name: labelOf(change.agentVersionHash).replace(/^Version /, "version "),
               }))
         }
       />
@@ -365,7 +364,7 @@ function Ways({
   readonly judgeOn: boolean;
   readonly judge?: ReactNode;
   readonly judgeTrouble?: ReactNode;
-  readonly markers: readonly TrendMarker[];
+  readonly markers: readonly DayMark[];
 }) {
   const healthVersion = currentEvaluatorVersionOf(summary, RUN_HEALTH_METRIC);
   const health = metricTallyOf(summary, RUN_HEALTH_METRIC, healthVersion ?? undefined);
@@ -376,17 +375,15 @@ function Ways({
   const checkedRuns = (health?.passed ?? 0) + (health?.failed ?? 0);
   const judgedRuns = (judged?.passed ?? 0) + (judged?.failed ?? 0);
   const criterionOf = (tally: typeof health, name: string) => tally?.criteria.find((criterion) => criterion.name === name);
-  const chart = (label: string, metric: string, version: string | null) =>
-    report === null || version === null ? undefined : (
-      <TrendChart
-        label={label}
-        points={dailyRateSeries(report, metric, version)}
-        markers={markers}
-        from={report.fromDate}
-        to={report.toDate}
-        max={1}
-        formatValue={formatPercent}
-        formatCount={(count: number) => `${count} ${count === 1 ? "run" : "runs"}`}
+  const chart = (metric: string, words: readonly [string, string, string, string]) =>
+    report === null ? undefined : (
+      <DayBarsChart
+        label={words[0]}
+        passedWords={words[1]}
+        failedWords={words[2]}
+        failureWords={words[3]}
+        days={dayCountsSeries(report, metric)}
+        marks={markers}
       />
     );
 
@@ -433,14 +430,14 @@ function Ways({
           )
         }
         who="Stigmer looks at every finished run. Free."
-        days={empty ? undefined : chart("Runs that passed every check, each day", RUN_HEALTH_METRIC, healthVersion)}
+        days={empty ? undefined : chart(RUN_HEALTH_METRIC, ["Runs checked", "passed every check", "failed a check", "a failure"])}
       >
         {checks}
       </Way>
       <Way
         name={"People\u2019s thumbs"}
         who="People rate an answer with the thumbs under it, in the console. Free."
-        days={empty || allThumbs === null ? undefined : chart("Thumbs up, each day", FEEDBACK_METRIC, allThumbs.evaluatorVersion)}
+        days={empty || allThumbs === null ? undefined : chart(FEEDBACK_METRIC, ["Thumbs", "thumbs up", "thumbs down", "a thumbs down"])}
       >
         <div className="stg:flex stg:items-start stg:gap-4 stg:py-1">
           <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
@@ -448,7 +445,8 @@ function Ways({
               {thumbsCount > 0 ? `${thumbs?.passed ?? 0} up, ${thumbs?.failed ?? 0} down` : "None yet"}
             </p>
             <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              People using it inside your product or through a chat link aren&apos;t offered thumbs.
+              People using it inside your product or through a chat link aren&apos;t offered thumbs, so an agent used only
+              there stays at none.
             </p>
           </div>
           {thumbsCount > 0 && (
@@ -468,7 +466,7 @@ function Ways({
           )
         }
         who={judge}
-        days={empty || !judgeOn || judgedRuns === 0 ? undefined : chart("Runs the judge passed, each day", JUDGE_METRIC, judgeVersion)}
+        days={empty || !judgeOn || judgedRuns === 0 ? undefined : chart(JUDGE_METRIC, ["Runs the judge read", "passed every question", "failed a question", "a failure"])}
       >
         {judgeTrouble}
         {judgeOn && (judged?.pending ?? 0) > 0 && (

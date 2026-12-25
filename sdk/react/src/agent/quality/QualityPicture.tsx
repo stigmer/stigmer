@@ -38,6 +38,7 @@ import { LoadingRegion } from "../../internal/LoadingRegion.js";
 import { useIsNarrowerThan } from "../../internal/useIsNarrowerThan.js";
 import { evalRunVersionOf } from "../../eval-run/eval-view.js";
 import { caseKeyOf, type VersionEval } from "../../score/quality-view.js";
+import { caseTitleOf } from "./case-words.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
 import {
   GRID_ALL_UP_TO,
@@ -101,16 +102,23 @@ export interface QualityPictureProps {
   readonly onAddCase?: () => void;
 }
 
-/** The versions the picture can draw, oldest first: every version with an answer or a run that ended with none in the window, and the current one. */
+/**
+ * The versions the picture can draw, oldest first: every version with an
+ * answer or a run that ended with none in the window, every version a case
+ * has a result on (so a report that can't be read keeps the cases' grid and
+ * Compare), and the current one.
+ */
 export function pictureVersionsOf(
   report: AgentQualityReport | null,
   versions: readonly VersionEntry[],
   current: string,
+  results: ReadonlyMap<string, VersionEval> = new Map(),
 ): readonly string[] {
   const used = new Set<string>();
   for (const version of report?.versions ?? []) {
     if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
   }
+  for (const hash of results.keys()) if (hash !== "") used.add(hash);
   if (current !== "") used.add(current);
   const order = new Map(versions.map((entry, index) => [entry.id, index]));
   // Newest first in `versions`; a hash it doesn't hold sorts as the oldest.
@@ -255,8 +263,8 @@ export function QualityPicture({
   const reportData = report.kind === "ready" ? report.report : null;
   const results = cases.kind === "ready" ? cases.results : new Map<string, VersionEval>();
   const every = useMemo(
-    () => pictureVersionsOf(reportData, versions, current),
-    [reportData, versions, current],
+    () => pictureVersionsOf(reportData, versions, current, results),
+    [reportData, versions, current, results],
   );
   const shown = every.slice(-shownVersionCount(narrow));
   const summaryOf = (hash: string) =>
@@ -444,7 +452,7 @@ export function QualityPicture({
                   className="stg:grid stg:w-full stg:items-center stg:gap-x-2 stg:rounded stg:py-1 stg:text-left stg:text-sm stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                   style={columns}
                 >
-                  <span className={cn("stg:break-words stg:text-foreground", narrow && "stg:col-span-full")}>{caseName}</span>
+                  <span className={cn("stg:break-words stg:text-foreground", narrow && "stg:col-span-full")}>{caseTitleOf(caseName)}</span>
                   {shown.map((hash) => {
                     const mark = markOf(caseName, hash);
                     return (

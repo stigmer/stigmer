@@ -26,7 +26,7 @@ import type {
   MetricTally,
   QualitySummary,
 } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
-import { comparedPluginOf, evalRunVersionOf } from "../eval-run/eval-view.js";
+import { comparedPluginOf, evalRunVersionOf, tryFailureOf, tryPassed } from "../eval-run/eval-view.js";
 import type { TrendPoint } from "../charts/trend-layout.js";
 import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC } from "./score-view.js";
 import { rubricLabelOf } from "./rubric-labels.js";
@@ -139,34 +139,30 @@ export function criterionNamesOf(
 }
 
 /**
- * A metric's daily pass rate at one evaluator version, oldest first, or one
- * criterion's when `criterion` is given. A day graded only under another
- * version of the metric is a gap (`null`); a day with no grade of the
- * metric, or with no rate at this version (every run not graded, or the
- * criterion not applicable), is left out, so the line joins across it.
+ * A metric's passes and failures each day of the report's window, oldest
+ * first, every evaluator version and every agent version summed; a day
+ * with none counts zero, so the window is whole. Thumbs count up as a pass
+ * and down as a failure.
  */
-export function dailyRateSeries(
+export function dayCountsSeries(
   report: AgentQualityReport,
   metric: string,
-  evaluatorVersion: string,
-  criterion?: string,
-): readonly TrendPoint[] {
-  const points: TrendPoint[] = [];
-  for (const day of report.days) {
-    if (metricTallyOf(day.summary, metric) === null) continue;
-    if (metricTallyOf(day.summary, metric, evaluatorVersion) === null) {
-      points.push({ date: day.date, value: null, count: 0 });
-      continue;
-    }
-    const rate =
-      criterion === undefined
-        ? metricRateOf(day.summary, metric, evaluatorVersion)
-        : criterionRateOf(day.summary, metric, evaluatorVersion, criterion);
-    if (rate !== null) {
-      points.push({ date: day.date, value: rate.rate, count: rate.count });
-    }
+): readonly { readonly date: string; readonly passed: number; readonly failed: number }[] {
+  const byDate = new Map(report.days.map((day) => [day.date, day.summary]));
+  const counts: { date: string; passed: number; failed: number }[] = [];
+  const from = report.fromDate || report.days[0]?.date || "";
+  const to = report.toDate || report.days.at(-1)?.date || "";
+  if (from === "" || to === "") return counts;
+  for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
+    const date = new Date(at).toISOString().slice(0, 10);
+    const tallies = (byDate.get(date)?.metrics ?? []).filter((tally) => tally.metric === metric);
+    counts.push({
+      date,
+      passed: tallies.reduce((sum, tally) => sum + tally.passed, 0),
+      failed: tallies.reduce((sum, tally) => sum + tally.failed, 0),
+    });
   }
-  return points;
+  return counts;
 }
 
 /** The runs graded each day, oldest first. */
@@ -224,34 +220,44 @@ export function metricLabelOf(metric: string): string {
   }
 }
 
+/** Why a run was flagged, as a lead naming what found it and the words it found. */
+export interface FlaggedWhy {
+  /** What found the problem, read muted before the words: "Automatic check:", "AI judge, Did the task:", "Your thumbs down:"; empty when the words stand alone. */
+  readonly lead: string;
+  /** What it found. */
+  readonly words: string;
+}
+
 /**
- * Why a run was flagged, in words, for one who can open it (the flagged
- * list holds only such runs, and the run's own chips show the same
- * reasons): the viewer's own note on their thumbs down ("Your note: …"),
- * else the AI judge's first failing question in its own words with the
- * judge's reason, else the first failed check's reason (its name when it
- * gave none). Another
+ * Why a run was flagged, for one who can open it (the flagged list holds
+ * only such runs, and the run's own chips show the same reasons): the
+ * viewer's own thumbs down and its note ("Your thumbs down:" and the
+ * quoted note), else the AI judge's first failing question with the
+ * judge's reason ("AI judge, Did the task:"), else the first failed
+ * check's reason ("Automatic check:", its name when it gave none). Another
  * member's note stays theirs: their thumbs down reads as one, without it.
  * `mine` says whether the rating is the viewer's (stigmer/stigmer#3667).
  */
-export function flaggedWhyOf(score: Score, mine: boolean): string {
+export function flaggedWhyPartsOf(score: Score, mine: boolean): FlaggedWhy {
   const metric = score.spec?.metric ?? "";
   if (metric === FEEDBACK_METRIC) {
     const note = (score.spec?.comment ?? "").trim();
-    if (!mine) return "Thumbs down from another member.";
-    return note === "" ? "Your rating: thumbs down, with no note." : `Your note: \u201c${note}\u201d`;
+    if (!mine) return { lead: "", words: "Thumbs down from another member" };
+    return note === ""
+      ? { lead: "", words: "Your thumbs down, with no note." }
+      : { lead: "Your thumbs down:", words: `\u201c${note}\u201d` };
   }
   const failed = (score.spec?.criteria ?? []).find(
     (criterion) => criterion.result === CriterionResult.failed,
   );
-  if (failed === undefined) return `${metricLabelOf(metric)}: failed.`;
   // A check's reason names what it saw; the judge's answers its question.
   if (metric === JUDGE_METRIC) {
-    const question = rubricLabelOf(failed.name);
-    return failed.reason === "" ? `${question}: failed.` : `${question}: ${failed.reason}`;
+    if (failed === undefined) return { lead: "AI judge:", words: "failed." };
+    return { lead: `AI judge, ${rubricLabelOf(failed.name)}:`, words: failed.reason === "" ? "failed." : failed.reason };
   }
-  const lead = metricLabelOf(metric);
-  return failed.reason === "" ? `${lead}: ${failed.name} failed.` : `${lead}: ${failed.reason}`;
+  const lead = metric === RUN_HEALTH_METRIC ? "Automatic check:" : `${metricLabelOf(metric)}:`;
+  if (failed === undefined) return { lead, words: "failed." };
+  return { lead, words: failed.reason === "" ? `${failed.name} failed.` : failed.reason };
 }
 
 /**
@@ -371,6 +377,12 @@ export interface VersionCaseResult {
   readonly caseName: string;
   /** Every target that graded it passed. */
   readonly passed: boolean;
+  /** Its graded tries, over every target that graded it: the "3" of "Passed 3 of 3". */
+  readonly tries: number;
+  /** How many of those tries passed. */
+  readonly triesPassed: number;
+  /** Why its first failed try failed, as the case's pop-up says it; empty when none failed. */
+  readonly why: string;
   /** The eval run that graded it. */
   readonly runId: string;
 }
@@ -383,6 +395,49 @@ export interface VersionEval {
   readonly runId: string;
   /** Each case's latest graded result, the agent's own first, in the order first met. */
   readonly cases: readonly VersionCaseResult[];
+}
+
+/** One case of one eval run, as the run's status lists it. */
+type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
+
+/**
+ * One case's graded result in one eval run: passed when every target that
+ * graded it passed, with its graded tries, how many passed and why the
+ * first failed one failed; `undefined` when no target graded it (as the
+ * server's totals count, a target graded at least once). `arm` picks the
+ * tries without the compared plugin, for a run that compares one; the
+ * server judges only the with-plugin arm against its threshold, so the
+ * other arm passes when every graded try did.
+ */
+export function caseResultOf(
+  test: RunCase,
+  source: { readonly set: CaseSet; readonly plugin: string; readonly slug: string },
+  runId: string,
+  arm: "with" | "without" = "with",
+): VersionCaseResult | undefined {
+  if (test.notRunReason !== "") return undefined;
+  const armOf = (target: (typeof test.targets)[number]) => (arm === "with" ? target.withPlugin : target.withoutPlugin);
+  const graded = test.targets.filter(
+    (target) =>
+      target.notRunReason === "" &&
+      armOf(target)?.tries.some((attempt) => attempt.state === EvalRunTryState.graded) === true,
+  );
+  if (graded.length === 0) return undefined;
+  const tries = graded.flatMap((target) =>
+    (armOf(target)?.tries ?? []).filter((attempt) => attempt.state === EvalRunTryState.graded),
+  );
+  const failedTry = tries.find((attempt) => !tryPassed(attempt));
+  return {
+    set: source.set,
+    plugin: source.plugin,
+    ...(source.slug !== "" && { pluginSlug: source.slug }),
+    caseName: test.caseName,
+    passed: arm === "with" ? graded.every((target) => target.passed) : failedTry === undefined,
+    tries: tries.length,
+    triesPassed: tries.filter(tryPassed).length,
+    why: failedTry === undefined ? "" : tryFailureOf(failedTry),
+    runId,
+  };
 }
 
 /** The key a case is known by within a version: its set, its plugin, its name. */
@@ -436,7 +491,8 @@ function foldComplete(fold: VersionFold): boolean {
 /**
  * Each agent version's latest graded result per case, folded from the
  * agent's eval runs newest first, keeping no run itself (a run carries
- * its tries, which can be large). One case run again updates only that
+ * its tries, which can be large): of its tries, only how many were graded,
+ * how many passed, and why the first failed one failed. One case run again updates only that
  * case; a try that was not graded leaves the case's earlier result. Runs
  * that don't measure the version ({@link measuresVersion}) are skipped.
  *
@@ -477,23 +533,10 @@ export class VersionEvals {
       const closed = sourceFold.closed;
       for (const test of source.cases) {
         const key = caseKeyOf(set, plugin, test.caseName);
-        if (test.notRunReason !== "" || fold.cases.has(key)) continue;
+        if (fold.cases.has(key)) continue;
         if (closed !== null && !closed.has(test.caseName)) continue;
-        // As the server's totals count: a target graded at least once.
-        const graded = test.targets.filter(
-          (target) =>
-            target.notRunReason === "" &&
-            target.withPlugin?.tries.some((attempt) => attempt.state === EvalRunTryState.graded) === true,
-        );
-        if (graded.length === 0) continue;
-        fold.cases.set(key, {
-          set,
-          plugin,
-          ...(slug !== "" && { pluginSlug: slug }),
-          caseName: test.caseName,
-          passed: graded.every((target) => target.passed),
-          runId,
-        });
+        const result = caseResultOf(test, { set, plugin, slug }, runId);
+        if (result !== undefined) fold.cases.set(key, result);
       }
       if (closed === null && whole && source.notRunReason === "") {
         sourceFold.closed = new Set(source.cases.map((test) => test.caseName));

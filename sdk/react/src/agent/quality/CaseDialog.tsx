@@ -1,16 +1,21 @@
 "use client";
 
 /**
- * One case, opened from Quality's Cases or the Overview's grid: what it
+ * One case, opened from Quality's Cases or the Overview's grid, titled by
+ * its name in words with its folder's name under it, where it came from
+ * (a conversation by its day and title, files in git, a plugin): what it
  * asks, what a good answer does, how each try is checked, what it works
- * with (its tools, its stand-ins, its files), and its last run on this
- * version, try by try with each failure's reason and a link to the try's
- * conversation. One of the agent's own is read from its files when it
- * opens (`useCaseDetail`); its footer downloads it and, for an editor,
- * removes it (a new version of the evals; its past results stay, the
- * history keeps it) or runs just it. A plugin's case says it comes with
- * the plugin and changes when the plugin does; its files are the plugin's,
- * so the pop-up shows what its last run says of it.
+ * with (its tools, its stand-ins, the files it brings into its tries:
+ * those under its `context.add_dirs`, by their names there), and its last
+ * run on this version, try by try with each failure's reason and a link
+ * to the try's conversation, saying when the agent's cases changed since
+ * that run. One of the agent's own is read from its files when it opens
+ * (`useCaseDetail`); its footer downloads it and, for an editor, removes
+ * it (a new version of the evals; its past results stay, the history
+ * keeps it), offers Change its instructions for one that fails, or runs
+ * just it. A plugin's case says it comes with the plugin and changes when
+ * the plugin does; its files are the plugin's, so the pop-up shows what
+ * its last run says of it.
  * Pinned by `__tests__/CasesRoom.test.tsx`.
  *
  * @internal Not part of the public `@stigmer/react-sdk` API.
@@ -27,8 +32,11 @@ import { useDownloadEvalCase } from "../../eval/useDownloadEvalCase.js";
 import { useRemoveEvalCase } from "../../eval/useRemoveEvalCase.js";
 import { tryFailureOf, tryPassed } from "../../eval-run/eval-view.js";
 import { useEvalRun } from "../../eval-run/useEvalRun.js";
-import { utcMinuteBareOf } from "../../score/quality-view.js";
-import { checkLinesOf, rubricOf, toolsSentenceOf } from "./case-words.js";
+import { utcDayOf, utcMinuteBareOf } from "../../score/quality-view.js";
+import { useConversationTitle } from "../../score/useConversationTitle.js";
+import type { ApiResourceAudit } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
+import type { EvalCase } from "@stigmer/plugin-package";
+import { caseChangeMessageOf, caseTitleOf, checkLinesOf, rubricOf, toolsSentenceOf } from "./case-words.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { useCaseDetail } from "./useCaseReads.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
@@ -46,6 +54,10 @@ export interface OpenedCase {
   readonly cant?: string;
   /** The eval run that last graded it on the current version; empty when none has. */
   readonly runId: string;
+  /** Whether it passed there; absent when it has no result there. */
+  readonly passed?: boolean;
+  /** The conversation it was made from, for one made from an answer. */
+  readonly conversation?: { readonly sessionId: string; readonly runId: string };
 }
 
 /** Props for {@link CaseDialog}. */
@@ -61,6 +73,34 @@ export interface CaseDialogProps {
   /** Says the agent's evals changed (a case removed). */
   readonly onChanged: () => void;
   readonly onNavigateToRun?: (runId: string) => void;
+  /** The agent's evals' audit: when they last changed, for "changed since". */
+  readonly evalsAudit?: ApiResourceAudit;
+  /** The agent's evals' digest now: a run of another digest ran cases that have changed since. */
+  readonly evalsDigest?: string;
+  /** Opens the agent's instructions to change them; offered to an editor for a failing case of its own. */
+  readonly onChangeInstructions?: () => void;
+}
+
+/**
+ * The files a case brings into its tries, by their names within the
+ * folders its `context.add_dirs` lists (`try-run.ts` copies those folders
+ * in); every other file under the case's folder is the case itself.
+ */
+export function broughtFilesOf(evalCase: EvalCase): readonly string[] {
+  const brought: string[] = [];
+  for (const dir of evalCase.context.addDirs) {
+    const root = `${evalCase.dir}/${dir.replace(/\/+$/, "")}/`;
+    for (const file of evalCase.files) if (file.startsWith(root)) brought.push(file.slice(root.length));
+  }
+  return brought;
+}
+
+/** When the agent's evals last changed: the later of their spec's and their status's updates. */
+export function evalsChangedAt(audit: ApiResourceAudit | undefined): Date | null {
+  const stamps = [audit?.specAudit?.updatedAt, audit?.statusAudit?.updatedAt]
+    .filter((stamp) => stamp !== undefined)
+    .map((stamp) => timestampDate(stamp));
+  return stamps.length === 0 ? null : new Date(Math.max(...stamps.map((date) => date.getTime())));
 }
 
 const SECTION_HEAD = "stg:m-0 stg:text-xs stg:font-medium stg:text-muted-foreground";
@@ -75,8 +115,21 @@ function Part({ title, children }: { readonly title: string; readonly children: 
 }
 
 /** One case's pop-up (the module header). */
-export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne, onChanged, onNavigateToRun }: CaseDialogProps) {
+export function CaseDialog({
+  agentId,
+  opened,
+  onClose,
+  canEdit,
+  going,
+  onRunOne,
+  onChanged,
+  onNavigateToRun,
+  evalsAudit,
+  evalsDigest = "",
+  onChangeInstructions,
+}: CaseDialogProps) {
   const own = opened?.set === "agent";
+  const conversation = useConversationTitle(opened?.conversation?.sessionId ?? "", opened?.conversation?.runId ?? "");
   const detail = useCaseDetail(own ? agentId : "", own ? (opened?.caseName ?? "") : "");
   const run = useEvalRun(opened?.runId ?? "");
   const download = useDownloadEvalCase(agentId);
@@ -92,6 +145,7 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
 
   if (opened === null) return null;
 
+  const title = caseTitleOf(opened.caseName);
   const runCase = findRunCase(run.evalRun?.status?.evals ?? [], run.evalRun?.status?.plugins ?? [], opened);
   const created = run.evalRun?.status?.audit?.specAudit?.createdAt;
   const lastRunTitle =
@@ -117,7 +171,7 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
             disabled={remover.isRemoving}
             onClick={() =>
               void remover
-                .remove(opened.caseName)
+                .remove(opened.caseName, caseChangeMessageOf({ act: "removed", caseName: opened.caseName }))
                 .then(() => {
                   onChanged();
                   close();
@@ -125,7 +179,7 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
                 .catch(() => undefined)
             }
           >
-            {remover.isRemoving ? "Removing\u2026" : `Remove ${opened.caseName}`}
+            {remover.isRemoving ? "Removing\u2026" : `Remove ${title}`}
           </Button>
         ) : (
           <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)}>
@@ -139,8 +193,24 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
     </span>
   );
 
+  const runDigest = run.evalRun?.status?.evals[0]?.evalDigest ?? "";
+  const changedAt = evalsChangedAt(evalsAudit);
+  const changedSince = own && runDigest !== "" && evalsDigest !== "" && runDigest !== evalsDigest && changedAt !== null;
+
   const footer = (
     <>
+      {canEdit && own && opened.passed === false && onChangeInstructions !== undefined && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            close();
+            onChangeInstructions();
+          }}
+        >
+          Change its instructions
+        </Button>
+      )}
       <Button variant="outline" size="sm" onClick={close}>
         Close
       </Button>
@@ -161,14 +231,20 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
 
   const evalCase = detail.evalCase;
   const rubric = evalCase === null ? null : rubricOf(evalCase);
+  const brought = evalCase === null ? [] : broughtFilesOf(evalCase);
 
   return (
     <QualityDialog
       open
       onClose={close}
-      title={opened.caseName}
-      description={opened.from}
-      bodyLabel={`The case ${opened.caseName}`}
+      title={title}
+      description={
+        <>
+          <span className="stg:font-mono">{opened.caseName}</span> {"\u00b7"} {opened.from}
+          {conversation.known ? `: ${conversation.text}` : ""}
+        </>
+      }
+      bodyLabel={`The case ${title}`}
       footer={footer}
       footerLeading={footerLeading}
       width="2xl"
@@ -226,7 +302,20 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
                 </p>
               ))}
               <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-                {evalCase.files.length > 0 ? `It brings ${evalCase.files.join(", ")}.` : "It brings no files."}
+                {brought.length > 0 ? (
+                  <>
+                    It brings{" "}
+                    {brought.map((file, at) => (
+                      <span key={file}>
+                        {at === 0 ? "" : at === brought.length - 1 ? " and " : ", "}
+                        <span className="stg:font-mono stg:text-xs">{file}</span>
+                      </span>
+                    ))}
+                    .
+                  </>
+                ) : (
+                  "It brings no files."
+                )}
               </p>
             </Part>
           </>
@@ -242,6 +331,11 @@ export function CaseDialog({ agentId, opened, onClose, canEdit, going, onRunOne,
             <ErrorMessage error={run.error} retry={run.refetch} />
           ) : (
             <TriesList runCase={runCase} onNavigateToRun={onNavigateToRun} />
+          )}
+          {changedSince && (
+            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+              This agent&apos;s cases have changed since: files were pushed on {utcDayOf(changedAt)}.
+            </p>
           )}
         </Part>
       </div>

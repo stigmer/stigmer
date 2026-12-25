@@ -555,7 +555,7 @@
         "type": {
           "kind": "string"
         },
-        "description": "One sentence naming what failed when the phase is failed, as in \"the\n plugins' evals could not be read\"; empty otherwise.",
+        "description": "One sentence naming what failed when the phase is failed, as in \"the\n cases' files could not be read\"; empty otherwise.",
         "required": false
       },
       {

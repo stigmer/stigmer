@@ -23,6 +23,7 @@ import {
 } from "../../internal/DialogShell.js";
 import { Select } from "../../internal/form/index.js";
 import { metricTallyOf, type VersionCaseResult } from "../../score/quality-view.js";
+import { caseTitleOf, resultWordsOf } from "../quality/case-words.js";
 import {
   FEEDBACK_METRIC,
   JUDGE_METRIC,
@@ -292,22 +293,22 @@ function Results({
   );
 }
 
-/** "Passed", "Failed", or "Not run" for a case with no result on a version. */
-function caseCell(result: VersionCaseResult | undefined): string {
-  if (result === undefined) return "Not run";
-  return result.passed ? "Passed" : "Failed";
+/** "Passed 3 of 3", "Failed 2 of 3" (its failed tries), or "Not run" for a case with no result on a version. */
+export function caseCellOf(result: VersionCaseResult | undefined): string {
+  return result === undefined ? "Not run" : resultWordsOf(result);
 }
 
-/** A case's row label: its name, with its plugin's slug for a plugin's (its id only when no slug was recorded). */
+/** A case's row label: its name in words, with its plugin's slug for a plugin's (its id only when no slug was recorded). */
 function caseLabel(result: VersionCaseResult): string {
-  return result.set === "plugin" ? `${result.caseName} (${result.pluginSlug || result.plugin})` : result.caseName;
+  const title = caseTitleOf(result.caseName);
+  return result.set === "plugin" ? `${title} (${result.pluginSlug || result.plugin})` : title;
 }
 
 /** Each case's result on both versions: the agent's own first, a case whose result differs first within each. */
 export function compareCaseRowsOf(
   a: readonly VersionCaseResult[],
   b: readonly VersionCaseResult[],
-): readonly { readonly label: string; readonly first: string; readonly second: string; readonly differs: boolean; readonly own: boolean }[] {
+): readonly { readonly key: string; readonly label: string; readonly first: string; readonly second: string; readonly differs: boolean; readonly own: boolean }[] {
   const keyOf = (result: VersionCaseResult) => JSON.stringify([result.set, result.plugin, result.caseName]);
   const byA = new Map(a.map((result) => [keyOf(result), result]));
   const byB = new Map(b.map((result) => [keyOf(result), result]));
@@ -315,9 +316,12 @@ export function compareCaseRowsOf(
   for (const result of [...b, ...a]) if (!seen.has(keyOf(result))) seen.set(keyOf(result), result);
   return [...seen.entries()]
     .map(([key, result], index) => {
-      const first = caseCell(byA.get(key));
-      const second = caseCell(byB.get(key));
-      return { label: caseLabel(result), first, second, differs: first !== second, own: result.set === "agent", index };
+      const before = byA.get(key);
+      const after = byB.get(key);
+      const first = caseCellOf(before);
+      const second = caseCellOf(after);
+      const differs = (before === undefined) !== (after === undefined) || before?.passed !== after?.passed;
+      return { key, label: caseLabel(result), first, second, differs, own: result.set === "agent", index };
     })
     .sort((x, y) => Number(y.own) - Number(x.own) || Number(y.differs) - Number(x.differs) || x.index - y.index)
     .map(({ index: _index, ...row }) => row);
@@ -337,10 +341,31 @@ function CaseRows({
     second !== undefined ? casesOf(second.id) : [],
   );
   if (rows.length === 0) return null;
+  const own = rows.filter((row) => row.own);
+  const theirs = rows.filter((row) => !row.own);
+  return (
+    <>
+      {own.length > 0 && <CaseTable caption={"This agent\u2019s cases"} rows={own} first={first} second={second} />}
+      {theirs.length > 0 && <CaseTable caption="Came with its plugins" rows={theirs} first={first} second={second} />}
+    </>
+  );
+}
+
+function CaseTable({
+  caption,
+  rows,
+  first,
+  second,
+}: {
+  readonly caption: string;
+  readonly rows: ReturnType<typeof compareCaseRowsOf>;
+  readonly first: VersionEntry | undefined;
+  readonly second: VersionEntry | undefined;
+}) {
   return (
     <table className="stg:w-full stg:text-sm">
       <caption className="stg:pb-1 stg:text-left stg:text-xs stg:font-medium stg:text-muted-foreground">
-        Each case
+        {caption}
       </caption>
       <thead>
         <tr>
@@ -351,7 +376,7 @@ function CaseRows({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} className="stg:border-t stg:border-border">
+          <tr key={row.key} className="stg:border-t stg:border-border">
             <th
               scope="row"
               className={cn(
@@ -361,8 +386,8 @@ function CaseRows({
             >
               {row.label}
             </th>
-            <td className={cn("stg:py-1.5", row.first === "Failed" && "stg:text-status-failed")}>{row.first}</td>
-            <td className={cn("stg:py-1.5", row.second === "Failed" && "stg:text-status-failed")}>{row.second}</td>
+            <td className={cn("stg:py-1.5", row.first.startsWith("Failed") && "stg:text-status-failed")}>{row.first}</td>
+            <td className={cn("stg:py-1.5", row.second.startsWith("Failed") && "stg:text-status-failed")}>{row.second}</td>
           </tr>
         ))}
       </tbody>

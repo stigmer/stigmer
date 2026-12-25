@@ -8,19 +8,24 @@
  * the organization, and the cost limit stops new tries once it is reached.
  *
  * Drawn two ways. As a section (the plugin's Evals tab): every setting in
- * view. In a pop-up (Quality's Cases and Runs):
- * one thing first, whose cases run (the agent's own, and each attached
- * plugin's), then a sentence saying how many cases on which version, how
- * many tries each and where it stops, or that one run is too big (at most
- * 200 cases and 1,000 tries, said before the server says it, from the
- * cases it can count); every other setting under More options. A setting
- * the server would refuse is named under the form as it is typed; that
- * nothing is picked to run is said only once Run evals is pressed.
+ * view. In a pop-up (Quality's Cases and Runs): one thing first, which
+ * cases run, as two rows to tick: the agent's own, by their names in words
+ * (or "The 2 that didn't run" for a rerun), and the cases that came with
+ * its plugins, with how many; then a sentence saying how many cases on
+ * which version, how many tries each and where it stops, or that one run
+ * is too big (at most 200 cases and 1,000 tries, said before the server
+ * says it, from the cases it can count); every other setting under More
+ * options, one row each (Model, A plugin, Only some, Tries each, Stops at,
+ * At once, Extra tools), a row's own field opening under it when asked.
+ * Its foot is Cancel and "Run 5". A setting the server would refuse is
+ * named under the form as it is typed; that nothing is picked to run is
+ * said only once Run is pressed.
  *
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { Play } from "lucide-react";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
 import { Button } from "../button/Button.js";
@@ -37,6 +42,7 @@ import {
   evalFormForAgent,
   evalFormProblem,
   evalRunInputOf,
+  formatUsd,
   parseAllowTools,
   parseCaseTags,
   type EvalFormSettings,
@@ -44,6 +50,7 @@ import {
 } from "./eval-view.js";
 import { EvalModelsField, HINT_CLASS, LABEL_CLASS, NumberField } from "./EvalFormFields.js";
 import { useStartEvalRun } from "./useStartEvalRun.js";
+import { caseTitleOf } from "../agent/quality/case-words.js";
 
 /** The most of the organization's plugins the compare picker lists. */
 const COMPARE_PICKER_PAGE = 100;
@@ -75,6 +82,9 @@ export function RunEvalsForm({
   onStarted,
   variant = "section",
   only,
+  ownCaseNames,
+  pluginCaseCount,
+  onCancel,
 }: {
   readonly subject: EvalSubjectRef;
   /** On an agent, the slugs of the plugins it attaches. */
@@ -86,9 +96,17 @@ export function RunEvalsForm({
   readonly variant?: "section" | "dialog";
   /** On an agent, only these of its own cases run (a rerun of the ones that didn't); every case when omitted. */
   readonly only?: readonly string[];
+  /** The pop-up's: the agent's own cases by name, for their row's line. */
+  readonly ownCaseNames?: readonly string[];
+  /** The pop-up's: how many cases came with the plugins it attaches, when known. */
+  readonly pluginCaseCount?: number;
+  /** The pop-up's Cancel. */
+  readonly onCancel?: () => void;
 }) {
   const baseId = useId();
   const [more, setMore] = useState(false);
+  // The More options row whose own field is open, in the pop-up.
+  const [opened, setOpened] = useState<"model" | "plugin" | "some" | "tools" | null>(null);
   const onAgent = subject.kind === "agent";
   const { start, isStarting, error } = useStartEvalRun();
   const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
@@ -359,9 +377,12 @@ export function RunEvalsForm({
   const errorLine = error !== null ? <FieldError>{error.message}</FieldError> : null;
 
   if (variant === "dialog") {
-    // The cases it can count: its own, when picked; a plugin's count is the plugin's to know.
-    const own = onlyGlob !== "" && settings.caseGlob === onlyGlob && only !== undefined ? only.length : (ownCaseCount ?? 0);
-    const counted = settings.agentEvals && ownCaseCount !== null ? own : 0;
+    // The cases it can count: its own, when picked, and its plugins', when the host knows how many.
+    const rerun = onlyGlob !== "" && settings.caseGlob === onlyGlob && only !== undefined;
+    const own = rerun ? only.length : (ownCaseCount ?? 0);
+    const pluginsPicked = settings.caseSources.length > 0;
+    const pluginsCounted = pluginsPicked && settings.comparedPluginId === "" && pluginCaseCount !== undefined;
+    const counted = (settings.agentEvals && ownCaseCount !== null ? own : 0) + (pluginsCounted ? pluginCaseCount : 0);
     const tries = draft.runs > 0 ? draft.runs : 3;
     const triesTotal = counted * tries * (settings.comparedPluginId !== "" && settings.compare ? 2 : 1);
     // A typed pattern or tags narrow the cases in ways only the server
@@ -369,9 +390,36 @@ export function RunEvalsForm({
     const filtered = (settings.caseGlob.trim() !== "" && settings.caseGlob !== onlyGlob) || draft.caseTags.length > 0;
     const tooBig = !filtered && (counted > MAX_RUN_CASES || triesTotal > MAX_RUN_TRIES);
     const picked = settings.agentEvals || settings.caseSources.length > 0;
+    const unknownPlugins = pluginsPicked && !pluginsCounted;
+    const ownNames = (rerun ? only : (ownCaseNames ?? [])).map(caseTitleOf);
+    const pluginRowCount = pluginCaseCount ?? 0;
     return (
       <div className="stg:flex stg:flex-col stg:gap-4">
-        {sourcesField}
+        <div role="group" aria-label="Which ones?" className="stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border">
+          {ownCaseCount !== null && (
+            <PickRow
+              checked={settings.agentEvals}
+              disabled={isStarting}
+              onChange={(agentEvals) => setSettings({ ...settings, agentEvals })}
+              title={rerun ? `The ${own} that didn\u2019t run` : `This agent\u2019s cases (${ownCaseCount})`}
+              line={ownNames.join(", ")}
+            />
+          )}
+          {attached.length > 0 && (
+            <PickRow
+              checked={pluginsPicked}
+              disabled={isStarting}
+              onChange={(on) => setSettings({ ...settings, caseSources: on ? defaultCaseSources : [] })}
+              title={pluginCaseCount !== undefined ? `Cases that came with its plugins (${pluginRowCount})` : "Cases that came with its plugins"}
+              line="Written for the plugins. They may use only tools that read, unless you allow more."
+            />
+          )}
+          {ownCaseCount === null && attached.length === 0 && (
+            <p className={cn(HINT_CLASS, "stg:m-0 stg:px-4 stg:py-3")}>
+              Attach a plugin, compare one, or save a case from a conversation, to run its cases.
+            </p>
+          )}
+        </div>
         {tooBig ? (
           <p role="status" className="stg:m-0 stg:rounded-md stg:bg-status-degraded-subtle stg:px-3 stg:py-2 stg:text-sm">
             <span className="stg:font-medium">
@@ -385,7 +433,7 @@ export function RunEvalsForm({
           <p className="stg:m-0 stg:text-sm">
             {!picked
               ? "Pick at least one."
-              : `${counted > 0 ? `${counted} ${counted === 1 ? "case" : "cases"}${settings.caseSources.length > 0 ? " and its plugins\u2019 cases" : ""}` : "Its plugins\u2019 cases"} on the current version, ${draft.runs > 0 ? `${draft.runs} ${draft.runs === 1 ? "try" : "tries"} each` : "usually 3 tries each"}. Stops at $${draft.maxCostUsd.toFixed(2)}.`}{" "}
+              : `${counted > 0 ? `${counted} ${counted === 1 ? "case" : "cases"}${unknownPlugins ? " and its plugins\u2019 cases" : ""}` : "Its plugins\u2019 cases"} on the current version, ${draft.runs > 0 ? `${draft.runs} ${draft.runs === 1 ? "try" : "tries"} each` : "usually 3 tries each"}. Stops at ${formatUsd(draft.maxCostUsd)}.`}{" "}
             <span className="stg:text-muted-foreground">
               The agent&apos;s connections are off, or answered by the case&apos;s stand-ins, so nothing real is touched.
             </span>
@@ -402,24 +450,94 @@ export function RunEvalsForm({
             {more ? "Fewer options" : "More options"}
           </button>
         </div>
-        <div id={`${baseId}-more`} hidden={!more} className={cn(more ? "stg:flex" : "stg:hidden", "stg:flex-col stg:gap-4")}>
-          {modelsField}
-          {compareField}
-          {compareAlso}
-          {filtersField}
-          {numbersField}
-          {toolsField}
+        <div
+          id={`${baseId}-more`}
+          hidden={!more}
+          className={cn(more ? "stg:flex" : "stg:hidden", "stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border")}
+        >
+          <OptionRow label="Model" opened={opened === "model"} field={modelsField}>
+            {settings.targets.length === 0 ? "The agent\u2019s own." : `${settings.targets.length === 1 ? "Another model" : `${settings.targets.length} other models`}.`}{" "}
+            <OptionLink onClick={() => setOpened(opened === "model" ? null : "model")}>Try other models</OptionLink>
+          </OptionRow>
+          <OptionRow label="A plugin" opened={opened === "plugin"} field={<>{compareField}{compareAlso}</>}>
+            {comparedSlug === "" ? "None." : `${comparedSlug}.`}{" "}
+            <OptionLink onClick={() => setOpened(opened === "plugin" ? null : "plugin")}>Try one with and without</OptionLink>
+          </OptionRow>
+          <OptionRow label="Only some" opened={opened === "some"} field={filtersField}>
+            <OptionLink onClick={() => setOpened(opened === "some" ? null : "some")}>By name or by tag.</OptionLink>{" "}
+            <span className="stg:text-muted-foreground">
+              {settings.caseGlob.trim() === "" && draft.caseTags.length === 0 ? "All of them now." : "Some of them now."}
+            </span>
+          </OptionRow>
+          <OptionRow label="Tries each">
+            <span role="group" aria-label="Tries each" className="stg:inline-flex stg:overflow-hidden stg:rounded-md stg:border stg:border-border">
+              {TRIES_CHOICES.map(([runs, label]) => (
+                <button
+                  key={runs}
+                  type="button"
+                  aria-pressed={draft.runs === runs}
+                  disabled={isStarting}
+                  onClick={() => setRunsText(runs === 0 ? "" : String(runs))}
+                  className={cn(
+                    "stg:border-l stg:border-border stg:px-2.5 stg:py-1 stg:text-xs stg:first:border-l-0 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
+                    draft.runs === runs ? "stg:bg-foreground stg:text-background" : "stg:hover:bg-accent",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
+          </OptionRow>
+          <OptionRow label="Stops at">
+            <span className="stg:inline-flex stg:items-center stg:gap-1">
+              $
+              <TextInput
+                aria-label="Stops at, in dollars"
+                inputMode="decimal"
+                value={costText}
+                disabled={isStarting}
+                onChange={(event) => setCostText(event.target.value)}
+                className="stg:w-20"
+              />
+            </span>
+          </OptionRow>
+          <OptionRow label="At once">
+            <span className="stg:inline-flex stg:items-center stg:gap-2">
+              <TextInput
+                aria-label="Tries at once"
+                inputMode="numeric"
+                value={String(settings.concurrency)}
+                disabled={isStarting}
+                onChange={(event) => setSettings({ ...settings, concurrency: Number(event.target.value) })}
+                className="stg:w-14"
+              />
+              {settings.concurrency === 1 ? "try" : "tries"}
+            </span>
+          </OptionRow>
+          <OptionRow label="Extra tools" opened={opened === "tools"} field={toolsField}>
+            <OptionLink onClick={() => setOpened(opened === "tools" ? null : "tools")}>
+              {draft.allowTools.length === 0 ? "None." : `${draft.allowTools.length === 1 ? "One" : draft.allowTools.length} allowed.`}
+            </OptionLink>{" "}
+            <span className="stg:text-muted-foreground">A case uses only the tools it lists, and any you allow here.</span>
+          </OptionRow>
         </div>
         {problemLine}
-        <div>
+        {errorLine}
+        <div className="stg:sticky stg:bottom-0 stg:-mx-6 stg:mt-2 stg:flex stg:items-center stg:justify-end stg:gap-2 stg:border-t stg:border-border stg:bg-popover stg:px-6 stg:py-3">
+          {onCancel !== undefined && (
+            <Button variant="outline" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
           <Button
+            size="sm"
             disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting || tooBig}
             onClick={() => void onRun()}
           >
-            {isStarting ? "Starting\u2026" : "Run evals"}
+            <Play aria-hidden className="stg:size-3.5" />
+            {isStarting ? "Starting\u2026" : counted > 0 && !unknownPlugins ? `Run ${counted}` : "Run them"}
           </Button>
         </div>
-        {errorLine}
       </div>
     );
   }
@@ -489,3 +607,72 @@ function TextField({
   );
 }
 
+
+/** Tries each, as the pop-up offers it: each case's own count, or 3, 10 or 20. */
+const TRIES_CHOICES: readonly (readonly [number, string])[] = [
+  [0, "As written"],
+  [3, "3"],
+  [10, "10"],
+  [20, "20"],
+];
+
+/** One of Which ones?' rows: a box to tick, a title and its line. */
+function PickRow({
+  checked,
+  disabled,
+  onChange,
+  title,
+  line,
+}: {
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly title: string;
+  readonly line: string;
+}) {
+  return (
+    <label className="stg:flex stg:cursor-pointer stg:items-start stg:gap-3 stg:px-4 stg:py-3">
+      <Checkbox checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="stg:mt-0.5" />
+      <span className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
+        <span className="stg:text-sm stg:font-medium stg:text-foreground">{title}</span>
+        {line !== "" && <span className="stg:break-words stg:text-xs stg:text-muted-foreground">{line}</span>}
+      </span>
+    </label>
+  );
+}
+
+/** One of More options' rows: its name, what it is now, and its field under it once opened. */
+function OptionRow({
+  label,
+  children,
+  opened = false,
+  field,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+  readonly opened?: boolean;
+  readonly field?: ReactNode;
+}) {
+  return (
+    <div className="stg:flex stg:flex-col stg:gap-3 stg:px-4 stg:py-2.5">
+      <div className="stg:grid stg:grid-cols-[7rem_minmax(0,1fr)] stg:items-center stg:gap-3 stg:text-sm">
+        <span className="stg:text-muted-foreground">{label}</span>
+        <span className="stg:min-w-0">{children}</span>
+      </div>
+      {opened && field}
+    </div>
+  );
+}
+
+/** A More options row's link that opens its field. */
+function OptionLink({ onClick, children }: { readonly onClick: () => void; readonly children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+    >
+      {children}
+    </button>
+  );
+}

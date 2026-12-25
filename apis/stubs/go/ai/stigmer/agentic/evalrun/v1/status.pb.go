@@ -210,7 +210,7 @@ type EvalRunStatus struct {
 	// Why a partial eval run stopped early; unspecified otherwise.
 	PartialReason EvalRunPartialReason `protobuf:"varint,2,opt,name=partial_reason,json=partialReason,proto3,enum=ai.stigmer.agentic.evalrun.v1.EvalRunPartialReason" json:"partial_reason,omitempty"`
 	// One sentence naming what failed when the phase is failed, as in "the
-	// plugins' evals could not be read"; empty otherwise.
+	// cases' files could not be read"; empty otherwise.
 	Error string `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
 	// The agent version every try ran, as a version hash; empty on an eval
 	// run of a plugin, whose tries run the built-in assistant.

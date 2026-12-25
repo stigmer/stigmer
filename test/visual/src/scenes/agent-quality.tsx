@@ -727,7 +727,7 @@ function worldOf(state: QualityState): QWorld {
         ran: [{ ...RAN[1]!, at: "2026-07-20 09:12", id: "r9", cost: 0.52, ended: "cancel", r: { "never-wrote-the-report": [3, 3] }, asked: OWN_TESTS }, ...others],
       };
     case "nostart":
-      return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the evals could not be read", r: {}, asked: OWN_TESTS }, ...RAN] };
+      return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the cases' files could not be read", r: {}, asked: OWN_TESTS }, ...RAN] };
     case "cant": {
       // The server marks a case it can't run by a stable phrase ("plugins"); a
       // file check on an agent with no computer it runs, and the check fails.

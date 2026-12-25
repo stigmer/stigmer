@@ -21,11 +21,11 @@ import type { Page } from "@playwright/test";
  *
  * Every page is also read as a whole: the document never scrolls, only the
  * console's own regions (stigmer#3765). An agent's tabs are read again in a
- * short window (1440 x 600) with AI grading's switch turned on and not
- * saved, in the Quality tab's Checks, whose Turn it on opens the judge's
- * settings in a pop-up: there a screen-reader-only span escaped an
- * unpositioned scroll region and slid the app up over a blank strip, which
- * a 720px window hides.
+ * short window (1440 x 600) with the AI judge's settings open and not
+ * saved, from the Quality tab's Checks, whose Turn it on opens them in a
+ * pop-up: there a screen-reader-only span once escaped an unpositioned
+ * scroll region and slid the app up over a blank strip, which a 720px
+ * window hides.
  *
  * Prerequisites:
  * - Local dev server (auto-started by Playwright config)
@@ -40,8 +40,6 @@ async function pageBreaks(page: Page): Promise<string[]> {
   return [...(await placementBreaks(page)), ...(await documentScrollBreaks(page))];
 }
 
-/** AI grading's switch in the judge's pop-up, from Quality's Checks; turned on, it opens the settings grid. */
-const GRADING_SWITCH = "Grade this agent\u2019s runs with an AI judge";
 
 /**
  * An agent page's tabs and their names. The page draws an outline while the
@@ -106,7 +104,7 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
     }
   });
 
-  test("an agent's tabs in a short window, AI grading turned on", async ({ page, stigmerClient }) => {
+  test("an agent's tabs in a short window, the AI judge's settings open", async ({ page, stigmerClient }) => {
     await page.setViewportSize({ width: 1440, height: 600 });
     const agent = await createTestAgent(stigmerClient);
     try {
@@ -120,19 +118,16 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
         await tabs.nth(index).click();
         await settled(page);
         if (names[index]?.startsWith("Quality") === true) {
-          // On in the page only: no grading rule is saved, so no judge model or key is needed.
+          // Its settings open in the pop-up and are never saved, so no judge model or key is needed.
           await (await qualityRooms(page)).rooms.filter({ hasText: /^Checks/ }).click();
           await page.getByRole("button", { name: "Turn it on" }).click();
-          const grading = page.getByRole("dialog").getByRole("switch", { name: GRADING_SWITCH });
-          await grading.click();
-          await expect(grading).toBeChecked();
-          await expect(page.getByText("How often")).toBeVisible();
+          await expect(page.getByRole("dialog").getByText("How often")).toBeVisible();
           await settled(page);
         }
         for (const found of await pageBreaks(page)) failures.push(`${names[index]}: ${found}`);
         if (names[index]?.startsWith("Quality") === true) {
-          // The judge's pop-up is read open, then closed, so the next tab is reachable.
-          await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).last().click();
+          // The judge's pop-up is read open, then cancelled, so nothing is saved and the next tab is reachable.
+          await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
           await expect(page.getByRole("dialog")).toHaveCount(0);
         }
       }

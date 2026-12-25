@@ -28,14 +28,19 @@ import { Button } from "../../button/Button.js";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
 import { LoadingRegion } from "../../internal/LoadingRegion.js";
 import { EvalRunResults } from "../../eval-run/EvalRunResults.js";
+import { useEvalRun } from "../../eval-run/useEvalRun.js";
 import { comparedPluginOf, evalRunVersionOf, formatUsd } from "../../eval-run/eval-view.js";
 import type { UseEvalRunsReturn } from "../../eval-run/useEvalRuns.js";
-import { isFinishedEval, measuresVersion, utcMinuteBareOf } from "../../score/quality-view.js";
+import { isFinishedEval, measuresVersion, utcMinuteBareOf, utcMinuteOf } from "../../score/quality-view.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
 import { isRunning } from "./QualityPicture.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { RoomHead } from "./RoomHead.js";
-import { guestRunsWords, ofWords } from "./quality-words.js";
+import { guestRunsWords, ofWords, plural } from "./quality-words.js";
+import { caseTitleOf } from "./case-words.js";
+import { makerName } from "../../internal/maker-name.js";
+import { useTargetModelName } from "../../eval-run/useTargetModelName.js";
+import { evalRunTargetLabel } from "@stigmer/client";
 import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 
@@ -51,29 +56,63 @@ function listWords(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** What an eval run ran, in words: "All 6 cases", "The case late-invoice", "The cases a and b", "Cases matching review-*", with what it compared. */
-export function runWhatOf(run: EvalRun): string {
+/** What {@link runWhatOf} needs besides the run. */
+export interface RunWhatContext {
+  /** How many cases of its own the agent has now: a run of all of them that had another count says "it had then". */
+  readonly ownNow?: number;
+  /** The models the run's targets name, in words (`useTargetModelName`), in its targets' order. */
+  readonly modelNames?: readonly string[];
+}
+
+/**
+ * What an eval run ran, in words, its cases named as Quality names them
+ * (`caseTitleOf`): "Late invoice only", "All 5 of its own cases", "2 cases
+ * from ledger-tools", "All 3 cases it had then", and with what it changed,
+ * "All 5, on Claude Opus 4.6" or "All 5, with and without payroll-tools".
+ * Its own cases and each plugin's are counted apart.
+ */
+export function runWhatOf(run: EvalRun, context: RunWhatContext = {}): string {
   const glob = run.spec?.caseGlob ?? "";
   const tags = run.spec?.caseTags ?? [];
-  const total =
-    (run.status?.evals ?? []).reduce((sum, source) => sum + source.cases.length, 0) +
-    (run.status?.plugins ?? []).reduce((sum, source) => sum + source.cases.length, 0);
+  const own = (run.status?.evals ?? []).reduce((sum, source) => sum + source.cases.length, 0);
+  const plugins = (run.status?.plugins ?? []).filter((source) => !source.compared && source.cases.length > 0);
+  const theirs = plugins.reduce((sum, source) => sum + source.cases.length, 0);
   let what: string;
+  // The short form a model or a compared plugin follows: "All 5, on …".
+  let short: string | undefined;
   const picked = /^\{([^*?[\]{}]+)\}$/.exec(glob);
   if (picked !== null) {
     // Run evals names several picked cases as one {a,b} pattern.
     const names = (picked[1] ?? "").split(",");
-    what = names.length <= PICKED_NAMED ? `The cases ${listWords(names)}` : `${names.length} picked cases`;
+    what = names.length <= PICKED_NAMED ? `${listWords(names.map(caseTitleOf))} only` : `${names.length} picked cases`;
   } else if (glob !== "") {
-    what = /[*?[\]{]/.test(glob) ? `Cases matching ${glob}` : `The case ${glob}`;
+    what = /[*?[\]{]/.test(glob) ? `Cases matching ${glob}` : `${caseTitleOf(glob)} only`;
   } else if (tags.length > 0) {
     what = `Cases tagged ${tags.join(", ")}`;
+  } else if (own > 0 && theirs === 0) {
+    const then = context.ownNow !== undefined && context.ownNow !== own;
+    what = then
+      ? `All ${plural(own, "case")} it had then`
+      : own === 1
+        ? "Its one case"
+        : `All ${own} of its own cases`;
+    short = own === 1 ? "Its one case" : `All ${own}`;
+  } else if (own === 0 && theirs > 0) {
+    what = `${plural(theirs, "case")} from ${plugins.length === 1 ? (plugins[0]?.pluginSlug ?? "its plugin") : "its plugins"}`;
+  } else if (own > 0) {
+    what = `All ${own + theirs}: ${own} of its own, ${theirs} from its plugins`;
+    short = `All ${own + theirs}`;
   } else {
-    what = total > 0 ? `All ${total} ${total === 1 ? "case" : "cases"}` : "Its cases";
+    what = "Its cases";
   }
   const compared = comparedPluginOf(run);
-  if (compared !== undefined) what += ` with and without ${compared.pluginSlug}`;
-  if ((run.spec?.targets.length ?? 0) > 0) what += (run.spec?.targets.length ?? 0) === 1 ? ", on another model" : ", on other models";
+  const targets = run.spec?.targets.length ?? 0;
+  if (compared !== undefined) return `${short ?? what}, with and without ${compared.pluginSlug}`;
+  if (targets > 0) {
+    const names = context.modelNames ?? [];
+    const on = names.length === targets && targets <= 2 ? listWords(names) : targets === 1 ? "another model" : `${targets} other models`;
+    return `${short ?? what}, on ${on}`;
+  }
   return what;
 }
 
@@ -139,6 +178,8 @@ export interface RunsRoomProps {
   /** Opens Run evals. */
   readonly onRunEvals: () => void;
   readonly onNavigateToRun?: (runId: string) => void;
+  /** How many cases of its own the agent has now, once read: an older run of all of another count says "it had then". */
+  readonly ownNow?: number;
 }
 
 /** Runs (the module header). */
@@ -153,9 +194,14 @@ export function RunsRoom({
   onOpenRun,
   onRunEvals,
   onNavigateToRun,
+  ownNow,
 }: RunsRoomProps) {
   const [shownCount, setShownCount] = useState(RUNS_FIRST);
   const going = runs.evalRuns.some((run) => isRunning(run));
+  // The open run's title and line come from the list; a run linked from elsewhere, not on its page, is read.
+  const listed = openRunId === undefined ? undefined : runs.evalRuns.find((run) => run.metadata?.id === openRunId);
+  const linked = useEvalRun(openRunId !== undefined && listed === undefined ? openRunId : "");
+  const openRun = listed ?? linked.evalRun ?? undefined;
   const head = (
     <RoomHead
       title="Runs"
@@ -233,7 +279,12 @@ export function RunsRoom({
                 {shown
                   .filter((run) => evalRunVersionOf(run) === hash)
                   .map((run) => (
-                    <RunRow key={run.metadata?.id ?? ""} run={run} onOpen={() => onOpenRun(run.metadata?.id ?? "")} />
+                    <RunRow
+                      key={run.metadata?.id ?? ""}
+                      run={run}
+                      {...(ownNow !== undefined ? { ownNow } : {})}
+                      onOpen={() => onOpenRun(run.metadata?.id ?? "")}
+                    />
                   ))}
               </ul>
             </section>
@@ -263,9 +314,15 @@ export function RunsRoom({
       <QualityDialog
         open={openRunId !== undefined}
         onClose={() => onOpenRun(undefined)}
-        title="Eval run"
+        title={openRun === undefined ? "Eval run" : evalRunTitleOf(openRun)}
+        description={
+          openRun === undefined ? undefined : (
+            <OpenRunLine run={openRun} current={current} labelOf={labelOf} {...(ownNow !== undefined ? { ownNow } : {})} />
+          )
+        }
         bodyLabel="The eval run's results"
-        width="4xl"
+        footer={false}
+        width="2xl"
       >
         {openRunId !== undefined && (
           <EvalRunResults
@@ -276,6 +333,8 @@ export function RunsRoom({
             onNavigateToRun={onNavigateToRun}
             onChanged={runs.refetch}
             nameVersion={labelOf}
+            variant="dialog"
+            onClose={() => onOpenRun(undefined)}
           />
         )}
       </QualityDialog>
@@ -283,9 +342,49 @@ export function RunsRoom({
   );
 }
 
-function RunRow({ run, onOpen }: { readonly run: EvalRun; readonly onOpen: () => void }) {
+/** The names of an eval run's target models, in its targets' order. */
+export function useRunModelNames(run: EvalRun | null | undefined): readonly string[] {
+  const labels = (run?.spec?.targets ?? []).map((target) => evalRunTargetLabel(target));
+  const nameOf = useTargetModelName(labels);
+  return labels.map(nameOf);
+}
+
+/** The eval run pop-up's title: "Eval run of 2026-07-16 09:30 UTC", the tab's UTC minute. */
+export function evalRunTitleOf(run: EvalRun): string {
+  const created = run.status?.audit?.specAudit?.createdAt;
+  return created === undefined ? "Eval run" : `Eval run of ${utcMinuteOf(timestampDate(created))}`;
+}
+
+/** The pop-up's line: what it ran, the version, what it cost, who started it. */
+function OpenRunLine({
+  run,
+  current,
+  labelOf,
+  ownNow,
+}: {
+  readonly run: EvalRun;
+  readonly current: string;
+  readonly labelOf: (hash: string) => string;
+  readonly ownNow?: number;
+}) {
+  const modelNames = useRunModelNames(run);
+  const hash = evalRunVersionOf(run);
+  const version = hash === current ? "current version" : labelOf(hash).replace(/^Version /, "version ");
+  const maker = makerName(run.status?.audit?.specAudit?.createdBy);
+  const parts = [
+    runWhatOf(run, { modelNames, ...(ownNow !== undefined ? { ownNow } : {}) }),
+    version,
+    formatUsd(run.status?.costUsd ?? 0),
+    maker === "" ? "" : `started by ${maker}`,
+  ];
+  return <>{parts.filter((part) => part !== "").join(" \u00b7 ")}</>;
+}
+
+function RunRow({ run, ownNow, onOpen }: { readonly run: EvalRun; readonly ownNow?: number; readonly onOpen: () => void }) {
   const created = run.status?.audit?.specAudit?.createdAt;
   const at = created === undefined ? "" : `${utcMinuteBareOf(timestampDate(created))} UTC`;
+  const maker = makerName(run.status?.audit?.specAudit?.createdBy);
+  const modelNames = useRunModelNames(run);
   const ended = runEndedOf(run);
   const notCounted = isFinishedEval(run) && !measuresVersion(run) ? "not counted for this version" : "";
   const aggregates = run.status?.aggregates;
@@ -304,9 +403,11 @@ function RunRow({ run, onOpen }: { readonly run: EvalRun; readonly onOpen: () =>
       >
         <RunMark run={run} />
         <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
-          <span className="stg:text-sm stg:font-medium stg:text-foreground">{runWhatOf(run)}</span>
+          <span className="stg:text-sm stg:font-medium stg:text-foreground">
+            {runWhatOf(run, { modelNames, ...(ownNow !== undefined ? { ownNow } : {}) })}
+          </span>
           <span className="stg:text-xs stg:text-muted-foreground">
-            {[at, notCounted, ended].filter((part) => part !== "").join(" \u00b7 ")}
+            {[at, maker, notCounted, ended].filter((part) => part !== "").join(" \u00b7 ")}
           </span>
         </span>
         <span className="stg:shrink-0 stg:text-sm stg:tabular-nums">{count}</span>

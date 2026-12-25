@@ -3,7 +3,9 @@
 /**
  * Make a case from an answer in Needs a look: the same panel the answer's
  * own Make a test case opens under it in the conversation
- * (`../../score/MakeTestCasePanel.tsx`), unchanged, in a pop-up. The panel
+ * (`../../score/MakeTestCasePanel.tsx`), in its dialog shape, in a pop-up
+ * whose line names the conversation and its day. A save closes the
+ * pop-up and hands the case's name on, for Cases to show it. The panel
  * needs what the conversation viewer hands it, so the pop-up reads the
  * conversation when it opens, through the viewer's own reads: its turns
  * (for the request, the files sent so far and the turns before, by
@@ -25,7 +27,8 @@ import { useFetch } from "@stigmer/react-core/internal";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
 import { LoadingRegion } from "../../internal/LoadingRegion.js";
 import { MakeTestCasePanel } from "../../score/MakeTestCasePanel.js";
-import { judgeViewOf, scoresByRun, thumbsOf, viewerFeedbackOf } from "../../score/score-view.js";
+import { utcDayOf } from "../../score/quality-view.js";
+import { FEEDBACK_METRIC, judgeViewOf, scoresByRun, thumbsOf, viewerFeedbackOf } from "../../score/score-view.js";
 import { conversationUpTo, wentWrongOf } from "../../score/test-case-view.js";
 import { useSessionScores } from "../../score/useSessionScores.js";
 import { testOfRun, useSessionTestCases } from "../../score/useSessionTestCases.js";
@@ -41,6 +44,12 @@ export interface MakeTestDialogProps {
   readonly sessionId: string;
   /** Called once a case is saved or run, so Quality reads its cases again. */
   readonly onChanged?: () => void;
+  /** Called with the case's name once it is saved; the pop-up closes. */
+  readonly onSaved?: (caseName: string) => void;
+  /** The conversation's title, for the pop-up's line. */
+  readonly title?: string;
+  /** When the answer was graded, for the pop-up's line. */
+  readonly at?: Date | null;
   readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
   readonly onNavigateToRun?: (runId: string) => void;
 }
@@ -52,23 +61,33 @@ export function MakeTestDialog({
   runId,
   sessionId,
   onChanged,
+  onSaved,
+  title = "",
+  at = null,
   onOpenEvalRun,
   onNavigateToRun,
 }: MakeTestDialogProps) {
+  const line = [title, at === null ? "" : utcDayOf(at)].filter((part) => part !== "").join(" \u00b7 ");
   return (
     <QualityDialog
       open={open}
       onClose={onClose}
       title="Make a case from this answer"
-      description="The same question is asked again, and an AI judge reads the answer against what you say a good one does."
+      {...(line !== "" ? { description: line } : {})}
       bodyLabel="The case"
       width="2xl"
+      footer={false}
     >
       {open && (
         <Panel
           runId={runId}
           sessionId={sessionId}
           onChanged={onChanged}
+          onMade={(caseName) => {
+            onSaved?.(caseName);
+            onClose();
+          }}
+          onCancel={onClose}
           onOpenEvalRun={onOpenEvalRun}
           onNavigateToRun={onNavigateToRun}
         />
@@ -81,9 +100,14 @@ function Panel({
   runId,
   sessionId,
   onChanged,
+  onMade,
+  onCancel,
   onOpenEvalRun,
   onNavigateToRun,
-}: Omit<MakeTestDialogProps, "open" | "onClose">) {
+}: Pick<MakeTestDialogProps, "runId" | "sessionId" | "onChanged" | "onOpenEvalRun" | "onNavigateToRun"> & {
+  readonly onMade: (caseName: string) => void;
+  readonly onCancel: () => void;
+}) {
   const stigmer = useStigmer();
   const id = sessionId === "" ? null : sessionId;
   const { runs, isLoading: runsLoading, error: runsError, refetch: refetchRuns } = useSessionRuns(id);
@@ -115,6 +139,10 @@ function Panel({
     account === null ? null : { accountId: account.metadata?.id ?? "", subject: account.spec?.idpId ?? "" };
   const mine = viewerFeedbackOf(own, viewer);
   const thumbs = thumbsOf(mine);
+  // Another member's thumbs down: their note stays theirs.
+  const othersThumbsDown = own.some(
+    (score) => score.spec?.metric === FEEDBACK_METRIC && score !== mine && thumbsOf(score) === false,
+  );
   const judge = judgeViewOf(own);
   const wentWrong = wentWrongOf(
     thumbs === undefined ? null : { thumbsDown: thumbs === false, comment: mine?.spec?.comment ?? "" },
@@ -141,6 +169,10 @@ function Panel({
       onStarted={changed}
       onOpenEvalRun={onOpenEvalRun}
       onNavigateToRun={onNavigateToRun}
+      variant="dialog"
+      othersThumbsDown={othersThumbsDown}
+      onCancel={onCancel}
+      onMade={onMade}
     />
   );
 }

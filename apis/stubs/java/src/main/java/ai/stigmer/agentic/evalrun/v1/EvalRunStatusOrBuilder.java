@@ -51,7 +51,7 @@ public interface EvalRunStatusOrBuilder extends
   /**
    * <pre>
    * One sentence naming what failed when the phase is failed, as in "the
-   * plugins' evals could not be read"; empty otherwise.
+   * cases' files could not be read"; empty otherwise.
    * </pre>
    *
    * <code>string error = 3 [json_name = "error"];</code>
@@ -61,7 +61,7 @@ public interface EvalRunStatusOrBuilder extends
   /**
    * <pre>
    * One sentence naming what failed when the phase is failed, as in "the
-   * plugins' evals could not be read"; empty otherwise.
+   * cases' files could not be read"; empty otherwise.
    * </pre>
    *
    * <code>string error = 3 [json_name = "error"];</code>

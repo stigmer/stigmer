@@ -1,9 +1,14 @@
 /**
  * The name a case gets from words: a conversation's title, a request, or
- * the question a person typed, as `claude plugin eval init` names a case
- * after its prompt. Lower-case words joined by dashes, at most
+ * the question a person typed, much as `claude plugin eval init` names a
+ * case after its prompt. Its first sentence only (one ends at ".", "!" or
+ * "?" followed by a space, so "v1.2" or "3.5 hours" don't end it),
+ * apostrophes folded into their word and a possessive "'s" dropped
+ * ("July's" reads "july"), in lower-case words joined by dashes, at most
  * {@link MAX_SUGGESTED_CASE_NAME} characters, cut at a word (a first word
- * longer than that is cut itself). A name a suite's root keeps for itself
+ * longer than that is cut itself). "Accrue July's electricity. The bill
+ * hasn't come yet." names `accrue-july-electricity`, which reads well as
+ * the case's title in words too. A name a suite's root keeps for itself
  * ({@link RESERVED_CASE_NAMES}) gains "-case", so the case is never read as
  * the suite's mocks or run output.
  *
@@ -31,7 +36,10 @@ export const RESERVED_CASE_NAMES: ReadonlySet<string> = new Set(["mocks", "resul
  * case a person typed), and is returned as given.
  */
 export function suggestCaseName(text: string, fallback: string): string {
-  const words = text
+  const firstSentence = text.trim().split(/(?<=[.!?])\s+/u, 1)[0] ?? "";
+  const words = firstSentence
+    .replace(/['\u2019]s\b/giu, "")
+    .replace(/['\u2019]/gu, "")
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, " ")
