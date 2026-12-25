@@ -396,6 +396,15 @@ export function RunEvalsForm({
     const unknownPlugins = pluginsPicked && !pluginsCounted;
     const ownNames = (rerun ? only : (ownCaseNames ?? [])).map(caseTitleOf);
     const pluginRowCount = pluginCaseCount ?? 0;
+    // A compared plugin's cases are the plugin row's, named by it, whether
+    // or not the agent attaches it; otherwise the row is its plugins'.
+    const pluginRowTitle =
+      comparedSlug !== ""
+        ? `Cases that came with ${comparedSlug}`
+        : pluginCaseCount !== undefined
+          ? `Cases that came with its plugins (${pluginRowCount})`
+          : "Cases that came with its plugins";
+    const pluginsWords = comparedSlug !== "" ? `the cases that came with ${comparedSlug}` : "its plugins\u2019 cases";
     return (
       <div className="stg:flex stg:flex-col stg:gap-4">
         <div role="group" aria-label="Which ones?" className="stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border">
@@ -408,16 +417,20 @@ export function RunEvalsForm({
               line={ownNames.join(", ")}
             />
           )}
-          {attached.length > 0 && (
+          {(attached.length > 0 || comparedSlug !== "") && (
             <PickRow
               checked={pluginsPicked}
               disabled={isStarting}
               onChange={(on) => setSettings({ ...settings, caseSources: on ? defaultCaseSources : [] })}
-              title={pluginCaseCount !== undefined ? `Cases that came with its plugins (${pluginRowCount})` : "Cases that came with its plugins"}
-              line="Written for the plugins. They may use only tools that read, unless you allow more."
+              title={pluginRowTitle}
+              line={
+                comparedSlug !== ""
+                  ? "Written for the plugin. They may use only tools that read, unless you allow more."
+                  : "Written for the plugins. They may use only tools that read, unless you allow more."
+              }
             />
           )}
-          {ownCaseCount === null && attached.length === 0 && (
+          {ownCaseCount === null && attached.length === 0 && comparedSlug === "" && (
             <p className={cn(HINT_CLASS, "stg:m-0 stg:px-4 stg:py-3")}>
               Attach a plugin, compare one, or save a case from a conversation, to run its cases.
             </p>
@@ -436,7 +449,7 @@ export function RunEvalsForm({
           <p className="stg:m-0 stg:text-sm">
             {!picked
               ? "Pick at least one."
-              : `${counted > 0 ? `${counted} ${counted === 1 ? "case" : "cases"}${unknownPlugins ? " and its plugins\u2019 cases" : ""}` : "Its plugins\u2019 cases"} on the current version, ${draft.runs > 0 ? `${draft.runs} ${draft.runs === 1 ? "try" : "tries"} each` : "usually 3 tries each"}. Stops at ${formatUsd(draft.maxCostUsd)}.`}{" "}
+              : `${filtered ? "The cases that match" : counted > 0 ? `${counted} ${counted === 1 ? "case" : "cases"}${unknownPlugins ? ` and ${pluginsWords}` : ""}` : `${pluginsWords.charAt(0).toUpperCase()}${pluginsWords.slice(1)}`} on the current version, ${draft.runs > 0 ? `${draft.runs} ${draft.runs === 1 ? "try" : "tries"} each` : "usually 3 tries each"}. Stops at ${formatUsd(draft.maxCostUsd)}.`}{" "}
             <span className="stg:text-muted-foreground">
               The agent&apos;s connections are off, or answered by the case&apos;s stand-ins, so nothing real is touched.
             </span>
@@ -542,7 +555,7 @@ export function RunEvalsForm({
             onClick={() => void onRun()}
           >
             <Play aria-hidden className="stg:size-3.5" />
-            {isStarting ? "Starting\u2026" : counted > 0 && !unknownPlugins ? `Run ${counted}` : "Run them"}
+            {isStarting ? "Starting\u2026" : counted > 0 && !unknownPlugins && !filtered ? `Run ${counted}` : "Run them"}
           </Button>
         </div>
       </div>

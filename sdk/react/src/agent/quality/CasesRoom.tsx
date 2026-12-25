@@ -49,7 +49,7 @@ import type { UseAgentEvalsReturn } from "../../eval/useAgentEvals.js";
 import { useDownloadAgentEvals } from "../../eval/useDownloadAgentEvals.js";
 import { evalRunVersionOf, formatUsd } from "../../eval-run/eval-view.js";
 import { useCancelEvalRun } from "../../eval-run/useCancelEvalRun.js";
-import { caseKeyOf, caseResultOf, type VersionCaseResult, type VersionEval } from "../../score/quality-view.js";
+import { caseKeyOf, caseResultOf, runsAsTheVersion, type VersionCaseResult, type VersionEval } from "../../score/quality-view.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
 import { CaseDialog, type OpenedCase } from "./CaseDialog.js";
 import { AddCaseDialog, AddCaseWays, CasesHistoryDialog, UploadCasesDialog, WriteCaseDialog } from "./CaseEditDialogs.js";
@@ -179,13 +179,15 @@ export function caseRowsOf(input: {
   const rows: CaseRow[] = [];
   const sources = evals?.status?.caseSources ?? [];
   const ownInGoing = goingCaseOf("agent");
+  // A going run's finished cases are the version's results only when it runs the version as it is.
+  const goingCounts = going !== undefined && runsAsTheVersion(going);
   for (const summary of evals?.status?.cases ?? []) {
     const key = caseKeyOf("agent", "", summary.caseName);
     const test = ownInGoing(summary.caseName);
     // Before the run lists its cases, every case may be in it; after, only those it lists.
     const ownListed = (going?.status?.evals ?? []).some((source) => source.cases.length > 0);
     const isRunningNow = going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
-    const fresh = going !== undefined && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
+    const fresh = goingCounts && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
     const result = fresh ?? resultOf(current, key);
     rows.push({
       key,
@@ -243,7 +245,7 @@ export function caseRowsOf(input: {
         !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName) &&
         (test !== undefined || !pluginListed);
       const fresh =
-        !isRunningNow && test !== undefined
+        goingCounts && !isRunningNow && test !== undefined
           ? caseResultOf(test, { set: "plugin", plugin: plugin.pluginId || plugin.slug, slug: plugin.slug }, goingId)
           : undefined;
       const result = fresh ?? resultOf(current, byId) ?? resultOf(current, bySlug);

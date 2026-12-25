@@ -18,6 +18,7 @@ import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
+  runsAsTheVersion,
   criterionNamesOf,
   criterionRateOf,
   currentEvaluatorVersionOf,
@@ -310,5 +311,18 @@ describe("metric labels", () => {
     expect(metricLabelOf("judge")).toBe("AI judge");
     expect(metricLabelOf("feedback")).toBe("Thumbs");
     expect(metricLabelOf("a-later-rubric")).toBe("a-later-rubric");
+  });
+});
+
+describe("runsAsTheVersion", () => {
+  it("counts a going or finished run on the agent's own models, and none on another model or with a plugin it doesn't attach", () => {
+    const own = { slug: "ledger", cases: [{ name: "a", score: 1 }] };
+    expect(runsAsTheVersion(agentEvalRunWith([own], { phase: EvalRunPhase.running }))).toBe(true);
+    expect(runsAsTheVersion(agentEvalRunWith([own], { phase: EvalRunPhase.completed }))).toBe(true);
+    expect(
+      runsAsTheVersion(agentEvalRunWith([own], { phase: EvalRunPhase.running, targets: [create(EvalRunTargetSchema, { modelName: "claude-opus-4.8" })] })),
+    ).toBe(false);
+    expect(runsAsTheVersion(agentEvalRunWith([{ ...own, attached: false }], { phase: EvalRunPhase.running, compared: "ledger" }))).toBe(false);
+    expect(runsAsTheVersion(agentEvalRunWith([own], { phase: EvalRunPhase.running, compared: "ledger" }))).toBe(true);
   });
 });

@@ -53,6 +53,7 @@ import { EvalFindingSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/stat
 import { ApiResourceAuditSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { EvalVersionEntrySchema, ListEvalVersionsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunCaseSchema, EvalRunPartialReason, EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { PluginEvalSuiteCaseSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import type { EvalCase } from "@stigmer/plugin-package";
@@ -405,6 +406,17 @@ describe("caseRowsOf", () => {
     expect(running[0]?.progress).toBe("Running, 1 of 2 tries done");
     // A case it finished counts with the result it found.
     expect(rows.find((row) => row.caseName === "late-invoice")?.result?.runId).toBe("evr_4");
+  });
+
+  it("keeps the version's own results while a going run runs on another model, its finished cases not counted", () => {
+    const going = withNotRun(ranOn("evr_4", V3, { phase: EvalRunPhase.running }), "needs-plugin", "plugins aren't run yet");
+    going.spec?.targets.push(create(EvalRunTargetSchema, { modelName: "claude-opus-4.8" }));
+    const rows = caseRowsOf({ ...input, running: going });
+    const before = caseRowsOf(input);
+    for (const caseName of ["late-invoice", "pays-on-friday"]) {
+      expect(rows.find((row) => row.caseName === caseName)?.result?.runId).not.toBe("evr_4");
+      expect(rows.find((row) => row.caseName === caseName)?.result).toEqual(before.find((row) => row.caseName === caseName)?.result);
+    }
   });
 
   it("marks every own case running until the going run lists its cases", () => {

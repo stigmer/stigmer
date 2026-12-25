@@ -355,11 +355,16 @@ export function isFinishedEval(evalRun: EvalRun): boolean {
  * the agent plus that plugin: neither score is the version's.
  */
 export function measuresVersion(evalRun: EvalRun): boolean {
-  return (
-    isFinishedEval(evalRun) &&
-    (evalRun.spec?.targets.length ?? 0) === 0 &&
-    comparedPluginOf(evalRun)?.attached !== false
-  );
+  return isFinishedEval(evalRun) && runsAsTheVersion(evalRun);
+}
+
+/**
+ * Whether an eval run, going or finished, runs the agent version as it is:
+ * on the agent's own models, comparing no plugin the agent does not attach.
+ * Only such a run's results, as each case finishes, are the version's.
+ */
+export function runsAsTheVersion(evalRun: EvalRun): boolean {
+  return (evalRun.spec?.targets.length ?? 0) === 0 && comparedPluginOf(evalRun)?.attached !== false;
 }
 
 /** Which set a case belongs to: the agent's own evals, or a plugin's. */

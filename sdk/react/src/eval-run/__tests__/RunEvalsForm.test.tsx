@@ -362,7 +362,39 @@ describe("RunEvalsForm in a pop-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "By name or by tag." }));
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
     expect(screen.queryByText(/^Too many for one run/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Run 250" }) as HTMLButtonElement).disabled).toBe(false);
+    // Only the server counts what a pattern or tags leave, so the count isn't named.
+    expect(screen.getByText(/^The cases that match on the current version/)).toBeDefined();
+    expect((screen.getByRole("button", { name: "Run them" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("names a compared plugin's cases in a row of their own on an agent that attaches none, and runs only its own cases with that row unticked", async () => {
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 5, variant: "dialog", ownCaseNames: ["late-invoice"] });
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try one with and without" }));
+    fireEvent.change(screen.getByLabelText("Compare with a plugin"), { target: { value: "plg_refund" } });
+    const row = screen.getByRole("checkbox", { name: /^Cases that came with refund-policy/ }) as HTMLInputElement;
+    expect(row.checked).toBe(true);
+    expect(screen.queryByText(/^Attach a plugin, compare one/)).toBeNull();
+    expect(screen.getByText(/^5 cases and the cases that came with refund-policy on the current version/)).toBeDefined();
+    fireEvent.click(row);
+    expect(screen.getByText(/^5 cases on the current version/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Run 5" }));
+    await vi.waitFor(() =>
+      expect(mock.evalrun.create).toHaveBeenCalledWith(
+        expect.objectContaining({ comparedPluginId: "plg_refund", cases: [expect.objectContaining({ agentEvals: {} })] }),
+      ),
+    );
+  });
+
+  it("names the compared plugin's cases, not its plugins' count, when the agent attaches another", () => {
+    renderForm(client(), { ownCaseCount: 5, variant: "dialog", attached: ["thermos"], pluginCaseCount: 3 });
+    expect(screen.getByRole("checkbox", { name: /^Cases that came with its plugins \(3\)/ })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try one with and without" }));
+    fireEvent.change(screen.getByLabelText("Compare with a plugin"), { target: { value: "plg_refund" } });
+    expect(screen.getByRole("checkbox", { name: /^Cases that came with refund-policy/ })).toBeDefined();
+    expect(screen.queryByRole("checkbox", { name: /its plugins/ })).toBeNull();
   });
 });
 
