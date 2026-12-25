@@ -125,6 +125,15 @@ says.
 - **Someone comments to claim it**: assign them (GitHub lets anyone with write
   access assign a person who has commented on the issue, with no repository role
   needed), and point them at "Start here" step 3 and the issue's command.
+- **Invite them to Discord as they start**: the reply that assigns someone an
+  issue, or the first reply on a pull request that came without a claim, invites
+  them to [Discord](https://discord.com/invite/EtANnfsJ8B) in a sentence of its
+  own, with a reason to come while they work: a question about the issue gets
+  answered in #general faster than here. They read that reply themselves,
+  because they have just asked for the work. A merge reply arrives once they are
+  done, and an invitation there is rarely read, so it carries none, and nobody
+  is invited after the fact. Once per person: not someone already invited, or
+  someone who says they are already there.
 - **One at a time until their first merge**: someone who already holds an
   unmerged starter issue is asked, kindly, to finish that one first, and pointed
   back to it.
