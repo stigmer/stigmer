@@ -63,7 +63,7 @@ make one with Vite and add the SDK:
 npm create vite@latest my-app -- --template react-ts
 cd my-app
 npm install
-npm install @stigmer/react-sdk @stigmer/client @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node
+npm install @stigmer/react-sdk @stigmer/client @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node lucide-react
 ```
 
 `@stigmer/react-sdk` holds the chat and needs React 19, which the Vite template
@@ -177,7 +177,9 @@ export default function App() {
   popup is closed, its button says what the Agent is doing.
 - To show the same conversation after a reload, pass `rememberSession`. The chat
   keeps the conversation's ID in that browser tab until your user starts a new
-  one or closes the tab.
+  one or closes the tab. (`rememberSession` is on `main` after `@stigmer/react-sdk@0.4.4`;
+  on `0.4.4`, store the ID passed to `onSessionChange` and pass it back as
+  `defaultSessionId`.)
 - If your app's own tool server takes your users' own tokens, pass `toolTokens`
   and the Agent calls it as the signed-in user, with no second sign-in: see
   [Your tool server takes your users' own tokens](/docs/guides/authentication/product-users#your-tool-server-takes-your-users-own-tokens).
