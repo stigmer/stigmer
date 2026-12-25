@@ -25,7 +25,9 @@
  * optionally dot-scoped), a strict superset of the Agent Skills rule
  * (lowercase alphanumerics and hyphens), so no skill valid under the open
  * format is refused here. This module is meant to become the pattern's one
- * home; the server's `frontmatter.ts` carries the same regex today.
+ * home; the server's `frontmatter.ts` carries the same regex today. Vendors
+ * also publish skills named like titles (`X MCP guide`), which
+ * `deriveSkillName` turns into a name the rule accepts.
  */
 
 import { parse as parseYaml } from "yaml";
@@ -39,6 +41,21 @@ import { isJsonObject, type JsonObject } from "./documents.js";
  * renders dots as hyphens.
  */
 export const SKILL_NAME_PATTERN = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
+
+/**
+ * The name for a skill whose written name does not fit the pattern: every
+ * run of characters other than ASCII letters and digits becomes one hyphen,
+ * hyphens at either end are dropped, and the rest is lowercased. Lowercasing
+ * comes last because it can turn another letter into an ASCII one (the
+ * Kelvin sign into `k`). `undefined` when no ASCII letter or digit is left.
+ */
+export function deriveSkillName(written: string): string | undefined {
+  const derived = written
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+  return derived === "" ? undefined : derived;
+}
 
 export type FrontmatterExtraction =
   | { readonly ok: true; readonly yaml: string; readonly body: string }

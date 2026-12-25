@@ -138,6 +138,8 @@ const WARNING_MESSAGES: Record<PluginWarningKind, Sentence> = {
   "path-missing": (c) => `path ${q(c.subject)} declared${at(c.path)} does not exist in the plugin`,
   "skill-name-defaulted": (c) =>
     `${q(c.path)} has no 'name' in its frontmatter; the skill is named after its directory, ${q(c.subject)}`,
+  "skill-name-derived": (c) =>
+    `skill name ${q(c.subject)}${at(c.path)} is not lowercase letters, digits and hyphens; the skill is named ${q(c.detail)}`,
   "skill-name-differs-from-directory": (c) =>
     `skill ${q(c.subject)}${at(c.path)} is named differently from its directory ${q(c.detail)}`,
   "skill-description-missing": (c) => `skill ${q(c.subject)}${at(c.path)} has no 'description'`,

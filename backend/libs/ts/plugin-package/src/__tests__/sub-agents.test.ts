@@ -2,9 +2,9 @@
  * Pins sub-agent normalisation: `agents/*.md` read under vendor manifests
  * and recorded as ignored under a root-only manifest; the body as
  * instructions; name from frontmatter or file stem; Claude `skills:`
- * matched to the plugin's skills; `model` classified into an alias (never
- * an id); every other frontmatter field warned once; declared agent paths
- * that are files or directories.
+ * matched to the plugin's skills, by title too; `model` classified into an
+ * alias (never an id); every other frontmatter field warned once; declared
+ * agent paths that are files or directories.
  */
 
 import { describe, expect, it } from "vitest";
@@ -75,6 +75,34 @@ describe("frontmatter fields", () => {
     );
     expect(kindsOf(outcome).warnings).toEqual(["sub-agent-skill-unknown"]);
     expect(accepted(outcome).subAgents[0]?.skillNames).toEqual(["known"]);
+  });
+
+  it.each([
+    ["its title", ["X MCP guide"]],
+    ["the derived name", ["x-mcp-guide"]],
+    ["both, recorded once", ["X MCP guide", "x-mcp-guide"]],
+  ])("finds a title-named skill by %s, under the derived name", (_by, skills) => {
+    const outcome = read(
+      claudePlugin({
+        skills: [{ name: "X MCP guide", dir: "x-mcp-guide", description: "d" }],
+        agents: [{ file: "a", frontmatter: { skills } }],
+      }),
+    );
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: ["skill-name-derived"] });
+    expect(accepted(outcome).subAgents[0]?.skillNames).toEqual(["x-mcp-guide"]);
+  });
+
+  it("warns, as the file wrote it, on a title that names none of the plugin's skills", () => {
+    const outcome = read(
+      claudePlugin({
+        skills: [{ name: "X MCP guide", dir: "x-mcp-guide", description: "d" }],
+        agents: [{ file: "a", frontmatter: { skills: ["X Money guide", "スキル"] } }],
+      }),
+    );
+    expect(kindsOf(outcome).warnings).toEqual(["skill-name-derived", "sub-agent-skill-unknown", "sub-agent-skill-unknown"]);
+    const unknown = outcome.warnings.filter((w) => w.kind === "sub-agent-skill-unknown").map((w) => w.detail);
+    expect(unknown).toEqual(["X Money guide", "スキル"]);
+    expect(accepted(outcome).subAgents[0]?.skillNames).toEqual([]);
   });
 
   it("classifies model into an alias and warns on one it cannot map", () => {

@@ -2,8 +2,8 @@
  * Pins skill discovery across the dialects (the fixed `skills/` children,
  * declared paths that are a skill or a directory of skills, Claude's root
  * single skill) and the frontmatter check's relaxations (name defaulted to
- * the directory, name differing from the directory, description missing, a
- * colon left unquoted in a one-line value),
+ * the directory, a title turned into a name, name differing from the
+ * directory, description missing, a colon left unquoted in a one-line value),
  * plus the per-skill file listing the installer builds archives from, which
  * leaves the eval suite out and keeps the files of skills declared in
  * `evals/`, where the suite then is not.
@@ -12,9 +12,9 @@
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
-import { parseFrontmatter, parseVendorFrontmatter } from "../frontmatter.js";
+import { parseFrontmatter, parseVendorFrontmatter, SKILL_NAME_PATTERN } from "../frontmatter.js";
 import { claudePlugin, cursorPlugin, openPlugin, withFile } from "../testing.js";
-import { accepted, kindsOf, read } from "../__test-utils__/read.js";
+import { accepted, findingOf, kindsOf, read, refused } from "../__test-utils__/read.js";
 
 describe("discovery", () => {
   it("reads the immediate children of skills/ that hold SKILL.md, and lists each skill's files", () => {
@@ -188,7 +188,60 @@ describe("frontmatter", () => {
   });
 
   it("accepts Stigmer's dot-scoped names, a superset of the Agent Skills rule", () => {
-    const plugin = accepted(read(openPlugin({ skills: [{ name: "platform.my-skill", description: "d" }] })));
-    expect(plugin.skills[0]?.name).toBe("platform.my-skill");
+    const outcome = read(openPlugin({ skills: [{ name: "platform.my-skill", description: "d" }] }));
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: [] });
+    expect(accepted(outcome).skills[0]?.name).toBe("platform.my-skill");
+  });
+});
+
+describe("a name written like a title", () => {
+  const skillNamed = (name: string, dir: string) => read(openPlugin({ skills: [{ name, dir, description: "d" }] }));
+
+  it.each([
+    ["X MCP guide", "x-mcp-guide"],
+    ["X Money guide", "x-money-guide"],
+    ["Bad_Name", "bad-name"],
+    ["  -- Ship it! (v2) --  ", "ship-it-v2"],
+    ["Platform.My Skill", "platform-my-skill"],
+    ["Café menu", "caf-menu"],
+    // The Kelvin sign, which lowercases to an ASCII k, is not an ASCII letter.
+    ["20 \u212A test", "20-test"],
+  ])("names the skill %j after it, %j, with one warning", (written, derived) => {
+    const outcome = skillNamed(written, derived);
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: ["skill-name-derived"] });
+    expect(findingOf(outcome.warnings, "skill-name-derived")).toMatchObject({ subject: written, detail: derived });
+    expect(accepted(outcome).skills[0]?.name).toBe(derived);
+    expect(derived).toMatch(SKILL_NAME_PATTERN);
+  });
+
+  it("compares the derived name with the directory's", () => {
+    const outcome = skillNamed("X MCP guide", "x-api-mcp-guide");
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: ["skill-name-derived", "skill-name-differs-from-directory"] });
+    expect(findingOf(outcome.warnings, "skill-name-differs-from-directory")).toMatchObject({ subject: "x-mcp-guide", detail: "x-api-mcp-guide" });
+  });
+
+  it("derives from the directory when the frontmatter has no name", () => {
+    const outcome = read(withFile(openPlugin(), "skills/My Skill/SKILL.md", "---\ndescription: d\n---\nbody"));
+    expect(kindsOf(outcome).warnings).toEqual(["skill-name-defaulted", "skill-name-derived", "skill-name-differs-from-directory"]);
+    expect(accepted(outcome).skills[0]).toMatchObject({ name: "my-skill", dir: "skills/My Skill" });
+  });
+
+  it("refuses two skills that derive the same name", () => {
+    const outcome = read(
+      openPlugin({
+        skills: [
+          { name: "X MCP guide", dir: "a", description: "d" },
+          { name: "x_mcp_guide", dir: "b", description: "d" },
+        ],
+      }),
+    );
+    expect(kindsOf(outcome).errors).toEqual(["skill-name-duplicate"]);
+    expect(findingOf(refused(outcome), "skill-name-duplicate")).toMatchObject({ subject: "x-mcp-guide", path: "skills/b/SKILL.md" });
+  });
+
+  it.each(["スキル", "!!!"])("refuses %j, which has nothing to derive from", (written) => {
+    const outcome = skillNamed(written, "folder");
+    expect(kindsOf(outcome)).toEqual({ errors: ["skill-name-invalid"], warnings: [] });
+    expect(findingOf(refused(outcome), "skill-name-invalid").subject).toBe(written);
   });
 });

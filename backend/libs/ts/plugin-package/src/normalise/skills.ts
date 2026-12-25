@@ -13,9 +13,13 @@
  *
  * The frontmatter check is a discovery check, not the push gate: it asks
  * that the block be present and closed, that it parse, and that `name`
- * satisfy `SKILL_NAME_PATTERN`. A missing `name` falls back to the directory
- * name (Claude's rule) with a warning; the Agent Skills rules Stigmer relaxes
- * (`name` equal to the directory, `description` present) are warnings.
+ * satisfy `SKILL_NAME_PATTERN` or hold something to derive such a name from.
+ * Vendors name skills like titles (`X MCP guide`) and their own tools read
+ * them, so the skill takes the derived name (`x-mcp-guide`) with a warning,
+ * every later check uses it, and `SKILL.md` keeps the title. A missing
+ * `name` falls back to the directory name (Claude's rule) with a warning;
+ * the Agent Skills rules Stigmer relaxes (`name` equal to the directory,
+ * `description` present) are warnings.
  * Optional frontmatter (`license`, `compatibility`, `metadata`,
  * `allowed-tools`) and vendor keys ride inside the skill untouched, except
  * `hooks`: Claude Code registers a skill's frontmatter hooks once the skill
@@ -35,7 +39,7 @@ import type { ManifestSet } from "../detect.js";
 import { readText } from "../documents.js";
 import { DEFAULT_EVAL_DIR, DEFAULT_SKILLS_DIR, resolveEvalDir } from "../evals/eval-dir.js";
 import { basename, comparePaths, joinPath, type PluginFileIndex } from "../files.js";
-import { extractFrontmatter, parseVendorFrontmatter, SKILL_NAME_PATTERN } from "../frontmatter.js";
+import { deriveSkillName, extractFrontmatter, parseVendorFrontmatter, SKILL_NAME_PATTERN } from "../frontmatter.js";
 import type { Findings } from "../messages.js";
 import type { PluginSkill } from "../types.js";
 
@@ -116,8 +120,13 @@ function readSkill(index: PluginFileIndex, dir: string, set: ManifestSet, suiteD
     findings.warn("skill-name-defaulted", { path, subject: name });
   }
   if (!SKILL_NAME_PATTERN.test(name)) {
-    findings.error("skill-name-invalid", { path, subject: name });
-    return undefined;
+    const derived = deriveSkillName(name);
+    if (derived === undefined) {
+      findings.error("skill-name-invalid", { path, subject: name });
+      return undefined;
+    }
+    findings.warn("skill-name-derived", { path, subject: name, detail: derived });
+    name = derived;
   }
   if (dir !== "" && name !== directoryName) {
     findings.warn("skill-name-differs-from-directory", { path, subject: name, detail: directoryName });

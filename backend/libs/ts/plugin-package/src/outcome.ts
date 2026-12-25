@@ -90,6 +90,7 @@ export type PluginWarningKind =
   | "manifest-extensions-invalid"
   | "path-missing"
   | "skill-name-defaulted"
+  | "skill-name-derived"
   | "skill-name-differs-from-directory"
   | "skill-description-missing"
   | "mcp-config-field-ignored"

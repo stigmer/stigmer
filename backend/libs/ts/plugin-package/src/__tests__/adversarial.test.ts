@@ -120,9 +120,9 @@ const ERROR_CASES: Record<PluginErrorKind, Case> = {
     message: /^'skills\/broken\/SKILL.md' frontmatter is not valid YAML: /.source,
   },
   "skill-name-invalid": {
-    files: openPlugin({ skills: [{ name: "Bad_Name", dir: "bad", description: "d" }] }),
+    files: openPlugin({ skills: [{ name: "スキル", dir: "bad", description: "d" }] }),
     kinds: errors("skill-name-invalid"),
-    message: "skill name 'Bad_Name' in 'skills/bad/SKILL.md' is invalid: lowercase letters, digits and hyphens, optionally dot-scoped, with every segment alphanumeric",
+    message: "skill name 'スキル' in 'skills/bad/SKILL.md' is invalid: lowercase letters, digits and hyphens, optionally dot-scoped, with every segment alphanumeric",
   },
   "skill-name-duplicate": {
     files: openPlugin({ skills: [{ name: "same", dir: "a", description: "d" }, { name: "same", dir: "b", description: "d" }] }),
@@ -343,6 +343,11 @@ const WARNING_CASES: Record<PluginWarningKind, Case> = {
     files: withFile(openPlugin(), "skills/from-dir/SKILL.md", "---\ndescription: d\n---\nbody"),
     kinds: warnings("skill-name-defaulted"),
     message: "'skills/from-dir/SKILL.md' has no 'name' in its frontmatter; the skill is named after its directory, 'from-dir'",
+  },
+  "skill-name-derived": {
+    files: openPlugin({ skills: [{ name: "X MCP guide", dir: "x-mcp-guide", description: "d" }] }),
+    kinds: warnings("skill-name-derived"),
+    message: "skill name 'X MCP guide' in 'skills/x-mcp-guide/SKILL.md' is not lowercase letters, digits and hyphens; the skill is named 'x-mcp-guide'",
   },
   "skill-name-differs-from-directory": {
     files: openPlugin({ skills: [{ name: "real", dir: "folder", description: "d" }] }),
