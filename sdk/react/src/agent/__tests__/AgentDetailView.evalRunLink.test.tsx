@@ -76,13 +76,13 @@ function wrapper() {
   );
 }
 
-/** The eval run open in Runs' pop-up: its results' heading names its version. */
+/** The eval run open in Runs' pop-up: its line under the title names its version. */
 async function openRun(): Promise<string> {
-  const dialog = await screen.findByRole("dialog", { name: "Eval run" });
+  const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
   let text = "";
   await waitFor(() => {
     text = dialog.textContent ?? "";
-    expect(text).toMatch(/Version [0-9a-f]{8}/);
+    expect(text).toMatch(/ \u00b7 [0-9a-f]{8,} \u00b7 /);
   });
   return text;
 }

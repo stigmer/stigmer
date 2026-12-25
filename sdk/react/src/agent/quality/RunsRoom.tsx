@@ -103,7 +103,10 @@ export function runWhatOf(run: EvalRun, context: RunWhatContext = {}): string {
     what = `All ${own + theirs}: ${own} of its own, ${theirs} from its plugins`;
     short = `All ${own + theirs}`;
   } else {
-    what = "Its cases";
+    // Only the compared plugin's cases ran, or the run lists none yet.
+    const comparedCases = (run.status?.plugins ?? []).filter((source) => source.compared).reduce((sum, source) => sum + source.cases.length, 0);
+    what = comparedCases > 0 ? plural(comparedCases, "case") : "Its cases";
+    short = comparedCases > 1 ? `All ${comparedCases}` : undefined;
   }
   const compared = comparedPluginOf(run);
   const targets = run.spec?.targets.length ?? 0;

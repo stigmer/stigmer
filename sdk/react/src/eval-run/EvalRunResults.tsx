@@ -44,11 +44,15 @@
  * a run on another model or with a plugin the agent doesn't use isn't the
  * version's result; "It couldn't start: …" with nothing charged; and
  * Download results and Close at its foot, with Cancel for an editor while
- * it runs.
+ * it runs. Where the host opens conversations, a case's title opens its
+ * finished tries, each with Open, as the section variant's rows do (the
+ * drawing has no such link; it is kept so a past run's tries stay
+ * reachable).
  *
  * All visual properties flow through `--stgm-*` tokens.
  */
 
+import { useState } from "react";
 import { toResultDocument } from "@stigmer/client";
 import {
   EvalRunPartialReason,
@@ -77,6 +81,8 @@ import {
   isEvalActive,
   partialLabel,
   phaseLabel,
+  tryFailureOf,
+  tryPassed,
   type EvalRunPluginSection,
 } from "./eval-view.js";
 import { utcMinuteOf } from "../score/quality-view.js";
@@ -85,7 +91,7 @@ import { useEvalRun } from "./useEvalRun.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { caseResultOf, measuresVersion, type VersionCaseResult } from "../score/quality-view.js";
-import { caseTitleOf, resultWordsOf, tryProgressOf } from "../agent/quality/case-words.js";
+import { caseTitleOf, resultWordsOf, sentenceOf, tryProgressOf } from "../agent/quality/case-words.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 
 /** Props for {@link EvalRunResults}. */
@@ -217,6 +223,7 @@ export function EvalRunResults({
         onCancel={() => void onCancel()}
         onDownload={onDownload}
         onClose={onClose}
+        onNavigateToRun={openRun}
         className={className}
       />
     );
@@ -365,12 +372,46 @@ function PluginSectionView({
   );
 }
 
-/** One case's line in the dialog: its title and its result in each arm the run ran. */
+/** One case's line in the dialog: its title, its result in each arm the run ran, and its finished tries. */
 interface DialogCaseRow {
   readonly key: string;
   readonly title: string;
   readonly plugin: string;
   readonly cells: readonly DialogCell[];
+  readonly tries: readonly DialogTry[];
+}
+
+/** One finished try of a case, in words, with the run it opens. */
+interface DialogTry {
+  readonly key: string;
+  readonly runId: string;
+  /** "Try 2: failed. It put the accrual in April." */
+  readonly words: string;
+  /** "Open try 2", or "Open try 2 without the plugin" when the run compares. */
+  readonly open: string;
+  readonly passed: boolean;
+}
+
+/** A case's graded tries, every target, each arm the run ran. */
+function dialogTriesOf(test: EvalRunCase, comparing: boolean): readonly DialogTry[] {
+  return test.targets.flatMap((target, at) =>
+    (comparing ? (["with", "without"] as const) : (["with"] as const)).flatMap((arm) =>
+      ((arm === "with" ? target.withPlugin : target.withoutPlugin)?.tries ?? [])
+        .filter((attempt) => attempt.state === EvalRunTryState.graded && attempt.runId !== "")
+        .map((attempt) => {
+          const passed = tryPassed(attempt);
+          const why = sentenceOf(tryFailureOf(attempt));
+          const label = comparing ? `Try ${attempt.index} ${arm} the plugin` : `Try ${attempt.index}`;
+          return {
+            key: `${at}:${arm}:${attempt.index}`,
+            runId: attempt.runId,
+            words: `${label}: ${passed ? "passed." : `failed.${why === "" ? "" : ` ${why}`}`}`,
+            open: `Open ${label.charAt(0).toLowerCase()}${label.slice(1)}`,
+            passed,
+          };
+        }),
+    ),
+  );
 }
 
 /** One result in words, and how it reads: a pass, a failure, or neither. */
@@ -408,6 +449,7 @@ export function dialogCaseRowsOf(evalRun: EvalRun): readonly DialogCaseRow[] {
       title: caseTitleOf(test.caseName),
       plugin: "",
       cells: cellsOf(test, { set: "agent", plugin: "", slug: "" }),
+      tries: dialogTriesOf(test, comparing),
     })),
   );
   const plugins = (evalRun.status?.plugins ?? []).flatMap((source) =>
@@ -416,6 +458,7 @@ export function dialogCaseRowsOf(evalRun: EvalRun): readonly DialogCaseRow[] {
       title: caseTitleOf(test.caseName),
       plugin: source.pluginSlug,
       cells: cellsOf(test, { set: "plugin", plugin: source.pluginId || source.pluginSlug, slug: source.pluginSlug }),
+      tries: dialogTriesOf(test, comparing),
     })),
   );
   return [...own, ...plugins];
@@ -460,6 +503,7 @@ function EvalRunDialogBody({
   onCancel,
   onDownload,
   onClose,
+  onNavigateToRun,
   className,
 }: {
   readonly evalRun: EvalRun;
@@ -470,9 +514,11 @@ function EvalRunDialogBody({
   readonly onCancel: () => void;
   readonly onDownload: () => void;
   readonly onClose?: () => void;
+  readonly onNavigateToRun?: (runId: string) => void;
   readonly className?: string;
 }) {
   const rows = dialogCaseRowsOf(evalRun);
+  const [opened, setOpened] = useState<string | null>(null);
   const comparing = isComparing(evalRun);
   const compared = comparedPluginOf(evalRun);
   const why = notCountedWhyOf(evalRun);
@@ -482,7 +528,7 @@ function EvalRunDialogBody({
     <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {readError !== null && (
         <p role="status" className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-          Couldn\u2019t read the eval run again just now; these are its last results.
+          Couldn&rsquo;t read the eval run again just now; these are its last results.
         </p>
       )}
       {why !== "" && <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{why}</p>}
@@ -502,18 +548,46 @@ function EvalRunDialogBody({
             {rows.map((row) => (
               <li key={row.key} className="stg:grid stg:items-start stg:gap-x-3 stg:gap-y-1 stg:px-4 stg:py-2.5" style={{ gridTemplateColumns: columns }}>
                 <span className="stg:min-w-0 stg:break-words stg:text-sm stg:font-medium">
-                  {row.title}
+                  {onNavigateToRun !== undefined && row.tries.length > 0 ? (
+                    <button
+                      type="button"
+                      aria-expanded={opened === row.key}
+                      onClick={() => setOpened(opened === row.key ? null : row.key)}
+                      className="stg:text-left stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+                    >
+                      {row.title}
+                    </button>
+                  ) : (
+                    row.title
+                  )}
                   {row.plugin !== "" && <span className="stg:ml-1.5 stg:text-xs stg:font-normal stg:text-muted-foreground">{row.plugin}</span>}
                 </span>
                 {row.cells.map((cell, at) => (
                   <Cell key={at} cell={cell} />
                 ))}
+                {onNavigateToRun !== undefined && opened === row.key && (
+                  <ul aria-label={`${row.title}, its tries`} className={cn(UNSTYLED_LIST, "stg:col-span-full stg:flex stg:flex-col stg:gap-1 stg:pt-1")}>
+                    {row.tries.map((attempt) => (
+                      <li key={attempt.key} className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
+                        <span className="stg:min-w-0 stg:flex-1 stg:text-muted-foreground">{attempt.words}</span>
+                        <button
+                          type="button"
+                          aria-label={attempt.open}
+                          onClick={() => onNavigateToRun(attempt.runId)}
+                          className="stg:shrink-0 stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+                        >
+                          Open
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
         </div>
       ) : startError !== "" ? (
-        <p className="stg:m-0 stg:text-sm">It couldn\u2019t start: {startError}. Nothing ran and nothing was charged.</p>
+        <p className="stg:m-0 stg:text-sm">It couldn&rsquo;t start: {startError}. Nothing ran and nothing was charged.</p>
       ) : (
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">No case has started yet.</p>
       )}

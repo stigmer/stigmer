@@ -215,7 +215,9 @@ describe("ChecksRoom", () => {
     const dialog = await screen.findByRole("dialog", { name: "The AI judge" });
     const body = within(dialog).getByRole("region", { name: "The AI judge's settings" });
     expect(await within(body).findByLabelText("How often")).toBeDefined();
-    expect(within(body).getByRole("switch", { name: "Grade this agent\u2019s runs with an AI judge" })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: "Turn it off" })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDefined();
+    expect(within(body).getByText(/^Runs on acme\u2019s own Anthropic key\.|has no Anthropic key\.$/)).toBeDefined();
   });
 
   it("reads the judge again when its pop-up closes, so the line follows what was saved", async () => {
@@ -223,15 +225,11 @@ describe("ChecksRoom", () => {
     renderRoom(mock);
     fireEvent.click(await screen.findByRole("button", { name: "Turn it on" }));
     const dialog = await screen.findByRole("dialog", { name: "Turn on the AI judge" });
-    await within(dialog).findByRole("switch");
+    await within(dialog).findByRole("button", { name: "Turn it on" });
     // Saved meanwhile (by this pop-up, or another tab): the judge is on now.
     mock.scoringrule.getByAgent.mockReset().mockResolvedValue(stored());
-    // The footer's Close, by its words (the header's X is named Close too).
-    const close = within(dialog)
-      .getAllByRole("button", { name: "Close" })
-      .find((button) => button.textContent === "Close");
-    expect(close).toBeDefined();
-    if (close !== undefined) fireEvent.click(close);
+    // The footer's Cancel closes it without writing.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalled());
     expect(await screen.findByText(/^An AI model reads about 1 in 2 finished runs/)).toBeDefined();

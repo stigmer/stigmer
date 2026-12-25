@@ -1,10 +1,11 @@
 /**
  * Pins the Quality tab's pure reads: a rate never without its count and
  * none when nothing counted; each metric read at its first-listed (current)
- * evaluator version; daily series that leave a gap on a day graded only
- * under other rules and skip a day with no grade; the days the agent's
- * version changed, the window's first version excluded; a flagged grade in
- * words that never carries a reason or a comment; and each version's
+ * evaluator version; each day's passes and failures over the whole window,
+ * every version summed and a day with none at zero; the days the agent's
+ * version changed, the window's first version excluded; a flagged grade as
+ * a lead and its words ("Automatic check:", "Your thumbs down:"), another
+ * member's note never shown; and each version's
  * latest graded result per case: a case run again alone updates only that
  * case, an ungraded retry keeps the earlier result, a run on other models
  * or comparing a plugin the agent does not attach is left out, and a case
@@ -20,11 +21,11 @@ import {
   criterionNamesOf,
   criterionRateOf,
   currentEvaluatorVersionOf,
-  dailyRateSeries,
+  dayCountsSeries,
   dailyRunsSeries,
   evaluatorChangedIn,
   flaggedByOf,
-  flaggedWhyOf,
+  flaggedWhyPartsOf,
   utcMinuteBareOf,
   utcDayOf,
   utcMinuteOf,
@@ -62,38 +63,19 @@ describe("pass rates", () => {
 });
 
 describe("daily series", () => {
-  it("leaves a gap where only other rules graded, and points elsewhere", () => {
+  it("counts each day's passes and failures, every version summed, a day with none at zero", () => {
     const report = qualityReport();
-    expect(dailyRateSeries(report, "judge", "judge-v2", "task")).toEqual([
-      { date: "2026-10-01", value: null, count: 0 },
-      { date: "2026-10-05", value: 2 / 3, count: 3 },
-      { date: "2026-10-10", value: 1 / 3, count: 3 },
-    ]);
-    expect(dailyRateSeries(report, "run-health", "health-v1")).toEqual([
-      { date: "2026-10-01", value: 5 / 6, count: 6 },
-      { date: "2026-10-05", value: 1, count: 3 },
-      { date: "2026-10-10", value: 2 / 3, count: 3 },
-    ]);
+    const judge = dayCountsSeries(report, "judge");
+    expect(judge).toHaveLength(30);
+    expect(judge[0]).toEqual({ date: "2026-09-13", passed: 0, failed: 0 });
+    expect(judge.find((day) => day.date === "2026-10-01")).toEqual({ date: "2026-10-01", passed: 2, failed: 0 });
+    expect(judge.find((day) => day.date === "2026-10-10")).toEqual({ date: "2026-10-10", passed: 1, failed: 2 });
+    expect(judge.at(-1)?.date).toBe("2026-10-12");
+    expect(dayCountsSeries(report, "feedback").filter((day) => day.failed > 0).map((day) => day.date)).toEqual(["2026-10-10"]);
   });
 
-  it("skips a day with no grade of the metric, so the line joins across it", () => {
-    const series = dailyRateSeries(qualityReport(), "feedback", "");
-    expect(series.map((point) => point.date)).toEqual(["2026-10-05", "2026-10-10"]);
-  });
-
-  it("skips a day whose grades at the current version give no rate", () => {
-    const report = create(AgentQualityReportSchema, {
-      days: [
-        {
-          date: "2026-10-02",
-          summary: {
-            runs: 1,
-            metrics: [{ metric: "run-health", evaluatorVersion: "h", passed: 0, failed: 0, notGraded: 1 }],
-          },
-        },
-      ],
-    });
-    expect(dailyRateSeries(report, "run-health", "h")).toEqual([]);
+  it("is empty for a report with no window", () => {
+    expect(dayCountsSeries(create(AgentQualityReportSchema, {}), "run-health")).toEqual([]);
   });
 
   it("counts the runs graded each day", () => {
@@ -123,25 +105,29 @@ describe("version changes", () => {
 });
 
 describe("flagged grades in words", () => {
-  it("says why: the viewer's own note, the judge's question and reason, or the failed check", () => {
+  it("leads with what found it, then its words: a check, the judge's question, the viewer's note", () => {
     const health = flaggedScore("s1", "run-health", "run_1", ["loop", "tool-errors"]);
-    expect(flaggedWhyOf(health, false)).toBe("Run health: private reason for loop");
+    expect(flaggedWhyPartsOf(health, false)).toEqual({ lead: "Automatic check:", words: "private reason for loop" });
     expect(flaggedByOf(health)).toBe("Check failed");
     const judge = flaggedScore("s2", "judge", "run_2", ["did-the-task"]);
-    expect(flaggedWhyOf(judge, false)).toBe("Did the task: private reason for did-the-task");
+    expect(flaggedWhyPartsOf(judge, false)).toEqual({ lead: "AI judge, Did the task:", words: "private reason for did-the-task" });
     expect(flaggedByOf(judge)).toBe("Judge: failed");
-    expect(flaggedWhyOf(flaggedScore("s4", "judge", "run_4"), false)).toBe("AI judge: failed.");
+    expect(flaggedWhyPartsOf(flaggedScore("s4", "judge", "run_4"), false)).toEqual({ lead: "AI judge:", words: "failed." });
     const thumbs = flaggedScore("s3", "feedback", "run_3");
-    expect(flaggedWhyOf(thumbs, true)).toBe("Your note: \u201cthe conversation said something private\u201d");
+    expect(flaggedWhyPartsOf(thumbs, true)).toEqual({
+      lead: "Your thumbs down:",
+      words: "\u201cthe conversation said something private\u201d",
+    });
     expect(flaggedByOf(thumbs)).toBe("Thumbs down");
+    expect(flaggedWhyPartsOf(flaggedScore("s6", "latency", "run_6", ["slow"]), false).words).toBe("private reason for slow");
     expect(flaggedByOf(flaggedScore("s6", "latency", "run_6", ["slow"]))).toBe("latency failed");
   });
 
   it("keeps another member's note theirs, and says when the viewer left none", () => {
     const thumbs = flaggedScore("s3", "feedback", "run_3");
-    expect(flaggedWhyOf(thumbs, false)).toBe("Thumbs down from another member.");
+    expect(flaggedWhyPartsOf(thumbs, false)).toEqual({ lead: "", words: "Thumbs down from another member" });
     const bare = flaggedScore("s5", "feedback", "run_5", [], VERSION_HASH, "");
-    expect(flaggedWhyOf(bare, true)).toBe("Your rating: thumbs down, with no note.");
+    expect(flaggedWhyPartsOf(bare, true)).toEqual({ lead: "", words: "Your thumbs down, with no note." });
   });
 
   it("dates to the minute in UTC, as the tab's other dates read", () => {

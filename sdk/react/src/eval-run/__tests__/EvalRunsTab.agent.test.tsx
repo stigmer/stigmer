@@ -6,7 +6,8 @@
  * the agent's editors, asked as `can_edit` on the agent and failing
  * closed (offered in neither room while the check is pending or after it
  * failed, nor to a non-editor), and once it answers yes, opening the form
- * in a pop-up that asks whose cases run, a start from which opens Runs on
+ * in a pop-up that asks which ones (its own cases by name, its plugins'
+ * cases counted), a start from which opens Runs on
  * the new eval run; a running eval run's Cancel failing closed the same
  * way; `initialEvalRunId`, or a row picked in Runs, opening that eval
  * run's results in a pop-up; and an eval run no case of which has
@@ -156,7 +157,7 @@ describe("EvalRunsTab on an agent", () => {
     for (const absent of ["Overview", "Needs a look", "Checks"]) {
       expect(within(nav).queryByRole("button", { name: absent })).toBeNull();
     }
-    expect(await screen.findByText("review-fires")).toBeDefined();
+    expect(await screen.findByText("Review fires")).toBeDefined();
     expect(mock.score.getAgentQualityReport).not.toHaveBeenCalled();
     expect(mock.scoringrule.getByAgent).not.toHaveBeenCalled();
   });
@@ -164,7 +165,7 @@ describe("EvalRunsTab on an agent", () => {
   it.each(["pending", "fails"] as const)("offers Run evals in neither room while the can_edit check %s", async (check) => {
     const mock = client([], { check });
     render(<EvalRunsTab agent={AGENT} />, { wrapper: wrap(mock) });
-    expect(await screen.findByText("review-fires")).toBeDefined();
+    expect(await screen.findByText("Review fires")).toBeDefined();
     if (check === "fails") await permissionSettled(mock);
     else await vi.waitFor(() => expect(mock.grant.checkMyPermission).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
@@ -176,7 +177,7 @@ describe("EvalRunsTab on an agent", () => {
   it("offers no Run evals to someone who cannot edit the agent, asking can_edit on the agent", async () => {
     const mock = client([], { canEdit: false });
     render(<EvalRunsTab agent={AGENT} />, { wrapper: wrap(mock) });
-    expect(await screen.findByText("review-fires")).toBeDefined();
+    expect(await screen.findByText("Review fires")).toBeDefined();
     await permissionSettled(mock);
     expect(mock.grant.checkMyPermission).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -191,19 +192,19 @@ describe("EvalRunsTab on an agent", () => {
     const running = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a" }] }], { id: "evr_3", phase: EvalRunPhase.running });
     const mock = client([running], { check });
     render(<EvalRunsTab agent={AGENT} initialEvalRunId="evr_3" />, { wrapper: wrap(mock) });
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    expect(await within(dialog).findByRole("table")).toBeDefined();
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    expect(await within(dialog).findByRole("list", { name: "Its cases" })).toBeDefined();
     if (check === "fails") await permissionSettled(mock);
     else await vi.waitFor(() => expect(mock.grant.checkMyPermission).toHaveBeenCalled());
-    expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Cancel the run" })).toBeNull();
   });
 
   it("offers an editor Cancel in a running eval run's pop-up", async () => {
     const running = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a" }] }], { id: "evr_3", phase: EvalRunPhase.running });
     const mock = client([running]);
     render(<EvalRunsTab agent={AGENT} initialEvalRunId="evr_3" />, { wrapper: wrap(mock) });
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Cancel" }));
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Cancel the run" }));
     await vi.waitFor(() => expect(mock.evalrun.cancel).toHaveBeenCalledWith("evr_3"));
   });
 
@@ -213,9 +214,9 @@ describe("EvalRunsTab on an agent", () => {
     render(<EvalRunsTab agent={AGENT} />, { wrapper: wrap(mock) });
     fireEvent.click(within(await menu()).getByRole("button", { name: "Runs" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /^All 1 case/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    expect(await within(dialog).findByRole("region", { name: "Plugin thermos" })).toBeDefined();
+    fireEvent.click(await screen.findByRole("button", { name: /^1 case from thermos/ }));
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    expect(within(await within(dialog).findByRole("list", { name: "Its cases" })).getByText("Review fires")).toBeDefined();
   });
 
   it("opens the started eval run in Runs when an editor starts one from the pop-up", async () => {
@@ -227,10 +228,10 @@ describe("EvalRunsTab on an agent", () => {
     await permissionSettled(mock);
     fireEvent.click(await screen.findByRole("button", { name: "Run evals" }));
     const form = await screen.findByRole("dialog", { name: "Run evals" });
-    fireEvent.click(within(form).getByRole("button", { name: "Run evals" }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Run (\d+|them)$/ }));
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    expect(await within(dialog).findByRole("region", { name: "Plugin thermos" })).toBeDefined();
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    expect(within(await within(dialog).findByRole("list", { name: "Its cases" })).getByText("Review fires")).toBeDefined();
     expect(mock.evalrun.get).toHaveBeenCalledWith("evr_9");
     expect(within(await menu()).getByRole("button", { name: "Runs" }).getAttribute("aria-current")).toBe("page");
   });
@@ -241,12 +242,12 @@ describe("EvalRunsTab on an agent", () => {
     await permissionSettled(mock);
     fireEvent.click(await screen.findByRole("button", { name: "Run evals" }));
     const dialog = await screen.findByRole("dialog", { name: "Run evals" });
-    const whose = within(dialog).getByRole("group", { name: "Whose cases run" });
-    expect(within(whose).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([
-      "This agent's cases (1)",
-      "Cases that came with the plugin thermos",
+    const which = within(dialog).getByRole("group", { name: "Which ones?" });
+    expect(within(which).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([
+      "This agent\u2019s cases (1)Refund window",
+      "Cases that came with its plugins (1)Written for the plugins. They may use only tools that read, unless you allow more.",
     ]);
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]!);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(within(await menu()).getByRole("button", { name: "Runs" }));
     expect(await screen.findByRole("button", { name: "Run evals" })).toBeDefined();
@@ -260,9 +261,9 @@ describe("EvalRunsTab on an agent", () => {
     const mock = client([run]);
     render(<EvalRunsTab agent={AGENT} initialEvalRunId="evr_2" />, { wrapper: wrap(mock) });
     expect(within(await menu()).getByRole("button", { name: "Runs" }).getAttribute("aria-current")).toBe("page");
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    expect(await within(dialog).findByRole("heading", { name: /· started 2026-10-10 05:40 UTC$/ })).toBeDefined();
-    expect(within(dialog).getByRole("region", { name: "Plugin thermos" })).toBeDefined();
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    expect(screen.getByRole("dialog", { name: "Eval run of 2026-10-10 05:40 UTC" })).toBe(dialog);
+    expect(within(await within(dialog).findByRole("list", { name: "Its cases" })).getByText("Review fires")).toBeDefined();
     expect(mock.evalrun.get).toHaveBeenCalledWith("evr_2");
   });
 
@@ -274,7 +275,7 @@ describe("EvalRunsTab on an agent", () => {
     ranNone.metadata!.id = "evr_none";
     render(<EvalRunsTab agent={AGENT} />, { wrapper: wrap(client([running, ranNone])) });
     fireEvent.click(within(await menu()).getByRole("button", { name: "Runs" }));
-    const rows = await screen.findAllByRole("button", { name: /late-invoice|All 1 case/ });
+    const rows = await screen.findAllByRole("button", { name: /^Its one case, on claude-sonnet-4-6/ });
     const lines = rows.map((row) => row.textContent ?? "");
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain("0 of 3 tries");

@@ -12,9 +12,13 @@
  * agent's id and organization, no name, no case source while every
  * attached plugin is picked, the picked ones otherwise, the allowed tools,
  * case filters and tries at once as typed, and hands the new eval run to
- * the host; a tool name the API refuses holds the form. In a pop-up: whose
- * cases run first, every other setting under More options, and a run past
- * 200 cases or 1,000 tries said too big with Run evals held. Also the
+ * the host; a tool name the API refuses holds the form. In a pop-up:
+ * Which ones? first (this agent's cases by their names in words, its
+ * plugins' cases counted, each a box to tick), the count in a sentence,
+ * every other setting under More options as a row saying what it is now
+ * (a field opened from its link, Tries each as As written, 3, 10 or 20),
+ * Cancel and Run N; a run past 200 cases or 1,000 tries said too big with
+ * Run N held. Also the
  * case glob a rerun sends (`caseGlobOf`). Who may see the form is the
  * frame's to decide (EvalRunsTab.agent.test.tsx).
  */
@@ -74,6 +78,9 @@ function renderForm(
     readonly ownCaseCount?: number | null;
     readonly onStarted?: (started: EvalRun) => void;
     readonly variant?: "section" | "dialog";
+    readonly ownCaseNames?: readonly string[];
+    readonly pluginCaseCount?: number;
+    readonly onCancel?: () => void;
   } = {},
 ) {
   render(
@@ -83,6 +90,9 @@ function renderForm(
       ownCaseCount={props.ownCaseCount ?? null}
       onStarted={props.onStarted ?? vi.fn()}
       {...(props.variant !== undefined ? { variant: props.variant } : {})}
+      {...(props.ownCaseNames !== undefined ? { ownCaseNames: props.ownCaseNames } : {})}
+      {...(props.pluginCaseCount !== undefined ? { pluginCaseCount: props.pluginCaseCount } : {})}
+      {...(props.onCancel !== undefined ? { onCancel: props.onCancel } : {})}
     />,
     { wrapper: wrap(mock) },
   );
@@ -238,32 +248,79 @@ describe("RunEvalsForm on an agent", () => {
 });
 
 describe("RunEvalsForm in a pop-up", () => {
-  it("asks whose cases run first, with every other setting under More options", () => {
-    renderForm(client(), { attached: ["thermos"], ownCaseCount: 2, variant: "dialog" });
-    const whose = screen.getByRole("group", { name: "Whose cases run" });
-    expect(within(whose).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([
-      "This agent's cases (2)",
-      "Cases that came with the plugin thermos",
+  it("asks which ones first, its own cases by name and its plugins' counted, with every other setting under More options", () => {
+    const onCancel = vi.fn();
+    renderForm(client(), {
+      attached: ["thermos"],
+      ownCaseCount: 2,
+      ownCaseNames: ["late-invoice", "two-currencies"],
+      pluginCaseCount: 3,
+      variant: "dialog",
+      onCancel,
+    });
+    const which = screen.getByRole("group", { name: "Which ones?" });
+    expect(within(which).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([
+      "This agent\u2019s cases (2)Late invoice, Two currencies",
+      "Cases that came with its plugins (3)Written for the plugins. They may use only tools that read, unless you allow more.",
     ]);
-    expect(within(whose).getByText(/^A plugin\u2019s cases were written for the plugin;/)).toBeDefined();
+    expect(screen.getByText(/^5 cases on the current version, usually 3 tries each\. Stops at \$5\./)).toBeDefined();
     const more = screen.getByRole("button", { name: "More options" });
-    expect((whose.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    expect((which.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
     expect(more.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByLabelText("Allowed tools").closest("[hidden]")).not.toBeNull();
-    expect(screen.getByLabelText("Compare with a plugin").closest("[hidden]")).not.toBeNull();
     fireEvent.click(more);
-    const fewer = screen.getByRole("button", { name: "Fewer options" });
-    expect(fewer.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByLabelText("Allowed tools").closest("[hidden]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Fewer options" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("The agent\u2019s own.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try other models" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Run the agent as it runs/ }));
+    expect(screen.getByText("Another model.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try other models" }));
+    expect(screen.getByText("A case uses only the tools it lists, and any you allow here.")).toBeDefined();
+    // A row's field opens from its link.
+    expect(screen.queryByLabelText("Allowed tools")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "None." }));
+    expect(screen.getByLabelText("Allowed tools")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Run 5" })).toBeDefined();
   });
 
-  it("says a run of 250 cases is too many for one run, and holds Run evals", () => {
+  it("drops a choice's cases from the count, and says to pick one when none is left", () => {
+    renderForm(client(), { attached: ["thermos"], ownCaseCount: 2, pluginCaseCount: 3, variant: "dialog" });
+    const which = screen.getByRole("group", { name: "Which ones?" });
+    const [own, theirs] = within(which).getAllByRole("checkbox");
+    fireEvent.click(theirs as HTMLElement);
+    expect(screen.getByText(/^2 cases on the current version/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run 2" })).toBeDefined();
+    fireEvent.click(own as HTMLElement);
+    expect(screen.getByText("Pick at least one.")).toBeDefined();
+  });
+
+  it("runs them when its plugins' cases aren't counted yet", () => {
+    renderForm(client(), { attached: ["thermos"], ownCaseCount: 2, variant: "dialog" });
+    expect(screen.getByText(/^2 cases and its plugins\u2019 cases on the current version/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run them" })).toBeDefined();
+  });
+
+  it("sends the tries picked from As written, 3, 10 or 20", async () => {
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, variant: "dialog" });
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    const tries = screen.getByRole("group", { name: "Tries each" });
+    expect(within(tries).getAllByRole("button").map((button) => button.textContent)).toEqual(["As written", "3", "10", "20"]);
+    expect(within(tries).getByRole("button", { name: "As written" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(tries).getByRole("button", { name: "10" }));
+    expect(screen.getByText(/^2 cases on the current version, 10 tries each\./)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ runs: 10 })));
+  });
+
+  it("says a run of 250 cases is too many for one run, and holds Run", () => {
     const mock = client();
     renderForm(mock, { ownCaseCount: 250, variant: "dialog" });
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("Too many for one run: 250 cases, 750 tries.");
     expect(status.textContent).toContain("One run takes up to 200 cases and 1,000 tries.");
-    const run = screen.getByRole("button", { name: "Run evals" }) as HTMLButtonElement;
+    const run = screen.getByRole("button", { name: "Run 250" }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
     fireEvent.click(run);
     expect(mock.evalrun.create).not.toHaveBeenCalled();
@@ -275,9 +332,10 @@ describe("RunEvalsForm in a pop-up", () => {
   ])("leaves a run narrowed by %s to the server's own limit, however many cases the agent has", (_what, label, value) => {
     renderForm(client(), { ownCaseCount: 250, variant: "dialog" });
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "By name or by tag." }));
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
     expect(screen.queryByText(/^Too many for one run/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Run evals" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Run 250" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

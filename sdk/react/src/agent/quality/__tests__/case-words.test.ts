@@ -3,16 +3,31 @@
  * split back into what a good answer does and what it must not do; every
  * other check said from its type, with what it reads when that is not the
  * final answer, and a kind it doesn't know still said rather than failing;
- * the tools a case may use in words, "off" when it lists none; and where a
+ * the tools a case may use in words, "off" when it lists none; where a
  * case came from, a conversation on its UTC day (the newest source for the
- * name), files in git, or a plugin.
+ * name), files in git, or a plugin; a case's name in words ("Late
+ * invoice"), found by either form; a good or bad answer's sentence as the
+ * end of "It passes if …"; a result as "Passed 3 of 3" or "Failed 2 of 3:
+ * <why>"; a running case's tries; a server's sentence as a sentence; and
+ * the version message a change to the cases writes, which History splits
+ * back into the change and the conversation it came from.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { EvalCaseSourceSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import type { EvalCase, EvalGrader } from "@stigmer/plugin-package";
+import { EvalRunCaseSchema, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import type { VersionCaseResult } from "../../../score/quality-view";
 import {
+  caseChangeMessageOf,
+  caseMatches,
+  caseTitleOf,
+  clauseOf,
+  historyWordsOf,
+  resultWordsOf,
+  sentenceOf,
+  tryProgressOf,
   checkLinesOf,
   checkWordsOf,
   ownCaseFromWords,
@@ -66,8 +81,8 @@ describe("a case's rubric", () => {
   it("lists the rubric's sentences first, then every other check", () => {
     const lines = checkLinesOf(evalCase([RUBRIC, grader("used-lookup", { type: "tool_used", tool: "lookup", min: 1 })]));
     expect(lines).toEqual([
-      "An AI judge reads the final answer. It passes if the answer does this: Proposes one accrual for July.",
-      "The same judge fails it if it does this: Posts without asking.",
+      "An AI judge reads the final answer. It passes if it proposes one accrual for July.",
+      "The same judge fails it if it posts without asking.",
       "It uses lookup.",
     ]);
   });
@@ -141,5 +156,104 @@ describe("where a case came from", () => {
     expect(ownCaseFromWords("late-invoice", sources)).toBe("From a conversation, 2026-07-18");
     expect(ownCaseFromWords("two-currencies", sources)).toBe("From files in git");
     expect(pluginCaseFromWords("payroll")).toBe("Came with the plugin payroll");
+  });
+});
+
+describe("a case's name in words", () => {
+  it("reads its folder's name as words, the first capitalised", () => {
+    expect(caseTitleOf("late-invoice")).toBe("Late invoice");
+    expect(caseTitleOf("two_currencies--again")).toBe("Two currencies again");
+    expect(caseTitleOf("x")).toBe("X");
+  });
+
+  it("finds a case by its words or its folder's name, whatever the case", () => {
+    expect(caseMatches("late-invoice", "late inv")).toBe(true);
+    expect(caseMatches("late-invoice", "LATE-INV")).toBe(true);
+    expect(caseMatches("late-invoice", "")).toBe(true);
+    expect(caseMatches("late-invoice", "rent")).toBe(false);
+  });
+});
+
+describe("an answer's sentence as the end of It passes if", () => {
+  it("puts it first before a verb, lower-cases the first letter, and ends it once", () => {
+    expect(clauseOf("Gives the total, and says where each number came from.")).toBe("it gives the total, and says where each number came from.");
+    expect(clauseOf("Never posts without asking")).toBe("it never posts without asking.");
+    expect(clauseOf("The answer names account 4100.")).toBe("the answer names account 4100.");
+    expect(clauseOf("GPT-style totals appear")).toBe("GPT-style totals appear.");
+    expect(clauseOf("This is fine.")).toBe("this is fine.");
+    expect(clauseOf("  ")).toBe("");
+  });
+});
+
+describe("a result in words", () => {
+  const result = (passed: boolean, triesPassed: number, why = ""): VersionCaseResult => ({
+    set: "agent",
+    plugin: "",
+    caseName: "late-invoice",
+    passed,
+    tries: 3,
+    triesPassed,
+    why,
+    runId: "evr_1",
+  });
+
+  it("says how many tries passed, or failed, with the first failure's why when asked", () => {
+    expect(resultWordsOf(result(true, 3))).toBe("Passed 3 of 3");
+    expect(resultWordsOf(result(false, 1, "put it in April"))).toBe("Failed 2 of 3");
+    expect(resultWordsOf(result(false, 1, "put it in April"), { why: true })).toBe("Failed 2 of 3: put it in April");
+    expect(resultWordsOf(result(false, 0), { why: true })).toBe("Failed 3 of 3");
+  });
+});
+
+describe("a running case's tries", () => {
+  const test = (states: readonly EvalRunTryState[], notRunReason = "") =>
+    create(EvalRunCaseSchema, {
+      caseName: "late-invoice",
+      notRunReason,
+      targets: [{ withPlugin: { tries: states.map((state, index) => ({ index: index + 1, state })) } }],
+    });
+
+  it("says how many are done once one started, and waiting while all are pending", () => {
+    expect(tryProgressOf(test([EvalRunTryState.graded, EvalRunTryState.running, EvalRunTryState.pending]))).toBe("Running, 1 of 3 tries done");
+    expect(tryProgressOf(test([EvalRunTryState.pending, EvalRunTryState.pending]))).toBe("Waiting its turn");
+    expect(tryProgressOf(test([]))).toBe("Waiting its turn");
+    expect(tryProgressOf(test([EvalRunTryState.running]))).toBe("Running, 0 of 1 try done");
+  });
+
+  it("says nothing once every try is settled, or for a case that didn't run", () => {
+    expect(tryProgressOf(test([EvalRunTryState.graded, EvalRunTryState.not_graded]))).toBe("");
+    expect(tryProgressOf(test([EvalRunTryState.pending], "the plugin is gone"))).toBe("");
+    expect(tryProgressOf(undefined)).toBe("");
+  });
+});
+
+describe("a server's sentence", () => {
+  it("is capitalised and ends with one full stop", () => {
+    expect(sentenceOf("the cases' files could not be read")).toBe("The cases' files could not be read.");
+    expect(sentenceOf("the eval run's workflow ended without finishing.")).toBe("The eval run's workflow ended without finishing.");
+    expect(sentenceOf(" ")).toBe("");
+  });
+});
+
+describe("a change to the cases in words", () => {
+  it("writes the version message for an added, written or removed case", () => {
+    expect(caseChangeMessageOf({ act: "added", caseName: "never-wrote-the-report", conversation: "June close, first pass" })).toBe(
+      "Added Never wrote the report, from the conversation June close, first pass",
+    );
+    expect(caseChangeMessageOf({ act: "added", caseName: "late-invoice", conversation: " " })).toBe("Added Late invoice, from a conversation");
+    expect(caseChangeMessageOf({ act: "wrote", caseName: "late-invoice" })).toBe("Wrote Late invoice");
+    expect(caseChangeMessageOf({ act: "removed", caseName: "late-invoice" })).toBe("Removed Late invoice");
+  });
+
+  it("splits a message back into the change and the conversation, sentence-cases another, and calls none Pushed", () => {
+    expect(historyWordsOf("Added Never wrote the report, from the conversation June close, first pass")).toEqual({
+      title: "Added Never wrote the report",
+      from: "from the conversation June close, first pass",
+    });
+    expect(historyWordsOf("case never-wrote-the-report from run run_1")).toEqual({
+      title: "Case never-wrote-the-report from run run_1",
+      from: "",
+    });
+    expect(historyWordsOf("")).toEqual({ title: "Pushed", from: "" });
   });
 });

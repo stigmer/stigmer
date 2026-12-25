@@ -5,8 +5,10 @@
  * opening Versions from that line, and a version's head opening Versions at
  * it; past eight own cases, the first six with "Show all" and the rest in
  * words; a case a going eval run on the current version hasn't
- * finished drawn as running in that column; and a picture that loads
- * first still learns it is narrow once its reads answer.
+ * finished drawn as running in that column; a picture that loads
+ * first still learns it is narrow once its reads answer; and
+ * `pictureVersionsOf` keeping every version a case ran on when the counts
+ * can't be read.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -17,7 +19,7 @@ import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status
 import type { VersionEntry } from "@stigmer/react-core";
 import { agentEvalRunWith } from "../../../eval-run/__tests__/eval-fixture.agent";
 import type { VersionCaseResult, VersionEval } from "../../../score/quality-view";
-import { QualityPicture, type QualityPictureProps } from "../QualityPicture";
+import { QualityPicture, pictureVersionsOf, type QualityPictureProps } from "../QualityPicture";
 
 afterEach(() => {
   cleanup();
@@ -47,7 +49,7 @@ const REPORT = create(AgentQualityReportSchema, {
 });
 
 function own(caseName: string, passed: boolean): VersionCaseResult {
-  return { set: "agent", plugin: "", caseName, passed, runId: "evr_1" };
+  return { set: "agent", plugin: "", caseName, passed, tries: 3, triesPassed: passed ? 3 : 0, why: "", runId: "evr_1" };
 }
 
 function renderPicture(props: Partial<QualityPictureProps> = {}, results: ReadonlyMap<string, VersionEval> = new Map(), names: readonly string[] = ["late-invoice"]) {
@@ -95,12 +97,12 @@ describe("QualityPicture", () => {
     renderPicture({}, results, names);
     const grid = screen.getByRole("list", { name: "Cases on each version" });
     expect(within(grid).getAllByRole("button").map((row) => row.textContent?.split(",")[0])).toEqual([
-      "case-1",
-      "case-2",
-      "case-3",
-      "case-4",
-      "case-5",
-      "case-6",
+      "Case 1",
+      "Case 2",
+      "Case 3",
+      "Case 4",
+      "Case 5",
+      "Case 6",
     ]);
     expect(screen.getByText("of the other 3, 1 fail, 2 not run", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all 9" }));
@@ -142,5 +144,18 @@ describe("QualityPicture", () => {
     expect(screen.getByText(/^The 3 newest of/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Version 3" })).toBeNull();
     expect(screen.getByRole("button", { name: "Version 4" })).toBeDefined();
+  });
+});
+
+describe("pictureVersionsOf", () => {
+  it("takes the versions used, those a case ran on and the current one, oldest first", () => {
+    const results = new Map<string, VersionEval>([
+      [HASHES[1] ?? "", { rate: null, runId: "evr_2", cases: [own("late-invoice", true)] }],
+      [HASHES[3] ?? "", { rate: null, runId: "evr_4", cases: [own("late-invoice", false)] }],
+    ]);
+    // No report: the counts couldn't be read, so the cases' versions keep the grid.
+    expect(pictureVersionsOf(null, VERSIONS, CURRENT, results)).toEqual([HASHES[1], HASHES[3], CURRENT]);
+    expect(pictureVersionsOf(null, VERSIONS, CURRENT)).toEqual([CURRENT]);
+    expect(pictureVersionsOf(REPORT, VERSIONS, CURRENT, results)).toEqual(HASHES);
   });
 });

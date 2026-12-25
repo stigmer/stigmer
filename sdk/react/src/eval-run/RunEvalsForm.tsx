@@ -456,7 +456,9 @@ export function RunEvalsForm({
           className={cn(more ? "stg:flex" : "stg:hidden", "stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border")}
         >
           <OptionRow label="Model" opened={opened === "model"} field={modelsField}>
-            {settings.targets.length === 0 ? "The agent\u2019s own." : `${settings.targets.length === 1 ? "Another model" : `${settings.targets.length} other models`}.`}{" "}
+            {settings.caseModels || settings.targets.length === 0
+              ? "The agent\u2019s own."
+              : `${settings.targets.length === 1 ? "Another model" : `${settings.targets.length} other models`}.`}{" "}
             <OptionLink onClick={() => setOpened(opened === "model" ? null : "model")}>Try other models</OptionLink>
           </OptionRow>
           <OptionRow label="A plugin" opened={opened === "plugin"} field={<>{compareField}{compareAlso}</>}>

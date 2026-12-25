@@ -25,6 +25,14 @@
  * and one that cannot be read says so; the title is read again while the
  * conversation holds only its placeholder, which never names a test; a
  * server that cannot list tests shows the answer as before.
+ *
+ * Every save writes the version's message ("Added <Title>, from the
+ * conversation <title>"). In Quality's pop-up (`variant="dialog"`) the
+ * panel asks what was asked, where What went wrong came from (your note,
+ * the AI judge, or someone else's thumbs down whose note stays theirs),
+ * where the case is saved and what goes with it, with Download as a
+ * folder, Cancel and Save the case; a save hands the case's name to the
+ * host. `wentWrongHintOf` and `goesWithWordsOf` on every branch.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -52,6 +60,7 @@ import { PENDING_SUBJECT, StigmerError, type EvalRunInput, type Turn } from "@st
 import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { MessageThread } from "../../run/MessageThread";
+import { MakeTestCasePanel, goesWithWordsOf, wentWrongHintOf } from "../MakeTestCasePanel";
 import { samples } from "@stigmer/react-core/test";
 
 const download = vi.hoisted(() => ({
@@ -251,8 +260,8 @@ describe("Make a test case", () => {
     });
     await save(panel);
     expect(await within(panel).findByRole("heading", { name: `Saved to this agent's cases as ${CASE}` })).toBeDefined();
-    expect(adds.map((req) => [req.runId, req.caseName, req.passWhen, req.failWhen])).toEqual([
-      ["run_1", CASE, PASS, "it only asked which option I prefer"],
+    expect(adds.map((req) => [req.runId, req.caseName, req.passWhen, req.failWhen, req.message])).toEqual([
+      ["run_1", CASE, PASS, "it only asked which option I prefer", "Added Write the q3 variance report, from a conversation"],
     ]);
     expect(within(panel).getByText(PASS)).toBeDefined();
     expect(within(panel).getByText("FAIL")).toBeDefined();
@@ -699,5 +708,74 @@ describe("the answer remembers its test", () => {
     expect(within(reading).getByText("Test")).toBeDefined();
     expect(within(reading).queryByText(/Test running/)).toBeNull();
     expect(within(reading).queryByRole("button", { name: /Run it/ })).toBeNull();
+  });
+});
+
+describe("Make a case, in Quality's pop-up", () => {
+  function renderDialog(mock: unknown, more: { readonly othersThumbsDown?: boolean } = {}) {
+    const onMade = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <MakeTestCasePanel
+        runId="run_1"
+        org="org_acme"
+        request={REQUEST}
+        agentId="agt_1"
+        fileIds={["file_ledger"]}
+        earlierTurns={2}
+        wentWrong={null}
+        title="June close, first pass"
+        variant="dialog"
+        onMade={onMade}
+        onCancel={onCancel}
+        {...(more.othersThumbsDown !== undefined ? { othersThumbsDown: more.othersThumbsDown } : {})}
+      />,
+      { wrapper: wrap(mock) },
+    );
+    return { panel: screen.getByRole("region", { name: "Make a case" }), onMade, onCancel };
+  }
+
+  it("asks what a good answer does under what was asked, says where it is saved, and hands the saved case to the host", async () => {
+    const { mock, adds } = client();
+    const { panel, onMade, onCancel } = renderDialog(mock);
+    expect(within(panel).getByText("It was asked")).toBeDefined();
+    expect(within(panel).getByText(REQUEST)).toBeDefined();
+    expect(within(panel).getByText("This is the case\u2019s pass line. One sentence is enough.")).toBeDefined();
+    expect(within(panel).getByText("Say what went wrong in your own words. The case fails an answer that does this again.")).toBeDefined();
+    expect(within(panel).getByText("Saved with this agent, in its evals")).toBeDefined();
+    expect(within(panel).getByText(/^the question, its file and the turns before it\./)).toBeDefined();
+    expect(within(panel).getByRole("button", { name: "Download as a folder" })).toBeDefined();
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(within(panel).getByRole("textbox", { name: /What should a good answer do\?/ }), { target: { value: PASS } });
+    const button = within(panel).getByRole("button", { name: "Save the case" });
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
+    fireEvent.click(button);
+    await waitFor(() => expect(onMade).toHaveBeenCalledWith(adds[0]?.caseName));
+    expect(adds[0]?.message).toBe(`Added June close first pass, from the conversation June close, first pass`);
+  });
+
+  it("asks for someone else's thumbs down in the person's own words", () => {
+    const { panel } = renderDialog(client().mock, { othersThumbsDown: true });
+    expect(
+      within(panel).getByText(
+        "Someone marked this down. Their note stays with them, so say what went wrong in your own words. The case fails an answer that does this again.",
+      ),
+    ).toBeDefined();
+  });
+});
+
+describe("wentWrongHintOf and goesWithWordsOf", () => {
+  it("says where What went wrong came from", () => {
+    expect(wentWrongHintOf({ text: "x", from: "note" }, false)).toBe("From your note. The case fails an answer that does this again.");
+    expect(wentWrongHintOf({ text: "x", from: "judge" }, true)).toBe("From the AI judge. The case fails an answer that does this again.");
+    expect(wentWrongHintOf(null, false)).toBe("Say what went wrong in your own words. The case fails an answer that does this again.");
+  });
+
+  it("lists what goes with the case", () => {
+    expect(goesWithWordsOf(0, 0)).toBe("the question.");
+    expect(goesWithWordsOf(1, 0)).toBe("the question and its file.");
+    expect(goesWithWordsOf(3, 4)).toBe("the question, its files and the turns before it.");
   });
 });

@@ -98,16 +98,18 @@ describe("an agent's evals, in Quality", () => {
     const rooms = await screen.findByRole("navigation", { name: "Quality" });
     fireEvent.click(within(rooms).getByRole("button", { name: /^Cases/ }));
     const theirs = await screen.findByRole("region", { name: "Came with its plugins" });
-    expect(within(theirs).getByRole("button", { name: /review-fires/ })).toBeTruthy();
+    expect(within(theirs).getByRole("button", { name: /Review fires/ })).toBeTruthy();
     expect(within(theirs).getByText("Came with the plugin thermos")).toBeTruthy();
 
     fireEvent.click(within(rooms).getByRole("button", { name: /^Runs/ }));
     expect(listByAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: agent.metadata!.id }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Its cases|^All 1 case/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
-    const plugin = await within(dialog).findByRole("region", { name: "Plugin thermos" });
-    fireEvent.click(within(plugin).getByRole("button", { name: "review-fires" }));
-    fireEvent.click(within(plugin).getByRole("button", { name: "Open try 1" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^1 case from thermos/ }));
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
+    const cases = await within(dialog).findByRole("list", { name: "Its cases" });
+    fireEvent.click(within(cases).getByRole("button", { name: "Review fires" }));
+    const tries = within(cases).getByRole("list", { name: "Review fires, its tries" });
+    expect(within(tries).getAllByRole("listitem")[0]?.textContent).toMatch(/^Try 1: (passed|failed)\./);
+    fireEvent.click(within(tries).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_thermos_review-fires_1");
   });
 

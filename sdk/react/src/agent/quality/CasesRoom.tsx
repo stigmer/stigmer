@@ -182,7 +182,9 @@ export function caseRowsOf(input: {
   for (const summary of evals?.status?.cases ?? []) {
     const key = caseKeyOf("agent", "", summary.caseName);
     const test = ownInGoing(summary.caseName);
-    const isRunningNow = going !== undefined && !finished.has(summary.caseName);
+    // Before the run lists its cases, every case may be in it; after, only those it lists.
+    const ownListed = (going?.status?.evals ?? []).some((source) => source.cases.length > 0);
+    const isRunningNow = going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
     const fresh = going !== undefined && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
     const result = fresh ?? resultOf(current, key);
     rows.push({
@@ -232,9 +234,14 @@ export function caseRowsOf(input: {
       // A plugin's case is known by the plugin's id in a result, else its slug.
       const byId = caseKeyOf("plugin", plugin.pluginId, summary.caseName);
       const bySlug = caseKeyOf("plugin", plugin.slug, summary.caseName);
-      const isRunningNow =
-        runsPlugin(plugin) && !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName);
       const test = runsPlugin(plugin) ? goingCaseOf("plugin", plugin)(summary.caseName) : undefined;
+      const pluginListed = (going?.status?.plugins ?? []).some(
+        (source) => (source.pluginId === plugin.pluginId || source.pluginSlug === plugin.slug) && source.cases.length > 0,
+      );
+      const isRunningNow =
+        runsPlugin(plugin) &&
+        !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName) &&
+        (test !== undefined || !pluginListed);
       const fresh =
         !isRunningNow && test !== undefined
           ? caseResultOf(test, { set: "plugin", plugin: plugin.pluginId || plugin.slug, slug: plugin.slug }, goingId)

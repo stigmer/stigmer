@@ -2,7 +2,9 @@
  * Pins Quality's Needs a look (`NeedsALookRoom`), with the version names a
  * host hands it from `useVersionName`: each flagged answer as one row (its
  * conversation's title, else its request's first words; each problem on a
- * line of its own, several grades of one run joined; its day and version),
+ * line of its own, a muted lead and its words, "Automatic check:", "AI
+ * judge, <question>:", "Your thumbs down:", several grades of one run
+ * joined; its day and version),
  * the title opening the conversation through onNavigateToRun and plain
  * text without it; the viewer's own note, and another member's kept
  * theirs; an untagged version named by the day it was applied, never a
@@ -14,7 +16,7 @@
  * version picked: the request carrying its hash, the chip naming it with a
  * way back, and its counts, saying how many the viewer can open only once its list is read
  * to its end; Make a case opening the pop-up for the row's answer, or the
- * case already made, by name; and the footers a guest and a non-editor
+ * case already made, by its name in words, with how it does now; and the footers a guest and a non-editor
  * read in place of Make a case.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -177,12 +179,14 @@ describe("NeedsALookRoom", () => {
     expect(screen.getByText("2")).toBeDefined();
 
     expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
-    expect(health!.textContent).toContain("Automatic check, Run health: private reason for loop");
+    expect(health!.textContent).toContain("Automatic check: private reason for loop");
+    expect(within(health!).getByText("Automatic check:").className).toContain("stg:text-muted-foreground");
     expect(within(health!).getByText("2026-12-03 \u00b7 current version")).toBeDefined();
 
     // No title: the request's first words stand in, read from the run.
     expect(await within(thumbs!).findByText("Pull the budget lines for marketing and\u2026")).toBeDefined();
-    expect(await within(thumbs!).findByText("Your note: \u201cIt never wrote the variance report.\u201d")).toBeDefined();
+    expect(await within(thumbs!).findByText("Your thumbs down:")).toBeDefined();
+    expect(thumbs!.textContent).toContain("Your thumbs down: \u201cIt never wrote the variance report.\u201d");
     expect(within(thumbs!).getByText("2026-10-10 \u00b7 unversioned")).toBeDefined();
 
     fireEvent.click(within(health!).getByRole("button", { name: "Reconcile the October ledger" }));
@@ -210,8 +214,8 @@ describe("NeedsALookRoom", () => {
     render(<Room />, { wrapper: orgWrapper(mock) });
     const [theirs, mine] = await rows(2);
     // The viewer is known once their own rating reads as theirs.
-    expect(await within(mine!).findByText("Your rating: thumbs down, with no note.")).toBeDefined();
-    expect(within(theirs!).getByText("Thumbs down from another member.")).toBeDefined();
+    expect(await within(mine!).findByText("Your thumbs down, with no note.")).toBeDefined();
+    expect(within(theirs!).getByText("Thumbs down from another member")).toBeDefined();
     expect(theirs!.textContent).not.toContain("their own words");
   });
 
@@ -238,10 +242,9 @@ describe("NeedsALookRoom", () => {
     render(<Room />, { wrapper: orgWrapper(mock) });
     const [row] = await rows(1);
     expect(screen.getByText("1")).toBeDefined();
-    expect(within(row!).getByText("Did the task: private reason for did-the-task")).toBeDefined();
-    expect(within(row!).getByText("Run health: private reason for loop")).toBeDefined();
-    expect(row!.textContent).toContain("AI judge, Did the task");
-    expect(row!.textContent).toContain("Automatic check, Run health");
+    expect(row!.textContent).toContain("AI judge, Did the task: private reason for did-the-task");
+    expect(row!.textContent).toContain("Automatic check: private reason for loop");
+    expect(within(row!).getByText("AI judge, Did the task:").className).toContain("stg:text-muted-foreground");
   });
 
   it("shows the list's own refusal in the SDK's error pattern", async () => {
@@ -251,8 +254,22 @@ describe("NeedsALookRoom", () => {
     );
     render(<Room />, { wrapper: orgWrapper(mock) });
     const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn\u2019t read the answers that need a look.");
+    expect(alert.textContent).toContain("Nothing was lost: only this read failed.");
     expect(alert.textContent).toContain("the flagged list is unavailable");
     expect(screen.queryByRole("list", { name: "Answers that need a look" })).toBeNull();
+  });
+
+  it("says how a case made from an answer does now beside its name", async () => {
+    const mock = client();
+    mock.eval.listCasesBySession.mockImplementation(async () => ({
+      entries: [{ caseName: "untitled-budget", runId: "run_thumbs_1" }],
+    }));
+    const caseStateOf = vi.fn((caseName: string) => (caseName === "untitled-budget" ? "passes now" : ""));
+    render(<Room caseStateOf={caseStateOf} />, { wrapper: orgWrapper(mock) });
+    const [, thumbs] = await rows(2);
+    await within(thumbs!).findByRole("button", { name: "Case: untitled budget" });
+    expect(within(thumbs!).getByText("passes now")).toBeDefined();
   });
 
   it("offers to look further back when a first page is empty but more may follow", async () => {
@@ -394,7 +411,7 @@ describe("NeedsALookRoom", () => {
     }));
     render(<Room onOpenCase={onOpenCase} />, { wrapper: orgWrapper(mock) });
     const [health, thumbs] = await rows(2);
-    fireEvent.click(await within(thumbs!).findByRole("button", { name: "Case: untitled-budget" }));
+    fireEvent.click(await within(thumbs!).findByRole("button", { name: "Case: untitled budget" }));
     expect(onOpenCase).toHaveBeenCalledWith("untitled-budget");
     expect(within(thumbs!).queryByRole("button", { name: /^Make a case from / })).toBeNull();
 

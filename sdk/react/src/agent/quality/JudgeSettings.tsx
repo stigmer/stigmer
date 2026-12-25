@@ -159,7 +159,7 @@ export function JudgeSettingsForm({
   const { scoringRule, isLoading, error, refetch } = useAgentScoringRule(agentId);
 
   if (isLoading) {
-    return <p className="stg:text-xs stg:text-muted-foreground">Reading the AI judge\u2019s settings\u2026</p>;
+    return <p className="stg:text-xs stg:text-muted-foreground">Reading the AI judge&rsquo;s settings&hellip;</p>;
   }
   if (error !== null) {
     return <ErrorMessage error={error} retry={refetch} />;

@@ -7,8 +7,10 @@
  * included; the too-large refusal (`QUALITY_REPORT_TOO_LARGE`) drawn as its
  * own notice with "Show N days" for the next shorter window, called back
  * through onDaysChange, or read again when the view keeps its own days;
- * each automatic check's count, what it didn't apply to, and the day by
- * day pass rate; people's thumbs; the AI judge's questions in words, each
+ * each automatic check's count, what it didn't apply to, and its days as
+ * bars (every version, the tallest day, the days with a failure, the new
+ * version marked); people's thumbs, and why an agent used only in a
+ * product or chat link has none; the AI judge's questions in words, each
  * with its count or "Doesn't apply", "Not asked" while it is off, and where
  * people and the judge differ; the scope line naming whose runs are
  * counted (the current version, or every version when nobody used it);
@@ -344,12 +346,18 @@ describe("AgentQualityReportView", () => {
     expect(screen.getByText("passed all that apply", { exact: false }).textContent).toBe("10 of 12 passed all that apply");
     expect(screen.getByText("Stigmer looks at every finished run. Free.")).toBeDefined();
 
-    // Day by day opens the checks' daily pass rate.
+    // Day by day opens the checks' days as bars, every version, with the days that had a failure.
     const checksDays = screen.getByRole("button", { name: "Day by day Automatic checks" });
     fireEvent.click(checksDays);
-    const chart = screen.getByRole("img", { name: "Runs that passed every check, each day" });
-    const described = document.getElementById(chart.getAttribute("aria-describedby") ?? "");
-    expect(described?.textContent).toContain("83%");
+    expect(
+      screen.getByRole("img", {
+        name: "Runs checked each day from 2026-11-25 to 2026-12-24: 22 passed every check, 4 failed a check",
+      }),
+    ).toBeDefined();
+    expect(screen.getByText("Runs checked, each day")).toBeDefined();
+    expect(screen.getByText("Every version. The tallest day has 12.")).toBeDefined();
+    expect(screen.getByText("Days with a failure: 2026-12-10 (2 of 12), 2026-12-20 (2 of 12).")).toBeDefined();
+    expect(screen.getByText(/^New version: /).textContent).toContain("version 8, 2026-12-10");
     expect(checksDays.textContent).toBe("Hide the days");
     expect(screen.getByRole("button", { name: "Hide the days Automatic checks" })).toBe(checksDays);
   });
@@ -359,7 +367,9 @@ describe("AgentQualityReportView", () => {
     expect(await screen.findByText("3 up, 1 down")).toBeDefined();
     expect(screen.getByText("4 ratings")).toBeDefined();
     expect(
-      screen.getByText("People using it inside your product or through a chat link aren't offered thumbs."),
+      screen.getByText(
+        "People using it inside your product or through a chat link aren't offered thumbs, so an agent used only there stays at none.",
+      ),
     ).toBeDefined();
   });
 

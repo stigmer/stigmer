@@ -11,8 +11,14 @@
  * section after the plugins; one model on two harnesses named apart, and
  * each harness's default by that harness; the result document downloads
  * under the agent's slug; Cancel only for an editor while it runs; a first
- * read that fails shows the error alone. What any eval run's results show
- * is pinned in EvalRunResults.test.tsx.
+ * read that fails shows the error alone. In Quality's pop-up
+ * (`variant="dialog"`): one row per case by its name in words, its plugin
+ * beside it, "Passed 1 of 1" or "Failed 1 of 1"; With and Without columns
+ * for a compared plugin; why a run with a plugin the agent doesn't use
+ * isn't the version's result; a run that couldn't start, with nothing
+ * charged; a case's title opening its finished tries, each with Open;
+ * Download results, Cancel the run for an editor while it runs, and Close.
+ * What any eval run's results show is pinned in EvalRunResults.test.tsx.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -25,7 +31,7 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { DeploymentModeContext, StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { ModelRegistryContext } from "../../models/ModelRegistryContext";
-import { EvalRunResults } from "../EvalRunResults";
+import { EvalRunResults, dialogCaseRowsOf, notCountedWhyOf } from "../EvalRunResults";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
 
 const download = vi.hoisted(() => ({
@@ -255,5 +261,70 @@ describe("EvalRunResults on an agent", () => {
     expect(await screen.findByText(/the server is unavailable/)).toBeDefined();
     expect(screen.queryByRole("region", { name: "Plugin thermos" })).toBeNull();
     expect(screen.queryByText("Loading the eval run…")).toBeNull();
+  });
+});
+
+describe("EvalRunResults in Quality's pop-up", () => {
+  it("lists each case by its name in words with its result, and opens a case's tries, each with Open", async () => {
+    const onNavigateToRun = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <EvalRunResults evalRunId="evr_2" variant="dialog" onClose={onClose} onNavigateToRun={onNavigateToRun} />,
+      { wrapper: wrap(client(TWO_PLUGINS)) },
+    );
+    const cases = await screen.findByRole("list", { name: "Its cases" });
+    expect(within(cases).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Review firesthermosPassed 1 of 1",
+      "Asks firstthermosFailed 1 of 1",
+    ]);
+    fireEvent.click(within(cases).getByRole("button", { name: "Asks first" }));
+    const tries = within(cases).getByRole("list", { name: "Asks first, its tries" });
+    expect(within(tries).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Try 1: failed.Open"]);
+    fireEvent.click(within(tries).getByRole("button", { name: "Open try 1" }));
+    expect(onNavigateToRun).toHaveBeenCalledWith("run_thermos_asks-first_1");
+    expect(screen.getByRole("button", { name: "Download results" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Cancel the run" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts a compared plugin's cases in With and Without, and says why it isn't the version's result", async () => {
+    render(<EvalRunResults evalRunId="evr_5" variant="dialog" />, { wrapper: wrap(client(COMPARING)) });
+    expect(await screen.findByText("With refund-policy")).toBeDefined();
+    expect(screen.getByText("Without")).toBeDefined();
+    expect(
+      screen.getByText("This ran with refund-policy, a plugin this agent doesn\u2019t use, so it isn\u2019t counted as the version\u2019s result."),
+    ).toBeDefined();
+    expect(dialogCaseRowsOf(COMPARING).every((row) => row.cells.length === 2)).toBe(true);
+  });
+
+  it("says a run that couldn't start, that nothing ran and nothing was charged", async () => {
+    const failed = agentEvalRunWith([], { phase: EvalRunPhase.failed });
+    if (failed.status !== undefined) failed.status.error = "the cases' files could not be read";
+    render(<EvalRunResults evalRunId="evr_1" variant="dialog" />, { wrapper: wrap(client(failed)) });
+    expect(
+      await screen.findByText("It couldn\u2019t start: the cases' files could not be read. Nothing ran and nothing was charged."),
+    ).toBeDefined();
+    expect(notCountedWhyOf(failed)).toBe("");
+  });
+
+  it("offers an editor Cancel the run while it runs", async () => {
+    const running = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a" }] }], { phase: EvalRunPhase.running });
+    const mock = client(running);
+    render(<EvalRunResults evalRunId="evr_1" variant="dialog" canEdit />, { wrapper: wrap(mock) });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel the run" }));
+    await vi.waitFor(() => expect(mock.evalrun.cancel).toHaveBeenCalledWith("evr_1"));
+  });
+});
+
+describe("notCountedWhyOf", () => {
+  it("says a run on another model isn't the version's result, and says nothing of one that is", () => {
+    const otherModel = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a", score: 1 }] }], {
+      targets: [create(EvalRunTargetSchema, { modelName: "claude-opus-4-6" })],
+    });
+    expect(notCountedWhyOf(otherModel)).toBe(
+      "This ran on a model this agent doesn\u2019t use, so it isn\u2019t counted as the version\u2019s result.",
+    );
+    expect(notCountedWhyOf(TWO_PLUGINS)).toBe("");
   });
 });
