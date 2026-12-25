@@ -899,7 +899,7 @@ describe("the Cases room", () => {
     const name = suggestWrittenCaseName("Is account 4100 over budget?");
     await waitFor(() => expect(onRunOne).toHaveBeenCalledWith(name));
     expect(onChanged).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("dialog", { name: "Write a case" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Write a case" })).toBeNull());
   });
 
   it("opens Upload a folder from an editor's empty Cases, offering no download of a folder it doesn't have", () => {

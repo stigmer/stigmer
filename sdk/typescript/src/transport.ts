@@ -8,6 +8,7 @@ import {
   errorStripInterceptor,
   createAuthRedirectInterceptor,
   noCredentialHintInterceptor,
+  cancellationInterceptor,
 } from "./internal/interceptors.js";
 
 /**
@@ -19,6 +20,7 @@ import {
  * 3. Error-strip — removes gRPC status-code prefixes from messages
  * 4. Auth redirect — calls `onUnauthenticated` on code 16 (if configured)
  * 5. No-credential hint — explains how to pass credentials on code 16 (if neither `apiKey` nor `getAccessToken` is set)
+ * 6. Cancellation — reports an error of an aborted request as code 1, with the abort reason's message
  */
 export function createStigmerTransport(config: StigmerConfig): Transport {
   const tokenProvider: TokenProvider = config.apiKey
@@ -38,6 +40,8 @@ export function createStigmerTransport(config: StigmerConfig): Transport {
   if (!config.apiKey && !config.getAccessToken) {
     interceptors.push(noCredentialHintInterceptor);
   }
+
+  interceptors.push(cancellationInterceptor);
 
   const transportFactory =
     config.transport === "connect"
