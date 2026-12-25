@@ -38,7 +38,7 @@ You need three things:
 
 1. Open your Agent in the web console under **Library → Agents**.
 2. Open **Where it runs → Channels** and click **Add channel → Slack** (with no
-   channels yet, **Connect to Slack**).
+   channels yet, **Slack** under the empty list does the same).
 3. Keep the suggested channel name, or pick your own. The name identifies the
    connection in Stigmer — useful when you connect more than one workspace.
 4. Under **Connect as**, keep the platform **Stigmer** app. It needs no setup.
@@ -70,7 +70,7 @@ Channels** shows the workspace, the install state, and an on/off switch.
 
 <Screen
   name="slack-card"
-  alt="The Slack channel's card: variance-reporter-slack, Slack, Installed, Workspace Acme, serving through the Stigmer app, with its on switch"
+  alt="The Slack channel's card: variance-reporter-slack, Slack, Installed, Acme's workspace and who made it when, its on switch, the version it runs, and Conversations"
 />
 
 <Callout>
@@ -189,9 +189,10 @@ that it isn't set up to answer yet, and nothing runs.
 
 You can read what people ask the bot without leaving Stigmer. **Conversations**
 in the console sidebar lists every conversation across your Organization's
-channels, newest activity first; open one to read it. The channel card's actions
-menu (⋯) has **Sessions**, the runs that served the channel, each with its full
-transcript, including the tools the Agent used.
+channels, newest activity first; open one to read it. On the channel's card,
+**Conversations** lists the conversations that channel served, each with the
+version of the Agent it ran and its full transcript, including the tools the
+Agent used.
 
 Two things to know:
 
