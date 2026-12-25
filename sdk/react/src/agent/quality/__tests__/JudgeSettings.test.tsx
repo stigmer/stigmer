@@ -24,6 +24,8 @@ import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
 import type { ModelInfo } from "@stigmer/react-core";
+import { FetchCache, FetchCacheContext } from "@stigmer/react-core/internal";
+import { modelReadinessCacheKey } from "../../../models/useModelReadiness";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ScoringRuleSchema, type ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -304,6 +306,31 @@ describe("JudgeSettingsForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep claude-haiku-4-5" }));
     await waitFor(() => expect(mock.scoringrule.update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<ScoringRule>(mock.scoringrule.update).resource.spec).toMatchObject({ modelName: "claude-haiku-4-5" });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("saves without asking once the key arrives while it asks about keeping a keyless model", async () => {
+    const mock = client(stored());
+    mock.platform.getModelReadiness.mockResolvedValueOnce(NO_ANTHROPIC_KEY).mockResolvedValue(ANTHROPIC_KEY);
+    const cache = new FetchCache();
+    const Org = wrap(mock);
+    const { element, onClose } = form();
+    render(element, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <FetchCacheContext.Provider value={cache}>
+          <Org>{children}</Org>
+        </FetchCacheContext.Provider>
+      ),
+    });
+    await screen.findByLabelText("How often");
+    fireEvent.click(screen.getByRole("button", { name: "pick a model" }));
+    await waitFor(() => expect(mock.platform.getModelReadiness).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Keep claude-haiku-4-5" });
+    act(() => cache.invalidate(modelReadinessCacheKey("org_acme")));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Keep claude-haiku-4-5" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mock.scoringrule.update).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
