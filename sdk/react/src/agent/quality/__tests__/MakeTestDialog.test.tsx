@@ -48,6 +48,9 @@ vi.mock("../../../score/MakeTestCasePanel.js", () => ({
       <button type="button" onClick={props.onStarted}>
         Run it now
       </button>
+      <button type="button" onClick={() => props.onMade?.("wrong-invoice-date")}>
+        Made
+      </button>
     </section>
   ),
 }));
@@ -189,6 +192,16 @@ describe("MakeTestDialog", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Run it now" }));
     expect(onChanged).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(mock.eval.listCasesBySession).toHaveBeenCalledTimes(3));
+  });
+
+  it("hands Quality the case it made and closes", async () => {
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    render(<MakeTestDialog open onClose={onClose} runId="run_2" sessionId="ses_1" onSaved={onSaved} />, { wrapper: wrap(client()) });
+    const panel = await screen.findByRole("region", { name: "Make a test case" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Made" }));
+    expect(onSaved).toHaveBeenCalledWith("wrong-invoice-date");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("says why the conversation couldn't be read, and reads it again on Try again", async () => {

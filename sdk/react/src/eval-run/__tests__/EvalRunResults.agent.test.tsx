@@ -26,7 +26,7 @@ import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunPhase, EvalRunTrySchema, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { DeploymentModeContext, StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
@@ -317,7 +317,25 @@ describe("EvalRunResults in Quality's pop-up", () => {
   });
 });
 
+describe("dialogCaseRowsOf", () => {
+  it("says a running case's tries as they finish, and a case whose tries haven't started waits its turn", () => {
+    const running = agentEvalRunWith([], { phase: EvalRunPhase.running, evals: [{ slug: "triage", cases: [{ name: "late-invoice" }, { name: "two-currencies" }] }] });
+    const [first, second] = running.status?.evals[0]?.cases ?? [];
+    const tries = (...states: EvalRunTryState[]) => states.map((state, i) => create(EvalRunTrySchema, { index: i + 1, state, score: 1, runId: `run_${i + 1}` }));
+    first!.targets[0]!.withPlugin!.tries = tries(EvalRunTryState.graded, EvalRunTryState.running);
+    second!.targets[0]!.withPlugin!.tries = tries(EvalRunTryState.pending, EvalRunTryState.pending);
+    expect(dialogCaseRowsOf(running).map((row) => [row.title, row.cells.map((cell) => cell.words)])).toEqual([
+      ["Late invoice", ["Running, 1 of 2 tries done"]],
+      ["Two currencies", ["Waiting its turn"]],
+    ]);
+  });
+});
+
 describe("notCountedWhyOf", () => {
+  it("says nothing of a run on the agent's own models that failed after its cases began: the pop-up says what ran", () => {
+    expect(notCountedWhyOf(agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a", score: 1 }] }], { phase: EvalRunPhase.failed }))).toBe("");
+  });
+
   it("says a run on another model isn't the version's result, and says nothing of one that is", () => {
     const otherModel = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a", score: 1 }] }], {
       targets: [create(EvalRunTargetSchema, { modelName: "claude-opus-4-6" })],

@@ -422,12 +422,15 @@ interface DialogCell {
 
 /** A case's result in one arm, in words: graded, running, waiting, or never reached. */
 function dialogCellOf(test: EvalRunCase, result: VersionCaseResult | undefined, active: boolean): DialogCell {
-  if (result !== undefined) return { words: resultWordsOf(result, { why: true }), tone: result.passed ? "ok" : "fail" };
   const states = test.targets.flatMap((target) => [...(target.withPlugin?.tries ?? []), ...(target.withoutPlugin?.tries ?? [])]);
-  if (active && states.some((attempt) => attempt.state === EvalRunTryState.running || attempt.state === EvalRunTryState.graded)) {
-    return { words: tryProgressOf(test) || "Running", tone: "none" };
+  // While the run goes, a case with a try still to finish says how far it got,
+  // never a result read from the tries graded so far.
+  const unsettled = states.some((attempt) => attempt.state === EvalRunTryState.pending || attempt.state === EvalRunTryState.running);
+  if (active && (unsettled || result === undefined)) {
+    const started = states.some((attempt) => attempt.state !== EvalRunTryState.pending);
+    return { words: started ? tryProgressOf(test) || "Running" : "Waiting its turn", tone: "none" };
   }
-  if (active) return { words: "Waiting its turn", tone: "none" };
+  if (result !== undefined) return { words: resultWordsOf(result, { why: true }), tone: result.passed ? "ok" : "fail" };
   return { words: test.notRunReason !== "" ? `Didn\u2019t run: ${test.notRunReason.replace(/\.$/, "")}` : "Didn\u2019t run", tone: "none" };
 }
 

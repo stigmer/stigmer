@@ -113,6 +113,7 @@ describe("flagged grades in words", () => {
     expect(flaggedWhyPartsOf(judge, false)).toEqual({ lead: "AI judge, Did the task:", words: "private reason for did-the-task" });
     expect(flaggedByOf(judge)).toBe("Judge: failed");
     expect(flaggedWhyPartsOf(flaggedScore("s4", "judge", "run_4"), false)).toEqual({ lead: "AI judge:", words: "failed." });
+    expect(flaggedWhyPartsOf(flaggedScore("s7", "run-health", "run_7"), false)).toEqual({ lead: "Automatic check:", words: "failed." });
     const thumbs = flaggedScore("s3", "feedback", "run_3");
     expect(flaggedWhyPartsOf(thumbs, true)).toEqual({
       lead: "Your thumbs down:",

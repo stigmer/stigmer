@@ -38,8 +38,13 @@ vi.mock("../../../eval-run/useEvalRun.js", () => ({
 }));
 
 vi.mock("../../../eval-run/EvalRunResults.js", () => ({
-  EvalRunResults: ({ evalRunId, subjectSlug, canEdit }: { evalRunId: string; subjectSlug: string; canEdit: boolean }) => (
-    <p>{`Results of ${evalRunId} about ${subjectSlug}${canEdit ? ", editable" : ""}`}</p>
+  EvalRunResults: ({ evalRunId, subjectSlug, canEdit, onClose }: { evalRunId: string; subjectSlug: string; canEdit: boolean; onClose?: () => void }) => (
+    <>
+      <p>{`Results of ${evalRunId} about ${subjectSlug}${canEdit ? ", editable" : ""}`}</p>
+      <button type="button" onClick={onClose}>
+        The results' own Close
+      </button>
+    </>
   ),
 }));
 
@@ -347,6 +352,12 @@ describe("the Runs room", () => {
     expect(within(dialog).getByText("Results of evr_2 about ledger, editable")).toBeTruthy();
     const closes = within(dialog).getAllByRole("button", { name: "Close" });
     fireEvent.click(closes[closes.length - 1] as HTMLElement);
+    expect(onOpenRun).toHaveBeenCalledWith(undefined);
+  });
+
+  it("closes the pop-up from the results' own Close", () => {
+    const { onOpenRun } = renderRoom({ openRunId: "evr_2" });
+    fireEvent.click(screen.getByRole("button", { name: "The results' own Close" }));
     expect(onOpenRun).toHaveBeenCalledWith(undefined);
   });
 

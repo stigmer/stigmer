@@ -64,7 +64,7 @@ import { ACME_ID, orgWrapper } from "../../../organization/__tests__/org-fixture
 import { caseKeyOf, type VersionCaseResult, type VersionEval } from "../../../score/quality-view";
 import { CaseDialog, type CaseDialogProps, type OpenedCase } from "../CaseDialog";
 import { CasesHistoryDialog, UploadCasesDialog, WriteCaseDialog } from "../CaseEditDialogs";
-import { CasesRoom, GROUP_ALL_UP_TO, GROUP_CUT, caseRowsOf, filterOf, type CaseRow, type CasesRoomProps } from "../CasesRoom";
+import { CasesRoom, GROUP_ALL_UP_TO, GROUP_CUT, cantRunWordsOf, caseRowsOf, filterOf, type CaseRow, type CasesRoomProps } from "../CasesRoom";
 import type { PluginCases } from "../useCaseReads";
 
 const mocks = vi.hoisted(() => ({
@@ -1457,5 +1457,13 @@ describe("CasesHistoryDialog", () => {
   it("reads nothing while closed", () => {
     const client = renderHistory(clientOf(), false);
     expect(client.eval.listVersions).not.toHaveBeenCalled();
+  });
+});
+
+describe("cantRunWordsOf", () => {
+  it("says why a case can't run: another plugin in its own words, any other feature by its name", () => {
+    expect(cantRunWordsOf("")).toBe("");
+    expect(cantRunWordsOf("plugins")).toBe("It runs with another plugin, which Stigmer doesn\u2019t do yet.");
+    expect(cantRunWordsOf("hooks")).toBe("Stigmer doesn\u2019t run hooks yet.");
   });
 });

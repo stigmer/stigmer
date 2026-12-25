@@ -326,6 +326,21 @@ describe("RunEvalsForm in a pop-up", () => {
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ runs: 10 })));
   });
 
+  it("opens a plugin to compare from its row, and sends the limit and the tries at once typed", async () => {
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, variant: "dialog" });
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.queryByLabelText("Compare with a plugin")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try one with and without" }));
+    expect(screen.getByLabelText("Compare with a plugin")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Stops at, in dollars"), { target: { value: "7" } });
+    expect(screen.getByText(/^2 cases on the current version, usually 3 tries each\. Stops at \$7\./)).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Tries at once"), { target: { value: "2" } });
+    expect(screen.getByText("tries")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ maxCostUsd: 7, concurrency: 2 })));
+  });
+
   it("says a run of 250 cases is too many for one run, and holds Run", () => {
     const mock = client();
     renderForm(mock, { ownCaseCount: 250, variant: "dialog" });

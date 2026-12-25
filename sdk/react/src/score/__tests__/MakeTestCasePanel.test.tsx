@@ -769,6 +769,14 @@ describe("Make a case, in Quality's pop-up", () => {
     await waitFor(() => expect(adds[0]?.failWhen).toBe("It gave the invoice date as July 3"));
   });
 
+  it("downloads the case as a folder from the pop-up", async () => {
+    const { mock, builds } = client();
+    const { panel } = renderDialog(mock);
+    fireEvent.change(within(panel).getByRole("textbox", { name: /What should a good answer do\?/ }), { target: { value: PASS } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Download as a folder" }));
+    await waitFor(() => expect(builds.map((req) => [req.runId, req.passWhen])).toEqual([["run_1", PASS]]));
+  });
+
   it("asks for someone else's thumbs down in the person's own words", () => {
     const { panel } = renderDialog(client().mock, { othersThumbsDown: true });
     expect(
