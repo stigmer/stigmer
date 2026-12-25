@@ -41,7 +41,7 @@ All metadata fields are defined by `ApiResourceMetadata` in `ai/stigmer/commons/
 | Field | Required | Description |
 |---|---|---|
 | `metadata.name` | Yes | Human-readable name of the organization. |
-| `metadata.slug` | No | URL-friendly identifier. Auto-generated from `name` if omitted. Format: lowercase letters, numbers, and hyphens; must start with a lowercase letter; **2–15 characters** (shorter than other resources). |
+| `metadata.slug` | No | URL-friendly identifier. Auto-generated from `name` if omitted. Format: lowercase letters, numbers, and hyphens; must start with a lowercase letter and end with a letter or number; **2–63 characters**. |
 | `metadata.id` | No | The organization's permanent id (`org_<ulid>`), minted at creation. Every resource the organization owns names it by this id. Never set by users. |
 | `metadata.org` | No | Always empty: an organization belongs to no organization. |
 | `metadata.labels` | No | Key-value pairs for organization and filtering (e.g., `team: platform`). Each key is an optional DNS-subdomain prefix and `/`, then a name of at most 63 letters, digits, `-`, `_` and `.`, starting and ending with a letter or digit; each value is empty or such a name; at most 64 pairs. The caller's organization list filters by them. |
@@ -49,11 +49,11 @@ All metadata fields are defined by `ApiResourceMetadata` in `ai/stigmer/commons/
 
 ### Slug Constraints
 
-Organization slugs have stricter length limits than most other resources:
+Organization slugs follow the standard API resource slug rules:
 
 - Only lowercase letters (`a-z`), numbers (`0-9`), and hyphens (`-`)
-- Must start with a lowercase letter
-- **2–15 characters** (enforced by `buf.validate`)
+- Must start with a lowercase letter and end with a letter or number
+- **2–63 characters** (enforced by `buf.validate`)
 
 ```yaml
 # Valid slugs
@@ -63,7 +63,7 @@ slug: my-org-2
 
 # Invalid slugs
 slug: a           # too short (< 2 characters)
-slug: this-org-name-is-way-too-long  # too long (> 15 characters)
+slug: a-very-long-organization-slug-that-exceeds-the-sixty-three-chars  # exceeds 63 characters
 slug: 1acme       # must start with a letter
 slug: acme_corp   # underscores not allowed
 ```
