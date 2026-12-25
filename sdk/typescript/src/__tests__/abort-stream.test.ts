@@ -18,7 +18,7 @@ import { connectNodeAdapter } from "@connectrpc/connect-node";
 import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
 import { StreamSessionEventsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StigmerError, getErrorReason } from "../errors.js";
 import { createNodeClient } from "../node.js";
@@ -252,6 +252,30 @@ describe("a stream whose signal the caller aborts", () => {
       });
     });
   }
+});
+
+describe("an abort reason with no message", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ["an Error", new Error("")],
+    ["a string", ""],
+  ])("gets the wording of the runtime it runs in: %s", async (_label, reason) => {
+    // Browsers word a plain abort() differently from Node; this is Chrome's.
+    const wording = "signal is aborted without reason";
+    const signal = AbortSignal.abort(reason);
+    vi.spyOn(AbortSignal, "abort").mockReturnValue(
+      Object.assign(new EventTarget(), {
+        aborted: true,
+        reason: new DOMException(wording, "AbortError"),
+      }) as AbortSignal,
+    );
+    const client = new Stigmer({ baseUrl: "http://127.0.0.1", apiKey: "stk_test" });
+
+    const error = await readUntilError(client.session.streamEvents({ sessionId: "ses_1" }, signal));
+
+    expect(error).toMatchObject({ code: "cancelled", message: wording });
+  });
 });
 
 describe("an error whose message is read-only", () => {
