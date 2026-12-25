@@ -312,7 +312,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-quality-new": () => agentQualityScene("new"),
   "agent-quality-new-cases": () => agentQualityScene("new"),
   "agent-quality-embed": () => agentQualityScene("embed"),
-  "agent-quality-made": () => agentQualityScene("made"),
+  "agent-quality-made": () => agentQualityScene("made-save"),
   "agent-quality-ran": () => agentQualityScene("ran"),
   "agent-quality-fresh": () => agentQualityScene("fresh"),
   "agent-quality-after": () => agentQualityScene("after"),
