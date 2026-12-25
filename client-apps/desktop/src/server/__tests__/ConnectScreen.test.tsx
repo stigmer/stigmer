@@ -172,6 +172,84 @@ describe("DSK-07 connecting to the chosen server", () => {
     expect(sdk.asked).toEqual([ACME, ACME]);
   });
 
+  it("stops waiting when the server never answers, and says it can't reach it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      host(ACME);
+      renderScreen();
+
+      expect(await screen.findByText("Connecting to stigmer.acme.internal…")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+
+      expect(screen.getByRole("alert").textContent).toContain("Stigmer Desktop can't reach stigmer.acme.internal.");
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(sdk.asked).toEqual([ACME]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a server that answered in time, when the clock passes the limit afterwards", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      host(ACME);
+      answers(ACME, async () => ({ authenticationRequired: false, deploymentMode: "local" }));
+      renderScreen();
+
+      await waitFor(() => expect(screen.getByTestId("outcome").textContent).toBe(`${ACME} open`));
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+
+      expect(screen.getByTestId("outcome").textContent).toBe(`${ACME} open`);
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the server the person moved to, when the one they left passes its limit", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      host(ACME, { choose_server: () => CLOUD });
+      answers(CLOUD, async () => ({ authenticationRequired: false, deploymentMode: "cloud" }));
+      renderScreen();
+
+      expect(await screen.findByText("Connecting to stigmer.acme.internal…")).toBeTruthy();
+      await chooseFromScreen("cloud");
+      await waitFor(() => expect(screen.getByTestId("outcome").textContent).toBe(`${CLOUD} open`));
+
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+
+      expect(screen.getByTestId("outcome").textContent).toBe(`${CLOUD} open`);
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores an answer that arrives after the app gave up", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answerAcme: (info: Record<string, unknown>) => void = () => {};
+      host(ACME);
+      answers(ACME, () => new Promise((resolve) => (answerAcme = resolve)));
+      renderScreen();
+
+      expect(await screen.findByText("Connecting to stigmer.acme.internal…")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(screen.getByRole("alert").textContent).toContain("Stigmer Desktop can't reach stigmer.acme.internal.");
+
+      await act(async () => {
+        answerAcme({ authenticationRequired: false, deploymentMode: "local" });
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole("alert").textContent).toContain("Stigmer Desktop can't reach stigmer.acme.internal.");
+      expect(screen.queryByTestId("outcome")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says when what answered is not a Stigmer server, with nothing to try again", async () => {
     host(ACME);
     answers(ACME, notStigmer);
