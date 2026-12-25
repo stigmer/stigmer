@@ -464,8 +464,27 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     expect(await within(account).findByText("An admin of this organization makes the service account.")).toBeTruthy();
     expect(within(account).queryByRole("button")).toBeNull();
     const embedding = await row("Your users get accounts the first time your app signs them in");
-    expect(await within(embedding).findByText("An admin of this organization turns this on.")).toBeTruthy();
+    // One line, without the details only an admin acts on.
+    expect(
+      await within(embedding).findByText(
+        "Off for this organization, so your backend can't sign anyone in yet. An admin of this organization turns this on.",
+      ),
+    ).toBeTruthy();
+    expect(within(embedding).queryByText(/Turned on, they join as Member/)).toBeNull();
     expect(within(embedding).queryByRole("switch")).toBeNull();
+  });
+
+  it("CON-01 tells a person the server refuses that sign-in is on but no one could chat, and who lets them", async () => {
+    renderPage({ defaultTab: "in-app" }, { refuse: ["can_edit"], embedding: { createAccountsOnSignIn: true, signInRole: IamRole.iam_role_unspecified } });
+    const embedding = await row("Your users get accounts the first time your app signs them in");
+    expect(
+      await within(embedding).findByText(
+        "They'd get accounts but couldn't chat: they join with no role that can. An admin of this organization can let them chat as Member.",
+      ),
+    ).toBeTruthy();
+    // It is on: nothing says an admin turns it on.
+    expect(within(embedding).queryByText(/turns this on/)).toBeNull();
+    expect(within(embedding).queryByRole("button", { name: "Let them chat as Member" })).toBeNull();
   });
 
   it("CON-01 tells a person refused the access list who sees who signs in", async () => {

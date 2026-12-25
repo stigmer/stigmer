@@ -20,6 +20,7 @@ import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../../inter
 import { withPinCleared } from "../../internal/kept-reference.js";
 import { changeSummary, compareAgentSpecs } from "../agent-spec-diff.js";
 import { useUpdateAgent } from "../useUpdateAgent.js";
+import { useCompareWords } from "../versions/useCompareWords.js";
 import type { NamedVersions } from "./useNamedVersions.js";
 import { versionPhrase } from "./WhereParts.js";
 
@@ -45,7 +46,9 @@ export function UpdateListingAgentDialog({ agent, lister, pinned, named, onClose
   const current = named.current;
   const to = versionPhrase(named, current);
   const from = versionPhrase(named, pinned);
-  const changes = compareAgentSpecs(named.getSpec(pinned) ?? undefined, named.getSpec(current) ?? undefined);
+  // Versions' words, so a subagent's pin reads "its version 2", not a code.
+  const words = useCompareWords(agent, named.versions, named.getSpec);
+  const changes = compareAgentSpecs(named.getSpec(pinned) ?? undefined, named.getSpec(current) ?? undefined, words);
 
   const save = async () => {
     const refs = lister.spec?.subagents ?? [];

@@ -8,8 +8,8 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
-import { cronToCadence, describeCadence } from "../../routine/cadence.js";
-import { deriveRoutineState, formatNextFire } from "../../routine/routineState.js";
+import { cronToCadence, describeCadence, describeNextFire } from "../../routine/cadence.js";
+import { deriveRoutineState } from "../../routine/routineState.js";
 import type { WhereRoom } from "../agent-tabs.js";
 import { plural } from "../quality/quality-words.js";
 import type { ChannelKind, PlaceRoom, WherePlace } from "./places.js";
@@ -72,11 +72,15 @@ export function scheduleWords(routine: Routine): string {
   return cron !== "" ? describeCadence(cronToCadence(cron), routine.spec?.timeZone || undefined) : "By hand only";
 }
 
-/** When a routine runs next ("in 3h"), or `undefined` when it is off or nothing fires it. */
+/**
+ * When a routine runs next, on its schedule's clock and in its zone
+ * ("tonight, 02:00", "Jul 28, 07:00"), or `undefined` when it is off or
+ * nothing fires it.
+ */
 export function nextRunWords(routine: Routine, now: Date): string | undefined {
   const next = routine.status?.nextFireAt;
   if (deriveRoutineState(routine.spec, routine.status).state !== "active" || next === undefined) return undefined;
-  return formatNextFire(timestampDate(next), now);
+  return describeNextFire(timestampDate(next), now, routine.spec?.timeZone || "UTC");
 }
 
 /** Whether a routine is on: enabled and not paused. */

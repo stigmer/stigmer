@@ -206,6 +206,72 @@ export function describeCadence(
   }
 }
 
+/**
+ * When a routine runs next, on the clock its schedule is written in:
+ * `"today, 14:00"`, `"tonight, 02:00"` (from 18:00 today to 06:00
+ * tomorrow), `"tomorrow, 09:00"`, else `"Jul 31, 07:00"`, with the year
+ * when it isn't `now`'s. The day is the one `timeZone` has (an unset or
+ * unknown zone reads as UTC, as the server dates such a routine) and the
+ * time is {@link formatTime}'s, so it reads beside
+ * {@link describeCadence}'s `"Every day at 02:00 (UTC)"` on one clock.
+ * `date` is the server's `status.next_fire_at`.
+ */
+export function describeNextFire(date: Date, now: Date, timeZone?: string): string {
+  const partsOf = zonedParts(timeZone);
+  const fire = partsOf(date);
+  const today = partsOf(now);
+  const days = Math.round((fire.day - today.day) / DAY_MS);
+  const time = formatTime(fire.hour, fire.minute);
+  if ((days === 0 && fire.hour >= 18) || (days === 1 && fire.hour < 6)) return `tonight, ${time}`;
+  if (days === 0) return `today, ${time}`;
+  if (days === 1) return `tomorrow, ${time}`;
+  // The month by name, in the reader's order, as the kit writes a day.
+  const sameYear = new Date(fire.day).getUTCFullYear() === new Date(today.day).getUTCFullYear();
+  const day = new Date(fire.day).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+  return `${day}, ${time}`;
+}
+
+const DAY_MS = 86_400_000;
+
+interface ZonedParts {
+  /** The calendar day, as that day's UTC midnight in milliseconds. */
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+}
+
+/** A reader of a moment's calendar day, hour and minute in `timeZone`. */
+function zonedParts(timeZone: string | undefined): (date: Date) => ZonedParts {
+  const options: Intl.DateTimeFormatOptions = {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  };
+  let format: Intl.DateTimeFormat;
+  try {
+    format = new Intl.DateTimeFormat("en-US", { ...options, timeZone: timeZone || "UTC" });
+  } catch {
+    format = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
+  }
+  return (date) => {
+    const parts = format.formatToParts(date);
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((each) => each.type === type)?.value ?? 0);
+    return {
+      day: Date.UTC(part("year"), part("month") - 1, part("day")),
+      hour: part("hour") % 24,
+      minute: part("minute"),
+    };
+  };
+}
+
 /** `9, 5` → `"09:05"` (24-hour clock, zero-padded). */
 export function formatTime(hour: number, minute: number): string {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;

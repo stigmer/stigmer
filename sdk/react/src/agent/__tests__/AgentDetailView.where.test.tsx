@@ -38,11 +38,12 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { ReactNode } from "react";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import { ChannelSchema, type Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { RoutineSchema, type Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
@@ -76,15 +77,19 @@ const V8 = "8".repeat(64);
 const DAY = (d: number) => new Date(Date.UTC(2026, 6, d, 12));
 
 /** The history, newest first, with `stable` on the version `stableAt` names. */
-function history(stableAt: string = V7) {
+function history(stableAt: string = V7, specs: Specs = {}) {
   const stable = (hash: string) => (hash === stableAt ? { tag: "stable" } : {});
+  const spec = (hash: string) => (specs[hash] !== undefined ? { specSnapshot: specs[hash] } : {});
   return [
-    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)), ...stable(V8) }),
-    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, appliedAt: timestampFromDate(DAY(7)), ...stable(V7) }),
-    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)), ...stable(V6) }),
-    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)), ...stable(V5) }),
+    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)), ...stable(V8), ...spec(V8) }),
+    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, appliedAt: timestampFromDate(DAY(7)), ...stable(V7), ...spec(V7) }),
+    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)), ...stable(V6), ...spec(V6) }),
+    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)), ...stable(V5), ...spec(V5) }),
   ];
 }
+
+/** The specs some versions stored, by hash. */
+type Specs = Readonly<Record<string, MessageInitShape<typeof AgentSpecSchema>>>;
 
 function ledger(org: string): Agent {
   const agent = samples.agent({ name: "Ledger", slug: "ledger", org });
@@ -151,6 +156,10 @@ interface Setup {
   readonly saveFails?: string;
   readonly canEdit?: boolean;
   readonly canDelete?: boolean;
+  /** The specs some versions stored; the subagents they pin are numbered by `versionNumbers`. */
+  readonly specs?: Specs;
+  /** A subagent's version numbers, by hash, as `agent.getVersion` answers. */
+  readonly versionNumbers?: Readonly<Record<string, number>>;
   readonly props?: Partial<AgentDetailViewProps>;
 }
 
@@ -187,7 +196,12 @@ function renderPage(setup: Setup = {}) {
       update: agentUpdate,
       delete: agentDelete,
       listBySubagent,
-      listVersions: vi.fn(async () => ({ entries: history(stableAt), nextPageToken: "" })),
+      listVersions: vi.fn(async () => ({ entries: history(stableAt, setup.specs), nextPageToken: "" })),
+      getVersion: vi.fn(async (input: { readonly versionHash: string }) => {
+        const number = setup.versionNumbers?.[input.versionHash];
+        if (number === undefined) throw new ConnectError("no such version", Code.NotFound);
+        return { versionHash: input.versionHash, number };
+      }),
       tagVersion,
       // The routine form's agent field.
       list: vi.fn(async () => ({ entries: [agent], nextPageToken: "" })),
@@ -331,6 +345,18 @@ describe("AgentDetailView's Where it runs", () => {
     const sent = JSON.stringify(agentUpdate.mock.calls[0]);
     expect(sent).toContain(V5);
     expect(sent).not.toContain(V6);
+  });
+
+  it("names what the newer version changed in a subagent's pin by the subagent's own number", async () => {
+    const R1 = "a".repeat(64);
+    const R2 = "b".repeat(64);
+    const pin = (version: string) => ({ subagents: [{ org: ACME_ID, slug: "reconciler", id: "agt_rec", version }] });
+    renderPage({ specs: { [V6]: pin(R1), [V8]: pin(R2) }, versionNumbers: { [R1]: 1, [R2]: 2 } });
+    await openRoom(/^Other agents/);
+    fireEvent.click(await screen.findByRole("button", { name: "Update to version 8" }));
+    const dialog = (await screen.findByText("Update Month-end close to version 8?")).closest("dialog") as HTMLElement;
+    await waitFor(() => expect(dialog.textContent).toContain("its version 2"));
+    expect(dialog.textContent).not.toContain(R2.slice(0, 12));
   });
 
   it("tells a reader who can't edit a listing agent whom to ask", async () => {
@@ -592,7 +618,8 @@ describe("AgentDetailView's Where it runs", () => {
     });
     await openRoom(/^Routines/);
     const row = (await screen.findByText("Nightly sweep")).closest("[id^=where-place-]") as HTMLElement;
-    expect(within(row).getByText(/ · next /)).toBeTruthy();
+    // On the schedule's own clock, in its zone, not "in 3h".
+    expect(within(row).getByText(/ · next (today|tonight|tomorrow), \d\d:\d\d/)).toBeTruthy();
     fireEvent.click(within(row).getByRole("button", { name: "Change version" }));
     fireEvent.click(within((await screen.findByText("Which version Nightly sweep runs")).closest("dialog") as HTMLElement).getByRole("button", { name: "Cancel", hidden: true }));
     await waitFor(() => expect(screen.queryByText("Which version Nightly sweep runs")).toBeNull());
