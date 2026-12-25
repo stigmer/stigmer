@@ -42,10 +42,13 @@ vi.mock("../../models/ModelSelector.js", () => ({
 // The pop-up that makes a case reads the whole conversation; the tab only
 // hears from it, so a stand-in offers its way to the eval run it started.
 vi.mock("../quality/MakeTestDialog.js", () => ({
-  MakeTestDialog: ({ onOpenEvalRun }: MakeTestDialogProps) => (
+  MakeTestDialog: ({ onOpenEvalRun, onSaved }: MakeTestDialogProps) => (
     <section aria-label="Make a case from this answer">
       <button type="button" onClick={() => onOpenEvalRun?.("agt_1", "evr_7")}>
         See the run
+      </button>
+      <button type="button" onClick={() => onSaved?.("late-invoice")}>
+        Saved
       </button>
     </section>
   ),
@@ -127,9 +130,9 @@ describe("AgentQualityTab", () => {
       wrapper: orgWrapper(client()),
     });
     expect((await roomButton(/^Runs/)).getAttribute("aria-current")).toBe("page");
-    const dialog = await screen.findByRole("dialog", { name: "Eval run" });
+    const dialog = await screen.findByRole("dialog", { name: /^Eval run of / });
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
-    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Eval run" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: /^Eval run of / })).toBeNull());
     fireEvent.click(await screen.findByRole("button", { name: /All 1 case/ }));
     await vi.waitFor(() => expect(onOpenEval).toHaveBeenCalledWith("evr_7"));
   });
@@ -143,6 +146,8 @@ interface World {
   readonly cases?: readonly string[];
   /** Whether a case was already made from the answer that needs a look. */
   readonly made?: boolean;
+  /** Why the agent's own cases can't run, the server's phrase; none when omitted. */
+  readonly unsupported?: string;
 }
 
 /** An agent on its second version with one answer that needs a look, its own cases, and an eval run on neither version. */
@@ -184,7 +189,7 @@ function worldClient(world: World = {}) {
       getByAgent: vi.fn(async () =>
         create(EvalSchema, {
           metadata: { id: "evs_1", org: ACME_ID },
-          status: { caseCount: cases.length, cases: cases.map((caseName) => ({ caseName })) },
+          status: { caseCount: cases.length, cases: cases.map((caseName) => ({ caseName, unsupported: world.unsupported ?? "" })) },
         }),
       ),
       listCasesBySession: vi.fn(async () =>
@@ -222,9 +227,40 @@ describe("AgentQualityTab's moves between rooms", () => {
   it("opens in Cases the case made from an answer that needs a look", async () => {
     renderWorld({ made: true });
     fireEvent.click(await roomButton(/^Needs a look/));
-    fireEvent.click(await screen.findByRole("button", { name: "Case: late-invoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Case: late invoice" }));
     await expectRoom(/^Cases/);
-    expect(await screen.findByRole("dialog", { name: "late-invoice" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Late invoice" })).toBeTruthy();
+  });
+
+  it("opens Cases on the case just saved from an answer, saying it should fail on this version", async () => {
+    renderWorld();
+    fireEvent.click(await roomButton(/^Needs a look/));
+    fireEvent.click(await screen.findByRole("button", { name: /^Make a case from / }));
+    const making = await screen.findByRole("region", { name: "Make a case from this answer" });
+    fireEvent.click(within(making).getByRole("button", { name: "Saved" }));
+    await expectRoom(/^Cases/);
+    expect(await screen.findByText(/^It asks the same question, so on this version it should fail\./)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run this one" })).toBeDefined();
+  });
+
+  it("says beside the case made from an answer how it does on the current version", async () => {
+    const mock = worldClient({ made: true });
+    const failing = agentEvalRunWith([], { id: "evr_8", version: V2, evals: [{ slug: "triage", cases: [{ name: "late-invoice", score: 0 }] }] });
+    mock.evalrun.listByAgent.mockResolvedValue({ entries: [failing], nextPageToken: "" });
+    const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
+    render(<AgentQualityTab agent={placed} editable place={{ room: "needs-a-look" }} />, { wrapper: orgWrapper(mock, undefined, true) });
+    expect(await screen.findByText(/^fails \d+ of \d+$/)).toBeDefined();
+  });
+
+  it("says a case made from an answer can't run now, and nothing of one no longer among the cases", async () => {
+    renderWorld({ made: true, unsupported: "plugins" });
+    fireEvent.click(await roomButton(/^Needs a look/));
+    expect(await screen.findByText("can\u2019t run now")).toBeDefined();
+    cleanup();
+    renderWorld({ made: true, cases: ["two-currencies"] });
+    fireEvent.click(await roomButton(/^Needs a look/));
+    await screen.findByRole("button", { name: "Case: late invoice" });
+    expect(screen.queryByText(/^(passes now|fails \d+ of \d+|not run on this version|can\u2019t run now)$/)).toBeNull();
   });
 
   it("opens in Runs the eval run the pop-up that makes a case started", async () => {
@@ -234,7 +270,7 @@ describe("AgentQualityTab's moves between rooms", () => {
     const making = await screen.findByRole("region", { name: "Make a case from this answer" });
     fireEvent.click(within(making).getByRole("button", { name: "See the run" }));
     await expectRoom(/^Runs/);
-    expect(await screen.findByRole("dialog", { name: "Eval run" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: /^Eval run of / })).toBeTruthy();
   });
 
   it("opens Needs a look from Add a case's way from an answer", async () => {
@@ -284,8 +320,8 @@ describe("AgentQualityTab's moves between rooms", () => {
   it("starts a run of one case from its pop-up, and reads the eval runs again once it starts", async () => {
     const { mock } = renderWorld();
     fireEvent.click(await roomButton(/^Cases/));
-    fireEvent.click(await screen.findByRole("button", { name: /late-invoice/ }));
-    const dialog = await screen.findByRole("dialog", { name: "late-invoice" });
+    fireEvent.click(await screen.findByRole("button", { name: /Late invoice/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Late invoice" });
     await waitFor(() => expect(mock.evalrun.listByAgent).toHaveBeenCalled());
     const reads = mock.evalrun.listByAgent.mock.calls.length;
     fireEvent.click(within(dialog).getByRole("button", { name: "Run just this one" }));
@@ -297,6 +333,21 @@ describe("AgentQualityTab's moves between rooms", () => {
     await waitFor(() => expect(mock.evalrun.listByAgent.mock.calls.length).toBeGreaterThan(reads));
   });
 
+  it("offers Change its instructions on a failing case of its own, handing it to the host", async () => {
+    const mock = worldClient();
+    const failing = agentEvalRunWith([], { id: "evr_8", version: V2, evals: [{ slug: "triage", cases: [{ name: "late-invoice", score: 0 }] }] });
+    mock.evalrun.listByAgent.mockResolvedValue({ entries: [failing], nextPageToken: "" });
+    mock.evalrun.get.mockResolvedValue(failing);
+    const onChangeInstructions = vi.fn();
+    const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
+    render(<QualityRoomsView agent={placed} editable place={{ room: "cases", caseName: "late-invoice" }} onChangeInstructions={onChangeInstructions} />, {
+      wrapper: orgWrapper(mock, undefined, true),
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Late invoice" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Change its instructions" }));
+    expect(onChangeInstructions).toHaveBeenCalledTimes(1);
+  });
+
   it("says why a run of one case couldn't start", async () => {
     const mock = worldClient();
     mock.evalrun.create.mockRejectedValueOnce(new Error("no provider key for the model"));
@@ -304,7 +355,7 @@ describe("AgentQualityTab's moves between rooms", () => {
     render(<AgentQualityTab agent={placed} editable place={{ room: "cases", caseName: "late-invoice" }} />, {
       wrapper: orgWrapper(mock, undefined, true),
     });
-    const dialog = await screen.findByRole("dialog", { name: "late-invoice" });
+    const dialog = await screen.findByRole("dialog", { name: "Late invoice" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Run just this one" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Couldn't start the run: no provider key for the model");
   });

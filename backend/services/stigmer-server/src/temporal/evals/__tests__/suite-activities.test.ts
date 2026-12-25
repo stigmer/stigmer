@@ -163,6 +163,8 @@ describe("load-suite at Temporal's attempt", () => {
     const status = (await readEval(temp.store)).status;
     expect(status?.phase).toBe(EvalRunPhase.failed);
     expect(status?.error).toBe(SUITE_UNREADABLE_ERROR);
+    // True of an agent's own cases as of a plugin's: the console says it as a sentence.
+    expect(status?.error).toBe("the cases' files could not be read");
     expect(status?.finishedAt).toBeDefined();
   });
 });

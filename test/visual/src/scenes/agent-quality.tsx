@@ -77,6 +77,7 @@ export type QualityState =
   | "new"
   | "embed"
   | "made"
+  | "made-save"
   | "ran"
   | "fresh"
   | "after"
@@ -453,7 +454,7 @@ const RAN: readonly Ran[] = [
     v: 7,
     at: "2026-07-14 16:40",
     cost: 4.1,
-    other: "claude-opus-4.6",
+    other: "claude-opus-4.8",
     r: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [3, 3], "two-currencies": [3, 3] },
   },
   {
@@ -727,7 +728,7 @@ function worldOf(state: QualityState): QWorld {
         ran: [{ ...RAN[1]!, at: "2026-07-20 09:12", id: "r9", cost: 0.52, ended: "cancel", r: { "never-wrote-the-report": [3, 3] }, asked: OWN_TESTS }, ...others],
       };
     case "nostart":
-      return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the evals could not be read", r: {}, asked: OWN_TESTS }, ...RAN] };
+      return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the cases' files could not be read", r: {}, asked: OWN_TESTS }, ...RAN] };
     case "cant": {
       // The server marks a case it can't run by a stable phrase ("plugins"); a
       // file check on an agent with no computer it runs, and the check fails.
@@ -743,7 +744,7 @@ function worldOf(state: QualityState): QWorld {
         own: [...OWN_TESTS, "hands-off-to-payroll"],
         runs: [...RUNS, ...v8],
         failedBefore: { ...FAILED_BEFORE, 8: 0 },
-        unread: [["april-close", "case.yaml has no request, so there is nothing to ask."]],
+        unread: [["april-close/case.yaml", "case.yaml has no request, so there is nothing to ask."]],
         ran: [
           {
             id: "r9",
@@ -775,6 +776,7 @@ function worldOf(state: QualityState): QWorld {
         ],
       };
     case "made":
+    case "made-save":
       return { ...w, own: ["wrong-invoice-date", ...OWN_TESTS], looks: madeLooks };
     case "ran":
       return { ...w, own: ["wrong-invoice-date", ...OWN_TESTS], looks: madeLooks, ran: [firstTry, ...RAN] };
@@ -1059,7 +1061,7 @@ function evalsOf(w: QWorld, agentId: string): Eval | null {
       digest: "3f9a1c2b".repeat(8),
       caseCount: w.own.length,
       cases: w.own.map((id) => ({ caseName: nameOf(id), path: nameOf(id), unsupported: w.tests[id]?.cant ?? "" })),
-      findings: (w.unread ?? []).map(([path, message]) => ({ kind: "case-invalid", message, path })),
+      findings: (w.unread ?? []).map(([path, message]) => ({ kind: "eval-case-invalid", message, path })),
       caseSources: w.own
         .filter((id) => w.tests[id]?.from === "talk")
         .map((id) => {
@@ -1087,9 +1089,12 @@ function evalVersionsOf(w: QWorld) {
   const talk = w.own
     .filter((id) => w.tests[id]?.from === "talk" && w.tests[id]?.made !== undefined)
     .sort((a, b) => (w.tests[b]!.made! < w.tests[a]!.made! ? -1 : 1));
+  // Each version's message as the console writes it when it adds a case from a conversation.
+  const titleOf = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/[-_]/g, " ");
   const made = talk.map((id) => {
     const look = LOOKS.find((each) => each.id === w.tests[id]!.fromLook);
-    return { day: w.tests[id]!.made!, message: `case ${nameOf(id)} from run ${look === undefined ? `run_q_${nameOf(id)}` : runIdOf(look)}` };
+    const title = titleOf(nameOf(id));
+    return { day: w.tests[id]!.made!, message: look === undefined ? `Added ${title}, from a conversation` : `Added ${title}, from the conversation ${look.title}` };
   });
   const firstPush = w.own.some((id) => w.tests[id]?.from === "git") ? [{ day: "2026-06-12", message: "" }] : [];
   return [...made, ...firstPush].map((version, index) =>
@@ -1248,7 +1253,8 @@ function grader(fields: Readonly<Record<string, string>>, body = ""): string {
 function caseFiles(name: string, test: Test): Record<string, string> {
   const files: Record<string, string> = {
     [`${name}/prompt.md`]: `${test.ask}\n`,
-    [`${name}/case.yaml`]: `schema_version: "1.1"\nname: ${name}\nexecution:\n  allowed_tools: [${test.tools.join(", ")}]\n`,
+    // What a case brings sits in a folder its context adds to each try.
+    [`${name}/case.yaml`]: `schema_version: "1.1"\nname: ${name}\nexecution:\n  allowed_tools: [${test.tools.join(", ")}]\n${test.files.length > 0 ? "context:\n  add_dirs: [files]\n" : ""}`,
   };
   const bad = test.checks.find(([kind]) => kind === "llm-not")?.[1];
   files[`${name}/graders/criteria.md`] = grader({ type: "llm" }, `PASS if the response does this: ${test.good}${bad !== undefined ? `\nFAIL if the response does this: ${bad}.` : ""}`);
@@ -1263,7 +1269,7 @@ function caseFiles(name: string, test: Test): Record<string, string> {
   for (const [server, tools] of test.stands) {
     for (const tool of tools.split(", ")) files[`${name}/mocks/${server}/${tool}.md`] = "---\ntype: fixed\n---\n\n{}\n";
   }
-  for (const brought of test.files) files[`${name}/${brought}`] = `${brought}\n`;
+  for (const brought of test.files) files[`${name}/files/${brought}`] = `${brought}\n`;
   return files;
 }
 
@@ -1302,6 +1308,11 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
   const fail = state.startsWith("fail") ? state.slice(4) : "";
 
   const evals = evalsOf(w, agentId);
+  // A case just made: the scene saves wrong-invoice-date from Needs a look,
+  // so the reads before the save hold the cases without it, those after with it.
+  let saved = state !== "made-save";
+  const evalsBefore = saved ? evals : evalsOf({ ...w, own: w.own.filter((id) => id !== "wrong-invoice-date") }, agentId);
+  const looksNow = () => (saved ? w.looks : LOOKS);
   const plugins = (LOADED_READS.plugins ?? []).map((plugin) => {
     const slugOf = plugin.metadata?.slug ?? "";
     const names = w.plug.filter((id) => w.tests[id]?.set === slugOf).map(nameOf);
@@ -1358,17 +1369,18 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
           if (state === "loading") return hangs();
           if (fail === "tests") throw down("eval");
           // As the server refuses it: the reason tells an agent with no evals from one that is gone.
-          if (evals === null) {
+          const now = saved ? evals : evalsBefore;
+          if (now === null) {
             throw new ConnectError("the agent has no evals yet", Code.NotFound, undefined, [
               { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "AGENT_HAS_NO_EVALS" } },
             ]);
           }
-          return evals;
+          return now;
         },
         download: async () => archiveOf(w),
         // The case made from a look's answer, and the newest eval run that ran it.
         listCasesBySession: (input) => ({
-          entries: w.looks
+          entries: looksNow()
             .filter((look) => sessionOf(look) === input.sessionId && look.test !== undefined)
             .map((look) => ({
               evalId: "evl_ledger",
@@ -1380,7 +1392,13 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
         }),
         listVersions: () => ({ entries: evalVersionsOf(w), nextPageToken: "" }),
       });
-      router.service(EvalCommandController, {});
+      router.service(EvalCommandController, {
+        addCaseFromRun: () => {
+          if (evals === null) throw new ConnectError("the agent has no evals", Code.FailedPrecondition);
+          saved = true;
+          return evals;
+        },
+      });
       router.service(EvalRunQueryController, {
         listByAgent: () => {
           if (state === "loading") return hangs();

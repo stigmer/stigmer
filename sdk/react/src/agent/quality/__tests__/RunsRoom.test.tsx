@@ -1,20 +1,24 @@
 /**
  * Pins Quality's Runs room, rendered with its props:
- * - `runWhatOf`: what a run ran ("All 3 cases", "All 1 case", "Its cases",
- *   "The case late-invoice", "The cases a and b", "4 picked cases",
- *   "Cases matching review-*", "Cases tagged …"),
- *   with what it compared and on another model or other models;
+ * - `runWhatOf`: what a run ran, its cases by their names in words and
+ *   its own and its plugins' counted apart ("All 3: 2 of its own, 1 from
+ *   its plugins", "All 2 of its own cases", "Its one case", "All 2 cases
+ *   it had then", "Late invoice only", "A, B and C only", "4 picked
+ *   cases", "Cases matching review-*", "Cases tagged …"), with the plugin
+ *   it compared and the models it ran on by name;
  * - `runEndedOf`: running (pending too), couldn't start, cancelled,
  *   stopped at its limit, and nothing for a run that simply finished;
  * - the room: runs under the version each ran on, the current one marked
- *   "current"; a row's time, how it ended, "not counted for this version"
- *   for a run on another model, its cases passed or tries done, its cost;
+ *   "current"; a row's time, who started it, how it ended, "not counted
+ *   for this version" for a run on another model, its cases passed or
+ *   tries done, its cost;
  *   twenty first, then Show older runs, reading the next page only when
  *   the loaded ones run out; Run evals for an editor while none goes;
  * - a guest's words, loading, a read that failed (with and without runs
  *   from before), an older page that failed, and "No eval runs yet.";
- * - a row opening the "Eval run" pop-up through `onOpenRun`, which
- *   `openRunId` draws with that run's results.
+ * - a row opening the eval run's pop-up through `onOpenRun`, which
+ *   `openRunId` draws with that run's results, titled by its UTC minute and
+ *   lined with what it ran, its version, its cost and who started it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -23,14 +27,24 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunTargetSchema, type EvalRunTarget } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunPartialReason, EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { UseEvalRunsReturn } from "../../../eval-run/useEvalRuns";
 import { agentEvalRunWith } from "../../../eval-run/__tests__/eval-fixture.agent";
 import { ACME_ID } from "../../../organization/__tests__/org-fixture";
 import { RUNS_FIRST, RunsRoom, runEndedOf, runWhatOf, type RunsRoomProps } from "../RunsRoom";
 
+vi.mock("../../../eval-run/useEvalRun.js", () => ({
+  useEvalRun: () => ({ evalRun: null, isLoading: false, error: null, refetch: () => {} }),
+}));
+
 vi.mock("../../../eval-run/EvalRunResults.js", () => ({
-  EvalRunResults: ({ evalRunId, subjectSlug, canEdit }: { evalRunId: string; subjectSlug: string; canEdit: boolean }) => (
-    <p>{`Results of ${evalRunId} about ${subjectSlug}${canEdit ? ", editable" : ""}`}</p>
+  EvalRunResults: ({ evalRunId, subjectSlug, canEdit, onClose }: { evalRunId: string; subjectSlug: string; canEdit: boolean; onClose?: () => void }) => (
+    <>
+      <p>{`Results of ${evalRunId} about ${subjectSlug}${canEdit ? ", editable" : ""}`}</p>
+      <button type="button" onClick={onClose}>
+        The results' own Close
+      </button>
+    </>
   ),
 }));
 
@@ -108,24 +122,34 @@ describe("runWhatOf", () => {
     const run = agentEvalRunWith([{ slug: "payroll", cases: [{ name: "pays-on-friday" }] }], {
       evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }, { name: "two-currencies" }] }],
     });
-    expect(runWhatOf(run)).toBe("All 3 cases");
+    expect(runWhatOf(run)).toBe("All 3: 2 of its own, 1 from its plugins");
+    expect(runWhatOf(agentEvalRunWith([], { evals: [{ slug: "ledger", cases: [{ name: "a" }, { name: "b" }] }] }))).toBe(
+      "All 2 of its own cases",
+    );
+    expect(runWhatOf(agentEvalRunWith([{ slug: "payroll", cases: [{ name: "a" }, { name: "b" }] }], {}))).toBe("2 cases from payroll");
+  });
+
+  it("says a run of all its own cases had another count then, when the agent has another now", () => {
+    const run = agentEvalRunWith([], { evals: [{ slug: "ledger", cases: [{ name: "a" }, { name: "b" }] }] });
+    expect(runWhatOf(run, { ownNow: 5 })).toBe("All 2 cases it had then");
+    expect(runWhatOf(run, { ownNow: 2 })).toBe("All 2 of its own cases");
   });
 
   it("says one case in the singular, and Its cases when the run lists none", () => {
-    expect(runWhatOf(agentEvalRunWith([], { evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }] }] }))).toBe("All 1 case");
+    expect(runWhatOf(agentEvalRunWith([], { evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }] }] }))).toBe("Its one case");
     expect(runWhatOf(bareRun({}))).toBe("Its cases");
   });
 
   it("names the one case a run asked for, and the pattern a run matched", () => {
-    expect(runWhatOf(agentEvalRunWith([], { caseGlob: "late-invoice" }))).toBe("The case late-invoice");
+    expect(runWhatOf(agentEvalRunWith([], { caseGlob: "late-invoice" }))).toBe("Late invoice only");
     expect(runWhatOf(agentEvalRunWith([], { caseGlob: "review-*" }))).toBe("Cases matching review-*");
     expect(runWhatOf(bareRun({ caseGlob: "late-?" }))).toBe("Cases matching late-?");
     expect(runWhatOf(bareRun({ caseGlob: "[ab]-case" }))).toBe("Cases matching [ab]-case");
   });
 
   it("names up to three picked cases, and counts more", () => {
-    expect(runWhatOf(bareRun({ caseGlob: "{late-invoice,two-currencies}" }))).toBe("The cases late-invoice and two-currencies");
-    expect(runWhatOf(bareRun({ caseGlob: "{a,b,c}" }))).toBe("The cases a, b and c");
+    expect(runWhatOf(bareRun({ caseGlob: "{late-invoice,two-currencies}" }))).toBe("Late invoice and Two currencies only");
+    expect(runWhatOf(bareRun({ caseGlob: "{a,b,c}" }))).toBe("A, B and C only");
     expect(runWhatOf(bareRun({ caseGlob: "{a,b,c,d}" }))).toBe("4 picked cases");
   });
 
@@ -140,11 +164,18 @@ describe("runWhatOf", () => {
 
   it("adds the plugin it compared and the models it ran on", () => {
     const compared = agentEvalRunWith([{ slug: "payroll", cases: [{ name: "pays-on-friday" }] }], { compared: "payroll" });
-    expect(runWhatOf(compared)).toBe("All 1 case with and without payroll");
+    expect(runWhatOf(compared)).toBe("1 case, with and without payroll");
+    const ownCompared = agentEvalRunWith([{ slug: "payroll", cases: [{ name: "pays-on-friday" }] }], {
+      compared: "payroll",
+      evals: [{ slug: "ledger", cases: [{ name: "a" }, { name: "b" }] }],
+    });
+    expect(runWhatOf(ownCompared)).toBe("All 2, with and without payroll");
     const oneModel = agentEvalRunWith([], { targets: [model("gpt-5")], evals: [{ slug: "ledger", cases: [{ name: "late-invoice" }] }] });
-    expect(runWhatOf(oneModel)).toBe("All 1 case, on another model");
+    expect(runWhatOf(oneModel)).toBe("Its one case, on another model");
+    expect(runWhatOf(oneModel, { modelNames: ["GPT-5"] })).toBe("Its one case, on GPT-5");
     const twoModels = agentEvalRunWith([], { targets: [model("gpt-5"), model("gemini-3")], caseGlob: "late-invoice" });
-    expect(runWhatOf(twoModels)).toBe("The case late-invoice, on other models");
+    expect(runWhatOf(twoModels)).toBe("Late invoice only, on 2 other models");
+    expect(runWhatOf(twoModels, { modelNames: ["GPT-5", "Gemini 3"] })).toBe("Late invoice only, on GPT-5 and Gemini 3");
   });
 });
 
@@ -161,7 +192,7 @@ describe("runEndedOf", () => {
   it("tells a cancelled run from one stopped at its cost limit", () => {
     expect(runEndedOf(bareRun({ maxCostUsd: 5 }, { phase: EvalRunPhase.partial, partialReason: EvalRunPartialReason.cancelled }))).toBe("cancelled");
     expect(runEndedOf(bareRun({ maxCostUsd: 5 }, { phase: EvalRunPhase.partial, partialReason: EvalRunPartialReason.cost_ceiling }))).toBe(
-      "stopped at the $5.00 limit",
+      "stopped at the $5 limit",
     );
     expect(runEndedOf(bareRun({ maxCostUsd: 2.5 }, { phase: EvalRunPhase.partial }))).toBe("stopped at the $2.50 limit");
   });
@@ -188,7 +219,7 @@ describe("the Runs room", () => {
   it("says on a row what ran, when, how it ended, its cases passed and its cost", () => {
     renderRoom();
     const row = within(screen.getByRole("region", { name: "Version 2" })).getByRole("button");
-    expect(row.textContent).toContain("All 2 cases");
+    expect(row.textContent).toContain("All 2 of its own cases");
     expect(row.textContent).toContain("2026-10-10 05:40 UTC");
     expect(row.textContent).toContain("2 of 2");
     expect(row.textContent).toContain("$1.50");
@@ -199,9 +230,9 @@ describe("the Runs room", () => {
     const stopped = ranOn("evr_4", V3, { phase: EvalRunPhase.partial });
     renderRoom({ runs: runsOf([otherModel, stopped]) });
     const rows = within(screen.getByRole("region", { name: "Version 3" })).getAllByRole("button");
-    expect(rows[0]?.textContent).toContain("All 1 case, on another model");
+    expect(rows[0]?.textContent).toMatch(/Its one case, on (another model|gpt-5)/);
     expect(rows[0]?.textContent).toContain("2026-10-10 05:40 UTC \u00b7 not counted for this version");
-    expect(rows[1]?.textContent).toContain("2026-10-10 05:40 UTC \u00b7 stopped at the $5.00 limit");
+    expect(rows[1]?.textContent).toContain("2026-10-10 05:40 UTC \u00b7 stopped at the $5 limit");
     expect(rows[1]?.textContent).not.toContain("not counted");
   });
 
@@ -303,17 +334,35 @@ describe("the Runs room", () => {
     expect(onOpenRun).toHaveBeenCalledWith("evr_2");
   });
 
-  it("draws the open eval run's results in the Eval run pop-up, and closes it through onOpenRun", () => {
+  it("says who started a run on its row", () => {
+    const run = ranOn("evr_3", V3);
+    if (run.status?.audit?.specAudit !== undefined) {
+      run.status.audit.specAudit.createdBy = create(ApiResourceAuditActorSchema, { id: "ida_1", displayName: "Ada Lovelace" });
+    }
+    renderRoom({ runs: runsOf([run]) });
+    expect(within(screen.getByRole("region", { name: "Version 3" })).getByRole("button").textContent).toContain(
+      "2026-10-10 05:40 UTC \u00b7 Ada Lovelace",
+    );
+  });
+
+  it("draws the open eval run's results in its pop-up, titled by its minute and lined with what it ran", () => {
     const { onOpenRun } = renderRoom({ openRunId: "evr_2" });
-    const dialog = screen.getByRole("dialog", { name: "Eval run" });
+    const dialog = screen.getByRole("dialog", { name: "Eval run of 2026-10-10 05:40 UTC" });
+    expect(within(dialog).getByText(/^All 2 of its own cases \u00b7 version 2 \u00b7 \$\d/)).toBeTruthy();
     expect(within(dialog).getByText("Results of evr_2 about ledger, editable")).toBeTruthy();
     const closes = within(dialog).getAllByRole("button", { name: "Close" });
     fireEvent.click(closes[closes.length - 1] as HTMLElement);
     expect(onOpenRun).toHaveBeenCalledWith(undefined);
   });
 
+  it("closes the pop-up from the results' own Close", () => {
+    const { onOpenRun } = renderRoom({ openRunId: "evr_2" });
+    fireEvent.click(screen.getByRole("button", { name: "The results' own Close" }));
+    expect(onOpenRun).toHaveBeenCalledWith(undefined);
+  });
+
   it("opens a guest's results as a reader's", () => {
     renderRoom({ openRunId: "evr_2", viewer: { guest: true, owner: "globex" } });
-    expect(within(screen.getByRole("dialog", { name: "Eval run" })).getByText("Results of evr_2 about ledger")).toBeTruthy();
+    expect(within(screen.getByRole("dialog", { name: "Eval run of 2026-10-10 05:40 UTC" })).getByText("Results of evr_2 about ledger")).toBeTruthy();
   });
 });

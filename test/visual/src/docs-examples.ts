@@ -384,7 +384,7 @@ export const EVALS_EXAMPLE = {
   qualityTabLabel: "Quality",
   casesLabel: "Cases",
   runLabel: "Run evals",
-  whoseLabel: "Whose cases run",
+  whichLabel: "Which ones?",
   ownCasesLabel: "This agent's cases",
   moreLabel: "More options",
 } as const satisfies DocsExample;

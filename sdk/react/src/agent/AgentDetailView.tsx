@@ -22,7 +22,7 @@ import type { RenderLink } from "../button/LinkButton.js";
 import { type AgentRunDefaultsSave } from "./AgentRunDefaultsSection.js";
 import { InlineEditImage } from "../inline-edit/InlineEditImage.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
-import { AgentQualityTab } from "./AgentQualityTab.js";
+import { AgentQualityTab, QualityRoomsView } from "./AgentQualityTab.js";
 import { AgentVersionsTab } from "./AgentVersionsTab.js";
 import { useAgentVersionCount } from "./useAgentVersionCount.js";
 import { ResourceSlugField } from "../resource-detail/RenameSlugField.js";
@@ -503,6 +503,10 @@ export function AgentDetailView({
   // What the owner of a journey agent changed on this visit.
   const [journeyChange, setJourneyChange] = useState<JourneyChange>(null);
   const [renameOpen, setRenameOpen] = useState(false);
+  // Quality's Change its instructions: the Overview opens with its
+  // instructions editor open, once.
+  const [openInstructions, setOpenInstructions] = useState(false);
+  const instructionsOpened = useCallback(() => setOpenInstructions(false), []);
 
   // The badge reads the history's first page; the tab pages it when opened.
   // Read again when a save here makes a new version, or the agent read
@@ -758,13 +762,17 @@ export function AgentDetailView({
     // Its cases, its judge and its eval runs are offered to whoever the
     // server lets edit the agent.
     tabContent = (
-      <AgentQualityTab
+      <QualityRoomsView
         agent={agent}
         editable={editable}
         onNavigateToRun={onNavigateToRun}
         place={qualityPlace}
         onPlaceChange={setQualityPlace}
         onOpenVersions={() => effectiveOnTabChange(VERSIONS_TAB.id)}
+        onChangeInstructions={() => {
+          setOpenInstructions(true);
+          effectiveOnTabChange(OVERVIEW_TAB.id);
+        }}
       />
     );
   } else if (effectiveActiveTab === "versions") {
@@ -824,6 +832,8 @@ export function AgentDetailView({
             ? { change: journeyChange, onChange: setJourneyChange, versionCount: versionCount.isLowerBound ? undefined : versionCount.count }
             : undefined
         }
+        openInstructions={openInstructions}
+        onInstructionsOpened={instructionsOpened}
       />
     );
   }

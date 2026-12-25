@@ -10,7 +10,8 @@
  * moved and one-sided cases flagged, moved meaning the cells read
  * differently to two decimals. Also the pieces every subject shares: the
  * targets the run settings send, the allowed tools as typed and as the
- * API's pattern judges them, and a case list read and compared alone.
+ * API's pattern judges them, a case list read and compared alone, and
+ * money as Quality writes it (a whole amount without cents).
  * eval-view.agent.test.ts pins the rules of an eval run about an agent.
  */
 import { describe, expect, it } from "vitest";
@@ -48,6 +49,7 @@ import {
   type EvalCaseRow,
   type EvalCompareRow,
   type EvalFormSettings,
+  formatUsd,
 } from "../eval-view";
 import { GPT, SONNET, evalStartOf, evalWith } from "./eval-fixture";
 import { formatDateTime } from "../../internal/format-date.js";
@@ -507,5 +509,16 @@ describe("the pieces every subject shares", () => {
     expect(partialLabel(EvalRunPartialReason.cost_ceiling)).toBe("cost limit reached");
     expect(partialLabel(EvalRunPartialReason.unspecified)).toBe("");
     expect(partialLabel(99 as EvalRunPartialReason)).toBe("stopped early");
+  });
+});
+
+describe("formatUsd", () => {
+  it("writes a whole amount without cents and any other to two places", () => {
+    expect(formatUsd(5)).toBe("$5");
+    expect(formatUsd(0)).toBe("$0");
+    expect(formatUsd(0.71)).toBe("$0.71");
+    expect(formatUsd(3.4)).toBe("$3.40");
+    expect(formatUsd(1.999)).toBe("$2");
+    expect(formatUsd(12.004)).toBe("$12");
   });
 });

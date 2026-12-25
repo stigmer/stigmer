@@ -14,7 +14,7 @@
  * - Cases: the own cases with where each came from and its result on the
  *   current version, failing first; the filters with their counts; Find a
  *   case; a case opened from its files (what it asks, how each try is
- *   checked, its tries on this version); Run evals asking whose cases
+ *   checked, its tries on this version); Run evals asking which ones
  *   first; Add a case's three ways; Write a case saying its tools are off;
  *   while a run goes, the banner with Cancel for an editor;
  * - Runs: every eval run under the version it ran on, what it ran and how
@@ -234,22 +234,25 @@ describe("the Overview", () => {
     // wait for the whole row, not its first draw.
     await waitFor(() => {
       const first = within(grid).getAllByRole("button")[0]?.textContent;
-      expect(first).toContain("late-invoice");
+      expect(first).toContain("Late invoice");
       expect(first).toContain("Version 3: Failed");
       expect(first).toContain("Version 2: Passed");
     });
     const rows = within(grid).getAllByRole("button");
     fireEvent.click(rows[0] as HTMLElement);
     expect(within(await rooms()).getByRole("button", { name: /^Cases/ }).getAttribute("aria-current")).toBe("page");
-    expect(await screen.findByRole("dialog", { name: "late-invoice" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Late invoice" })).toBeTruthy();
   });
 
   it("opens the one Compare at How each did, each case side by side", async () => {
     renderRooms();
     fireEvent.click(await screen.findByRole("button", { name: "Compare two versions" }));
     const dialog = await screen.findByRole("dialog");
-    const lateInvoice = await within(dialog).findByRole("row", { name: /^late-invoice / });
-    expect(within(lateInvoice).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Failed", "Passed"]);
+    const lateInvoice = await within(dialog).findByRole("row", { name: /^Late invoice / });
+    expect(within(lateInvoice).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/^Failed \d+ of \d+$/),
+      expect.stringMatching(/^Passed \d+ of \d+$/),
+    ]);
   });
 });
 
@@ -259,9 +262,9 @@ describe("Cases", () => {
     await openRoom(/^Cases/);
     const own = await screen.findByRole("region", { name: "This agent's own" });
     const rows = within(own).getAllByRole("button");
-    expect(rows[0]?.textContent).toContain("late-invoice");
+    expect(rows[0]?.textContent).toContain("Late invoice");
     expect(rows[0]?.textContent).toContain("From a conversation, 2026-07-18");
-    expect(rows[0]?.textContent).toContain("Failed on this version");
+    expect(rows[0]?.textContent).toMatch(/Failed \d+ of \d+/);
     expect(rows[1]?.textContent).toContain("From files in git");
     expect(within(own).getByText("1 of 2 that ran pass")).toBeTruthy();
   });
@@ -279,7 +282,7 @@ describe("Cases", () => {
     fireEvent.click(within(filters).getByRole("button", { name: "Passing 1" }));
     const own = screen.getByRole("region", { name: "This agent's own" });
     expect(within(own).getAllByRole("button")).toHaveLength(1);
-    expect(within(own).getByText("two-currencies")).toBeTruthy();
+    expect(within(own).getByText("Two currencies")).toBeTruthy();
     fireEvent.click(within(filters).getByRole("button", { name: "All 2" }));
     fireEvent.change(screen.getByPlaceholderText("Find a case"), { target: { value: "late" } });
     expect(within(screen.getByRole("region", { name: "This agent's own" })).getAllByRole("button")).toHaveLength(1);
@@ -288,8 +291,8 @@ describe("Cases", () => {
   it("opens a case from its files: what it asks, how each try is checked, its tries on this version", async () => {
     renderRooms();
     await openRoom(/^Cases/);
-    fireEvent.click(await screen.findByRole("button", { name: /late-invoice/ }));
-    const dialog = await screen.findByRole("dialog", { name: "late-invoice" });
+    fireEvent.click(await screen.findByRole("button", { name: /Late invoice/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Late invoice" });
     expect(within(dialog).getByText("Accrue July's electricity. The bill hasn't come yet.")).toBeTruthy();
     expect(within(dialog).getByText("Proposes one accrual for July.")).toBeTruthy();
     expect(within(dialog).getByText("It may read files.")).toBeTruthy();
@@ -298,14 +301,16 @@ describe("Cases", () => {
     expect(within(dialog).getByRole("button", { name: "Remove" })).toBeTruthy();
   });
 
-  it("asks whose cases first when Run evals opens", async () => {
+  it("asks which ones first when Run evals opens", async () => {
     renderRooms();
     await openRoom(/^Cases/);
     fireEvent.click(await screen.findByRole("button", { name: "Run evals" }));
     const dialog = await screen.findByRole("dialog", { name: "Run evals" });
-    expect(within(dialog).getByText("Whose cases run")).toBeTruthy();
+    expect(within(dialog).getByRole("group", { name: "Which ones?" })).toBeTruthy();
+    expect(within(dialog).getByText("This agent\u2019s cases (2)")).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "More options" }).getAttribute("aria-expanded")).toBe("false");
-    expect(within(dialog).getByText(/2 cases on the current version, usually 3 tries each\. Stops at \$5\.00\./)).toBeTruthy();
+    expect(within(dialog).getByText(/2 cases on the current version, usually 3 tries each\. Stops at \$5\./)).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Run 2" })).toBeTruthy();
   });
 
   it("offers three ways to add a case, and says a written case's tools are off", async () => {
@@ -324,7 +329,7 @@ describe("Cases", () => {
   it("says a run is going, with Cancel for an editor", async () => {
     const { cancel } = renderRooms({ runs: [ranOn("evr_4", V3, 0, EvalRunPhase.running), ranOn("evr_2", V2, 1)] });
     await openRoom(/^Cases/);
-    const banner = await screen.findByText("Running.");
+    const banner = await screen.findByText(/^Running all 2 of its own cases\./);
     fireEvent.click(within(banner.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(cancel).toHaveBeenCalled());
   });
@@ -344,11 +349,11 @@ describe("Runs", () => {
     await openRoom(/^Runs/);
     const v3 = await screen.findByRole("region", { name: "Version 3" });
     expect(within(v3).getByText("current")).toBeTruthy();
-    expect(within(v3).getByText("All 2 cases")).toBeTruthy();
+    expect(within(v3).getByText("All 2 of its own cases")).toBeTruthy();
     expect(within(v3).getByText("1 of 2")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Version 2" })).toBeTruthy();
-    fireEvent.click(within(v3).getByRole("button", { name: /All 2 cases/ }));
-    expect(await screen.findByRole("dialog", { name: "Eval run" })).toBeTruthy();
+    fireEvent.click(within(v3).getByRole("button", { name: /All 2 of its own cases/ }));
+    expect(await screen.findByRole("dialog", { name: /^Eval run of / })).toBeTruthy();
   });
 });
 

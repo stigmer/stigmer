@@ -148,8 +148,11 @@ export const EVAL_RUN_NOT_STARTED_ERROR = "the eval run's workflow could not be 
  */
 export const EVAL_RUN_WORKFLOW_ENDED_ERROR = "the eval run's workflow ended without finishing";
 
-/** The failed eval run's error when its cases cannot be read. */
-export const EVAL_RUN_SUITES_UNREADABLE_ERROR = "the plugins' evals could not be read";
+/**
+ * The failed eval run's error when its cases cannot be read: true of an
+ * agent's own cases and of a plugin's, since the same read loads both.
+ */
+export const EVAL_RUN_SUITES_UNREADABLE_ERROR = "the cases' files could not be read";
 
 /** The cancel's answer when no engine is connected to stop the eval run. */
 export const EVAL_RUN_NO_ENGINE_MESSAGE =

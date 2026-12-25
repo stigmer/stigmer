@@ -811,14 +811,5 @@
   },
   "agent-versions-going": {
     "edge-inset div \"What it doesn't change Conversations already under way stay \": top 6px from its border": "A line cut by the dialog's scroll area reads 6px from its box's top, where it sits 12px: the audit's spare, stigmer#4082"
-  },
-  "agent-quality-run": {
-    "edge-inset dialog \"Run evals Which cases? Whose cases run This agent's cases (5\": bottom 0px from its border": "When the Run evals pop-up keeps its padding below its last row: it opens with no footer and the form's own Run evals row sits on the pop-up's bottom edge (sdk/react/src/agent/AgentQualityTab.tsx:419, eval-run/RunEvalsForm.tsx:361)"
-  },
-  "agent-quality-run-more": {
-    "edge-inset dialog \"Run evals Which cases? Whose cases run This agent's cases (5\": bottom 0px from its border": "When the Run evals pop-up keeps its padding below its last row: it opens with no footer and the form's own Run evals row sits on the pop-up's bottom edge (sdk/react/src/agent/AgentQualityTab.tsx:419, eval-run/RunEvalsForm.tsx:361)"
-  },
-  "agent-quality-variance-reporter-run": {
-    "edge-inset dialog \"Run evals Which cases? Whose cases run This agent's cases (3\": bottom 0px from its border": "When the Run evals pop-up keeps its padding below its last row: it opens with no footer and the form's own Run evals row sits on the pop-up's bottom edge (sdk/react/src/agent/AgentQualityTab.tsx:419, eval-run/RunEvalsForm.tsx:361)"
   }
 }

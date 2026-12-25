@@ -57,6 +57,16 @@
  * (`eval.buildCaseFromRun`) with both sentences and lists what the case
  * leaves out.
  *
+ * Two shapes, one component (as `RunEvalsForm` is): `inline`, the panel
+ * under an answer in the conversation viewer, and `dialog`, Quality's Make
+ * a case pop-up, which says it in the case's words: "It was asked" and the
+ * request, the case's pass line, where the FAIL line came from (another
+ * member's thumbs down keeps its note, so the person says it in their own
+ * words), "Saved with this agent, in its evals", what goes with the case,
+ * and Download as a folder, Cancel and Save the case at its foot. A save
+ * there hands the case's name to the host (`onMade`), which shows it in
+ * Cases; without `onMade` the panel turns to the saved case as inline.
+ *
  * Pinned by `__tests__/MakeTestCasePanel.test.tsx`; the pure rules by
  * `__tests__/test-case-view.test.ts`. All visual properties flow through
  * `--stgm-*` tokens.
@@ -81,6 +91,7 @@ import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { downloadBinaryFile } from "../internal/download.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Button } from "../button/Button.js";
+import { caseChangeMessageOf } from "../agent/quality/case-words.js";
 import { Field, FieldError, SaveButton, TextArea } from "../internal/form/index.js";
 import {
   caseNameAttempt,
@@ -131,6 +142,18 @@ export interface MakeTestCasePanelProps {
   readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
   /** Opens a run in the host; without it each try stays words. */
   readonly onNavigateToRun?: (runId: string) => void;
+  /**
+   * The panel's shape: `inline` under an answer, or `dialog` in Quality's
+   * Make a case pop-up (the module header).
+   * @default "inline"
+   */
+  readonly variant?: "inline" | "dialog";
+  /** In the dialog, whether someone else marked this answer down: their note stays theirs, so the FAIL line is the person's own words. */
+  readonly othersThumbsDown?: boolean;
+  /** In the dialog, closes it unsaved. */
+  readonly onCancel?: () => void;
+  /** In the dialog, called with the case's name once it is saved; the host shows it in Cases. */
+  readonly onMade?: (caseName: string) => void;
 }
 
 /**
@@ -146,7 +169,7 @@ interface SavedCase {
 
 /** Makes a test case from a run, saves it, and runs it; or reopens the one made from it (the module header). */
 export function MakeTestCasePanel(props: MakeTestCasePanelProps) {
-  const { existing } = props;
+  const { existing, variant = "inline" } = props;
   const [saved, setSaved] = useState<SavedCase | null>(() =>
     existing === undefined
       ? null
@@ -154,15 +177,19 @@ export function MakeTestCasePanel(props: MakeTestCasePanelProps) {
   );
   return (
     <section
-      aria-label={saved === null ? "Make a test case" : "The test"}
-      className="stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-4 stg:rounded-md stg:border stg:border-border stg:p-4 stg:text-sm stg:text-foreground"
+      aria-label={saved === null ? (variant === "dialog" ? "Make a case" : "Make a test case") : "The test"}
+      className={cn(
+        "stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-4 stg:text-sm stg:text-foreground",
+        variant !== "dialog" && "stg:rounded-md stg:border stg:border-border stg:p-4",
+      )}
     >
       {saved === null ? (
         <WriteTheCase
           {...props}
           onSaved={(made) => {
-            setSaved(made);
             props.onSaved?.();
+            if (variant === "dialog" && props.onMade !== undefined) props.onMade(made.caseName);
+            else setSaved(made);
           }}
         />
       ) : (
@@ -203,14 +230,21 @@ function WriteTheCase({
   wentWrong,
   title = "",
   onSaved,
+  variant = "inline",
+  othersThumbsDown = false,
+  onCancel,
 }: Omit<MakeTestCasePanelProps, "onSaved"> & { readonly onSaved: (saved: SavedCase) => void }) {
+  const dialog = variant === "dialog";
   const stigmer = useStigmer();
   const agent = useRunAgent(agentId);
   const [pass, setPass] = useState("");
   // What went wrong follows the note or the judge, which may still be read
   // as the panel opens, until the person types in it; then it is theirs.
   const [typedFail, setFail] = useState<string | null>(null);
-  const fail = typedFail ?? wentWrong?.text ?? "";
+  // The pop-up starts it as a sentence, as its pass line is one; the inline
+  // panel keeps the words as they came.
+  const prefill = wentWrong?.text ?? "";
+  const fail = typedFail ?? (dialog ? `${prefill.charAt(0).toUpperCase()}${prefill.slice(1)}` : prefill);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<{ readonly name: string; readonly notes: readonly string[] } | null>(null);
@@ -246,7 +280,13 @@ function WriteTheCase({
         const caseName = caseNameAttempt(baseName, attempt);
         try {
           await stigmer.eval.addCaseFromRun(
-            create(AddEvalCaseFromRunRequestSchema, { runId, caseName, passWhen: passLine, failWhen: failLine }),
+            create(AddEvalCaseFromRunRequestSchema, {
+              runId,
+              caseName,
+              passWhen: passLine,
+              failWhen: failLine,
+              message: caseChangeMessageOf({ act: "added", caseName, conversation: title }),
+            }),
           );
           onSaved({ caseName, pass: passLine, fail: failLine });
           return;
@@ -281,21 +321,35 @@ function WriteTheCase({
 
   return (
     <form className="stg:flex stg:flex-col stg:gap-4" onSubmit={(event) => void onSave(event)} noValidate>
-      <div className="stg:flex stg:flex-col stg:gap-1">
-        <h3 className="stg:m-0 stg:text-base stg:font-semibold">Make a test from this answer</h3>
-        <p className="stg:text-muted-foreground">
-          The test sends the same request, with the conversation before it and its files, and grades the answer
-          against what you write here.
-        </p>
-      </div>
+      {dialog ? (
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <p className="stg:m-0 stg:text-xs stg:font-medium stg:text-muted-foreground">It was asked</p>
+          <p className="stg:m-0 stg:whitespace-pre-wrap stg:break-words">{request}</p>
+        </div>
+      ) : (
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <h3 className="stg:m-0 stg:text-base stg:font-semibold">Make a test from this answer</h3>
+          <p className="stg:text-muted-foreground">
+            The test sends the same request, with the conversation before it and its files, and grades the answer
+            against what you write here.
+          </p>
+        </div>
+      )}
 
-      <Field label="What should a good answer do?" hint="This is the test's pass line. One sentence is enough.">
+      <Field
+        label="What should a good answer do?"
+        hint={dialog ? "This is the case\u2019s pass line. One sentence is enough." : "This is the test's pass line. One sentence is enough."}
+      >
         <TextArea
           rows={2}
           required
           maxLength={MAX_SENTENCE}
           value={pass}
-          placeholder="For example: writes the variance report as a file, with every account over 10% flagged."
+          placeholder={
+            dialog
+              ? "For example: gives the total, and says where each number came from."
+              : "For example: writes the variance report as a file, with every account over 10% flagged."
+          }
           onChange={(event) => setPass(event.target.value)}
         />
       </Field>
@@ -303,20 +357,41 @@ function WriteTheCase({
       <Field
         label="What went wrong"
         optional
-        hint={
-          wentWrong?.from === "note"
+        hint={dialog ? wentWrongHintOf(wentWrong, othersThumbsDown) : wentWrong?.from === "note"
             ? "From your note. The test fails an answer that does this again."
             : wentWrong?.from === "judge"
               ? "From the AI judge. The test fails an answer that does this again."
               : "The test fails an answer that does this again."
         }
       >
-        <TextArea rows={2} maxLength={MAX_SENTENCE} value={fail} onChange={(event) => setFail(event.target.value)} />
+        <TextArea
+          rows={2}
+          maxLength={MAX_SENTENCE}
+          value={fail}
+          {...(dialog ? { placeholder: "For example: it left one of them out." } : {})}
+          onChange={(event) => setFail(event.target.value)}
+        />
       </Field>
 
-      <GoesWithTheTest fileIds={fileIds} earlierTurns={earlierTurns} />
+      {dialog ? (
+        downloadOnly !== null ? (
+          <p className="stg:m-0 stg:text-sm">{downloadOnly}</p>
+        ) : (
+          <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-md stg:border stg:border-border stg:p-3">
+            <p className="stg:m-0">Saved with this agent, in its evals</p>
+            <p className="stg:m-0">
+              Goes with the case:{" "}
+              <span className="stg:text-muted-foreground">
+                {goesWithWordsOf(fileIds.length, earlierTurns)} Everyone who can read the cases will see them.
+              </span>
+            </p>
+          </div>
+        )
+      ) : (
+        <GoesWithTheTest fileIds={fileIds} earlierTurns={earlierTurns} />
+      )}
 
-      {downloadOnly !== null ? (
+      {dialog ? null : downloadOnly !== null ? (
         <p className="stg:text-sm">{downloadOnly}</p>
       ) : (
         <div className="stg:flex stg:flex-col stg:gap-0.5">
@@ -341,7 +416,20 @@ function WriteTheCase({
       )}
       {error !== null && <FieldError>{error}</FieldError>}
 
-      {downloadOnly !== null ? (
+      {dialog ? (
+        <div className="stg:sticky stg:bottom-0 stg:-mx-6 stg:flex stg:flex-wrap stg:items-center stg:gap-2 stg:border-t stg:border-border stg:bg-popover stg:px-6 stg:py-3">
+          <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={() => void onDownload()}>
+            Download as a folder
+          </Button>
+          <span className="stg:flex-1" />
+          {onCancel !== undefined && (
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          {downloadOnly === null && <SaveButton saving={busy} saved={false} label="Save the case" disabled={!canSave} />}
+        </div>
+      ) : downloadOnly !== null ? (
         <div>
           <Button type="button" variant="outline" disabled={busy} onClick={() => void onDownload()}>
             Download as a folder
@@ -382,6 +470,28 @@ function WriteTheCase({
       )}
     </form>
   );
+}
+
+/** Where Make a case's FAIL line came from, and that the case fails an answer that does it again. */
+export function wentWrongHintOf(wentWrong: WentWrong | null, othersThumbsDown: boolean): string {
+  const from =
+    wentWrong?.from === "note"
+      ? "From your note."
+      : wentWrong?.from === "judge"
+        ? "From the AI judge."
+        : othersThumbsDown
+          ? "Someone marked this down. Their note stays with them, so say what went wrong in your own words."
+          : "Say what went wrong in your own words.";
+  return `${from} The case fails an answer that does this again.`;
+}
+
+/** What goes with a case made from an answer, in words: "the question, its files and the turns before it." */
+export function goesWithWordsOf(files: number, earlierTurns: number): string {
+  const parts = ["the question"];
+  if (files > 0) parts.push(files === 1 ? "its file" : "its files");
+  if (earlierTurns > 0) parts.push("the turns before it");
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `${list}.`;
 }
 
 /** The files and earlier turns that go with the test. */

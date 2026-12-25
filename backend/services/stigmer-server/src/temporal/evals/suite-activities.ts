@@ -15,7 +15,7 @@
  *     between the load's read and its write (create marking a slow start
  *     failed, a cancel), which the write re-checks and leaves as is; a
  *     suite that cannot be read, past a few attempts, ends the eval run
- *     failed, "the plugins' evals could not be read".
+ *     failed, "the cases' files could not be read".
  *   - record: one try's result into its place (a try's flat case index
  *     finds its place in its plugin's block), then every score and
  *     aggregate recomputed, per plugin and over all (domain/eval-run/

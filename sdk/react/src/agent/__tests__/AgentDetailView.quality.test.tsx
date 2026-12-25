@@ -4,8 +4,10 @@
  * through `scoringrule.getByAgent`, offered to change when the host makes
  * the view editable and the person may edit the agent, a
  * `stigmer.ai/plugin` label on it locking nothing (stigmer/stigmer#2818).
- * Needs a look hands the view's `onNavigateToRun` to an answer's row, and
- * a version's head in the Overview opens the Versions tab. The
+ * Needs a look hands the view's `onNavigateToRun` to an answer's row, a
+ * version's head in the Overview opens the Versions tab, and a failing
+ * case's Change its instructions lands on the Overview with the
+ * instructions editor open. The
  * Channels tab in the second slot lists every channel of the agent (chat
  * links, Slack, WhatsApp), read through `channel.listByAgent` by the
  * agent's id in its own organization, and the agent's menu offers Manage
@@ -17,12 +19,14 @@ import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
 import { samples } from "@stigmer/react-core/test";
-import { ListAgentVersionsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import { AgentVersionEntrySchema, ListAgentVersionsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalRunListSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/io_pb";
 import { ScoreListSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { CheckAuthorizationResultSchema } from "@stigmer/apis/ai/stigmer/iam/grant/v1/io_pb";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
+import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 import { AgentDetailView } from "../AgentDetailView";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
@@ -53,6 +57,55 @@ beforeAll(() => {
 });
 
 describe("AgentDetailView's Quality tab", () => {
+  it("lands a failing case's Change its instructions on the Overview, its instructions editor open", async () => {
+    const agent = samples.agent({ name: "Support Bot", org: ACME_ID });
+    const version = "a".repeat(64);
+    agent.status = { ...agent.status!, versionHash: version };
+    const failing = agentEvalRunWith([], { id: "evr_8", version, evals: [{ slug: "support-bot", cases: [{ name: "late-invoice", score: 0 }] }] });
+    render(<AgentDetailView org="acme" slug="support-bot" editable />, {
+      wrapper: orgWrapper(
+        {
+          agent: {
+            getByReference: vi.fn(async () => agent),
+            update: vi.fn(),
+            listVersions: vi.fn(async () =>
+              create(ListAgentVersionsResponseSchema, {
+                entries: [create(AgentVersionEntrySchema, { versionHash: version, number: 1, isCurrent: true, appliedAt: timestampFromDate(new Date("2026-07-01T00:00:00Z")) })],
+              }),
+            ),
+          },
+          scoringrule: { getByAgent: vi.fn(async () => { throw new StigmerError("not-found", "no scoring rule", Code.NotFound); }) },
+          score: {
+            getAgentQualityReport: vi.fn(async () => emptyReport()),
+            listFlaggedByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+          },
+          eval: {
+            getByAgent: vi.fn(async () =>
+              create(EvalSchema, { metadata: { id: "evs_1", org: ACME_ID }, status: { caseCount: 1, cases: [{ caseName: "late-invoice" }] } }),
+            ),
+            listVersions: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
+          },
+          evalrun: { listByAgent: vi.fn(async () => ({ entries: [failing], nextPageToken: "" })), get: vi.fn(async () => failing) },
+          plugin: { getByReference: vi.fn(async () => undefined) },
+          platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })), getModelReadiness: vi.fn(async () => ({ providers: [], models: [] })) },
+          identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+          session: { get: vi.fn(async () => ({ spec: { subject: "Triage the inbox" } })) },
+          grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
+        },
+        undefined,
+        true,
+      ),
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "Quality" }));
+    const rooms = await screen.findByRole("navigation", { name: "Quality" });
+    fireEvent.click(within(rooms).getByRole("button", { name: /^Cases/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Late invoice/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Late invoice" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Change its instructions" }));
+    expect((await screen.findByRole("tab", { name: "Overview" })).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("dialog", { name: /Edit instructions$/ })).toBeDefined();
+  });
+
   it("opens on its rooms, and its Checks offers the agent's AI judge, off until turned on", async () => {
     const agent = samples.agent({ name: "Support Bot", org: ACME_ID });
     agent.metadata = { ...agent.metadata!, labels: { "stigmer.ai/plugin": "acme/support" } };
@@ -89,10 +142,10 @@ describe("AgentDetailView's Quality tab", () => {
     expect(within(rooms).getByRole("button", { name: /^Overview/ }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(rooms).getByRole("button", { name: /^Checks/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Turn it on" }));
-    const dialog = await screen.findByRole("dialog");
-    const toggle = await within(dialog).findByRole("switch");
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect((toggle as HTMLButtonElement).disabled, "editable on a labelled agent").toBe(false);
+    const dialog = await screen.findByRole("dialog", { name: "Turn on the AI judge" });
+    const turnOn = await within(dialog).findByRole("button", { name: "Turn it on" });
+    expect((turnOn as HTMLButtonElement).disabled, "editable on a labelled agent").toBe(false);
+    expect(within(dialog).queryByRole("button", { name: "Turn it off" })).toBeNull();
     expect(getByAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: agent.metadata.id }));
   });
 

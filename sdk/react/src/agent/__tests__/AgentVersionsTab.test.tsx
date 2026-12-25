@@ -389,10 +389,10 @@ describe("AgentDetailView — the Versions tab", () => {
     const cases = within(dialog).getByRole("row", { name: /Cases/ });
     expect(within(cases).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["4 of 6 cases pass", "No case ran on it"]);
     // Each case's result on both, side by side.
-    const caseA = within(dialog).getByRole("row", { name: /^a / });
-    expect(within(caseA).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Passed", "Not run"]);
-    const caseE = within(dialog).getByRole("row", { name: /^e / });
-    expect(within(caseE).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Failed", "Not run"]);
+    const caseA = within(dialog).getByRole("row", { name: /^A / });
+    expect(within(caseA).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([expect.stringMatching(/^Passed \d+ of \d+$/), "Not run"]);
+    const caseE = within(dialog).getByRole("row", { name: /^E / });
+    expect(within(caseE).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([expect.stringMatching(/^Failed \d+ of \d+$/), "Not run"]);
   });
 
   it("says a version's counts couldn't be read when the quality report fails, never that it wasn't used", async () => {

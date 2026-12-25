@@ -2486,9 +2486,16 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-quality-made",
-    title: "Agent page, Quality, Cases, a case just made from a conversation: wrong-invoice-date, not run yet",
+    title: "Agent page, Quality, Cases, a case just made from what the AI judge found: saved from Needs a look, not run yet, with Run this one",
     widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Needs a look", role: "button", first: true },
+      { press: "Make a case", role: "button", first: true },
+      { fill: "What should a good answer do?", with: "Gives each credit the date on the vendor's invoice, as the lookup shows it." },
+      { press: "Save the case", role: "button" },
+      { see: "Run this one" },
+    ],
   },
   {
     id: "agent-quality-ran",
@@ -2668,13 +2675,13 @@ const LISTED: readonly Scene[] = [
     id: "agent-quality-case-failing",
     title: "Agent page, Quality, the case late-invoice opened: what it asks, how each try is checked, three failed tries",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "late-invoice", role: "button" }],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Late invoice", role: "button" }],
   },
   {
     id: "agent-quality-case-passing",
     title: "Agent page, Quality, the case never-wrote-the-report opened, made from a conversation, three passed tries",
     widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "never-wrote-the-report", role: "button" }],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Never wrote the report", role: "button" }],
   },
   {
     id: "agent-quality-run",
@@ -2684,9 +2691,13 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-quality-run-more",
-    title: "Agent page, Quality, Run evals, more options: tries, a cost limit, a model",
+    title: "Agent page, Quality, Run evals, more options: Model, A plugin, Only some, Tries each, Stops at, At once and Extra tools as rows",
     widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }, { press: "More options", role: "button" }],
+    // Read once the rows have opened, scrolled to the last of them: the
+    // pop-up's foot stays at the bottom of its scrolling body, and only at
+    // the body's end does it cover no row. The link drawn there has no
+    // hover shade, so the pointer on it changes nothing pictured.
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }, { press: "More options", role: "button" }, { see: "Extra tools" }, { hover: "None.", role: "button" }],
   },
   {
     id: "agent-quality-judge",
@@ -2698,7 +2709,7 @@ const LISTED: readonly Scene[] = [
     id: "agent-quality-eval-run",
     title: "Agent page, Quality, an eval run opened: all five cases on version 7, each case's tries",
     widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "All 5 cases", role: "button", first: true }],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "All 5 of its own cases", role: "button", first: true }],
   },
   {
     id: "agent-quality-eval-run-versus",
@@ -3043,13 +3054,13 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-quality-variance-reporter-run",
-    title: "Agent page, Quality: the variance reporter's Run evals pop-up, This agent's cases (3) and ledger checked under Whose cases run, the run it starts said in a sentence",
+    title: "Agent page, Quality: the variance reporter's Run evals pop-up, This agent's cases (3) checked under Which ones? and its plugins' cases left to pick, the run it starts said in a sentence",
     widths: ["desktop"],
     opens: [
       { press: EVALS_EXAMPLE.qualityTabLabel, role: "tab" },
       { press: EVALS_EXAMPLE.casesLabel, role: "button", first: true },
       { press: EVALS_EXAMPLE.runLabel, role: "button", first: true },
-      { see: EVALS_EXAMPLE.whoseLabel },
+      { see: EVALS_EXAMPLE.whichLabel },
     ],
   },
   {

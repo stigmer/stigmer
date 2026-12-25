@@ -109,16 +109,17 @@ An Agent with no cases of its own shows an editor the three ways to add one:
 write it in the console, make it from an answer that went wrong, or push a
 folder with `stigmer push eval`. **Run evals**, in both rooms, is shown to
 people who can edit the Agent. It opens a pop-up that asks one thing first:
-under **Whose cases run** it lists, checked to start, **This agent's cases**
-with their count when it has cases of its own, and the plugins it uses; clear
-any of them. Below that it says how many cases will run on which version, how
-many tries each, and where it stops; every other setting is under **More
-options**. For `variance-reporter`, that is its own three cases and its plugin
-`ledger`:
+under **Which ones?** it lists **This agent's cases**, with their count and
+names, when it has cases of its own, and **Cases that came with its plugins**.
+The Agent's own cases are checked to start; its plugins' cases are checked to
+start only when it has none of its own. Below that it says how many cases will
+run on which version, how many tries each, and where it stops; every other
+setting is under **More options**. For `variance-reporter`, that is its own
+three cases, with the cases of its plugin `ledger` left to pick:
 
 <Screen
   name="eval-run-form"
-  alt="The variance-reporter Agent's Run evals pop-up, from its Quality tab: under Whose cases run, This agent's cases (3) and the cases that came with the plugin ledger both checked, a sentence saying how many cases run on the current version, how many tries each and where it stops, More options, and Run evals"
+  alt="The variance-reporter Agent's Run evals pop-up, from its Quality tab: under Which ones?, This agent's cases (3) with their names, checked, and the cases that came with its plugins, not checked; a sentence saying how many cases run on the current version, how many tries each and where it stops; More options; Cancel and Run 3"
 />
 
 From the CLI, name the Agent:
@@ -253,8 +254,7 @@ past eval runs, and **Run evals** for people who can edit the plugin.
 
 ## Start an eval run
 
-The **Run evals** form holds, on an Agent under **More options** and on a
-plugin's **Evals** tab in view:
+On a plugin's **Evals** tab the **Run evals** form holds, in view:
 
 - **Use each case's own model** (on a plugin) or the models (on an Agent): none
   runs each case on its own model, or the Agent as it runs; **Add a model** adds
@@ -266,8 +266,13 @@ plugin's **Evals** tab in view:
 - **Tries at once**: from 1 to 8; 1 to start.
 - **Also run each case without the plugin**: on a plugin, or with a compared
   plugin; off runs the with-arm only and halves the cost.
-- on an Agent, **Compare with a plugin** and **Allowed tools**; **Whose cases
-  run** is asked first, above **More options**.
+
+On an Agent, **More options** holds the same settings as rows, each opened from
+its words: **Model** (the Agent's own, or **Try other models**), **A plugin**
+(none, or **Try one with and without**), **Only some** (cases by name or by
+tag), **Tries each** (**As written**, 3, 10 or 20), **Stops at**, **At once**
+and **Extra tools** (tools a case may use beyond the ones it lists). **Which
+ones?** is asked first, above **More options**.
 
 An eval run runs at most 200 cases and 1000 tries, counting each case on each
 model in each arm for each try. A larger eval run is refused when you start it;
@@ -366,15 +371,19 @@ check and why (`criteria: …`). While no try of a case has finished, `PASS^k`
 reads `—` and `NOTES` says no try finished yet. Cases that were not run are
 listed after the table with their reason.
 
-The console says the same in the words of the Agent's **Quality** tab. Its
-`PASS^k` column reads **Passed every try**. Under a failing case's score it says
-on how many tries the case failed and why the first one failed, as **Failed on 3
-of 3 tries** and the AI judge's reason; open the case to see each try's own
-reason and a link to its conversation. A case that no try has finished yet reads
-**Running** or **Not run yet**, never failed, and its score and **Passed every
-try** read `—`. An eval run is named by the Agent version it ran, as the Quality
-tab names it (its tag, else the day it was applied), and by when it started, in
-UTC.
+The console says the same in its own words. On the Agent's **Quality** tab an
+eval run opens in a pop-up, **Eval run of** its day and minute in UTC, that
+lists each case by name with how many of its tries passed and why the first
+failed one failed, as **Failed 3 of 3: put it in April**; with a compared plugin
+it shows **With** and **Without** side by side. Select a case's name to list its
+tries, each with a way to open its conversation. On a plugin's **Evals** tab the
+table's `PASS^k` column reads **Passed every try**, and under a failing case's
+score it says **Failed on 3 of 3 tries** and the AI judge's reason; open the
+case to see each try's own reason and a link to its conversation. A case that no
+try has finished yet reads **Running** or **Not run yet**, never failed, and its
+score and **Passed every try** read `—`. An eval run is named by the Agent
+version it ran, as the Quality tab names it (its tag, else the day it was
+applied), and by when it started, in UTC.
 
 The exit code tells a script or a CI job what happened:
 

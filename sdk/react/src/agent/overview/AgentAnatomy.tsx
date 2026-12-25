@@ -165,6 +165,13 @@ export interface AgentAnatomyProps {
     readonly onChange: (change: Exclude<JourneyChange, null>) => void;
     readonly versionCount?: number;
   };
+  /**
+   * Opens the instructions editor as the Overview draws, once: Quality's
+   * Change its instructions lands here. `onInstructionsOpened` is called
+   * when it has, so the host lets the request go.
+   */
+  readonly openInstructions?: boolean;
+  readonly onInstructionsOpened?: () => void;
 }
 
 /** One plugin's read status, or undefined while it is read or when it can't be. */
@@ -670,7 +677,11 @@ export function InstructionsRead({ text }: { readonly text: string }) {
 function InstructionsPart(props: PartProps) {
   const { agent, editable, journey } = props;
   const text = agent.spec?.instructions ?? "";
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => props.openInstructions === true && editable);
+  const { openInstructions, onInstructionsOpened } = props;
+  useEffect(() => {
+    if (openInstructions === true) onInstructionsOpened?.();
+  }, [openInstructions, onInstructionsOpened]);
   // How many versions there were when the last save began: the saved
   // version is named by number only once the count has grown past it, so
   // the hint never names the version before it while the count re-reads.

@@ -1192,9 +1192,13 @@ export function formatDelta(delta: number | undefined): string {
       : fixed;
 }
 
-/** Dollars to two places. */
+/**
+ * Dollars as Quality writes money everywhere: a whole amount without cents
+ * ("$5"), any other to two places ("$0.71", "$3.40").
+ */
 export function formatUsd(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+  const cents = amount.toFixed(2);
+  return cents.endsWith(".00") ? `$${cents.slice(0, cents.length - 3)}` : `$${cents}`;
 }
 
 function isWhole(value: number, min: number, max: number): boolean {

@@ -39,6 +39,7 @@ import { utcDayOf } from "../../score/quality-view.js";
 import { MAX_SENTENCE } from "../../score/test-case-view.js";
 import { QualityDialog } from "./QualityDialog.js";
 import { plural } from "./quality-words.js";
+import { caseChangeMessageOf, historyWordsOf } from "./case-words.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 import { SCROLL_REGION_FOCUS, scrollRegion } from "../../internal/scroll-region.js";
 import { cn } from "@stigmer/design-tokens";
@@ -180,6 +181,7 @@ export function WriteCaseDialog({ open, onClose, agentId, onSaved }: WriteCaseDi
         passWhen: pass.trim(),
         failWhen: fail.trim(),
         caseName: name ?? undefined,
+        message: caseChangeMessageOf({ act: "wrote", caseName: shownName }),
       });
       onSaved(written.caseName, runNow);
       close();
@@ -455,11 +457,13 @@ export function CasesHistoryDialog({ open, onClose, agentId }: CasesHistoryDialo
             {history.entries.map((entry, index) => {
               const at = entry.pushedAt === undefined ? "" : utcDayOf(timestampDate(entry.pushedAt));
               const number = history.hasMore ? "" : `version ${count - index}`;
+              const words = historyWordsOf(entry.message);
               return (
                 <li key={entry.digest} className="stg:flex stg:items-center stg:gap-3 stg:px-4 stg:py-2.5">
                   <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
                     <span className="stg:text-sm stg:font-medium">
-                      {entry.message || "Pushed"}
+                      {words.title}
+                      {entry.isCurrent && " "}
                       {entry.isCurrent && (
                         <span className="stg:ml-2 stg:rounded-full stg:border stg:border-border stg:px-1.5 stg:text-xs stg:font-normal stg:text-muted-foreground">
                           current
@@ -467,7 +471,7 @@ export function CasesHistoryDialog({ open, onClose, agentId }: CasesHistoryDialo
                       )}
                     </span>
                     <span className="stg:text-xs stg:text-muted-foreground">
-                      {[at, number].filter((part) => part !== "").join(" \u00b7 ")}
+                      {[at, words.from, number].filter((part) => part !== "").join(" \u00b7 ")}
                     </span>
                   </span>
                   <button

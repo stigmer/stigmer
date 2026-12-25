@@ -91,10 +91,13 @@ settings are:
 - **Monthly limit**: the most grading may spend in a calendar month (UTC), in US
   dollars of estimated model cost. Each grade sets aside its maximum cost,
   $0.25, before it starts, so a limit below $0.25 grades no run.
-- **Judge's model**: the platform's default unless you pick one. The tab names
-  the default model, with "default" beside it.
+- **Model**: the platform's default unless you pick one. The pop-up names the
+  default model, with "default" beside it, and says whose provider key the
+  grading runs on.
 
-Save and Discard appear once a setting has changed.
+While the judge is on, the pop-up also says how many runs it graded this month
+and what that cost. **Save** keeps a change and **Cancel** drops it; **Turn it
+off** stops grading new runs at once, and grades already given stay.
 
 The judge runs on the provider keys of the Organization the run belongs to, as a
 run of its own, never as part of the graded run. When the limit is reached, the
@@ -167,7 +170,7 @@ when something was wrong with it (a check failed, a thumbs down, or the AI judge
 failed it), and every case of the Agent's own is a row with its
 [eval](/docs/guides/evals/test-with-evals) result on each version. For example,
 the `variance-reporter` Agent's picture shows that version 9 made three answers
-go wrong and fixed the `late-invoice` case. Past 60 answers in a column, one
+go wrong and fixed the case **Late invoice**. Past 60 answers in a column, one
 square stands for several, the same for every column. The tab's menu marks only
 what needs you: how many answers need a look, how many cases fail on the current
 version, and a warning when the judge cannot grade.
