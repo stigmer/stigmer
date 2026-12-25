@@ -30,8 +30,8 @@ export interface ChannelTypeDescriptor {
   /** The type's mark; consumers size it via className. */
   readonly Icon: ComponentType<{ readonly className?: string }>;
   /**
-   * The empty state's button text for adding one ("Create a chat link",
-   * "Connect to Slack").
+   * The words for adding one ("Create a chat link", "Connect to Slack").
+   * @deprecated No longer drawn: the empty room names each way by its `label`, under the head's Add channel.
    */
   readonly addLabel: string;
   /**

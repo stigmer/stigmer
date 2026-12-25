@@ -99,13 +99,14 @@ function ledger(org: string): Agent {
 }
 
 function channel(id: string, name: string, version: string, kind: "web" | "slack"): Channel {
+  const audit = { specAudit: { createdBy: { id: "ida_ada", displayName: "Ada Lovelace" }, createdAt: timestampFromDate(new Date(2026, 4, 2, 12)) } };
   return create(ChannelSchema, {
     metadata: { id, org: ACME_ID, slug: id, name, etag: `etag-${id}` },
     spec: { agentRef: { org: ACME_ID, slug: "ledger", id: "agt_ledger", version }, enabled: true, type: { case: kind, value: {} } },
     status:
       kind === "web"
-        ? { typeStatus: { case: "web", value: { linkToken: "tok" } } }
-        : { installState: 2, typeStatus: { case: "slack", value: { teamName: "Acme HQ" } } },
+        ? { audit, typeStatus: { case: "web", value: { linkToken: "tok" } } }
+        : { audit, installState: 2, typeStatus: { case: "slack", value: { teamName: "Acme HQ" } } },
   });
 }
 
@@ -207,6 +208,16 @@ function renderPage(setup: Setup = {}) {
       list: vi.fn(async () => ({ entries: [agent], nextPageToken: "" })),
     },
     channel: { listByAgent, update: channelUpdate },
+    // A channel's conversations: one on version 8, one on version 6.
+    session: {
+      listByChannel: vi.fn(async () => ({
+        entries: [
+          { metadata: { id: "ses_1", org: ACME_ID }, spec: { subject: "Is March closed?" }, status: { agentVersionHash: V8 } },
+          { metadata: { id: "ses_2", org: ACME_ID }, spec: { subject: "Why the accrual?" }, status: { agentVersionHash: V6 } },
+        ],
+        nextPageToken: "",
+      })),
+    },
     routine: { listByAgent: routinesByAgent, update: routineUpdate, create: routineCreate },
     // The routine form's other fields.
     organization: { get: vi.fn(async () => ({ metadata: { id: ACME_ID }, spec: {} })) },
@@ -304,6 +315,24 @@ describe("AgentDetailView's Where it runs", () => {
     expect(within(none).getByText("every conversation it starts is refused")).toBeTruthy();
     await openRoom(/^Channels/);
     expect(await screen.findByText(/every conversation here would be refused/)).toBeTruthy();
+  });
+
+  it("says on each channel's card who it is for and who made it when, and opens its conversations, each on the version it ran", async () => {
+    renderPage();
+    await openRoom(/^Channels/);
+    const chat = await screen.findByRole("group", { name: "Chat link: Month-end questions" });
+    // The organization by its name (the fixture's is "acme"), the kind not said twice.
+    expect(within(chat).getByText(/^Acme\u2019s members who have the link · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
+    const slack = screen.getByRole("group", { name: "Slack: Slack #finance" });
+    expect(within(slack).getByText(/^Acme HQ\u2019s workspace · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
+    expect(within(chat).getByRole("button", { name: "Copy link for Month-end questions" })).toBeTruthy();
+
+    fireEvent.click(within(chat).getByRole("button", { name: "Conversations in Month-end questions" }));
+    const dialog = (await screen.findByText(/^The conversations in Month-end questions, newest first/)).closest("dialog") as HTMLElement;
+    expect(within(dialog).getByRole("heading", { name: "Conversations", hidden: true })).toBeTruthy();
+    const row = (subject: string) => within(dialog).getByText(subject).closest("li") as HTMLElement;
+    await waitFor(() => expect(row("Is March closed?").textContent).toContain("on version 8"));
+    expect(row("Why the accrual?").textContent).toContain("on version 6");
   });
 
   it("changes a channel's version by its reference alone", async () => {
@@ -548,6 +577,9 @@ describe("AgentDetailView's Where it runs", () => {
     const back = () => openRoom(/^Everywhere/);
     fireEvent.click(screen.getByRole("button", { name: "channel" }));
     expect(await screen.findByText("No channels yet.")).toBeTruthy();
+    // The empty room keeps Add channel in its head and names each way by itself.
+    expect(await screen.findByRole("button", { name: /^Add channel/ })).toBeTruthy();
+    for (const way of ["Chat link", "Slack", "WhatsApp"]) expect(screen.getByRole("button", { name: way })).toBeTruthy();
     await back();
     fireEvent.click(await screen.findByRole("button", { name: "routine" }));
     expect(await screen.findByText("No routine runs it yet.")).toBeTruthy();

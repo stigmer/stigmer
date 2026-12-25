@@ -1,7 +1,8 @@
 // ChatLinkCard: one chat link's card in an agent's Channels tab. Pins what
-// the card shows (its path, audience and Active, in the ready colour the
-// theme contract measures as text, or Paused, an omitted audience read as
-// the organization's), what its copy button copies (the tokened URL on a
+// the card shows (one line saying who it's for and who made it when, never
+// its path or token, and Active, in the ready colour the theme contract
+// measures as text, or Paused, an omitted audience read as the
+// organization's), its Conversations and Copy link, what Copy link copies (the tokened URL on a
 // public link, the clean URL on an organization link, the relative
 // /chat/<channel id> when the host builds no URL), that its switch
 // changes `spec.enabled` alone on the card's own channel, that Reset link
@@ -12,7 +13,8 @@
 // ChannelsPanel.test.tsx.
 
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import type { ReactNode } from "react";
 import { ChannelAudience } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/spec_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
@@ -92,7 +94,10 @@ function makeChatLink(overrides?: {
   audience?: ChannelAudience;
   allowedOrigins?: string[];
   linkToken?: string;
+  /** Who made it and when, as the server stamps it. */
+  made?: { readonly by?: string; readonly at?: Date };
 }): Channel {
+  const made = overrides?.made;
   return {
     metadata: {
       id: overrides?.id ?? "chn_1",
@@ -115,9 +120,19 @@ function makeChatLink(overrides?: {
         },
       },
     },
-    ...(overrides?.linkToken !== undefined
-      ? { status: { typeStatus: { case: "web", value: { linkToken: overrides.linkToken } } } }
-      : {}),
+    status: {
+      ...(overrides?.linkToken !== undefined ? { typeStatus: { case: "web", value: { linkToken: overrides.linkToken } } } : {}),
+      ...(made !== undefined
+        ? {
+            audit: {
+              specAudit: {
+                ...(made.by !== undefined ? { createdBy: { id: "ida_ada", displayName: made.by } } : {}),
+                ...(made.at !== undefined ? { createdAt: timestampFromDate(made.at) } : {}),
+              },
+            },
+          }
+        : {}),
+    },
   } as unknown as Channel;
 }
 
@@ -159,40 +174,69 @@ function stubClipboard() {
 }
 
 describe("ChatLinkCard", () => {
-  it("shows a public link's path, audience and Active state in the chat-link frame", () => {
-    renderCard(createMockStigmer(), makeChatLink({ linkToken: "tok123" }));
+  it("says in one line who a public link is for and who made it when, its Active state, and never its path or token", () => {
+    renderCard(createMockStigmer(), makeChatLink({ linkToken: "tok123", made: { by: "Ada Lovelace", at: new Date(2026, 4, 2, 12) } }));
 
     expect(screen.getByRole("group", { name: "Chat link: Support Agent" })).toBeTruthy();
-    // The bare path: the token is a secret, not an address.
-    expect(screen.getByText("/chat/chn_1")).toBeTruthy();
+    // The kind is the row's, beside the name; the line doesn't repeat it.
+    expect(screen.getByText(/^Anyone with the link · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
+    expect(screen.queryByText("/chat/chn_1")).toBeNull();
     expect(screen.queryByText(/tok123/)).toBeNull();
-    expect(screen.getByText("Anyone with the link")).toBeTruthy();
     expect(screen.getByText("Active").className.split(" ")).toContain("stg:text-[var(--stgm-status-ready)]");
+  });
+
+  it("says when a link was made with no maker, and only who it's for with neither", () => {
+    renderCard(createMockStigmer(), makeChatLink({ made: { at: new Date(2026, 4, 2, 12) } }));
+    expect(screen.getByText(/^Anyone with the link · made May 2(, 2026)?$/)).toBeTruthy();
+    cleanup();
+    renderCard(createMockStigmer(), makeChatLink());
+    expect(screen.getByText("Anyone with the link")).toBeTruthy();
   });
 
   it("off Stigmer Cloud, says a public link made earlier can't let its visitors in, and how to fix it", () => {
     renderCard(createMockStigmer(), makeChatLink(), {}, "local");
-    expect(
-      screen.getByText("Anyone with the link, but this server can\u2019t let its visitors in. Edit it to make it for people signed in."),
-    ).toBeTruthy();
+    expect(screen.getByText("Anyone with the link")).toBeTruthy();
+    expect(screen.getByText("This server can\u2019t let its visitors in. Edit it to make it for people signed in.")).toBeTruthy();
   });
 
-  it("shows an organization link's audience and a paused link's state", () => {
+  it("says an organization link is for the organization's members who have the link, and a paused link's state", () => {
     renderCard(
       createMockStigmer(),
       makeChatLink({ id: "chn_2", name: "Help Desk", enabled: false, audience: ChannelAudience.org }),
     );
 
-    expect(screen.getByText("/chat/chn_2")).toBeTruthy();
-    expect(screen.getByText("Organization members")).toBeTruthy();
+    expect(screen.getByText("The organization\u2019s members who have the link")).toBeTruthy();
     expect(screen.getByText("Paused")).toBeTruthy();
+  });
+
+  it("says an organization link on the open-source edition is for people signed in to this server", () => {
+    renderCard(createMockStigmer(), makeChatLink({ audience: ChannelAudience.org }), {}, "local");
+    expect(screen.getByText("People signed in to this server")).toBeTruthy();
   });
 
   it("reads a link with no audience as the organization's, never public", () => {
     renderCard(createMockStigmer(), makeChatLink({ audience: undefined }));
 
-    expect(screen.getByText("Organization members")).toBeTruthy();
-    expect(screen.queryByText("Anyone with the link")).toBeNull();
+    expect(screen.getByText("The organization\u2019s members who have the link")).toBeTruthy();
+    expect(screen.queryByText(/Anyone with the link/)).toBeNull();
+  });
+
+  it("offers Conversations and Copy link as words under the card, each naming the link for assistive tech", () => {
+    const onViewConversations = vi.fn();
+    renderCard(createMockStigmer(), makeChatLink(), { onViewConversations }, "local");
+    const card = screen.getByRole("group", { name: "Chat link: Support Agent" });
+    const conversations = within(card).getByRole("button", { name: "Conversations in Support Agent" });
+    expect(conversations.textContent).toBe("Conversations");
+    expect(conversations.getAttribute("data-cursor-target")).toBe("channel-conversations");
+    fireEvent.click(conversations);
+    expect(onViewConversations).toHaveBeenCalledTimes(1);
+    // A link for people signed in is still a link: Copy link on every edition.
+    expect(within(card).getByRole("button", { name: "Copy link for Support Agent" }).textContent).toBe("Copy link");
+  });
+
+  it("offers no Conversations without the host's handler", () => {
+    renderCard(createMockStigmer(), makeChatLink());
+    expect(screen.queryByRole("button", { name: /^Conversations/ })).toBeNull();
   });
 
   describe("copy", () => {
