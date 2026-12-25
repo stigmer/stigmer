@@ -7,9 +7,13 @@
  *   counts them in one line, and the tab's badge counts the same places;
  * - a tag no version holds is its own group, first, and the channel's
  *   card says every conversation would be refused;
+ * - each channel's card says who it is for and who made it when, and its
+ *   Conversations lists the channel's conversations, each on the version
+ *   it ran;
  * - Change version on a channel saves only its reference's version;
  *   only a routine's owner is offered it; Update on a listing agent
- *   saves its list with that one pin cleared;
+ *   saves its list with that one pin cleared, and names a subagent's pin
+ *   that moved by the subagent's own number;
  * - a server without `agent.listBySubagent` (UNIMPLEMENTED) says so in
  *   Other agents and on Everywhere, while every other room works;
  * - a guest (the agent is shared with their organization) reads their
@@ -19,18 +23,21 @@
  *   calls the host's `onDeleted`; declined, it deletes nothing and stays;
  *   while the channels or routines are still reading or failed, it says
  *   they go with it without naming them; while a visible agent of the
- *   agent's own organization lists it, it opens refused with Delete held,
+ *   agent's own organization lists it, it keeps its question, says why in
+ *   a failed notice and holds Delete,
  *   and a guest's own organization's agents never refuse it; with nothing
  *   running it there is no line;
  * - after Tag it on Versions, each place is filed by where the tag is now;
  * - Update on a list that no longer names the agent by id says why;
  * - a row under Everywhere opens its room with the place brought into view;
- *   with nothing running it, each way opens its room; past twelve places a
+ *   with nothing running it, each way opens its room, and the empty
+ *   Channels room keeps Add channel and names each way; past twelve places a
  *   version shows four and links the rest's room; a controlled host's old
  *   tab ids land on their rooms as they change;
  * - New routine opens the routines page's form with this agent picked and
  *   reads the routines again once it is made; a routine's owner changes its
- *   version by its agent alone, and the row says when it runs next;
+ *   version by its agent alone, and the row says when it runs next, on
+ *   its schedule's clock;
  * - a refused save says why in its dialog, which closes on Cancel or
  *   Escape; a listing agent's name opens its page;
  * - a room still reading draws as loading, and one whose read failed offers
