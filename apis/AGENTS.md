@@ -55,7 +55,9 @@ generator are the truth.
   YAML examples, decorative dividers or Markdown headers in proto comments.
 - A resource's `<resource>/docs/overview.md` beside its protos is the
   hand-written first section of its generated SDK reference page: two or three
-  sentences and one representative YAML block, in the reference register.
+  sentences and one representative code block (a YAML manifest where the kind is
+  applied from one, otherwise an SDK call such as a TypeScript `create` call,
+  as on `Grant`), in the reference register.
 - Proto field names, enum values and service names are wire bytes.
   `buf breaking` runs in CI; a rename is a protocol break with a migration plan,
   never a cleanup.
