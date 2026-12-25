@@ -180,7 +180,7 @@ export function MakeTestCasePanel(props: MakeTestCasePanelProps) {
       aria-label={saved === null ? (variant === "dialog" ? "Make a case" : "Make a test case") : "The test"}
       className={cn(
         "stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-4 stg:text-sm stg:text-foreground",
-        variant === "inline" && "stg:rounded-md stg:border stg:border-border stg:p-4",
+        variant !== "dialog" && "stg:rounded-md stg:border stg:border-border stg:p-4",
       )}
     >
       {saved === null ? (
