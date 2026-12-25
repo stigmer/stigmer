@@ -128,8 +128,9 @@ function ChannelConversationsDialogBody({
         title="Conversations"
         description={
           <>
-            The conversations in {channelName}, newest first, each on the
-            version it ran. Only the ones you may read are listed.
+            The conversations in {channelName}, newest first
+            {versionName !== undefined ? ", each on the version it ran" : ""}. Only the
+            ones you may read are listed.
           </>
         }
         closeLabel="Close conversations"

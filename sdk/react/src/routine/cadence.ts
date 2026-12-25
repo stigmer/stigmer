@@ -214,9 +214,11 @@ export function describeCadence(
  * unknown zone reads as UTC, as the server dates such a routine) and the
  * time is {@link formatTime}'s, so it reads beside
  * {@link describeCadence}'s `"Every day at 02:00 (UTC)"` on one clock.
- * `date` is the server's `status.next_fire_at`.
+ * `date` is the server's `status.next_fire_at`; one due or just past (a
+ * tick mid-flight, a skewed clock) reads `"now"`, never a past day.
  */
 export function describeNextFire(date: Date, now: Date, timeZone?: string): string {
+  if (date.getTime() <= now.getTime()) return "now";
   const partsOf = zonedParts(timeZone);
   const fire = partsOf(date);
   const today = partsOf(now);

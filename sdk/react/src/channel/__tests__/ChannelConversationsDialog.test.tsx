@@ -103,7 +103,7 @@ describe("ChannelConversationsDialog", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("titles itself Conversations, says whose and in what order, and falls back to Untitled conversation", async () => {
+  it("titles itself Conversations, says whose and in what order, with no version promised when the host names none, and falls back to Untitled conversation", async () => {
     // The contract's own word for what listByChannel returns, chat links' included.
     const listByChannel = vi.fn().mockResolvedValue({
       entries: [makeChannelSession("ses_1", "")],
@@ -115,7 +115,7 @@ describe("ChannelConversationsDialog", () => {
     expect(screen.getByRole("heading", { name: "Conversations" })).toBeDefined();
     expect(
       screen.getByText(
-        "The conversations in Leftbin Slack, newest first, each on the version it ran. Only the ones you may read are listed.",
+        "The conversations in Leftbin Slack, newest first. Only the ones you may read are listed.",
       ),
     ).toBeDefined();
     expect(screen.getByRole("button", { name: "Close conversations" })).toBeDefined();
@@ -123,7 +123,7 @@ describe("ChannelConversationsDialog", () => {
     expect(screen.queryByText(/session/i)).toBeNull();
   });
 
-  it("says the version each conversation ran, by the host's names, and none for one that recorded none", async () => {
+  it("says the version each conversation ran, by the host's names, promising it in its description, and none for one that recorded none", async () => {
     const V7 = "7".repeat(64);
     const listByChannel = vi.fn().mockResolvedValue({
       entries: [
@@ -136,6 +136,11 @@ describe("ChannelConversationsDialog", () => {
 
     renderDialog(listByChannel, { versionName: (hash) => (hash === V7 ? "Version 7" : "an older version") });
 
+    expect(
+      screen.getByText(
+        "The conversations in Leftbin Slack, newest first, each on the version it ran. Only the ones you may read are listed.",
+      ),
+    ).toBeDefined();
     await waitFor(() => expect(screen.getByText("U0AB12CD3 \u00b7 on version 7")).toBeDefined());
     expect(screen.getByText("on version 7")).toBeDefined();
     const before = screen.getByText("Earlier question").closest("li") as HTMLElement;

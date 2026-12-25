@@ -293,6 +293,12 @@ describe("describeNextFire", () => {
     expect(describeNextFire(at(21, 9), NOW, "UTC")).toBe("tomorrow, 09:00");
   });
 
+  it("says now for a fire time that is due or just past, never a past day", () => {
+    expect(describeNextFire(NOW, NOW, "UTC")).toBe("now");
+    const justAfterMidnight = new Date(Date.UTC(2026, 6, 21, 0, 0, 10));
+    expect(describeNextFire(at(20, 23, 59), justAfterMidnight, "UTC")).toBe("now");
+  });
+
   it("holds tonight from 18:00 today to 06:00 tomorrow", () => {
     expect(describeNextFire(at(20, 17, 59), NOW, "UTC")).toBe("today, 17:59");
     expect(describeNextFire(at(20, 18), NOW, "UTC")).toBe("tonight, 18:00");
