@@ -1,5 +1,6 @@
 ---
 title: What is Stigmer?
+searchTitle: Open-source backend for AI agents in your product
 description:
   Stigmer is the open-source backend for the agents in your product. Learn what
   each customer's agent has, how one job runs end to end, and how Stigmer
@@ -39,8 +40,12 @@ worked on it, and handed back `variance-report.md`.
   stops, a person approves or declines, and the agent carries on
   ([Approval flows](/docs/approval-flows)).
 - **Each customer's agents, files and keys stay apart** from every other
-  customer's. On the editions that include it, each customer gets an
-  [Organization](/docs/organizations) of their own
+  customer's. On Stigmer Cloud, each Session's files are on a sandbox of its
+  own. On a self-hosted server, that only holds with
+  [a runner per Session](/docs/guides/self-hosting/runners#a-runner-per-session);
+  out of the box, every Session runs on one shared runner. On the editions that
+  include it, each customer gets an [Organization](/docs/organizations) of their
+  own
   ([Give each customer their own organization](/docs/getting-started/one-organization-per-customer)).
   On the open-source server, each customer's keys live in a vault of their own
   ([Keep your customers' keys](/docs/guides/authentication/customer-keys)).
