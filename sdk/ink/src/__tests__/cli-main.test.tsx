@@ -4,10 +4,11 @@
 // streams, signal and options passed through; a turn that could not start
 // keeps its TerminalRunError's code without a second message, and any other
 // failure is written once; watching a session off a terminal returns when
-// the session has loaded and its newest turn ended, with that turn's code (or the load failure's), and
-// settles no ask (they belong to whoever answers that session); a stopped
-// watch exits 130; and a watch closed on a live terminal leaves every file the
-// turn changed on the screen.
+// the session has loaded and its newest turn ended, with that turn's code (or
+// the load failure's, or the refusal's when the server refuses the session's
+// events), and settles no ask (they belong to whoever answers that session);
+// a stopped watch exits 130; and a watch closed on a live terminal leaves
+// every file the turn changed on the screen.
 import React from "react";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
@@ -164,7 +165,7 @@ describe("runCli", () => {
 
   it.each([
     ["its newest turn's code once that turn arrives", () => { turns = [...turns, samples.turn({ runId: "run_b", phase: "failed" })]; }, 1],
-    ["what it has when the stream breaks first", () => { streamError = new ConnectError("not allowed", Code.PermissionDenied); }, 0],
+    ["the refusal's code when the server refuses the rest", () => { streamError = new ConnectError("not allowed", Code.PermissionDenied); }, 4],
   ] as const)("waits off a terminal while the turns of a long session still arrive, then exits with %s", async (_name, arrive, exitCode) => {
     turns = [samples.turn({ runId: "run_a", phase: "completed", reply: "First." })];
     runs = ["run_a", "run_b"].map((id) => create(RunSchema, { metadata: { id } }));
@@ -178,10 +179,98 @@ describe("runCli", () => {
       redraw!();
       expect(await watching).toBe(exitCode);
       expect(proc.out.text.join("")).toContain("First.");
-      expect(proc.out.text.join("").includes("not allowed")).toBe(exitCode === 0);
+      expect(proc.out.text.join("").includes("not allowed")).toBe(exitCode === 4);
     } finally {
       runs = [];
       streamError = null;
+    }
+  });
+
+  it.each([
+    ["before any turn arrives", [], ["run_a"], 4],
+    ["as a session with no runs loads", [], [], 4],
+    ["while its newest turn still works", [samples.turn({ runId: "run_a", phase: "running" })], ["run_a"], 4],
+    ["after its newest turn ended", [samples.turn({ runId: "run_a", phase: "completed" })], ["run_a"], 0],
+  ] as const)("exits a watch off a terminal whose events are refused %s", async (_name, arrived, listed, exitCode) => {
+    turns = arrived;
+    runs = listed.map((id) => create(RunSchema, { metadata: { id } }));
+    streamError = new ConnectError("not allowed", Code.PermissionDenied);
+    const proc = io();
+    try {
+      expect(await runCli(["--session", "ses_1", "--org", "acme"], proc, { createClient: () => client, run: vi.fn() })).toBe(exitCode);
+      expect(proc.out.text.join("")).toContain("not allowed");
+    } finally {
+      runs = [];
+      streamError = null;
+    }
+  });
+
+  const refused = new ConnectError("not allowed", Code.PermissionDenied);
+  it.each([
+    ["130 while its newest turn still arrives", null, "running", ["run_a", "run_b"], 130],
+    ["the refusal's code when the server refused the rest of its turns", refused, "failed", ["run_a", "run_b"], 4],
+    ["the refusal's code when its newest turn still worked", refused, "running", ["run_a"], 4],
+    ["its newest turn's code when that turn had ended", refused, "completed", ["run_a"], 0],
+  ] as const)("stays open on a live terminal until the person leaves, and exits with %s", async (_name, refusal, phase, listed, exitCode) => {
+    const arrived = samples.turn({ runId: "run_a", phase });
+    turns = [arrived];
+    runs = listed.map((id) => create(RunSchema, { metadata: { id } }));
+    streamError = refusal;
+    const stdin = new FakeStdin();
+    const stdout = new FakeStdout(100, 40);
+    let closed = false;
+    try {
+      const watching = runCli(
+        ["--session", "ses_1", "--org", "acme"],
+        { ...io(), stdin: stdin as unknown as NodeJS.ReadStream, stdout: stdout as unknown as NodeJS.WriteStream },
+        { createClient: () => client, run: vi.fn() },
+      ).finally(() => { closed = true; });
+      await vi.waitFor(() => expect(screenOf(stdout.output())).toContain(refusal === null ? arrived.answer.slice(0, 20) : "not allowed"));
+      stdin.write("\u0003");
+      await vi.waitFor(() => expect(screenOf(stdout.output())).toContain("Press Ctrl+C again to leave."));
+      expect(closed).toBe(false);
+      stdin.write("\u0003");
+      expect(await watching).toBe(exitCode);
+    } finally {
+      runs = [];
+      streamError = null;
+    }
+  });
+
+  it("says why the server refused the events when they are refused before the session has loaded", async () => {
+    turns = [];
+    isLoading = true;
+    streamError = new ConnectError("not allowed", Code.PermissionDenied);
+    redraw = undefined;
+    const proc = io();
+    try {
+      const watching = runCli(["--session", "ses_1", "--org", "acme"], proc, { createClient: () => client, run: vi.fn() });
+      await vi.waitFor(() => expect(redraw).toBeDefined());
+      await settle();
+      isLoading = false;
+      redraw!();
+      expect(await watching).toBe(4);
+      expect(proc.out.text.join("")).toContain("not allowed");
+      expect(proc.out.text.join("")).not.toContain("Loading session");
+    } finally {
+      isLoading = false;
+      streamError = null;
+    }
+  });
+
+  it("exits 130 for a watch stopped while its newest turn still arrives", async () => {
+    turns = [samples.turn({ runId: "run_a", phase: "completed" })];
+    runs = ["run_a", "run_b"].map((id) => create(RunSchema, { metadata: { id } }));
+    redraw = undefined;
+    const controller = new AbortController();
+    try {
+      const watching = runCli(["--session", "ses_1", "--org", "acme"], io(controller.signal), { createClient: () => client, run: vi.fn() });
+      await vi.waitFor(() => expect(redraw).toBeDefined());
+      await settle();
+      controller.abort();
+      expect(await watching).toBe(130);
+    } finally {
+      runs = [];
     }
   });
 
