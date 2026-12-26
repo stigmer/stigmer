@@ -1,0 +1,9309 @@
+{
+ "list": {
+  "LIST": 8,
+  "OLDER": 16
+ },
+ "quality": {
+  "after": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 1,
+       "of": 0,
+       "p": 0
+      },
+      "asked-when-unclear": {
+       "na": 1,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 1,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 1,
+       "p": 1
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 2,
+       "p": 2
+      },
+      "rep": {
+       "na": 0,
+       "of": 2,
+       "p": 2
+      },
+      "shape": {
+       "na": 2,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 1,
+     "notGraded": 0,
+     "ok": 2,
+     "runs": 2,
+     "up": 1,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2,
+    "8": 0
+   },
+   "judge": {
+    "graded": 16,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.6,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 6,
+   "ownTally": {
+    "of": 6,
+    "pass": 6,
+    "ran": 6
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 114,
+   "v": 8,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 13,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 17,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 20,
+      "p": 15
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 18,
+      "p": 17
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 74,
+      "p": 66
+     },
+     "rep": {
+      "na": 4,
+      "of": 74,
+      "p": 70
+     },
+     "shape": {
+      "na": 78,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 13,
+    "judged": 20,
+    "notGraded": 0,
+    "ok": 67,
+    "runs": 78,
+    "up": 9,
+    "waiting": 0
+   }
+  },
+  "busy": {
+   "byVersion": {
+    "1": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 105,
+       "of": 210,
+       "p": 210
+      },
+      "asked-when-unclear": {
+       "na": 315,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 315,
+       "p": 262
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 315,
+       "p": 263
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1260,
+       "p": 1176
+      },
+      "rep": {
+       "na": 0,
+       "of": 1260,
+       "p": 1176
+      },
+      "shape": {
+       "na": 1260,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 84,
+     "downJudgePassed": 0,
+     "judgeOk": 210,
+     "judged": 315,
+     "notGraded": 0,
+     "ok": 1092,
+     "runs": 1260,
+     "up": 168,
+     "waiting": 0
+    },
+    "10": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 75,
+       "of": 150,
+       "p": 150
+      },
+      "asked-when-unclear": {
+       "na": 225,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 225,
+       "p": 187
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 225,
+       "p": 188
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 900,
+       "p": 878
+      },
+      "rep": {
+       "na": 0,
+       "of": 900,
+       "p": 878
+      },
+      "shape": {
+       "na": 900,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 22,
+     "downJudgePassed": 0,
+     "judgeOk": 150,
+     "judged": 225,
+     "notGraded": 0,
+     "ok": 856,
+     "runs": 900,
+     "up": 44,
+     "waiting": 0
+    },
+    "11": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 113,
+       "of": 225,
+       "p": 225
+      },
+      "asked-when-unclear": {
+       "na": 338,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 338,
+       "p": 281
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 338,
+       "p": 282
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1350,
+       "p": 1320
+      },
+      "rep": {
+       "na": 0,
+       "of": 1350,
+       "p": 1320
+      },
+      "shape": {
+       "na": 1350,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 30,
+     "downJudgePassed": 0,
+     "judgeOk": 225,
+     "judged": 338,
+     "notGraded": 0,
+     "ok": 1290,
+     "runs": 1350,
+     "up": 60,
+     "waiting": 0
+    },
+    "12": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 130,
+       "of": 260,
+       "p": 260
+      },
+      "asked-when-unclear": {
+       "na": 390,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 390,
+       "p": 325
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 390,
+       "p": 325
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1560,
+       "p": 1527
+      },
+      "rep": {
+       "na": 0,
+       "of": 1560,
+       "p": 1527
+      },
+      "shape": {
+       "na": 1560,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 33,
+     "downJudgePassed": 0,
+     "judgeOk": 260,
+     "judged": 390,
+     "notGraded": 0,
+     "ok": 1494,
+     "runs": 1560,
+     "up": 66,
+     "waiting": 0
+    },
+    "2": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 90,
+       "of": 180,
+       "p": 180
+      },
+      "asked-when-unclear": {
+       "na": 270,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 270,
+       "p": 225
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 270,
+       "p": 225
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1080,
+       "p": 1020
+      },
+      "rep": {
+       "na": 0,
+       "of": 1080,
+       "p": 1020
+      },
+      "shape": {
+       "na": 1080,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 60,
+     "downJudgePassed": 0,
+     "judgeOk": 180,
+     "judged": 270,
+     "notGraded": 0,
+     "ok": 960,
+     "runs": 1080,
+     "up": 120,
+     "waiting": 0
+    },
+    "3": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 75,
+       "of": 150,
+       "p": 150
+      },
+      "asked-when-unclear": {
+       "na": 225,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 225,
+       "p": 187
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 225,
+       "p": 188
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 900,
+       "p": 857
+      },
+      "rep": {
+       "na": 0,
+       "of": 900,
+       "p": 857
+      },
+      "shape": {
+       "na": 900,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 43,
+     "downJudgePassed": 8,
+     "judgeOk": 150,
+     "judged": 225,
+     "notGraded": 0,
+     "ok": 814,
+     "runs": 900,
+     "up": 86,
+     "waiting": 0
+    },
+    "4": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 113,
+       "of": 225,
+       "p": 225
+      },
+      "asked-when-unclear": {
+       "na": 338,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 338,
+       "p": 281
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 338,
+       "p": 282
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1350,
+       "p": 1294
+      },
+      "rep": {
+       "na": 0,
+       "of": 1350,
+       "p": 1293
+      },
+      "shape": {
+       "na": 1350,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 57,
+     "downJudgePassed": 0,
+     "judgeOk": 225,
+     "judged": 338,
+     "notGraded": 0,
+     "ok": 1237,
+     "runs": 1350,
+     "up": 113,
+     "waiting": 0
+    },
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 98,
+       "of": 195,
+       "p": 195
+      },
+      "asked-when-unclear": {
+       "na": 293,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 293,
+       "p": 244
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 293,
+       "p": 244
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1170,
+       "p": 1126
+      },
+      "rep": {
+       "na": 0,
+       "of": 1170,
+       "p": 1126
+      },
+      "shape": {
+       "na": 1170,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 44,
+     "downJudgePassed": 9,
+     "judgeOk": 195,
+     "judged": 293,
+     "notGraded": 0,
+     "ok": 1082,
+     "runs": 1170,
+     "up": 87,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 110,
+       "of": 220,
+       "p": 220
+      },
+      "asked-when-unclear": {
+       "na": 330,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 330,
+       "p": 275
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 330,
+       "p": 275
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1320,
+       "p": 1276
+      },
+      "rep": {
+       "na": 0,
+       "of": 1320,
+       "p": 1276
+      },
+      "shape": {
+       "na": 1320,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 44,
+     "downJudgePassed": 0,
+     "judgeOk": 220,
+     "judged": 330,
+     "notGraded": 0,
+     "ok": 1232,
+     "runs": 1320,
+     "up": 88,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 68,
+       "of": 135,
+       "p": 135
+      },
+      "asked-when-unclear": {
+       "na": 203,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 203,
+       "p": 169
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 203,
+       "p": 169
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 810,
+       "p": 785
+      },
+      "rep": {
+       "na": 0,
+       "of": 810,
+       "p": 785
+      },
+      "shape": {
+       "na": 810,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 25,
+     "downJudgePassed": 5,
+     "judgeOk": 135,
+     "judged": 203,
+     "notGraded": 0,
+     "ok": 760,
+     "runs": 810,
+     "up": 50,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 105,
+       "of": 210,
+       "p": 210
+      },
+      "asked-when-unclear": {
+       "na": 315,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 315,
+       "p": 262
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 315,
+       "p": 263
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1260,
+       "p": 1225
+      },
+      "rep": {
+       "na": 0,
+       "of": 1260,
+       "p": 1225
+      },
+      "shape": {
+       "na": 1260,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 35,
+     "downJudgePassed": 0,
+     "judgeOk": 210,
+     "judged": 315,
+     "notGraded": 0,
+     "ok": 1190,
+     "runs": 1260,
+     "up": 70,
+     "waiting": 0
+    },
+    "9": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 90,
+       "of": 180,
+       "p": 180
+      },
+      "asked-when-unclear": {
+       "na": 270,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 270,
+       "p": 225
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 270,
+       "p": 225
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 1080,
+       "p": 1052
+      },
+      "rep": {
+       "na": 0,
+       "of": 1080,
+       "p": 1052
+      },
+      "shape": {
+       "na": 1080,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 28,
+     "downJudgePassed": 5,
+     "judgeOk": 180,
+     "judged": 270,
+     "notGraded": 0,
+     "ok": 1024,
+     "runs": 1080,
+     "up": 56,
+     "waiting": 0
+    }
+   },
+   "days": 90,
+   "failedBefore": {
+    "12": 9
+   },
+   "judge": {
+    "graded": 803,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 6.1,
+    "waiting": 0
+   },
+   "looks": 45,
+   "own": 36,
+   "ownTally": {
+    "of": 36,
+    "pass": 30,
+    "ran": 32
+   },
+   "plug": 28,
+   "plugTally": {
+    "of": 28,
+    "pass": 22,
+    "ran": 25
+   },
+   "totalRuns": 14040,
+   "v": 12,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 1172,
+      "of": 2340,
+      "p": 2340
+     },
+     "asked-when-unclear": {
+      "na": 3512,
+      "of": 0,
+      "p": 0
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 3512,
+      "p": 2923
+     },
+     "made-nothing-up": {
+      "na": 0,
+      "of": 3512,
+      "p": 2929
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 0,
+      "of": 14040,
+      "p": 13536
+     },
+     "rep": {
+      "na": 0,
+      "of": 14040,
+      "p": 13535
+     },
+     "shape": {
+      "na": 14040,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 505,
+    "downJudgePassed": 27,
+    "judgeOk": 2340,
+    "judged": 3512,
+    "notGraded": 0,
+    "ok": 13031,
+    "runs": 14040,
+    "up": 1008,
+    "waiting": 0
+   }
+  },
+  "calm": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 11
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 11
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 3,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 12,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 2
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 6
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 23
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 23
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 6,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 24,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 10
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 9
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 38
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 38
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 10,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 40,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {},
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 0,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 7
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 19
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 17
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 72
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 72
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 0,
+    "downJudgePassed": 0,
+    "judgeOk": 19,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 76,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "cancelled": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 1,
+    "ran": 1
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "cant": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "asked-when-unclear": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 4,
+       "p": 4
+      },
+      "rep": {
+       "na": 0,
+       "of": 4,
+       "p": 4
+      },
+      "shape": {
+       "na": 4,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 0,
+     "judged": 0,
+     "notGraded": 0,
+     "ok": 4,
+     "runs": 4,
+     "up": 1,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2,
+    "8": 0
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 6,
+   "ownTally": {
+    "of": 6,
+    "pass": 3,
+    "ran": 4
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 116,
+   "v": 8,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 76,
+      "p": 68
+     },
+     "rep": {
+      "na": 4,
+      "of": 76,
+      "p": 72
+     },
+     "shape": {
+      "na": 80,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 69,
+    "runs": 80,
+    "up": 9,
+    "waiting": 0
+   }
+  },
+  "down": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 2
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 6
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 25,
+       "p": 24
+      },
+      "rep": {
+       "na": 1,
+       "of": 25,
+       "p": 24
+      },
+      "shape": {
+       "na": 26,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 6,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 24,
+     "runs": 26,
+     "up": 3,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 14,
+       "p": 12
+      },
+      "rep": {
+       "na": 0,
+       "of": 14,
+       "p": 12
+      },
+      "shape": {
+       "na": 14,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 10,
+     "runs": 14,
+     "up": 1,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "8": 3
+   },
+   "judge": {
+    "graded": 14,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.2,
+    "waiting": 0
+   },
+   "looks": 2,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 3,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 112,
+   "v": 8,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 13,
+      "of": 5,
+      "p": 4
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 2,
+      "p": 2
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 18,
+      "p": 12
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 16,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 3,
+      "of": 73,
+      "p": 64
+     },
+     "rep": {
+      "na": 3,
+      "of": 73,
+      "p": 67
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 11,
+    "downJudgePassed": 1,
+    "judgeOk": 11,
+    "judged": 18,
+    "notGraded": 0,
+    "ok": 62,
+    "runs": 76,
+    "up": 7,
+    "waiting": 0
+   }
+  },
+  "embed": {
+   "byVersion": {
+    "1": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "asked-when-unclear": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 31,
+       "p": 30
+      },
+      "rep": {
+       "na": 0,
+       "of": 31,
+       "p": 30
+      },
+      "shape": {
+       "na": 0,
+       "of": 31,
+       "p": 29
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 0,
+     "judged": 0,
+     "notGraded": 0,
+     "ok": 28,
+     "runs": 31,
+     "up": 0,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "1": 4
+   },
+   "judge": {
+    "graded": 0,
+    "limit": 10,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": false,
+    "rate": 10,
+    "spent": 0,
+    "waiting": 0
+   },
+   "looks": 0,
+   "own": 0,
+   "ownTally": {
+    "of": 0,
+    "pass": 0,
+    "ran": 0
+   },
+   "plug": 0,
+   "plugTally": {
+    "of": 0,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 31,
+   "v": 1,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "asked-when-unclear": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "made-nothing-up": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 0,
+      "of": 31,
+      "p": 30
+     },
+     "rep": {
+      "na": 0,
+      "of": 31,
+      "p": 30
+     },
+     "shape": {
+      "na": 0,
+      "of": 31,
+      "p": 29
+     }
+    },
+    "down": 0,
+    "downJudgePassed": 0,
+    "judgeOk": 0,
+    "judged": 0,
+    "notGraded": 0,
+    "ok": 28,
+    "runs": 31,
+    "up": 0,
+    "waiting": 0
+   }
+  },
+  "failcounts": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "failjudge": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "faillook": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "failtests": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "fresh": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 6,
+   "ownTally": {
+    "of": 6,
+    "pass": 0,
+    "ran": 0
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 112,
+   "v": 8,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "grading": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 3,
+       "p": 3
+      },
+      "asked-when-unclear": {
+       "na": 7,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 9,
+       "p": 8
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 8,
+       "p": 7
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 7,
+     "judged": 9,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 1
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 14,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.15,
+    "waiting": 1
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 6,
+      "p": 5
+     },
+     "asked-when-unclear": {
+      "na": 15,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 18,
+      "p": 13
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 16,
+      "p": 15
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 11,
+    "judged": 18,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 1
+   }
+  },
+  "limit": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 3,
+       "p": 3
+      },
+      "asked-when-unclear": {
+       "na": 7,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 9,
+       "p": 8
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 8,
+       "p": 7
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 7,
+     "judged": 9,
+     "notGraded": 1,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 14,
+    "limit": 3.5,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 1,
+    "on": true,
+    "rate": 4,
+    "reason": "limit",
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 6,
+      "p": 5
+     },
+     "asked-when-unclear": {
+      "na": 15,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 18,
+      "p": 13
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 16,
+      "p": 15
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 11,
+    "judged": 18,
+    "notGraded": 1,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "loading": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "made": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 6,
+   "ownTally": {
+    "of": 6,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "main": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "many": {
+   "byVersion": {
+    "1": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 7,
+       "p": 7
+      },
+      "asked-when-unclear": {
+       "na": 11,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 42,
+       "p": 39
+      },
+      "rep": {
+       "na": 0,
+       "of": 42,
+       "p": 39
+      },
+      "shape": {
+       "na": 42,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 3,
+     "downJudgePassed": 0,
+     "judgeOk": 7,
+     "judged": 11,
+     "notGraded": 0,
+     "ok": 36,
+     "runs": 42,
+     "up": 6,
+     "waiting": 0
+    },
+    "10": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 5,
+       "p": 5
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 8,
+       "p": 6
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 8,
+       "p": 7
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 30,
+       "p": 29
+      },
+      "rep": {
+       "na": 0,
+       "of": 30,
+       "p": 29
+      },
+      "shape": {
+       "na": 30,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 5,
+     "judged": 8,
+     "notGraded": 0,
+     "ok": 28,
+     "runs": 30,
+     "up": 2,
+     "waiting": 0
+    },
+    "11": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 8,
+       "p": 8
+      },
+      "asked-when-unclear": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 12,
+       "p": 10
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 12,
+       "p": 10
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 45,
+       "p": 44
+      },
+      "rep": {
+       "na": 0,
+       "of": 45,
+       "p": 44
+      },
+      "shape": {
+       "na": 45,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 12,
+     "notGraded": 0,
+     "ok": 43,
+     "runs": 45,
+     "up": 2,
+     "waiting": 0
+    },
+    "12": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 5,
+       "of": 8,
+       "p": 8
+      },
+      "asked-when-unclear": {
+       "na": 13,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 13,
+       "p": 10
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 13,
+       "p": 11
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 52,
+       "p": 51
+      },
+      "rep": {
+       "na": 0,
+       "of": 52,
+       "p": 50
+      },
+      "shape": {
+       "na": 52,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 13,
+     "notGraded": 0,
+     "ok": 49,
+     "runs": 52,
+     "up": 3,
+     "waiting": 0
+    },
+    "2": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 6,
+       "p": 6
+      },
+      "asked-when-unclear": {
+       "na": 9,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 9,
+       "p": 7
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 36,
+       "p": 34
+      },
+      "rep": {
+       "na": 0,
+       "of": 36,
+       "p": 34
+      },
+      "shape": {
+       "na": 36,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 6,
+     "judged": 9,
+     "notGraded": 0,
+     "ok": 32,
+     "runs": 36,
+     "up": 4,
+     "waiting": 0
+    },
+    "3": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 5,
+       "p": 5
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 8,
+       "p": 6
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 8,
+       "p": 7
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 30,
+       "p": 28
+      },
+      "rep": {
+       "na": 0,
+       "of": 30,
+       "p": 28
+      },
+      "shape": {
+       "na": 30,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 5,
+     "judged": 8,
+     "notGraded": 0,
+     "ok": 26,
+     "runs": 30,
+     "up": 3,
+     "waiting": 0
+    },
+    "4": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 8,
+       "p": 8
+      },
+      "asked-when-unclear": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 12,
+       "p": 10
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 12,
+       "p": 10
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 45,
+       "p": 43
+      },
+      "rep": {
+       "na": 0,
+       "of": 45,
+       "p": 43
+      },
+      "shape": {
+       "na": 45,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 12,
+     "notGraded": 0,
+     "ok": 41,
+     "runs": 45,
+     "up": 4,
+     "waiting": 0
+    },
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 7,
+       "p": 7
+      },
+      "asked-when-unclear": {
+       "na": 10,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 8
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 39,
+       "p": 37
+      },
+      "rep": {
+       "na": 0,
+       "of": 39,
+       "p": 37
+      },
+      "shape": {
+       "na": 39,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 1,
+     "judgeOk": 7,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 35,
+     "runs": 39,
+     "up": 4,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 7,
+       "p": 7
+      },
+      "asked-when-unclear": {
+       "na": 11,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 44,
+       "p": 42
+      },
+      "rep": {
+       "na": 0,
+       "of": 44,
+       "p": 42
+      },
+      "shape": {
+       "na": 44,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 7,
+     "judged": 11,
+     "notGraded": 0,
+     "ok": 40,
+     "runs": 44,
+     "up": 4,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 7,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 7,
+       "p": 5
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 7,
+       "p": 6
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 27,
+       "p": 26
+      },
+      "rep": {
+       "na": 0,
+       "of": 27,
+       "p": 26
+      },
+      "shape": {
+       "na": 27,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 4,
+     "judged": 7,
+     "notGraded": 0,
+     "ok": 25,
+     "runs": 27,
+     "up": 2,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 7,
+       "p": 7
+      },
+      "asked-when-unclear": {
+       "na": 11,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 11,
+       "p": 9
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 42,
+       "p": 41
+      },
+      "rep": {
+       "na": 0,
+       "of": 42,
+       "p": 40
+      },
+      "shape": {
+       "na": 42,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 7,
+     "judged": 11,
+     "notGraded": 0,
+     "ok": 39,
+     "runs": 42,
+     "up": 3,
+     "waiting": 0
+    },
+    "9": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 6,
+       "p": 6
+      },
+      "asked-when-unclear": {
+       "na": 9,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 9,
+       "p": 7
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 36,
+       "p": 35
+      },
+      "rep": {
+       "na": 0,
+       "of": 36,
+       "p": 35
+      },
+      "shape": {
+       "na": 36,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 1,
+     "downJudgePassed": 0,
+     "judgeOk": 6,
+     "judged": 9,
+     "notGraded": 0,
+     "ok": 34,
+     "runs": 36,
+     "up": 2,
+     "waiting": 0
+    }
+   },
+   "days": 90,
+   "failedBefore": {
+    "12": 9
+   },
+   "judge": {
+    "graded": 28,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 6.1,
+    "waiting": 0
+   },
+   "looks": 45,
+   "own": 36,
+   "ownTally": {
+    "of": 36,
+    "pass": 30,
+    "ran": 32
+   },
+   "plug": 28,
+   "plugTally": {
+    "of": 28,
+    "pass": 22,
+    "ran": 25
+   },
+   "totalRuns": 468,
+   "v": 12,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 43,
+      "of": 78,
+      "p": 78
+     },
+     "asked-when-unclear": {
+      "na": 121,
+      "of": 0,
+      "p": 0
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 121,
+      "p": 96
+     },
+     "made-nothing-up": {
+      "na": 0,
+      "of": 121,
+      "p": 103
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 0,
+      "of": 468,
+      "p": 449
+     },
+     "rep": {
+      "na": 0,
+      "of": 468,
+      "p": 447
+     },
+     "shape": {
+      "na": 468,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 20,
+    "downJudgePassed": 1,
+    "judgeOk": 78,
+    "judged": 121,
+    "notGraded": 0,
+    "ok": 428,
+    "runs": 468,
+    "up": 39,
+    "waiting": 0
+   }
+  },
+  "never": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 0,
+    "ran": 0
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "new": {
+   "byVersion": {},
+   "days": 30,
+   "failedBefore": {},
+   "judge": {
+    "graded": 0,
+    "limit": 10,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": false,
+    "rate": 10,
+    "spent": 0,
+    "waiting": 0
+   },
+   "looks": 0,
+   "own": 0,
+   "ownTally": {
+    "of": 0,
+    "pass": 0,
+    "ran": 0
+   },
+   "plug": 0,
+   "plugTally": {
+    "of": 0,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 0,
+   "v": 1,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "asked-when-unclear": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "made-nothing-up": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "rep": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "shape": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 0,
+    "downJudgePassed": 0,
+    "judgeOk": 0,
+    "judged": 0,
+    "notGraded": 0,
+    "ok": 0,
+    "runs": 0,
+    "up": 0,
+    "waiting": 0
+   }
+  },
+  "nokey": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 3,
+       "of": 2,
+       "p": 2
+      },
+      "asked-when-unclear": {
+       "na": 4,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 5,
+       "p": 5
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 4,
+       "p": 4
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 5,
+     "judged": 5,
+     "notGraded": 5,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 10,
+    "limit": 20,
+    "model": "GPT-5.2",
+    "notGraded": 5,
+    "on": true,
+    "rate": 4,
+    "reason": "key",
+    "spent": 2.3,
+    "waiting": 0
+   },
+   "looks": 2,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 9,
+      "of": 5,
+      "p": 4
+     },
+     "asked-when-unclear": {
+      "na": 12,
+      "of": 2,
+      "p": 2
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 14,
+      "p": 10
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 12,
+      "p": 12
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 9,
+    "judged": 14,
+    "notGraded": 5,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "nostart": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "one": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    },
+    "8": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "asked-when-unclear": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 0,
+       "of": 4,
+       "p": 4
+      },
+      "rep": {
+       "na": 0,
+       "of": 4,
+       "p": 4
+      },
+      "shape": {
+       "na": 4,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 0,
+     "downJudgePassed": 0,
+     "judgeOk": 0,
+     "judged": 0,
+     "notGraded": 0,
+     "ok": 4,
+     "runs": 4,
+     "up": 1,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {},
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 1,
+    "ran": 1
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 0,
+    "ran": 0
+   },
+   "totalRuns": 116,
+   "v": 8,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 76,
+      "p": 68
+     },
+     "rep": {
+      "na": 4,
+      "of": 76,
+      "p": 72
+     },
+     "shape": {
+      "na": 80,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 69,
+    "runs": 80,
+    "up": 9,
+    "waiting": 0
+   }
+  },
+  "plugin": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 0,
+   "ownTally": {
+    "of": 0,
+    "pass": 0,
+    "ran": 0
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "quiet": {
+   "byVersion": {},
+   "days": 30,
+   "failedBefore": {},
+   "judge": {
+    "graded": 0,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 0,
+    "waiting": 0
+   },
+   "looks": 0,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 36,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "asked-when-unclear": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "made-nothing-up": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "rep": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     },
+     "shape": {
+      "na": 0,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 0,
+    "downJudgePassed": 0,
+    "judgeOk": 0,
+    "judged": 0,
+    "notGraded": 0,
+    "ok": 0,
+    "runs": 0,
+    "up": 0,
+    "waiting": 0
+   }
+  },
+  "ran": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 6,
+   "ownTally": {
+    "of": 6,
+    "pass": 4,
+    "ran": 6
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "running": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 2,
+    "ran": 2
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "stopped": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 3,
+    "ran": 3
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "toomany": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  },
+  "versus": {
+   "byVersion": {
+    "5": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 2,
+       "of": 1,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 3,
+       "of": 0,
+       "p": 0
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 3,
+       "p": 1
+      },
+      "made-nothing-up": {
+       "na": 0,
+       "of": 3,
+       "p": 3
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 11,
+       "p": 9
+      },
+      "rep": {
+       "na": 1,
+       "of": 11,
+       "p": 10
+      },
+      "shape": {
+       "na": 12,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 1,
+     "judged": 3,
+     "notGraded": 0,
+     "ok": 9,
+     "runs": 12,
+     "up": 1,
+     "waiting": 0
+    },
+    "6": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 4,
+       "of": 2,
+       "p": 1
+      },
+      "asked-when-unclear": {
+       "na": 5,
+       "of": 1,
+       "p": 1
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 6,
+       "p": 4
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 5,
+       "p": 5
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 1,
+       "of": 23,
+       "p": 19
+      },
+      "rep": {
+       "na": 1,
+       "of": 23,
+       "p": 21
+      },
+      "shape": {
+       "na": 24,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 4,
+     "downJudgePassed": 1,
+     "judgeOk": 3,
+     "judged": 6,
+     "notGraded": 0,
+     "ok": 19,
+     "runs": 24,
+     "up": 2,
+     "waiting": 0
+    },
+    "7": {
+     "asks": {
+      "acted-only-as-asked": {
+       "na": 6,
+       "of": 4,
+       "p": 4
+      },
+      "asked-when-unclear": {
+       "na": 8,
+       "of": 2,
+       "p": 2
+      },
+      "did-the-task": {
+       "na": 0,
+       "of": 10,
+       "p": 9
+      },
+      "made-nothing-up": {
+       "na": 1,
+       "of": 9,
+       "p": 8
+      }
+     },
+     "checks": {
+      "last": {
+       "na": 2,
+       "of": 38,
+       "p": 36
+      },
+      "rep": {
+       "na": 2,
+       "of": 38,
+       "p": 37
+      },
+      "shape": {
+       "na": 40,
+       "of": 0,
+       "p": 0
+      }
+     },
+     "down": 2,
+     "downJudgePassed": 0,
+     "judgeOk": 8,
+     "judged": 10,
+     "notGraded": 0,
+     "ok": 37,
+     "runs": 40,
+     "up": 5,
+     "waiting": 0
+    }
+   },
+   "days": 30,
+   "failedBefore": {
+    "3": 2,
+    "4": 3,
+    "5": 1,
+    "6": 3,
+    "7": 2
+   },
+   "judge": {
+    "graded": 15,
+    "limit": 20,
+    "model": "Claude Sonnet 4.6",
+    "notGraded": 0,
+    "on": true,
+    "rate": 4,
+    "spent": 3.4,
+    "waiting": 0
+   },
+   "looks": 3,
+   "own": 5,
+   "ownTally": {
+    "of": 5,
+    "pass": 4,
+    "ran": 5
+   },
+   "plug": 3,
+   "plugTally": {
+    "of": 3,
+    "pass": 1,
+    "ran": 2
+   },
+   "totalRuns": 112,
+   "v": 7,
+   "window": {
+    "asks": {
+     "acted-only-as-asked": {
+      "na": 12,
+      "of": 7,
+      "p": 6
+     },
+     "asked-when-unclear": {
+      "na": 16,
+      "of": 3,
+      "p": 3
+     },
+     "did-the-task": {
+      "na": 0,
+      "of": 19,
+      "p": 14
+     },
+     "made-nothing-up": {
+      "na": 2,
+      "of": 17,
+      "p": 16
+     }
+    },
+    "checks": {
+     "last": {
+      "na": 4,
+      "of": 72,
+      "p": 64
+     },
+     "rep": {
+      "na": 4,
+      "of": 72,
+      "p": 68
+     },
+     "shape": {
+      "na": 76,
+      "of": 0,
+      "p": 0
+     }
+    },
+    "down": 8,
+    "downJudgePassed": 1,
+    "judgeOk": 12,
+    "judged": 19,
+    "notGraded": 0,
+    "ok": 65,
+    "runs": 76,
+    "up": 8,
+    "waiting": 0
+   }
+  }
+ },
+ "source": {
+  "artifact": "44a11037-42d6-42ac-aae6-1c5fd7c797e7",
+  "sha256": "bcdb5ca768f3aca8e9bdc174ae79394c774bd7d3708e094a878e96899ef165f4",
+  "version": "1797852704-c883"
+ },
+ "versions": {
+  "back": {
+   "cur": 5,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "conflict": {
+   "cur": 9,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 9,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "done": {
+   "cur": 7,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "failed": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "fixed": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "at": "08:02",
+     "by": "ada",
+     "d": "2026-07-20",
+     "note": "Give each vendor credit the invoice's date"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "going": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "gone": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "loading": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "main": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "none": {
+   "cur": 0,
+   "meta": [],
+   "n": 0,
+   "tags": {}
+  },
+  "one": {
+   "cur": 1,
+   "meta": [
+    null,
+    {
+     "at": "09:40",
+     "by": "ada",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 1,
+   "tags": {}
+  },
+  "refusemcp": {
+   "cur": 5,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "refusesub": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "seven": {
+   "cur": 7,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 7,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "sixty": {
+   "cur": 60,
+   "meta": [
+    null,
+    {
+     "by": "deploy",
+     "d": "2026-01-30",
+     "note": "From git: agents/invoice-matcher.yaml at 0009e37"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-02",
+     "note": "From git: agents/invoice-matcher.yaml at 0013c6e"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-05",
+     "note": "From git: agents/invoice-matcher.yaml at 001daa5"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-08",
+     "note": "From git: agents/invoice-matcher.yaml at 00278dc"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-10",
+     "note": "From git: agents/invoice-matcher.yaml at 0031713"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-13",
+     "note": "From git: agents/invoice-matcher.yaml at 003b54a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-16",
+     "note": "From git: agents/invoice-matcher.yaml at 0045381"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-19",
+     "note": "From git: agents/invoice-matcher.yaml at 004f1b8"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-22",
+     "note": "From git: agents/invoice-matcher.yaml at 0058fef"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-25",
+     "note": "From git: agents/invoice-matcher.yaml at 0062e26"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-28",
+     "note": "From git: agents/invoice-matcher.yaml at 006cc5d"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0076a94"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-06",
+     "note": "From git: agents/invoice-matcher.yaml at 00808cb"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-09",
+     "note": "From git: agents/invoice-matcher.yaml at 008a702"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0094539"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-14",
+     "note": "From git: agents/invoice-matcher.yaml at 009e370"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-17",
+     "note": "From git: agents/invoice-matcher.yaml at 00a81a7"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-20",
+     "note": "From git: agents/invoice-matcher.yaml at 00b1fde"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-23",
+     "note": "From git: agents/invoice-matcher.yaml at 00bbe15"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-26",
+     "note": "From git: agents/invoice-matcher.yaml at 00c5c4c"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-29",
+     "note": "From git: agents/invoice-matcher.yaml at 00cfa83"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-01",
+     "note": "From git: agents/invoice-matcher.yaml at 00d98ba"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-04",
+     "note": "From git: agents/invoice-matcher.yaml at 00e36f1"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-07",
+     "note": "From git: agents/invoice-matcher.yaml at 00ed528"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-09",
+     "note": "From git: agents/invoice-matcher.yaml at 00f735f"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-12",
+     "note": "From git: agents/invoice-matcher.yaml at 0101196"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-15",
+     "note": "From git: agents/invoice-matcher.yaml at 010afcd"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-18",
+     "note": "From git: agents/invoice-matcher.yaml at 0114e04"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-21",
+     "note": "From git: agents/invoice-matcher.yaml at 011ec3b"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-24",
+     "note": "From git: agents/invoice-matcher.yaml at 0128a72"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-27",
+     "note": "From git: agents/invoice-matcher.yaml at 01328a9"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-30",
+     "note": "From git: agents/invoice-matcher.yaml at 013c6e0"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0146517"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-06",
+     "note": "From git: agents/invoice-matcher.yaml at 015034e"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-08",
+     "note": "From git: agents/invoice-matcher.yaml at 015a185"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0163fbc"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-14",
+     "note": "From git: agents/invoice-matcher.yaml at 016ddf3"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-17",
+     "note": "From git: agents/invoice-matcher.yaml at 0177c2a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-20",
+     "note": "From git: agents/invoice-matcher.yaml at 0181a61"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-23",
+     "note": "From git: agents/invoice-matcher.yaml at 018b898"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-26",
+     "note": "From git: agents/invoice-matcher.yaml at 01956cf"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-29",
+     "note": "From git: agents/invoice-matcher.yaml at 019f506"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-01",
+     "note": "From git: agents/invoice-matcher.yaml at 01a933d"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-04",
+     "note": "From git: agents/invoice-matcher.yaml at 01b3174"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-06",
+     "note": "From git: agents/invoice-matcher.yaml at 01bcfab"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-09",
+     "note": "From git: agents/invoice-matcher.yaml at 01c6de2"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-12",
+     "note": "From git: agents/invoice-matcher.yaml at 01d0c19"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-15",
+     "note": "From git: agents/invoice-matcher.yaml at 01daa50"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-18",
+     "note": "From git: agents/invoice-matcher.yaml at 01e4887"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-21",
+     "note": "From git: agents/invoice-matcher.yaml at 01ee6be"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-24",
+     "note": "From git: agents/invoice-matcher.yaml at 01f84f5"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-27",
+     "note": "From git: agents/invoice-matcher.yaml at 020232c"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-30",
+     "note": "From git: agents/invoice-matcher.yaml at 020c163"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0215f9a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-05",
+     "note": "From git: agents/invoice-matcher.yaml at 021fdd1"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-08",
+     "note": "From git: agents/invoice-matcher.yaml at 0229c08"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0233a3f"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-14",
+     "note": "From git: agents/invoice-matcher.yaml at 023d876"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-17",
+     "note": "From git: agents/invoice-matcher.yaml at 02476ad"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-20",
+     "note": "From git: agents/invoice-matcher.yaml at 02514e4"
+    }
+   ],
+   "n": 60,
+   "tags": {}
+  },
+  "sixtyfail": {
+   "cur": 60,
+   "meta": [
+    null,
+    {
+     "by": "deploy",
+     "d": "2026-01-30",
+     "note": "From git: agents/invoice-matcher.yaml at 0009e37"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-02",
+     "note": "From git: agents/invoice-matcher.yaml at 0013c6e"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-05",
+     "note": "From git: agents/invoice-matcher.yaml at 001daa5"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-08",
+     "note": "From git: agents/invoice-matcher.yaml at 00278dc"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-10",
+     "note": "From git: agents/invoice-matcher.yaml at 0031713"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-13",
+     "note": "From git: agents/invoice-matcher.yaml at 003b54a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-16",
+     "note": "From git: agents/invoice-matcher.yaml at 0045381"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-19",
+     "note": "From git: agents/invoice-matcher.yaml at 004f1b8"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-22",
+     "note": "From git: agents/invoice-matcher.yaml at 0058fef"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-25",
+     "note": "From git: agents/invoice-matcher.yaml at 0062e26"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-02-28",
+     "note": "From git: agents/invoice-matcher.yaml at 006cc5d"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0076a94"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-06",
+     "note": "From git: agents/invoice-matcher.yaml at 00808cb"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-09",
+     "note": "From git: agents/invoice-matcher.yaml at 008a702"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0094539"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-14",
+     "note": "From git: agents/invoice-matcher.yaml at 009e370"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-17",
+     "note": "From git: agents/invoice-matcher.yaml at 00a81a7"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-20",
+     "note": "From git: agents/invoice-matcher.yaml at 00b1fde"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-23",
+     "note": "From git: agents/invoice-matcher.yaml at 00bbe15"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-26",
+     "note": "From git: agents/invoice-matcher.yaml at 00c5c4c"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-03-29",
+     "note": "From git: agents/invoice-matcher.yaml at 00cfa83"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-01",
+     "note": "From git: agents/invoice-matcher.yaml at 00d98ba"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-04",
+     "note": "From git: agents/invoice-matcher.yaml at 00e36f1"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-07",
+     "note": "From git: agents/invoice-matcher.yaml at 00ed528"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-09",
+     "note": "From git: agents/invoice-matcher.yaml at 00f735f"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-12",
+     "note": "From git: agents/invoice-matcher.yaml at 0101196"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-15",
+     "note": "From git: agents/invoice-matcher.yaml at 010afcd"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-18",
+     "note": "From git: agents/invoice-matcher.yaml at 0114e04"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-21",
+     "note": "From git: agents/invoice-matcher.yaml at 011ec3b"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-24",
+     "note": "From git: agents/invoice-matcher.yaml at 0128a72"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-27",
+     "note": "From git: agents/invoice-matcher.yaml at 01328a9"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-04-30",
+     "note": "From git: agents/invoice-matcher.yaml at 013c6e0"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0146517"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-06",
+     "note": "From git: agents/invoice-matcher.yaml at 015034e"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-08",
+     "note": "From git: agents/invoice-matcher.yaml at 015a185"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0163fbc"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-14",
+     "note": "From git: agents/invoice-matcher.yaml at 016ddf3"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-17",
+     "note": "From git: agents/invoice-matcher.yaml at 0177c2a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-20",
+     "note": "From git: agents/invoice-matcher.yaml at 0181a61"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-23",
+     "note": "From git: agents/invoice-matcher.yaml at 018b898"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-26",
+     "note": "From git: agents/invoice-matcher.yaml at 01956cf"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-05-29",
+     "note": "From git: agents/invoice-matcher.yaml at 019f506"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-01",
+     "note": "From git: agents/invoice-matcher.yaml at 01a933d"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-04",
+     "note": "From git: agents/invoice-matcher.yaml at 01b3174"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-06",
+     "note": "From git: agents/invoice-matcher.yaml at 01bcfab"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-09",
+     "note": "From git: agents/invoice-matcher.yaml at 01c6de2"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-12",
+     "note": "From git: agents/invoice-matcher.yaml at 01d0c19"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-15",
+     "note": "From git: agents/invoice-matcher.yaml at 01daa50"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-18",
+     "note": "From git: agents/invoice-matcher.yaml at 01e4887"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-21",
+     "note": "From git: agents/invoice-matcher.yaml at 01ee6be"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-24",
+     "note": "From git: agents/invoice-matcher.yaml at 01f84f5"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-27",
+     "note": "From git: agents/invoice-matcher.yaml at 020232c"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-06-30",
+     "note": "From git: agents/invoice-matcher.yaml at 020c163"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-03",
+     "note": "From git: agents/invoice-matcher.yaml at 0215f9a"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-05",
+     "note": "From git: agents/invoice-matcher.yaml at 021fdd1"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-08",
+     "note": "From git: agents/invoice-matcher.yaml at 0229c08"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-11",
+     "note": "From git: agents/invoice-matcher.yaml at 0233a3f"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-14",
+     "note": "From git: agents/invoice-matcher.yaml at 023d876"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-17",
+     "note": "From git: agents/invoice-matcher.yaml at 02476ad"
+    },
+    {
+     "by": "deploy",
+     "d": "2026-07-20",
+     "note": "From git: agents/invoice-matcher.yaml at 02514e4"
+    }
+   ],
+   "n": 60,
+   "tags": {}
+  },
+  "tagfail": {
+   "cur": 8,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-02-03"
+    },
+    {
+     "by": "ada",
+     "d": "2026-03-10"
+    },
+    {
+     "by": "build",
+     "d": "2026-04-20",
+     "note": "From git: agents/ledger-reviewer.yaml at 4f2c91e"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-18"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-12"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-30",
+     "note": "Add the banking server, read-only"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-09"
+    },
+    {
+     "by": "grace",
+     "d": "2026-07-16",
+     "note": "Cheaper settings for month-end. It posts small fixes itself now."
+    },
+    {
+     "at": "10:58",
+     "by": "grace",
+     "d": "2026-07-20"
+    }
+   ],
+   "n": 8,
+   "tags": {
+    "7": "stable"
+   }
+  },
+  "twelve": {
+   "cur": 12,
+   "meta": [
+    null,
+    {
+     "by": "ada",
+     "d": "2026-04-22"
+    },
+    {
+     "by": "ada",
+     "d": "2026-04-29"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-06"
+    },
+    {
+     "by": "build",
+     "d": "2026-05-13",
+     "note": "From git: agents/ledger-reviewer.yaml at 9be20d4"
+    },
+    {
+     "by": "ada",
+     "d": "2026-05-20",
+     "note": "Try Opus for the close"
+    },
+    {
+     "by": "grace",
+     "d": "2026-05-27"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-04"
+    },
+    {
+     "by": "build",
+     "d": "2026-06-11"
+    },
+    {
+     "by": "grace",
+     "d": "2026-06-18",
+     "note": "Back to Sonnet: Opus cost too much"
+    },
+    {
+     "by": "ada",
+     "d": "2026-06-25"
+    },
+    {
+     "by": "ada",
+     "d": "2026-07-02"
+    },
+    {
+     "by": "build",
+     "d": "2026-07-09",
+     "note": "From git: agents/ledger-reviewer.yaml at c03a7f1"
+    }
+   ],
+   "n": 12,
+   "tags": {
+    "10": "stable"
+   }
+  }
+ },
+ "where": {
+  "chtag": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "done": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "example": {
+   "kinds": [],
+   "places": 0
+  },
+  "failag": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "failch": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "failrt": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "held": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "loading": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "main": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "many": {
+   "kinds": [
+    "chat",
+    "chat",
+    "chat",
+    "chat",
+    "chat",
+    "chat",
+    "chat",
+    "slack",
+    "slack",
+    "slack",
+    "slack",
+    "whatsapp",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "routine",
+    "agent",
+    "agent",
+    "agent"
+   ],
+   "places": 45
+  },
+  "none": {
+   "kinds": [],
+   "places": 0
+  },
+  "notag": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "notowner": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  },
+  "oss": {
+   "kinds": [
+    "chat",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 4
+  },
+  "update": {
+   "kinds": [
+    "chat",
+    "slack",
+    "routine",
+    "routine",
+    "agent"
+   ],
+   "places": 5
+  }
+ }
+}
