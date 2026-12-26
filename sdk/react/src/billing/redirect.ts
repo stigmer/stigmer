@@ -10,7 +10,16 @@
  * (the system browser), and `returnUrl` names a real web page for Stripe
  * to return to. The person finishes there; the host's reads refresh when
  * its window regains focus, because the state lives on the server.
+ *
+ * A host that knows no such web page (a desktop app connected to a server
+ * whose web console it does not know) passes `null` to the components: no
+ * act leaves for Stripe, and {@link NO_KNOWN_BILLING_CONSOLE} stands in
+ * their place.
  */
+
+/** What the billing page says in place of each act that would leave for Stripe, when the host knows no page to come back to. */
+export const NO_KNOWN_BILLING_CONSOLE =
+  "This app doesn't know your server's web console. Open it in a browser to change your plan or card.";
 
 /** The host's seam for leaving the app to a Stripe-hosted page. */
 export interface BillingRedirect {

@@ -6,7 +6,9 @@
  * the person belongs to the parent too. The organization context, the
  * billing hooks and the child cards are stubbed; the plan card prints what
  * it is told about the parent, and the payment-method card the organization
- * it would open the portal for.
+ * it would open the portal for. A `null` redirect reaches both children as
+ * "no page to come back to", and the account is re-read on focus, since the
+ * person changes it in a browser.
  */
 import { create } from "@bufbuild/protobuf";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -16,6 +18,11 @@ import { BillingAccountSchema } from "@stigmer/apis/ai/stigmer/billing/v1/billin
 import { BillingAccountStatus } from "@stigmer/apis/ai/stigmer/billing/v1/enum_pb";
 
 const portals = vi.hoisted(() => [] as string[]);
+const seen = vi.hoisted(() => ({
+  refetchOnFocus: undefined as boolean | undefined,
+  planRedirect: undefined as unknown,
+  manage: undefined as (() => void) | null | undefined,
+}));
 
 interface OrgStub {
   metadata: { id: string; name?: string };
@@ -34,14 +41,17 @@ vi.mock("../../organization/OrgProvider.js", () => ({
 }));
 
 vi.mock("../useBillingAccount.js", () => ({
-  useBillingAccount: () => ({
-    account: create(BillingAccountSchema, {
-      status: BillingAccountStatus.billing_account_active,
-    }),
-    isLoading: false,
-    error: null,
-    refetch: () => {},
-  }),
+  useBillingAccount: (_org: string, options: { refetchOnWindowFocus?: boolean }) => {
+    seen.refetchOnFocus = options.refetchOnWindowFocus;
+    return {
+      account: create(BillingAccountSchema, {
+        status: BillingAccountStatus.billing_account_active,
+      }),
+      isLoading: false,
+      error: null,
+      refetch: () => {},
+    };
+  },
 }));
 
 vi.mock("../useCreateBillingPortalSession.js", () => ({
@@ -60,18 +70,24 @@ vi.mock("../useCreatePaymentMethodSetupSession.js", () => ({
 }));
 
 vi.mock("../PlanSection.js", () => ({
-  PlanSection: ({ billedToParent }: { billedToParent: string | undefined }) => (
-    <p data-testid="plan-billed-to">
-      {billedToParent === undefined ? "own plan" : `billed to "${billedToParent}"`}
-    </p>
-  ),
+  PlanSection: ({ billedToParent, redirect }: { billedToParent: string | undefined; redirect?: unknown }) => {
+    seen.planRedirect = redirect;
+    return (
+      <p data-testid="plan-billed-to">
+        {billedToParent === undefined ? "own plan" : `billed to "${billedToParent}"`}
+      </p>
+    );
+  },
 }));
 vi.mock("../PaymentMethodCard.js", () => ({
-  PaymentMethodCard: ({ onManage }: { onManage: () => void }) => (
-    <button type="button" onClick={onManage}>
-      Manage card
-    </button>
-  ),
+  PaymentMethodCard: ({ onManage }: { onManage: (() => void) | null }) => {
+    seen.manage = onManage;
+    return (
+      <button type="button" onClick={onManage ?? undefined}>
+        Manage card
+      </button>
+    );
+  },
 }));
 
 import { BillingSection } from "../BillingSection";
@@ -90,6 +106,19 @@ describe("BillingSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage card" }));
     expect(portals).toEqual(["acme"]);
     expect(container.textContent).not.toMatch(/credit|balance|recharge/i);
+  });
+
+  it("with no page for Stripe to return to, tells the plan and the card so, and re-reads the account on focus", () => {
+    render(<BillingSection redirect={null} />);
+    expect(seen.planRedirect).toBeNull();
+    expect(seen.manage).toBeNull();
+    expect(seen.refetchOnFocus).toBe(true);
+    cleanup();
+
+    render(<BillingSection />);
+    expect(seen.planRedirect).toBeUndefined();
+    expect(seen.manage).toBeTypeOf("function");
+    expect(seen.refetchOnFocus).toBe(false);
   });
 
   it("tells a child organization's plan card it is billed to its parent, by name when the person belongs to the parent", () => {

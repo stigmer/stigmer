@@ -14,6 +14,7 @@ import {
   type OfferedFeature,
 } from "./plan-features.js";
 import type { PlanMove } from "./plan-state.js";
+import { NO_KNOWN_BILLING_CONSOLE } from "./redirect.js";
 
 /** The reason a plan change is refused for want of a saved card (billing/subscription/v1/command.proto). */
 export const PAYMENT_METHOD_REQUIRED = "PAYMENT_METHOD_REQUIRED";
@@ -46,8 +47,12 @@ export interface ChangePlanDialogProps {
   readonly error: Error | null;
   /** Make the move. */
   readonly onConfirm: () => void;
-  /** Leave to save a card, returning to this choice. */
-  readonly onAddPaymentMethod: () => void;
+  /**
+   * Leave to save a card, returning to this choice. `null` when the host
+   * knows no page Stripe can return to: the dialog then says where to add
+   * one instead.
+   */
+  readonly onAddPaymentMethod: (() => void) | null;
   /** Close without moving. */
   readonly onClose: () => void;
 }
@@ -96,7 +101,7 @@ export function ChangePlanDialog({
             <p className="stg:rounded-md stg:bg-muted-subtle stg:px-3 stg:py-2 stg:text-xs stg:text-foreground" role="status">
               {awaitingPaymentMethod
                 ? "Your card is being saved. This takes a few seconds; the choice is kept."
-                : "A saved card is needed first: every period is collected from it. You come back here after saving it."}
+                : `A saved card is needed first: every period is collected from it. ${onAddPaymentMethod === null ? NO_KNOWN_BILLING_CONSOLE : "You come back here after saving it."}`}
             </p>
           )}
           {error && getErrorReason(error)?.reason !== PAYMENT_METHOD_REQUIRED && (
@@ -109,9 +114,11 @@ export function ChangePlanDialog({
               Not now
             </Button>
             {needsCard ? (
-              <Button onClick={onAddPaymentMethod} disabled={isSubmitting || awaitingPaymentMethod}>
-                Add a payment method
-              </Button>
+              onAddPaymentMethod !== null && (
+                <Button onClick={onAddPaymentMethod} disabled={isSubmitting || awaitingPaymentMethod}>
+                  Add a payment method
+                </Button>
+              )
             ) : (
               <Button
                 variant={move.kind === "cancel" ? "destructive" : "primary"}

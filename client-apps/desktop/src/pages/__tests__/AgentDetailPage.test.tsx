@@ -14,6 +14,10 @@
  * names neither: it points at the web console's `/chat/<channel id>`,
  * never the Tauri origin.
  *
+ * Both of those addresses are the build's web console, which fronts the
+ * build's own server alone: on any other server the page hands the view
+ * `null` for each, the kit's "no address known here".
+ *
  * And pins the page's own actions: Start session opens the new-session
  * screen on the agent itself (no instance to bind), and the copies, which
  * declare no relation (CON-01). Delete is the view's (its confirm, its
@@ -36,7 +40,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { mockTauri } from "../../__test-utils__/tauri";
-import { CONSOLE_URL } from "../../config";
+import { buildDefaultServer, CONSOLE_URL } from "../../config";
 
 interface Action {
   id: string;
@@ -48,14 +52,14 @@ interface DetailProps {
   additionalTabs?: unknown;
   channelAppsHref: string;
   sessionHref: (id: string) => string;
-  onConnectExternal: (channel: unknown) => void;
+  onConnectExternal: ((channel: unknown) => void) | null;
   primaryAction: Action;
   actions: Action[];
   viewerOrg?: string;
   onSkillClick: (ref: { org: string; slug: string }) => void;
   onPluginClick: (ref: { org: string; slug: string }) => void;
   onAgentClick: (ref: { org: string; slug: string }) => void;
-  buildChatLinkUrl: (channelId: string) => string;
+  buildChatLinkUrl: ((channelId: string) => string) | null;
   onNavigateToRun: (runId: string) => void;
   onRenamed: (agent: { metadata?: { slug: string } }) => void;
   onResourceLoad: (meta: { name: string; id: string; slug: string }) => void;
@@ -75,6 +79,9 @@ const page = vi.hoisted(() => ({
 const ACME_ID = "org_01jaaaaaaaaaaaaaaaaaaaaaaa";
 
 const noop = () => undefined;
+
+const server = vi.hoisted(() => ({ origin: "" }));
+vi.mock("../../server/ServerProvider", () => ({ useServer: () => ({ origin: server.origin }) }));
 
 vi.mock("@stigmer/react-sdk", () => ({
   AgentDetailView: (props: DetailProps) => {
@@ -133,6 +140,7 @@ beforeEach(() => {
   page.detail.length = 0;
   page.resolving.length = 0;
   page.sessionFor.clear();
+  server.origin = buildDefaultServer();
 });
 
 describe("desktop AgentDetailPage — the journey's tab", () => {
@@ -186,12 +194,20 @@ describe("desktop AgentDetailPage — Where it runs → Channels", () => {
     const tauri = mockTauri({ open_auth_in_browser: () => undefined });
     renderAgent();
 
-    page.detail.at(-1)?.onConnectExternal(null);
+    page.detail.at(-1)?.onConnectExternal?.(null);
     await vi.waitFor(() => expect(tauri.callsTo("open_auth_in_browser")).toHaveLength(1));
 
     expect(tauri.callsTo("open_auth_in_browser")[0]).toEqual({
       authUrl: `${CONSOLE_URL}/library/agents/acme/helper?tab=channels`,
     });
+  });
+
+  it("names no web console for a chat link or a Slack connect on another server", () => {
+    server.origin = "https://stigmer.acme.example";
+    renderAgent();
+
+    expect(page.detail.at(-1)?.buildChatLinkUrl).toBeNull();
+    expect(page.detail.at(-1)?.onConnectExternal).toBeNull();
   });
 });
 
@@ -229,7 +245,7 @@ describe("desktop AgentDetailPage — organizations", () => {
   it("builds a chat link on the web console from the channel's id alone", () => {
     renderAgent();
 
-    expect(page.detail.at(-1)?.buildChatLinkUrl("chn_01j9z3k8f2q4m6n7p8r9s0t1v2")).toBe(
+    expect(page.detail.at(-1)?.buildChatLinkUrl?.("chn_01j9z3k8f2q4m6n7p8r9s0t1v2")).toBe(
       `${CONSOLE_URL}/chat/chn_01j9z3k8f2q4m6n7p8r9s0t1v2`,
     );
   });

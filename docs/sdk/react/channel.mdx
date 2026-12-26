@@ -17,7 +17,8 @@ add it here and why not.
 - A chat link needs only the create bar; it works in every edition.
 - A vendor channel also needs the hosted delivery runtime
   ([`channelInstallsAvailable`](#channelinstallsavailable)), unless the host hands a
-  redirect-style install off through `onConnectExternal`.
+  redirect-style install off through `onConnectExternal`. A host that
+  passes `null` there has nowhere to hand it, so Slack is unavailable.
 
 Pass `null` for `agent` while it loads; every option stays unavailable
 so no affordance flashes before the bar is evaluated.
@@ -739,12 +740,12 @@ This is an SDK component — embeddable by platform builders.
 <TypeTable
   type={{
     agent: { type: "Agent", description: "The agent whose channels are managed.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
-    buildChatLinkUrl: { type: "(channelId: string) => string", description: "Builds the absolute public chat URL for a chat link from its channel id (`metadata.id`, the one identity a link carries). The host owns URL construction: its configured public origin may differ from the rendering origin (e.g. the desktop app). When omitted, links fall back to the relative `/chat/<channel id>`." },
+    buildChatLinkUrl: { type: "((channelId: string) => string) | null", description: "Builds the absolute public chat URL for a chat link from its channel id (`metadata.id`, the one identity a link carries). The host owns URL construction: its configured public origin may differ from the rendering origin (e.g. the desktop app). When omitted, links fall back to the relative `/chat/<channel id>`. `null` when this host knows no address a link opens at (a desktop app connected to a server whose web console it does not know): chat links are still made, edited and switched on and off here, but no link is shown or copied." },
     channelAppsHref: { type: "string", description: "Where the host manages Channel Apps (the console passes `/settings/channel-apps`). Threaded to the connect dialog's \"Register a channel app\" affordance; absent, the affordance degrades to plain guidance text." },
     channelList: { type: "UseChannelListReturn", description: "The agent's channels as the host already reads them (`useChannelList(agent id, agent org)`), so the panel and the rest of the host's page show one list: every add, edit and delete made here refetches it. Absent, the panel reads its own.", typeDescriptionLink: "#usechannellistreturn" },
     className: { type: "string", description: "Additional CSS class names." },
     focus: { type: "string", description: "The id of the channel to draw marked, as a row under Everywhere opened it." },
-    onConnectExternal: { type: "(channel: Channel | null) => void", description: "When provided, connect actions for redirect-style providers (Slack) delegate to the host instead of running the in-app popup flow. For hosts whose webview cannot open popups (the desktop app): the delegate typically opens the web console in the system browser. Called with the channel being (re)connected, or `null` for a brand-new connection. Direct-install providers (WhatsApp) always connect in-app — their flow is a plain API call with nothing for a popup to do — so they never invoke the delegate." },
+    onConnectExternal: { type: "((channel: Channel | null) => void) | null", description: "When provided, connect actions for redirect-style providers (Slack) delegate to the host instead of running the in-app popup flow. For hosts whose webview cannot open popups (the desktop app): the delegate typically opens the web console in the system browser. Called with the channel being (re)connected, or `null` for a brand-new connection. Direct-install providers (WhatsApp) always connect in-app — their flow is a plain API call with nothing for a popup to do — so they never invoke the delegate. `null` when this host can open no popup and knows no web console to hand off to: Slack is then offered as unavailable, and a listed Slack channel has no Connect." },
     sessionHref: { type: "(sessionId: string) => string", description: "Maps a session id to the host's session route (the console passes `` (id) => `/sessions/${id}` ``). Threaded to each vendor card's Sessions dialog so rows link to the read-only transcript; absent, the rows render without links (the SDK never assumes a routing scheme)." },
     versions: { type: "NamedVersions", description: "The agent's versions, named, as the host already reads them (Where it runs passes its one read). Absent, the panel reads its own. Each card says which version it runs from them." },
   }}
@@ -1035,7 +1036,7 @@ Options for [`useAddChannelOptions`](#useaddchanneloptions).
 
 <TypeTable
   type={{
-    onConnectExternal: { type: "(channel: Channel | null) => void", description: "The host's hand-off for redirect-style installs (Slack), as on `ChannelsPanel`. When given, a Slack connect runs through it on every edition, because the host's other surface has the runtime." },
+    onConnectExternal: { type: "((channel: Channel | null) => void) | null", description: "The host's hand-off for redirect-style installs (Slack), as on `ChannelsPanel`. When given, a Slack connect runs through it on every edition, because the host's other surface has the runtime. `null` when the host can open no popup and knows no such surface for this server: Slack is then unavailable on every edition, and says so." },
   }}
 />
 

@@ -4,7 +4,9 @@
 // reason; on cloud every type is added in-surface; on local and enterprise
 // a chat link still is while Slack and WhatsApp need Stigmer Cloud; and a
 // host's external hand-off carries Slack (a redirect install) on any
-// edition, never WhatsApp (a direct install).
+// edition, never WhatsApp (a direct install). A host that can hand off
+// nowhere (`null`) makes Slack alone unavailable, on every edition, with the
+// web console as the reason.
 
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -17,6 +19,7 @@ import { DeploymentModeContext } from "@stigmer/react-core";
 import {
   ADD_CHANNEL_NEEDS_CLOUD,
   ADD_CHANNEL_NEEDS_PERMISSION,
+  ADD_CHANNEL_NEEDS_WEB_CONSOLE,
   useAddChannelOptions,
   type UseAddChannelOptionsReturn,
 } from "../useAddChannelOptions";
@@ -55,10 +58,10 @@ function rows(result: UseAddChannelOptionsReturn) {
 
 function renderOptions(
   mode: DeploymentMode,
-  options: { agent?: Agent | null; external?: boolean; answers?: Record<string, boolean> } = {},
+  options: { agent?: Agent | null; external?: boolean | null; answers?: Record<string, boolean> } = {},
 ) {
   const client = createMockStigmer(options.answers);
-  const onConnectExternal = options.external ? vi.fn() : undefined;
+  const onConnectExternal = options.external === null ? null : options.external ? vi.fn() : undefined;
   const agent = options.agent === undefined ? AGENT : options.agent;
   const rendered = renderHook(() => useAddChannelOptions(agent, { onConnectExternal }), {
     wrapper: wrapper(client, mode),
@@ -133,6 +136,20 @@ describe("useAddChannelOptions", () => {
       ["web", true, "dialog", null],
       ["slack", true, "external", null],
       ["whatsapp", false, null, ADD_CHANNEL_NEEDS_CLOUD],
+    ]);
+  });
+
+  it.each([
+    ["cloud", ["whatsapp", true, "dialog", null]],
+    ["enterprise", ["whatsapp", false, null, ADD_CHANNEL_NEEDS_CLOUD]],
+  ] as const)("offers Slack as needing the server's web console on %s when the host knows none", async (mode, whatsapp) => {
+    const { result } = renderOptions(mode, { external: null });
+
+    await waitFor(() => expect(result.current.canAdd).toBe(true));
+    expect(rows(result.current)).toEqual([
+      ["web", true, "dialog", null],
+      ["slack", false, null, ADD_CHANNEL_NEEDS_WEB_CONSOLE],
+      whatsapp,
     ]);
   });
 

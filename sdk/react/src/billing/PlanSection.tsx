@@ -40,8 +40,12 @@ export interface PlanSectionProps {
   readonly hasPaymentMethod: boolean;
   /** Re-read the billing account, so a card saved on Stripe's page shows. */
   readonly onRefreshAccount?: () => void;
-  /** The host's seam for Stripe-hosted pages (see {@link BillingRedirect}). */
-  readonly redirect?: BillingRedirect;
+  /**
+   * The host's seam for Stripe-hosted pages (see {@link BillingRedirect}).
+   * `null` when the host knows no page Stripe can return to: a plan change
+   * that needs a card then says where to add one instead of offering to.
+   */
+  readonly redirect?: BillingRedirect | null;
   /**
    * The plan the person was choosing when they left to save a card (the
    * `plan` query Stripe returns with). The section reopens that choice for
@@ -100,7 +104,7 @@ export function PlanSection({
 
   const changer = useChangePlan();
   const canceler = useCancelSubscription();
-  const setup = useCreatePaymentMethodSetupSession(redirect);
+  const setup = useCreatePaymentMethodSetupSession(redirect ?? undefined);
   const [move, setMove] = useState<PlanMove | null>(null);
   const [awaitingCard, setAwaitingCard] = useState(false);
 
@@ -246,7 +250,7 @@ export function PlanSection({
         isSubmitting={changer.isSubmitting || canceler.isSubmitting || setup.isSubmitting}
         error={moveError}
         onConfirm={confirm}
-        onAddPaymentMethod={addPaymentMethod}
+        onAddPaymentMethod={redirect === null ? null : addPaymentMethod}
         onClose={close}
       />
     </section>

@@ -5,8 +5,9 @@
 // made it when, the on/off switch, the chat link's menu (Edit, Reset link
 // on a public link, Delete), given the agent's versions which version it
 // runs with Change version, then Conversations (on a public link this
-// edition serves) and Copy link. A public link on an edition that can't
-// serve one (stigmer/stigmer#3071) says so.
+// edition serves) and, when the host knows the link's address, Copy link.
+// A public link on an edition that can't serve one (stigmer/stigmer#3071)
+// says so.
 // It renders in the frame every channel card shares (ChannelCardFrame); a
 // chat link can always serve, so the switch is always there for an editor.
 
@@ -43,9 +44,11 @@ export interface ChatLinkCardProps {
   /**
    * Builds the absolute public chat URL from the channel's id; the host
    * owns its public origin. Absent, the copied link is the relative
-   * `/chat/<channel id>`.
+   * `/chat/<channel id>`. `null` when the host knows no address the link
+   * opens at: the card then offers no Copy link, and the dialog behind Edit
+   * says where to copy it.
    */
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   /** Opens the chat-link dialog on this link. */
   readonly onEditClick: () => void;
   /** Asks to delete this link (the panel confirms). */
@@ -122,13 +125,10 @@ export function ChatLinkCard({
   // audience is gated by membership, not the token): a secret, so the card
   // never shows it.
   const copyUrl = (() => {
-    const base = buildChatLinkUrl ? buildChatLinkUrl(id) : chatPath(id);
+    if (buildChatLinkUrl === null) return null;
+    const base = (buildChatLinkUrl ?? chatPath)(id);
     return audience === "org" ? base : appendLinkToken(base, webLinkTokenOf(channel));
   })();
-
-  const handleCopyLink = useCallback(() => {
-    void copy(copyUrl, "Link");
-  }, [copy, copyUrl]);
 
   // On/off names `spec.enabled` alone, so the switch can never wipe
   // origins, messages, credential bindings or an API-set run override.
@@ -188,15 +188,17 @@ export function ChatLinkCard({
               Conversations
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="xs"
-            icon={<Copy className="stg:size-3" aria-hidden="true" />}
-            onClick={handleCopyLink}
-            aria-label={`Copy link for ${name}`}
-          >
-            Copy link
-          </Button>
+          {copyUrl !== null && (
+            <Button
+              variant="outline"
+              size="xs"
+              icon={<Copy className="stg:size-3" aria-hidden="true" />}
+              onClick={() => void copy(copyUrl, "Link")}
+              aria-label={`Copy link for ${name}`}
+            >
+              Copy link
+            </Button>
+          )}
         </>
       }
       controls={
