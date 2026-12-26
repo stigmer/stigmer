@@ -75,6 +75,8 @@ import { InteractionMode, RunControlSignal, RunPhase } from "@stigmer/apis/ai/st
 import { isPlanFileName, PLAN_STAGING_FILE, planFileName } from "../../shared/plan-file.js";
 import { getPlatformDir } from "../../shared/workspace/platform-dir.js";
 import { acquireWorkspaceLock } from "../../shared/workspace/workspace-lock.js";
+import type { JsonObject } from "@bufbuild/protobuf";
+import { extractStructuredOutput } from "../../shared/extract-structured-output.js";
 import { CANCELLATION_PULSE_MS, startHeartbeat } from "../../shared/heartbeat.js";
 
 vi.mock("../../client/stigmer-client.js", async () =>
@@ -84,6 +86,8 @@ vi.mock("../../shared/heartbeat.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../shared/heartbeat.js")>();
   return { ...actual, startHeartbeat: vi.fn(actual.startHeartbeat) };
 });
+// The LLM tier calls a real model, so it answers nothing here.
+vi.mock("../../shared/extract-structured-output.js", () => ({ extractStructuredOutput: vi.fn(async () => undefined) }));
 
 import {
   ScriptedClock,
@@ -548,6 +552,79 @@ describe("run-turn: the fake adapter through the real runtime", () => {
       expect(slimOf(subject, first).phase).toBe("RUN_COMPLETED");
       expect(driver.record.lastFullRows?.structuredOutput, "resolved on the completion write").toEqual({ answer: 42 });
       expect(driver.record.lastFullRows?.fileReviewEventStream?.events.map((e) => e.payload.case)).toEqual(["baselineCaptured", "candidateCaptured"]);
+    });
+
+    describe("JSON found in the final text is checked against the schema", () => {
+      const structuredOutputSchema = { type: "object", properties: { answer: { type: "number" } }, required: ["answer"] };
+
+      async function answerWith(id: string, text: string, schema: JsonObject = structuredOutputSchema) {
+        clock.reset();
+        vi.mocked(extractStructuredOutput).mockClear();
+        const log = vi.spyOn(console, "log");
+        try {
+          const driver = new RuntimeExecutionDriver(harness, id, { structuredOutputSchema: schema });
+          const ended = await driver.turn([scenario.say(text)]);
+          expect(slimOf(subject, ended).phase, "the run completes with its text either way").toBe("RUN_COMPLETED");
+          const refusals = log.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("structured output refused"));
+          return { structuredOutput: driver.record.lastFullRows?.structuredOutput, refusals };
+        } finally {
+          log.mockRestore();
+        }
+      }
+
+      it.each([
+        ["of the wrong type", "fake-structured-type", '{"answer": "forty-two"}'],
+        ["without a required field", "fake-structured-missing", '{"reply": 42}'],
+      ])("a value %s is refused, and the LLM tier is asked", async (_what, id, text) => {
+        const { structuredOutput, refusals } = await answerWith(id, text);
+        expect(structuredOutput).toBeUndefined();
+        expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
+        expect(refusals).toHaveLength(1);
+      });
+
+      it("a value that matches is reported, and the LLM tier is not asked", async () => {
+        const { structuredOutput, refusals } = await answerWith("fake-structured-match", '{"answer": 42}');
+        expect(structuredOutput).toEqual({ answer: 42 });
+        expect(extractStructuredOutput).not.toHaveBeenCalled();
+        expect(refusals).toEqual([]);
+      });
+
+      it("a schema whose root is not declared an object is checked against the bare value", async () => {
+        const untyped = { properties: { answer: { type: "number" } }, required: ["answer"] };
+        const matching = await answerWith("fake-structured-untyped", '{"answer": 42}', untyped);
+        expect(matching.structuredOutput, "stored as found, not under the form's wrapper").toEqual({ answer: 42 });
+        expect(extractStructuredOutput).not.toHaveBeenCalled();
+
+        const broken = await answerWith("fake-structured-list", '["four"]', { type: "array", items: { type: "number" } });
+        expect(broken.structuredOutput).toBeUndefined();
+        expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
+        expect(broken.refusals).toHaveLength(1);
+      });
+
+      it("a schema whose root is a $ref is checked with its $defs in place", async () => {
+        const schema = { $ref: "#/$defs/A", $defs: { A: structuredOutputSchema } };
+        const matching = await answerWith("fake-structured-ref", '{"answer": 42}', schema);
+        expect(matching.structuredOutput).toEqual({ answer: 42 });
+        expect(extractStructuredOutput).not.toHaveBeenCalled();
+
+        const broken = await answerWith("fake-structured-ref-broken", '{"answer": "forty-two"}', schema);
+        expect(broken.structuredOutput).toBeUndefined();
+        expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
+        expect(broken.refusals).toHaveLength(1);
+      });
+
+      it("a schema the validator cannot read is logged, and the run completes without structured output", async () => {
+        const schema = { type: "object", properties: { p: { type: "string", pattern: "^[\\w-.]+$" } } };
+        const error = vi.spyOn(console, "error");
+        try {
+          const { structuredOutput } = await answerWith("fake-structured-unreadable", '{"p": "a"}', schema);
+          expect(structuredOutput).toBeUndefined();
+          const failures = error.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("structured output extraction FAILED"));
+          expect(failures).toHaveLength(1);
+        } finally {
+          error.mockRestore();
+        }
+      });
     });
   });
 
