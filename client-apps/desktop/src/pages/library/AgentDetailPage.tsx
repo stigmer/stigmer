@@ -10,17 +10,9 @@ import {
   useResolveRunSession,
 } from "@stigmer/react-sdk";
 import { buildChatUrl } from "@stigmer/client";
-import { CONSOLE_URL } from "../../config";
 import { useCanonicalDetailSlug } from "./canonical-slug";
 import { agentSessionUrl, useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
-
-/**
- * Chat links must be reachable by anyone, so they point at the public
- * web console — never the desktop app's own Tauri origin.
- */
-function buildChatLinkUrl(channelId: string): string {
-  return buildChatUrl(CONSOLE_URL, channelId);
-}
+import { useWebConsoleUrl } from "../../journey/web-console";
 
 export default function AgentDetailPage() {
   const { org, slug } = useParams<{ org: string; slug: string }>();
@@ -53,17 +45,33 @@ export default function AgentDetailPage() {
   }
   const journeyLinks = useJourneyLinks();
 
+  // Chat links must be reachable by anyone, so they point at the public web
+  // console, never the desktop app's own Tauri origin; `null` when the app
+  // knows no web console for the chosen server.
+  const consoleUrl = useWebConsoleUrl();
+  const buildChatLinkUrl = useMemo(
+    () => (consoleUrl === null ? null : (channelId: string) => buildChatUrl(consoleUrl, channelId)),
+    [consoleUrl],
+  );
+
   // Tauri's Wry webview blocks window.open(), so the OAuth popup flow
   // cannot run in-app (the same posture as MCP OAuth, which is web-only).
   // Redirect-style connects (Slack) hand off to the web console in the
   // system browser, landing on this agent's Where it runs → Channels via the ?tab=
   // deep link. Direct-install providers (WhatsApp) never invoke this —
-  // the panel runs their flow in-app, popup-free.
-  const handleConnectExternal = useCallback(() => {
-    void invoke("open_auth_in_browser", {
-      authUrl: `${CONSOLE_URL}/library/agents/${org}/${slug}?tab=channels`,
-    });
-  }, [org, slug]);
+  // the panel runs their flow in-app, popup-free. With no web console known
+  // for the chosen server there is nowhere to hand off to: `null`.
+  const handleConnectExternal = useMemo(
+    () =>
+      consoleUrl === null
+        ? null
+        : () => {
+            void invoke("open_auth_in_browser", {
+              authUrl: `${consoleUrl}/library/agents/${org}/${slug}?tab=channels`,
+            });
+          },
+    [consoleUrl, org, slug],
+  );
 
   useEffect(() => () => setLabel(null), [setLabel]);
 

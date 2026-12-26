@@ -34,9 +34,13 @@ export interface BillingSectionProps {
    * portal). Absent, this window navigates to them and Stripe
    * returns to this origin's `/settings/billing`. A desktop host opens the
    * system browser and names the web console's billing page instead; its
-   * reads refresh when the window regains focus.
+   * reads refresh when the window regains focus. `null` when this host
+   * knows no page Stripe can return to (a desktop app connected to a server
+   * whose web console it does not know): the plan, the period's cost and
+   * the card still show, and each act that would leave for Stripe is
+   * replaced by where to do it.
    */
-  readonly redirect?: BillingRedirect;
+  readonly redirect?: BillingRedirect | null;
   /** Additional CSS class names. */
   readonly className?: string;
 }
@@ -112,13 +116,15 @@ function BillingContent({
   billedToParent: string | undefined;
   resumePlanId?: string;
   onResumeHandled?: () => void;
-  redirect?: BillingRedirect;
+  redirect?: BillingRedirect | null;
 }) {
+  // Both a host that opens Stripe elsewhere and one that sends the person to
+  // a browser (`null`) see the card change outside this window.
   const { account, isLoading, error, refetch } = useBillingAccount(orgId, {
-    refetchOnWindowFocus: redirect?.openUrl !== undefined,
+    refetchOnWindowFocus: redirect === null || redirect?.openUrl !== undefined,
   });
-  const { openPortal, isLoading: isPortalLoading } = useCreateBillingPortalSession(redirect);
-  const setup = useCreatePaymentMethodSetupSession(redirect);
+  const { openPortal, isLoading: isPortalLoading } = useCreateBillingPortalSession(redirect ?? undefined);
+  const setup = useCreatePaymentMethodSetupSession(redirect ?? undefined);
 
   if (isLoading) {
     return <SettingsSkeleton variant="figures" label="Loading billing" />;
@@ -149,7 +155,7 @@ function BillingContent({
         paymentMethod={account.defaultPaymentMethod}
         accountStatus={account.status}
         isPortalLoading={isPortalLoading}
-        onManage={() => openPortal(orgId)}
+        onManage={redirect === null ? null : () => openPortal(orgId)}
         onAdd={() => {
           setup.addPaymentMethod(orgId).catch(() => undefined);
         }}

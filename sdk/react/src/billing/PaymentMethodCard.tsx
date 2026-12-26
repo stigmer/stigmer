@@ -4,6 +4,7 @@ import { Button } from "../button/Button.js";
 import { Card } from "../internal/surface/Card.js";
 import type { PaymentMethodSummary } from "@stigmer/apis/ai/stigmer/billing/v1/billing_account_pb";
 import { BillingAccountStatus } from "@stigmer/apis/ai/stigmer/billing/v1/enum_pb";
+import { NO_KNOWN_BILLING_CONSOLE } from "./redirect.js";
 
 /** Props for {@link PaymentMethodCard}. */
 export interface PaymentMethodCardProps {
@@ -13,8 +14,12 @@ export interface PaymentMethodCardProps {
   readonly accountStatus: BillingAccountStatus;
   /** `true` while the portal session is being created. */
   readonly isPortalLoading?: boolean;
-  /** Called when the user clicks "Manage payment methods". */
-  readonly onManage: () => void;
+  /**
+   * Called when the user clicks "Manage payment methods". `null` when the
+   * host knows no page Stripe can return to: the card then has no action,
+   * adding included, and says where to change it.
+   */
+  readonly onManage: (() => void) | null;
   /**
    * Called when the user clicks "Add payment method" with none on file:
    * the host opens Stripe's page to save a card without a charge. Absent,
@@ -88,7 +93,7 @@ export function PaymentMethodCard({
         <h3 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">
           Payment method
         </h3>
-        {hasPm && (
+        {hasPm && onManage !== null && (
           <Button
             variant="outline"
             size="xs"
@@ -121,7 +126,7 @@ export function PaymentMethodCard({
             No payment method on file. A saved card is needed to subscribe to
             a plan; each period&apos;s invoice is charged to it.
           </p>
-          {onAdd && (
+          {onAdd && onManage !== null && (
             <Button
               variant="ghost"
               size="xs"
@@ -134,6 +139,9 @@ export function PaymentMethodCard({
             </Button>
           )}
         </div>
+      )}
+      {onManage === null && (
+        <p className="stg:mt-2 stg:text-xs stg:text-muted-foreground">{NO_KNOWN_BILLING_CONSOLE}</p>
       )}
     </Card>
   );

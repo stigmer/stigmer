@@ -65,6 +65,10 @@ const CHAT_LINK_TABS: readonly TabItem[] = [
 /** The tabs where public chat links can't be served: embedding serves anonymous visitors, so no Embed. */
 const MEMBERS_ONLY_TABS: readonly TabItem[] = CHAT_LINK_TABS.filter((tab) => tab.id !== "embed");
 
+/** In place of the link and the embed line when the host knows no address for them. */
+const NO_KNOWN_CONSOLE =
+  "This app doesn't know your server's web console. Open this agent there in a browser to copy its chat link.";
+
 const PRODUCT_USERS_DOCS_URL =
   "https://stigmer.ai/docs/guides/authentication/product-users";
 
@@ -90,9 +94,12 @@ export interface ChatLinkDialogProps {
    * differ from the rendering origin — e.g. the desktop app). It receives
    * the web channel's id (`metadata.id`), the one identity a link
    * carries. When omitted, falls back to the relative path
-   * `/chat/<channel id>`.
+   * `/chat/<channel id>`. `null` when this host knows no address the link
+   * opens at (a desktop app connected to a server whose web console it does
+   * not know): the dialog then shows no link and no embed line, and sends
+   * the person to that server's web console for them.
    */
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   /**
    * Called after any change to the chat link is persisted. Hosts
    * typically pass the channel list's `refetch`.
@@ -202,7 +209,7 @@ function ChatLinkDialogBody({
 }: {
   readonly agent: Agent;
   readonly channel: Channel | null;
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   readonly onChannelsChanged?: () => void;
   readonly onClose: () => void;
   /** Heading id minted by the outer dialog for its aria-labelledby. */
@@ -506,7 +513,7 @@ function ChatLinkForm({
 }: {
   readonly agent: Agent;
   readonly initialChannel: Channel;
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   readonly onChannelsChanged?: () => void;
 }) {
   const agentName = agent.metadata?.name || (agent.metadata?.slug ?? "");
@@ -609,13 +616,14 @@ function ChatLinkForm({
   const mode = useDeploymentMode();
   const publicLinks = publicChatLinksAvailable(mode);
   // Hosts build the base URL; the token rides it only on public chat links
-  // (org-audience access is gated by membership, not the link token).
-  const baseLinkUrl = buildChatLinkUrl
-    ? buildChatLinkUrl(channelId)
-    : chatPath(channelId);
-  const linkUrl = isOrgAudience
-    ? baseLinkUrl
-    : appendLinkToken(baseLinkUrl, linkToken);
+  // (org-audience access is gated by membership, not the link token). A
+  // host that knows no address (`null`) gets no link, never a relative one.
+  const baseLinkUrl =
+    buildChatLinkUrl === null ? null : (buildChatLinkUrl ?? chatPath)(channelId);
+  const linkUrl =
+    baseLinkUrl === null || isOrgAudience
+      ? baseLinkUrl
+      : appendLinkToken(baseLinkUrl, linkToken);
 
   return (
     <>
@@ -862,7 +870,8 @@ function LinkTab({
   isRotating,
   onResetLink,
 }: {
-  readonly linkUrl: string;
+  /** `null` when the host knows no address for the link. */
+  readonly linkUrl: string | null;
   readonly org: string;
   readonly agent: Agent;
   readonly agentVersion: string;
@@ -882,13 +891,17 @@ function LinkTab({
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-4">
-      <CopyField
-        label={isOrgAudience ? "Member chat link" : "Public chat link"}
-        value={linkUrl}
-        copyLabel="Link"
-        disabled={!enabled}
-        openHref={enabled ? linkUrl : undefined}
-      />
+      {linkUrl === null ? (
+        <NoKnownConsole />
+      ) : (
+        <CopyField
+          label={isOrgAudience ? "Member chat link" : "Public chat link"}
+          value={linkUrl}
+          copyLabel="Link"
+          disabled={!enabled}
+          openHref={enabled ? linkUrl : undefined}
+        />
+      )}
       {!enabled && <PausedLinkHint subject="this link" />}
 
       {isOrgAudience ? (
@@ -1095,7 +1108,8 @@ function EmbedTab({
   isPending,
   commit,
 }: {
-  readonly linkUrl: string;
+  /** `null` when the host knows no address for the link. */
+  readonly linkUrl: string | null;
   readonly channelId: string;
   readonly agentName: string;
   readonly linkToken: string;
@@ -1109,7 +1123,9 @@ function EmbedTab({
 }) {
   const scriptSnippet = useMemo(
     () =>
-      buildEmbedSnippet(appOriginFrom(linkUrl), channelId, linkToken || undefined),
+      linkUrl === null
+        ? null
+        : buildEmbedSnippet(appOriginFrom(linkUrl), channelId, linkToken || undefined),
     [linkUrl, channelId, linkToken],
   );
 
@@ -1131,13 +1147,17 @@ function EmbedTab({
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-4">
-      <CopyField
-        label="Embed on your site"
-        value={scriptSnippet}
-        copyLabel="Embed code"
-        disabled={!enabled}
-        multiline
-      />
+      {scriptSnippet === null ? (
+        <NoKnownConsole />
+      ) : (
+        <CopyField
+          label="Embed on your site"
+          value={scriptSnippet}
+          copyLabel="Embed code"
+          disabled={!enabled}
+          multiline
+        />
+      )}
       {!enabled && <PausedLinkHint subject="this embed" />}
       <p className="stg:text-xs stg:text-muted-foreground">
         The widget hides itself on sites that aren&apos;t allowed to embed
@@ -1146,11 +1166,13 @@ function EmbedTab({
 
       <OriginsEditor draft={draft} isPending={isPending} commit={commit} />
 
-      <IframeAlternative
-        linkUrl={linkUrl}
-        agentName={agentName}
-        enabled={enabled}
-      />
+      {linkUrl !== null && (
+        <IframeAlternative
+          linkUrl={linkUrl}
+          agentName={agentName}
+          enabled={enabled}
+        />
+      )}
     </div>
   );
 }
@@ -1537,6 +1559,11 @@ function DeveloperTab({ agent }: { readonly agent: { readonly org: string; reado
 // ---------------------------------------------------------------------------
 // Copy field — labeled value with copy (and optional open) affordances
 // ---------------------------------------------------------------------------
+
+/** Stands where the link or the embed line would, when the host knows no address for them. */
+function NoKnownConsole() {
+  return <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{NO_KNOWN_CONSOLE}</p>;
+}
 
 /** Opens the chat link in a new tab, as the hand-drawn Open link did. */
 const newTabLink: RenderLink = ({ href, className, children }) => (
