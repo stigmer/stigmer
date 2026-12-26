@@ -80,7 +80,7 @@ function deps(client: SignInClient, overrides: Partial<SignInDeps> = {}): SignIn
     serverName: "linear",
     rerun: "stigmer connect plugin linear",
     org: "acme",
-    consoleURL: "https://app.stigmer.ai",
+    consoleURL: () => "https://app.stigmer.ai",
     probeLocalConsole: false,
     canOpenBrowser: () => true,
     sleep: async () => {},

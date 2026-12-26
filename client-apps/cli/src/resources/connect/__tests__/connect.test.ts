@@ -126,7 +126,7 @@ function options(overrides: Partial<ConnectOptions> = {}): ConnectOptions {
     org: "acme",
     timeoutMs: 10_000,
     dryRun: false,
-    consoleURL: "https://app.stigmer.ai",
+    consoleURL: () => "https://app.stigmer.ai",
     probeLocalConsole: false,
     canSignIn: false,
     ...overrides,
@@ -225,7 +225,7 @@ describe("connectPlugin: a sign-in on a terminal", () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     const err = await connectPlugin(
       client,
-      options({ canSignIn: true, probeLocalConsole: true, consoleURL: "http://127.0.0.1:1" }),
+      options({ canSignIn: true, probeLocalConsole: true, consoleURL: () => "http://127.0.0.1:1" }),
     ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
     expect(String((err as Error).message)).toContain(

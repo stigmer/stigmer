@@ -7,7 +7,7 @@
 // a sign-in's token set, selfhost entries an endpoint and a sign-in or an
 // api_key.
 
-import { CliExitError, ExitCode } from "../errors/index.js";
+import { CliExitError, ExitCode, UsageError } from "../errors/index.js";
 import { SERVER_PORT } from "../local/constants.js";
 import type { ServerAddress } from "../runtime.js";
 import { type Config, activeBackend } from "./config.js";
@@ -111,12 +111,15 @@ export function resolveOrganization(config: Config, flagOrg?: string): string {
 /**
  * Resolve the web console URL:
  *   1. `STIGMER_CONSOLE_URL` (explicit override)
- *   2. local daemon → `http://localhost:{SERVER_PORT}` — the server's own
+ *   2. `STIGMER_SERVER_ADDRESS` naming Stigmer Cloud's API or the local daemon
+ *      (the console is known for those two; any other server is refused —
+ *      the CLI cannot guess its console address)
+ *   3. local daemon → `http://localhost:{SERVER_PORT}` — the server's own
  *      unified port serves the console (one origin for UI and
  *      API)
- *   3. selfhost → the entry's endpoint on the same one-origin rule
+ *   4. selfhost → the entry's endpoint on the same one-origin rule
  *      (https for :443, http otherwise)
- *   4. cloud → {@link DEFAULT_CLOUD_CONSOLE_URL}
+ *   5. cloud → {@link DEFAULT_CLOUD_CONSOLE_URL}
  *
  * The console origin is also the app origin that serves the hosted chat
  * page (`/chat/<share id>`) and the embed loader (`/embed.js`), so
@@ -129,6 +132,15 @@ export function resolveConsoleURL(
 ): string {
   const override = env.STIGMER_CONSOLE_URL;
   if (override !== undefined && override !== "") return override;
+  const serverOverride = env.STIGMER_SERVER_ADDRESS;
+  if (serverOverride !== undefined && serverOverride !== "") {
+    if (serverOverride === DEFAULT_CLOUD_ENDPOINT) return DEFAULT_CLOUD_CONSOLE_URL;
+    if (serverOverride === DEFAULT_LOCAL_ENDPOINT) return `http://localhost:${SERVER_PORT}`;
+    throw new UsageError(
+      `STIGMER_SERVER_ADDRESS names ${serverOverride}, and the CLI does not know this server's console address\n\n` +
+        "Set STIGMER_CONSOLE_URL to it (for example https://console.example.com) and run this again.",
+    );
+  }
   const { entry } = activeBackend(config);
   if (entry === undefined) return `http://localhost:${SERVER_PORT}`;
   if (entry.type === "selfhost") {
@@ -141,12 +153,13 @@ export function resolveConsoleURL(
 
 /**
  * The console's address when the CLI knows it for certain, or `undefined`:
- * the `STIGMER_CONSOLE_URL` override, or Stigmer Cloud's own console for a
- * `cloud` entry that talks to Stigmer Cloud's own API. Where a person is sent
- * to a page, a guess must not stand in for it: a hosted deployment registered
- * by its API address (an address entry, or a `cloud` entry given another
- * endpoint) can serve its console from another origin, so the rule
- * {@link resolveConsoleURL} applies there would name the wrong host.
+ * the `STIGMER_CONSOLE_URL` override; Stigmer Cloud's console when
+ * `STIGMER_SERVER_ADDRESS` names Stigmer Cloud's API; or Stigmer Cloud's own
+ * console for a `cloud` entry that talks to Stigmer Cloud's own API. Where a
+ * person is sent to a page, a guess must not stand in for it: a hosted
+ * deployment registered by its API address (an address entry, or a `cloud`
+ * entry given another endpoint) can serve its console from another origin, so
+ * the rule {@link resolveConsoleURL} applies there would name the wrong host.
  */
 export function knownConsoleURL(
   config: Config,
@@ -154,10 +167,14 @@ export function knownConsoleURL(
 ): string | undefined {
   const override = env.STIGMER_CONSOLE_URL;
   if (override !== undefined && override !== "") return override;
+  const serverOverride = env.STIGMER_SERVER_ADDRESS;
+  if (serverOverride !== undefined && serverOverride !== "") {
+    if (serverOverride === DEFAULT_CLOUD_ENDPOINT) return DEFAULT_CLOUD_CONSOLE_URL;
+    return undefined;
+  }
   const { entry } = activeBackend(config);
   if (entry?.type !== "cloud") return undefined;
-  const serverOverride = env.STIGMER_SERVER_ADDRESS ?? "";
-  const endpoint = serverOverride !== "" ? serverOverride : (entry.endpoint ?? "");
+  const endpoint = entry.endpoint ?? "";
   return endpoint === "" || endpoint === DEFAULT_CLOUD_ENDPOINT ? DEFAULT_CLOUD_CONSOLE_URL : undefined;
 }
 

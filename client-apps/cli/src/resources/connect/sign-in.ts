@@ -68,8 +68,8 @@ export interface SignInDeps {
   /** The command that runs this sign-in again, for guidance. */
   readonly rerun: string;
   readonly org: string;
-  /** The web console origin (resolveConsoleURL over the caller's config). */
-  readonly consoleURL: string;
+  /** Returns the web console origin. Resolved only when a sign-in runs. */
+  readonly consoleURL: () => string;
   /** Probe the console before opening the browser (local daemon only). */
   readonly probeLocalConsole: boolean;
   /** The login key a pasted key may be saved under, when the server accepts one. */
@@ -93,9 +93,10 @@ export interface SignInDeps {
  */
 export async function runSignIn(deps: SignInDeps): Promise<void> {
   const log = deps.log ?? stderrLog;
+  const consoleURL = deps.consoleURL();
   if (deps.probeLocalConsole) {
     const probe = deps.probeConsole ?? probeWebConsole;
-    if (!(await probe(deps.consoleURL))) throw consoleUnavailableError(deps);
+    if (!(await probe(consoleURL))) throw consoleUnavailableError(deps);
   }
 
   const started = await deps.client.vault.startSignIn(

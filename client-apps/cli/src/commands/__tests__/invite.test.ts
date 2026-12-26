@@ -183,6 +183,13 @@ describe("stigmer invite", () => {
     expect(stderr).not.toContain("STIGMER_CONSOLE_URL");
   });
 
+  it("links to Stigmer Cloud's console when STIGMER_SERVER_ADDRESS names Stigmer Cloud's API with nothing saved", async () => {
+    server.config = { backend: {}, current_backend: "local" };
+    vi.stubEnv("STIGMER_SERVER_ADDRESS", "api.stigmer.ai:443");
+    await invite();
+    expect(stdout).toBe("https://app.stigmer.ai/invite/tok3n\n");
+  });
+
   it("makes no invitation when the console's address would be a wrong guess: a cloud entry's other endpoint, or an overridden server", async () => {
     server.config = { ...CLOUD, backends: { cloud: { type: "cloud", token: "test-token", endpoint: "api.other.example:443" } } };
     await expect(invite()).rejects.toMatchObject({ exitCode: 2, message: expect.stringContaining("STIGMER_CONSOLE_URL") as string });

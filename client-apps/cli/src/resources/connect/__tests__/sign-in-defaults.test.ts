@@ -72,7 +72,7 @@ function deps(client: SignInClient, overrides: Partial<SignInDeps> = {}): SignIn
     serverName: "linear",
     rerun: "stigmer connect plugin linear",
     org: "acme",
-    consoleURL: "http://127.0.0.1:1",
+    consoleURL: () => "http://127.0.0.1:1",
     probeLocalConsole: false,
     ...overrides,
   };
@@ -188,7 +188,7 @@ describe("the local console probe", () => {
     setPlatform("aix");
     const consoleURL = await listen(500);
     const { client, reads } = fakeClient(1);
-    await runSignIn(deps(client, { consoleURL, probeLocalConsole: true, sleep: async () => {} }));
+    await runSignIn(deps(client, { consoleURL: () => consoleURL, probeLocalConsole: true, sleep: async () => {} }));
     expect(reads()).toBe(1);
   });
 
@@ -199,7 +199,7 @@ describe("the local console probe", () => {
     await new Promise<void>((resolve) => listening?.close(() => resolve()));
 
     const { client, reads } = fakeClient(1);
-    const err = await runSignIn(deps(client, { consoleURL, probeLocalConsole: true })).catch((e: unknown) => e);
+    const err = await runSignIn(deps(client, { consoleURL: () => consoleURL, probeLocalConsole: true })).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
     expect((err as Error).message).toContain("returns to the web console, which is not running for this local backend");
     expect(reads()).toBe(0);

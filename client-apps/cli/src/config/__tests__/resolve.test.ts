@@ -21,6 +21,7 @@ const ENV_KEYS = [
   "STIGMER_SERVER_ADDRESS",
   "STIGMER_API_KEY",
   "STIGMER_ORG",
+  "STIGMER_CONSOLE_URL",
 ] as const;
 
 afterEach(() => {
@@ -209,6 +210,39 @@ describe("resolveConsoleURL", () => {
       ),
     ).toBe("https://stigmer.example.com");
   });
+
+  it("uses the cloud console when STIGMER_SERVER_ADDRESS names Stigmer Cloud's API, with no saved backend", () => {
+    expect(
+      resolveConsoleURL(localConfig(), {
+        STIGMER_SERVER_ADDRESS: "api.stigmer.ai:443",
+      } as NodeJS.ProcessEnv),
+    ).toBe(DEFAULT_CLOUD_CONSOLE_URL);
+  });
+
+  it("uses the local console when STIGMER_SERVER_ADDRESS names localhost:7234", () => {
+    expect(
+      resolveConsoleURL(cloudConfig(), {
+        STIGMER_SERVER_ADDRESS: "localhost:7234",
+      } as NodeJS.ProcessEnv),
+    ).toBe("http://localhost:7234");
+  });
+
+  it("refuses when STIGMER_SERVER_ADDRESS names another server", () => {
+    expect(() =>
+      resolveConsoleURL(cloudConfig(), {
+        STIGMER_SERVER_ADDRESS: "staging.example.com:7234",
+      } as NodeJS.ProcessEnv),
+    ).toThrow(/does not know this server's console address/);
+  });
+
+  it("STIGMER_CONSOLE_URL wins over STIGMER_SERVER_ADDRESS", () => {
+    expect(
+      resolveConsoleURL(localConfig(), {
+        STIGMER_SERVER_ADDRESS: "staging.example.com:7234",
+        STIGMER_CONSOLE_URL: "https://console.example",
+      } as NodeJS.ProcessEnv),
+    ).toBe("https://console.example");
+  });
 });
 
 describe("ensureAuthenticated", () => {
@@ -265,5 +299,32 @@ describe("knownConsoleURL", () => {
   it("knows no console for an address entry or the local daemon, where it would only guess", () => {
     expect(knownConsoleURL(selfhostConfig(), {} as NodeJS.ProcessEnv)).toBeUndefined();
     expect(knownConsoleURL(localConfig(), {} as NodeJS.ProcessEnv)).toBeUndefined();
+  });
+
+  it("knows the cloud console when STIGMER_SERVER_ADDRESS names Stigmer Cloud's API, with no saved backend", () => {
+    expect(
+      knownConsoleURL(localConfig(), { STIGMER_SERVER_ADDRESS: "api.stigmer.ai:443" } as NodeJS.ProcessEnv),
+    ).toBe(DEFAULT_CLOUD_CONSOLE_URL);
+  });
+
+  it("knows no console when STIGMER_SERVER_ADDRESS names localhost:7234 (invite/provider-key must refuse, not guess)", () => {
+    expect(
+      knownConsoleURL(cloudConfig(), { STIGMER_SERVER_ADDRESS: "localhost:7234" } as NodeJS.ProcessEnv),
+    ).toBeUndefined();
+  });
+
+  it("knows no console when STIGMER_SERVER_ADDRESS names another server", () => {
+    expect(
+      knownConsoleURL(cloudConfig(), { STIGMER_SERVER_ADDRESS: "staging.example.com:7234" } as NodeJS.ProcessEnv),
+    ).toBeUndefined();
+  });
+
+  it("STIGMER_CONSOLE_URL wins over STIGMER_SERVER_ADDRESS", () => {
+    expect(
+      knownConsoleURL(localConfig(), {
+        STIGMER_SERVER_ADDRESS: "staging.example.com:7234",
+        STIGMER_CONSOLE_URL: "https://console.example",
+      } as NodeJS.ProcessEnv),
+    ).toBe("https://console.example");
   });
 });
