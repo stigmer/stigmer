@@ -20,7 +20,7 @@ export function LibraryBreadcrumb() {
   if (segments.length === 0) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-6 pt-4 sm:pt-2 lg:pt-0">
+    <nav aria-label="Breadcrumb" className="mb-6 mt-4 sm:mt-2 lg:mt-0">
       <ol className="flex items-center gap-1.5 text-sm">
         <li>
           <Link

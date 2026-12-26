@@ -56,6 +56,24 @@ test.describe("KIT-15 the console's pages keep text off borders and apart", () =
     expect(await pageBreaks(page)).toEqual([]);
   });
 
+  test("the agent breadcrumb clears the sidebar button on a phone", async ({ page, stigmerClient }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const agent = await createTestAgent(stigmerClient);
+    try {
+      await page.goto(`/library/agents/${agent.org}/${agent.slug}`);
+      await expect(page.getByRole("button", { name: "Start session" })).toBeVisible({ timeout: 15_000 });
+      await settled(page);
+      const button = page.getByRole("button", { name: "Open sidebar" });
+      const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+      await expect(button).toBeVisible();
+      await expect(breadcrumb).toBeVisible();
+      const bottom = await button.evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(await breadcrumb.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(bottom);
+    } finally {
+      await agent.cleanup();
+    }
+  });
+
   test("an agent's page and each of its tabs", async ({ page, stigmerClient }) => {
     const agent = await createTestAgent(stigmerClient);
     try {

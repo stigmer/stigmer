@@ -46,15 +46,6 @@ beforeEach(() => {
 });
 
 describe("LibraryBreadcrumb", () => {
-  it("reserves room for the fixed sidebar button on narrow agent pages", () => {
-    zone.path = "/library/agents/acme/variance-reporter";
-    render(<LibraryBreadcrumb />);
-    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(nav.classList).toContain("pt-4");
-    expect(nav.classList).toContain("sm:pt-2");
-    expect(nav.classList).toContain("lg:pt-0");
-  });
-
   it("renders nothing at the library root", () => {
     const { container } = render(<LibraryBreadcrumb />);
     expect(container.innerHTML).toBe("");
