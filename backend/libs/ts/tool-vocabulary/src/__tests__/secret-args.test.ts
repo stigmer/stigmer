@@ -30,4 +30,13 @@ describe("isSecretArgKey", () => {
     expect(isSecretArgKey("auth_method")).toBe(false);
     expect(isSecretArgKey("token_count")).toBe(false);
   });
+
+  it("matches compound secret names however they are cased or separated", () => {
+    expect(isSecretArgKey("api_token")).toBe(true);
+    expect(isSecretArgKey("accessToken")).toBe(true);
+    expect(isSecretArgKey("client-secret")).toBe(true);
+    expect(isSecretArgKey("private_key")).toBe(true);
+    expect(isSecretArgKey("primary_key")).toBe(false);
+    expect(isSecretArgKey("sortKey")).toBe(false);
+  });
 });

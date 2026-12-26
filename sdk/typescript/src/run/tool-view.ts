@@ -362,9 +362,13 @@ export function extractShellIntent(
 // ---------------------------------------------------------------------------
 
 /**
- * Tool-argument keys whose top-level values are secrets (stigmer#1119),
- * matched case-insensitively. The runner redacts them on a row's `args`, in
- * its `args_preview` and in an approval message
+ * Tool-argument keys whose top-level values are secrets (stigmer#1119). A
+ * top-level key is secret when its normalised name (camelCase and `-`
+ * folded to `_`, lowercased) is one of these names or ends in a secret
+ * suffix (`_token`, `_secret`, `_key`, `_password`, `_credentials`), so
+ * compound names (`api_token`, `accessToken`, `client-secret`) are covered
+ * too (stigmer#3105). The runner redacts them on a row's `args`, in its
+ * `args_preview` and in an approval message
  * (`backend/services/runner/src/shared/args-preview.ts`,
  * `SENSITIVE_ARG_KEYS`); a surface applies them again because rows persisted
  * before the runner redacted `args` still carry the values. The shared,
@@ -376,12 +380,32 @@ const SECRET_ARG_KEYS: ReadonlySet<string> = new Set([
   "credentials", "auth", "authorization",
 ]);
 
+/** Compound-name endings that mark a secret (`api_token`, `client_secret`). */
+const SECRET_ARG_SUFFIXES = ["_token", "_secret", "_key", "_password", "_credentials"] as const;
+
+/**
+ * `*_key` names that identify a row rather than carry a secret, kept visible
+ * so an approval card still shows which row a tool acts on.
+ */
+const NON_SECRET_KEY_NAMES: ReadonlySet<string> = new Set(["primary_key", "sort_key"]);
+
 /** The value a redacted argument shows; the runner writes the same marker. */
 const REDACTED_ARG_VALUE = "[REDACTED]";
 
+/** Fold a key to the snake_case form the tables above are written in. */
+function normaliseArgKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+    .replace(/-/g, "_")
+    .toLowerCase();
+}
+
 /** Whether a top-level tool-argument key names a secret. See {@link redactSecretArgs}. */
 export function isSecretArgKey(key: string): boolean {
-  return SECRET_ARG_KEYS.has(key.toLowerCase());
+  const name = normaliseArgKey(key);
+  if (NON_SECRET_KEY_NAMES.has(name)) return false;
+  return SECRET_ARG_KEYS.has(name) || SECRET_ARG_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
 /**
