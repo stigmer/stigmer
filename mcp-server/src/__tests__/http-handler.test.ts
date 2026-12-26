@@ -372,6 +372,8 @@ describe("a mounted handler's logger", () => {
     const logger = sink();
     const stderr = vi.spyOn(process.stderr, "write");
     try {
+      // A duplicate info or warn line must reach the spy if routing leaks.
+      configureLogger({ level: "debug", format: "text" });
       const base = await mount(createMcpHttpHandler({
         logger,
         target: { serverAddress: "127.0.0.1:1", apiKey: "" },
@@ -389,6 +391,7 @@ describe("a mounted handler's logger", () => {
       expect(logger.warn).toHaveBeenCalledWith("rpc call failed", expect.anything());
       expect(stderr).not.toHaveBeenCalled();
     } finally {
+      configureLogger({ level: "error", format: "text" });
       stderr.mockRestore();
     }
   });
