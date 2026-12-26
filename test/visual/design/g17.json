@@ -32246,11 +32246,7 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Compare two versions": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Version 3": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148.",
-        "word Version 4": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148.",
-        "word None ran": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Quality, Needs a look didn't load",
@@ -33962,11 +33958,7 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Compare two versions": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Version 3": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148.",
-        "word Version 4": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148.",
-        "word None ran": "When the picture takes its versions from the agent's history while the counts can't be read: it lists the versions the cases ran on and the current one today (agent/quality/QualityPicture.tsx, pictureVersionsOf), so versions 3 and 4, known only from the counts, don't show. Tracked in stigmer#4148."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Quality, Make a case from what the judge found",

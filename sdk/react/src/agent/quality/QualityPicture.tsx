@@ -105,8 +105,9 @@ export interface QualityPictureProps {
 /**
  * The versions the picture can draw, oldest first: every version with an
  * answer or a run that ended with none in the window, every version a case
- * has a result on (so a report that can't be read keeps the cases' grid and
- * Compare), and the current one.
+ * has a result on, and the current one; when the counts can't be read
+ * (`report` is null), the agent's version history as well, so the eval
+ * grid and Compare keep recent versions that had no case results.
  */
 export function pictureVersionsOf(
   report: AgentQualityReport | null,
@@ -115,8 +116,12 @@ export function pictureVersionsOf(
   results: ReadonlyMap<string, VersionEval> = new Map(),
 ): readonly string[] {
   const used = new Set<string>();
-  for (const version of report?.versions ?? []) {
-    if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
+  if (report === null) {
+    for (const entry of versions) if (entry.id !== "") used.add(entry.id);
+  } else {
+    for (const version of report.versions) {
+      if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
+    }
   }
   for (const hash of results.keys()) if (hash !== "") used.add(hash);
   if (current !== "") used.add(current);
@@ -324,7 +329,7 @@ export function QualityPicture({
 
   return (
     <div ref={root} className="stg:flex stg:flex-col stg:rounded-lg stg:border stg:border-border stg:px-4 stg:pb-2 stg:pt-4">
-      {every.length > shown.length && (
+      {reportData !== null && every.length > shown.length && (
         <p className="stg:mb-2 stg:text-xs stg:text-muted-foreground">
           The {shown.length} newest of{" "}
           <button

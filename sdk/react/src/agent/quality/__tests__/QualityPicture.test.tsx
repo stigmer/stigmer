@@ -145,6 +145,23 @@ describe("QualityPicture", () => {
     expect(screen.queryByRole("button", { name: "Version 3" })).toBeNull();
     expect(screen.getByRole("button", { name: "Version 4" })).toBeDefined();
   });
+  it("keeps the five newest versions from history when the counts fail or are too large, without claiming how many were used", () => {
+    const results = new Map<string, VersionEval>([
+      [HASHES[4] ?? "", { rate: null, runId: "evr_5", cases: [own("late-invoice", true)] }],
+      [CURRENT, { rate: null, runId: "evr_6", cases: [own("late-invoice", true)] }],
+    ]);
+    for (const report of [{ kind: "failed" } as const, { kind: "too-large" } as const]) {
+      renderPicture({ report }, results);
+      expect(screen.queryByRole("button", { name: "Version 1" })).toBeNull();
+      for (const label of ["Version 2", "Version 3", "Version 4", "Version 5", "Version 6 \u00b7 current"]) {
+        expect(screen.getByRole("button", { name: label })).toBeTruthy();
+      }
+      expect(screen.queryByText(/^The 5 newest of/)).toBeNull();
+      expect(screen.getAllByText("None ran")).toHaveLength(3);
+      expect(screen.getByRole("button", { name: "Compare two versions" })).toBeTruthy();
+      cleanup();
+    }
+  });
 });
 
 describe("pictureVersionsOf", () => {
@@ -153,9 +170,10 @@ describe("pictureVersionsOf", () => {
       [HASHES[1] ?? "", { rate: null, runId: "evr_2", cases: [own("late-invoice", true)] }],
       [HASHES[3] ?? "", { rate: null, runId: "evr_4", cases: [own("late-invoice", false)] }],
     ]);
-    // No report: the counts couldn't be read, so the cases' versions keep the grid.
-    expect(pictureVersionsOf(null, VERSIONS, CURRENT, results)).toEqual([HASHES[1], HASHES[3], CURRENT]);
-    expect(pictureVersionsOf(null, VERSIONS, CURRENT)).toEqual([CURRENT]);
+    // No report: the counts couldn't be read, so the version history keeps every recent version.
+    expect(pictureVersionsOf(null, VERSIONS, CURRENT, results)).toEqual(HASHES);
+    expect(pictureVersionsOf(null, VERSIONS, CURRENT)).toEqual(HASHES);
+    expect(pictureVersionsOf(null, [], CURRENT, results)).toEqual([HASHES[1], HASHES[3], CURRENT]);
     expect(pictureVersionsOf(REPORT, VERSIONS, CURRENT, results)).toEqual(HASHES);
   });
 });
