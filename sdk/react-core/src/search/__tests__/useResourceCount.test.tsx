@@ -30,7 +30,7 @@ describe("useResourceCount", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.count).toBe(7);
-    expect(query.mock.calls[0][0]).toMatchObject({
+    expect(query.mock.calls[0]![0]).toMatchObject({
       kinds: [ApiResourceKind.agent],
       org: "acme",
       pageSize: 1,
@@ -86,6 +86,6 @@ describe("useResourceCount", () => {
     rerender({ org: "globex" });
 
     await waitFor(() => expect(query).toHaveBeenCalledTimes(2));
-    expect(query.mock.calls[1][0].org).toBe("globex");
+    expect(query.mock.calls[1]![0].org).toBe("globex");
   });
 });

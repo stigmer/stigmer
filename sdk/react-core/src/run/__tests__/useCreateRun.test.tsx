@@ -51,7 +51,7 @@ describe("useCreateRun — run_config and the per-message intents", () => {
       } as Parameters<typeof result.current.create>[0]);
     });
     expect(mockCreate).toHaveBeenCalledTimes(1);
-    return mockCreate.mock.calls[0][0];
+    return mockCreate.mock.calls[0]![0];
   }
 
   it("sends the intents at the top level, outside run_config (the Build-from-plan turn)", async () => {
@@ -116,8 +116,8 @@ describe("useCreateRun — the message's Files", () => {
       await result.current.create({ org: "acme", sessionId: "ses_1", message: "No files", fileIds: [] });
     });
 
-    expect(mockCreate.mock.calls[0][0].fileIds).toEqual(["file_1", "file_2"]);
-    expect(mockCreate.mock.calls[1][0].fileIds).toBeUndefined();
+    expect(mockCreate.mock.calls[0]![0].fileIds).toEqual(["file_1", "file_2"]);
+    expect(mockCreate.mock.calls[1]![0].fileIds).toBeUndefined();
   });
 });
 
@@ -144,7 +144,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
     });
 
     expect(mockCreate).toHaveBeenCalledTimes(1);
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionId).toBeUndefined();
     expect(input.sessionSpec).toMatchObject({
       agentRef: { org: "acme", slug: "site-builder" },
@@ -177,8 +177,8 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    expect(mockCreate.mock.calls[0][0].sessionSpec.fileReview).toBe(true);
-    expect(mockCreate.mock.calls[1][0].sessionSpec.fileReview).toBeUndefined();
+    expect(mockCreate.mock.calls[0]![0].sessionSpec.fileReview).toBe(true);
+    expect(mockCreate.mock.calls[1]![0].sessionSpec.fileReview).toBeUndefined();
   });
 
   it("forwards the app's own tools the conversation declares, and none when it declares none", async () => {
@@ -191,8 +191,8 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       await result.current.create({ org: "acme", message: "Connect it", sessionSpec: {} });
     });
 
-    expect(mockCreate.mock.calls[0][0].sessionSpec.customTools).toEqual([tool]);
-    expect(mockCreate.mock.calls[1][0].sessionSpec.customTools).toBeUndefined();
+    expect(mockCreate.mock.calls[0]![0].sessionSpec.customTools).toEqual([tool]);
+    expect(mockCreate.mock.calls[1]![0].sessionSpec.customTools).toBeUndefined();
   });
 
   it("forwards the conversation's Environment, and names none when none was picked", async () => {
@@ -218,8 +218,8 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    expect(mockCreate.mock.calls[0][0].sessionSpec.environmentRef).toEqual({ org: "acme", slug: "data-science" });
-    expect(mockCreate.mock.calls[1][0].sessionSpec.environmentRef).toBeUndefined();
+    expect(mockCreate.mock.calls[0]![0].sessionSpec.environmentRef).toEqual({ org: "acme", slug: "data-science" });
+    expect(mockCreate.mock.calls[1]![0].sessionSpec.environmentRef).toBeUndefined();
   });
 
   it("leaves harness and executionTarget undefined when not chosen (server decides)", async () => {
@@ -235,7 +235,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionSpec.harness).toBeUndefined();
     expect(input.sessionSpec.executionTarget).toBeUndefined();
   });
@@ -256,7 +256,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionSpec.metadata).toEqual({ "acme/tenant": "t-1" });
   });
 
@@ -276,7 +276,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionSpec.metadata).toEqual({
       "stigmer.ai/session-context": "Role: platform admin",
     });
@@ -302,7 +302,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionSpec.metadata).toEqual({
       "acme/tenant": "t-1",
       "stigmer.ai/session-context": "typed value",
@@ -322,7 +322,7 @@ describe("useCreateRun — one-call session bootstrap (sessionSpec)", () => {
       });
     });
 
-    const input = mockCreate.mock.calls[0][0];
+    const input = mockCreate.mock.calls[0]![0];
     expect(input.sessionSpec.metadata).toBeUndefined();
   });
 
@@ -380,7 +380,7 @@ describe("useCreateRun — supersede link (edit-and-resubmit)", () => {
       });
     });
 
-    expect(mockCreate.mock.calls[0][0].supersedesRunId).toBe("run_old");
+    expect(mockCreate.mock.calls[0]![0].supersedesRunId).toBe("run_old");
   });
 
   it("leaves supersedesRunId undefined for ordinary sends", async () => {
@@ -396,7 +396,7 @@ describe("useCreateRun — supersede link (edit-and-resubmit)", () => {
       });
     });
 
-    expect(mockCreate.mock.calls[0][0].supersedesRunId).toBeUndefined();
+    expect(mockCreate.mock.calls[0]![0].supersedesRunId).toBeUndefined();
   });
 });
 

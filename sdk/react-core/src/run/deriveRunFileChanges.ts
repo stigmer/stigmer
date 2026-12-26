@@ -72,10 +72,13 @@ export function deriveRunFileChanges(
  * A one-change group is returned as-is (the common path, no allocation).
  */
 function netChange(changes: DisplayFileChange[]): DisplayFileChange {
-  if (changes.length === 1) return changes[0];
-
   const first = changes[0];
   const last = changes[changes.length - 1];
+  if (!first || !last) {
+    throw new Error("netChange requires a non-empty change list");
+  }
+  if (changes.length === 1) return first;
+
   const changeType = netChangeType(first, last);
 
   return {

@@ -92,8 +92,8 @@ describe("useSessionFileChanges", () => {
       ]),
     ]);
     expect(r.fileChangeCount).toBe(1);
-    expect(r.fileChanges[0].path).toBe("src/a.ts");
-    expect(r.fileChanges[0].changeType).toBe("modified");
+    expect(r.fileChanges[0]!.path).toBe("src/a.ts");
+    expect(r.fileChanges[0]!.changeType).toBe("modified");
   });
 
   it("net-diffs multiple edits to the same path: first.before -> last.after", () => {
@@ -104,7 +104,7 @@ describe("useSessionFileChanges", () => {
       ]),
     ]);
     expect(r.fileChangeCount).toBe(1);
-    const net = r.fileChanges[0];
+    const net = r.fileChanges[0]!;
     expect(net.before?.body.case === "inline" && net.before.body.value).toBe("v0");
     expect(net.after?.body.case === "inline" && net.after.body.value).toBe("v2");
   });
@@ -116,8 +116,8 @@ describe("useSessionFileChanges", () => {
         captured({ id: "fc2", pathAfter: "src/new.ts", before: "first", after: "second", kind: FileChangeKind.MODIFY }),
       ]),
     ]);
-    expect(r.fileChanges[0].changeType).toBe("added");
-    expect(r.fileChanges[0].after?.body.case === "inline" && r.fileChanges[0].after.body.value).toBe("second");
+    expect(r.fileChanges[0]!.changeType).toBe("added");
+    expect(r.fileChanges[0]!.after?.body.case === "inline" && r.fileChanges[0]!.after.body.value).toBe("second");
   });
 
   it("reconciles modify-then-delete on the same path to deleted", () => {
@@ -127,7 +127,7 @@ describe("useSessionFileChanges", () => {
         captured({ id: "fc2", pathBefore: "src/x.ts", pathAfter: "src/x.ts", before: "b", kind: FileChangeKind.DELETE }),
       ]),
     ]);
-    expect(r.fileChanges[0].changeType).toBe("deleted");
+    expect(r.fileChanges[0]!.changeType).toBe("deleted");
   });
 
   it("reconciles add-then-delete on the same path to deleted (path is not hidden)", () => {
@@ -140,7 +140,7 @@ describe("useSessionFileChanges", () => {
     // A file added and removed within one session still surfaces, as a deletion
     // anchored on the first change's (empty) before — it is not silently dropped.
     expect(r.fileChangeCount).toBe(1);
-    expect(r.fileChanges[0].changeType).toBe("deleted");
+    expect(r.fileChanges[0]!.changeType).toBe("deleted");
   });
 
   it("reconciles rename-then-modify on the same path to renamed, preserving renameFrom", () => {
@@ -150,9 +150,9 @@ describe("useSessionFileChanges", () => {
         captured({ id: "fc2", pathAfter: "src/new-name.ts", before: "a", after: "b", kind: FileChangeKind.MODIFY }),
       ]),
     ]);
-    expect(r.fileChanges[0].changeType).toBe("renamed");
-    expect(r.fileChanges[0].renameFrom).toBe("src/old-name.ts");
-    expect(r.fileChanges[0].after?.body.case === "inline" && r.fileChanges[0].after.body.value).toBe("b");
+    expect(r.fileChanges[0]!.changeType).toBe("renamed");
+    expect(r.fileChanges[0]!.renameFrom).toBe("src/old-name.ts");
+    expect(r.fileChanges[0]!.after?.body.case === "inline" && r.fileChanges[0]!.after.body.value).toBe("b");
   });
 
   it("groups changes across change sets by path (a run's record covers subagents)", () => {
@@ -169,7 +169,7 @@ describe("useSessionFileChanges", () => {
     ];
     const r = run([exec]);
     expect(r.fileChangeCount).toBe(1);
-    const net = r.fileChanges[0];
+    const net = r.fileChanges[0]!;
     expect(net.before?.body.case === "inline" && net.before.body.value).toBe("v0");
     expect(net.after?.body.case === "inline" && net.after.body.value).toBe("v2");
   });
@@ -181,7 +181,7 @@ describe("useSessionFileChanges", () => {
       ]),
     ]);
     expect(r.fileChangeCount).toBe(1);
-    const only = r.fileChanges[0];
+    const only = r.fileChanges[0]!;
     expect(only.path).toBe("src/a.ts");
     expect(only.before?.body.case === "inline" && only.before.body.value).toBe("a");
     expect(only.after?.body.case === "inline" && only.after.body.value).toBe("b");
@@ -219,7 +219,7 @@ describe("useSessionFileChanges", () => {
     ];
     const r = run([exec]);
     expect(r.fileChangeCount).toBe(1);
-    const net = r.fileChanges[0];
+    const net = r.fileChanges[0]!;
     expect(net.before?.body.case === "inline" && net.before.body.value).toBe("v0");
     expect(net.after?.body.case === "inline" && net.after.body.value).toBe("v2");
   });

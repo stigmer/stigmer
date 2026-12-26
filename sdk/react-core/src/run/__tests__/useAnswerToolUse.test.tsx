@@ -40,7 +40,7 @@ describe("useAnswerToolUse", () => {
     });
 
     expect(grantPermission).not.toHaveBeenCalled();
-    expect(confirmToolUse.mock.calls[0][0]).toMatchObject({
+    expect(confirmToolUse.mock.calls[0]![0]).toMatchObject({
       sessionId: "ses_1",
       toolUseId: "tu-1",
       result: "allow",
@@ -57,8 +57,8 @@ describe("useAnswerToolUse", () => {
       await result.current.answerToolUse("ses_1", "tu-2", "deny");
     });
 
-    expect(confirmToolUse.mock.calls[0][0]).toMatchObject({ result: "deny", denyMessage: "use staging" });
-    expect(confirmToolUse.mock.calls[1][0]).toMatchObject({ toolUseId: "tu-2", result: "deny", denyMessage: "" });
+    expect(confirmToolUse.mock.calls[0]![0]).toMatchObject({ result: "deny", denyMessage: "use staging" });
+    expect(confirmToolUse.mock.calls[1]![0]).toMatchObject({ toolUseId: "tu-2", result: "deny", denyMessage: "" });
   });
 
   it("grants through grantPermission", async () => {
@@ -70,7 +70,7 @@ describe("useAnswerToolUse", () => {
     });
 
     expect(confirmToolUse).not.toHaveBeenCalled();
-    expect(grantPermission.mock.calls[0][0]).toMatchObject({ sessionId: "ses_1", toolUseId: "tu-1" });
+    expect(grantPermission.mock.calls[0]![0]).toMatchObject({ sessionId: "ses_1", toolUseId: "tu-1" });
   });
 
   it("tracks the tool use in flight, then releases it", async () => {

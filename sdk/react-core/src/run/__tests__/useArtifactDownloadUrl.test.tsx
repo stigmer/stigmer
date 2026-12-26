@@ -25,7 +25,7 @@ describe("useArtifactDownloadUrl", () => {
 
     await waitFor(() => expect(result.current.url).toBe("https://fresh/1"));
     expect(fn).toHaveBeenCalledTimes(1);
-    const req = fn.mock.calls[0][0];
+    const req = fn.mock.calls[0]![0];
     expect(req.runId).toBe("run_1");
     expect(req.storageKey).toBe("artifacts/run_1/k1");
   });
