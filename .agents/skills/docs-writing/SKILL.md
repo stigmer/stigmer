@@ -196,8 +196,9 @@ audiences with markers or keywords.
 
 An overview file is written in the reference register and the Diátaxis reference
 type: two or three sentences on what the resource is and configures, then one
-minimal, representative YAML example in a standard fenced block (every YAML
-block under `docs/` is contract-validated, so it must apply as written). No
+minimal, representative code block in a standard fenced block (YAML manifest if
+applicable, else an SDK call like TypeScript `create` on `Grant`). Every YAML
+block under `docs/` is contract-validated, so it must apply as written. No
 frontmatter, no metadata, no duplication of what the generated Methods and Types
 sections already say.
 

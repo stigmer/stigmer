@@ -205,8 +205,9 @@ no YAML, dividers or Markdown headers. `make stubs-internal-check` proves no
 
 `<resource>/docs/overview.md` beside the protos is the hand-written first
 section of the kind's generated SDK reference page: two or three sentences on
-what the resource is and configures, then one representative YAML block. Its
-register and shape are in `.agents/skills/docs-writing/SKILL.md` under
+what the resource is and configures, then one representative code block (YAML
+manifest if applicable, else an SDK call like TypeScript `create` on `Grant`).
+Its register and shape are in `.agents/skills/docs-writing/SKILL.md` under
 "Reference pages generated from protos". Twenty-five kinds have one today; a new
 user-facing kind gets one in the same pull request.
 
