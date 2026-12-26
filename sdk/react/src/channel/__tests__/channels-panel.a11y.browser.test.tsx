@@ -90,7 +90,8 @@ describe("Channels tab a11y", () => {
       mode,
       { ...CANVAS, client: client([]) },
     );
-    await screen.findByRole("button", { name: /connect to whatsapp/i });
+    // The empty room names each way; its head keeps Add channel.
+    await screen.findByRole("button", { name: "WhatsApp" });
     await auditA11y(container, `channels empty cloud · ${mode}`);
   });
 
