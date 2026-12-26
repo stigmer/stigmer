@@ -201,6 +201,14 @@ function mcpToolInScope(config: ToolScopeConfig, name: string): boolean | undefi
   return config.platformServerSlugs.has(owner.slug) || config.scope.allowsMcpTool(owner.slug, owner.tool);
 }
 
+/**
+ * The MCP tools among a graph's `toolNames` whose bare name is `bareName` and
+ * which the scope admits, by the names the model is offered them under.
+ */
+export function mcpToolsByBareName(config: ToolScopeConfig, toolNames: readonly string[], bareName: string): string[] {
+  return toolNames.filter((name) => config.mcpIndex.ownerOf(name)?.tool === bareName && mcpToolInScope(config, name) === true);
+}
+
 /** Whether a call may run, by the name the model called. */
 async function callable(config: ToolScopeConfig, request: ToolCallRequest): Promise<boolean> {
   const { scope } = config;

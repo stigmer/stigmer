@@ -792,6 +792,7 @@ export async function buildEngine(
     // deepagents' own test on the backend it is handed, so the hidden
     // `execute` is refused exactly where deepagents hides it (`unbound-tool.ts`).
     runsCommands: isSandboxBackend(fileBackend),
+    toolNames: tools.mcpTools.map((tool) => tool.name),
     turnInput: { channel: sink.input, barriers: inputBarriers },
     loopDetection: { historySize: 20, consecutiveThreshold: 7, totalThreshold: 20 },
     executionBudget: { maxToolRounds: toolRoundLimit, warningPct: 80 },
