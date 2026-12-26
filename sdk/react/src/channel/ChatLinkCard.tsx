@@ -90,7 +90,8 @@ export function ChatLinkCard({
   const mode = useDeploymentMode();
   const publicLinks = publicChatLinksAvailable(mode);
   // Only a guest's conversation carries its link (the guest token's
-  // channel), so only a served public link has conversations to list.
+  // channel), so only a served public link has conversations to list
+  // until a member's is tied to its link too (stigmer/stigmer#4161).
   const listsConversations = audience === "public" && publicLinks;
   // The organization a members' link is for, by name when the page holds it.
   const orgs = useOptionalOrg();
