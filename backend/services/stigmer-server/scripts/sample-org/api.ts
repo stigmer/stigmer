@@ -74,7 +74,8 @@ export interface SampleOrg {
   readonly keys: readonly string[];
 }
 
-const ACME_TEAM = { grace: "member", katherine: "member", build: "member", deploy: "member", reader: "viewer" } as const;
+// The drawing's reader uses the agent without editing it: on the cloud, a member who is not the agent's editor.
+const ACME_TEAM = { grace: "member", katherine: "member", build: "member", deploy: "member", reader: "member" } as const;
 
 /** The four organizations (G2). Acme exists already: the stack's preparation made it, to move it to Business. */
 export const SAMPLE_ORGS: readonly SampleOrg[] = [
@@ -136,7 +137,10 @@ export async function ensureMembers(api: Signers, orgs: OrgIds, say: Say): Promi
     const orgId = orgs[org.slug] ?? "";
     for (const [who, role] of Object.entries(org.members)) {
       const theirs = await api.as(who, OrganizationQueryController).listMine({ pageSize: 200 });
-      if (theirs.entries.some((o) => o.metadata?.id === orgId)) continue;
+      if (theirs.entries.some((o) => o.metadata?.id === orgId)) {
+        await grantRole(api, org.by, orgId, who, role);
+        continue;
+      }
       const invitation = await api.as(org.by, InvitationCommandController).create({
         apiVersion: "iam.stigmer.ai/v1",
         kind: "Invitation",
@@ -146,6 +150,15 @@ export async function ensureMembers(api: Signers, orgs: OrgIds, say: Say): Promi
       await api.as(who, InvitationCommandController).redeem({ token: invitation.status?.token ?? "" });
       say(`${who} joined ${org.name} as ${role}`);
     }
+  }
+}
+
+/** Gives a member their role in the organization; a role already held is kept. */
+async function grantRole(api: Signers, by: string, orgId: string, who: string, role: "admin" | "member" | "viewer"): Promise<void> {
+  try {
+    await api.as(by, GrantCommandController).create({ principal: { kind: "identity_account", id: await accountOf(api, who) }, relation: role, resource: { kind: "organization", id: orgId } });
+  } catch (error) {
+    if (!isCode(error, Code.AlreadyExists)) throw error;
   }
 }
 

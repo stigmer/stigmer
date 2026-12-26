@@ -10,7 +10,11 @@
 // Domain: development tool (the sample organization).
 import { parseArgs } from "node:util";
 
+import { ScriptedModel } from "./fixtures.js";
+import { restoreJudge, seedLooks, type SeededLook } from "./looks.js";
 import { readPeopleFile, Signers } from "./people.js";
+import { world } from "./record/quality.js";
+import { SCENES } from "./scenes.js";
 import { seedStructure } from "./structure.js";
 
 const USAGE = "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>]";
@@ -38,6 +42,25 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "seed") {
     const made = await seedStructure(api, say);
     say(`structure: ${Object.keys(made.orgs).length} organizations, ${Object.keys(made.hashes).length} agents`);
+    const fixtures = values.fixtures ?? file.fixtures;
+    const model = fixtures === "" ? null : new ScriptedModel(fixtures);
+    const looks: SeededLook[] = [];
+    for (const scene of SCENES.filter((s) => s.liveLooks && s.world !== null)) {
+      const key = `${scene.org}/${scene.slug}`;
+      const w = world(scene.world ?? "");
+      const ruleId = made.judges[key] ?? "";
+      looks.push(
+        ...(await seedLooks(
+          api,
+          model,
+          { orgId: made.orgs[scene.org] ?? "", slug: scene.slug, agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], ruleId, tag: `${scene.org}-${scene.slug}` },
+          w.looks,
+          say,
+        )),
+      );
+      await restoreJudge(api, ruleId, w.judge.on, w.judge.rate);
+    }
+    say(`conversations: ${looks.length}`);
   }
   return 0;
 }
