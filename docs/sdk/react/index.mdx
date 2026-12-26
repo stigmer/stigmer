@@ -75,6 +75,14 @@ them. To keep the ID yourself, take it from `onSessionChange` and pass it back a
 On a page, **New conversation** sits above the conversation. The panel and popup
 have it in their header. Pass `showNewConversation={false}` if your app has its own.
 
+To tell the agent who your user is or which page they have open, without showing
+it in the chat, pass `sessionContext`
+([Give the agent standing user context](/docs/channels/embed-an-agent#give-the-agent-standing-user-context)).
+
+No published `@stigmer/react-sdk` has `showNewConversation` yet, nor
+`sessionContext` on `AgentChat`
+([stigmer#4153](https://github.com/stigmer/stigmer/issues/4153)).
+
 ## Setup
 
 ### Server-side and internal tools
@@ -250,8 +258,8 @@ are available:
 
 Two hooks read the deployment mode from context:
 
-- **`useDeploymentMode()`** — returns the current mode (`"local"` or
-  `"cloud"`).
+- **`useDeploymentMode()`** — returns the current mode (`"local"`,
+  `"enterprise"` or `"cloud"`).
 - **`useResourceAvailable(kind)`** — returns `true` if the given
   `ApiResourceKind` is available in the current mode.
 
@@ -280,9 +288,17 @@ function ApiKeySection() {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `client` | `Stigmer` | — | Configured SDK client instance. Required. |
-| `deploymentMode` | `"local" \| "cloud"` | `"cloud"` | Backend deployment mode. Controls feature availability. |
+| `deploymentMode` | `"local" \| "enterprise" \| "cloud"` | `"cloud"` | Backend deployment mode. Controls feature availability. |
+| `colorMode` | `"light" \| "dark" \| "system"` | `"light"` | Light or dark for all descendant components. `"system"` follows the user's OS. |
 | `preset` | `ThemePresetId` | — | Theme preset from `@stigmer/design-tokens`. Applies preset design tokens to all descendant components. |
 | `className` | `string` | — | Additional CSS classes on the scoping wrapper. |
+| `toolCards` | `ToolCards` | — | Your own cards for your own tools, keyed by the tool's public name. |
+| `loadMermaid` | `MermaidLoader` | — | Loads `mermaid`, so diagrams in messages are drawn. Without it a diagram shows as its source. |
+| `approvalDefaults` | `ApprovalDefaults` | — | Approval defaults for every conversation under the provider. Without it, nothing is approved ahead of time. |
+| `publicBaseUrl` | `string` | the client's `baseUrl`, when absolute | The Stigmer API's address from outside the page, for the URLs a user copies. |
+| `showHelpLink` | `boolean` | `false` | End each failure note with the help link the server's operator set. |
+| `executionTarget` | `ExecutionTargetOption` | the server decides | Where conversations run: `"local"` on runners you provide, `"cloud"` in cloud sandboxes. |
+| `runnerAdapter` | `RunnerAdapter` | — | Starts and stops local runners when `executionTarget` is `"local"`. |
 | `children` | `ReactNode` | — | Application tree. |
 
 ## Hooks and components

@@ -180,6 +180,15 @@ export interface AgentChatProps {
    */
   readonly fileReview?: boolean;
   /**
+   * What your app tells the agent about your user, which the chat never
+   * shows: who they are, the page they have open, how they like answers. The
+   * agent has it on every turn. Read once, when the conversation is created;
+   * a conversation keeps the context it started with. Your user can read it
+   * through the API, so never put a secret in it (see `useNewSessionFlow`'s
+   * `sessionContext`).
+   */
+  readonly sessionContext?: string;
+  /**
    * The app's own tools the conversation offers its agent (make each with
    * `defineCustomTool` from `@stigmer/client`). A call of one waits for
    * your app's answer: register a card for the tool's name on
@@ -346,6 +355,7 @@ export function AgentChat({
   enableGitHub,
   includeMyVault,
   fileReview,
+  sessionContext,
   customTools,
   onCustomToolUse,
   toolTokens,
@@ -493,6 +503,7 @@ export function AgentChat({
         enableGitHub={enableGitHub}
         includeMyVault={includeMyVault}
         fileReview={fileReview}
+        sessionContext={sessionContext}
         customTools={customTools}
         showModelSelector={showModelSelector}
         showInteractionModePicker={showInteractionModePicker}

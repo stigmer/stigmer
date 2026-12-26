@@ -518,6 +518,11 @@ describe("NewSessionViewer — audience wiring", () => {
     expect(mockUseNewSessionFlow).toHaveBeenLastCalledWith(expect.objectContaining({ customTools: tools }));
   });
 
+  it("forwards the host's session context to the flow that creates the conversation", () => {
+    render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} sessionContext="Page: March invoices" />);
+    expect(mockUseNewSessionFlow).toHaveBeenLastCalledWith(expect.objectContaining({ sessionContext: "Page: March invoices" }));
+  });
+
   it("guest: pure chat — every picker hidden, file uploads and workspace off", () => {
     render(
       <NewSessionViewer
