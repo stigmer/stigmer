@@ -566,7 +566,8 @@ describe("run-turn: the fake adapter through the real runtime", () => {
           const ended = await driver.turn([scenario.say(text)]);
           expect(slimOf(subject, ended).phase, "the run completes with its text either way").toBe("RUN_COMPLETED");
           const refusals = log.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("structured output refused"));
-          return { structuredOutput: driver.record.lastFullRows?.structuredOutput, refusals };
+          const outputs = driver.record.sessionEvents.flatMap((e) => (e.event.case === "stigmerAgentStructuredOutput" ? [e.event.value.output] : []));
+          return { structuredOutput: driver.record.lastFullRows?.structuredOutput, outputs, refusals };
         } finally {
           log.mockRestore();
         }
@@ -599,6 +600,17 @@ describe("run-turn: the fake adapter through the real runtime", () => {
         expect(broken.structuredOutput).toBeUndefined();
         expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
         expect(broken.refusals).toHaveLength(1);
+      });
+
+      it.each([
+        ["an array", "array", '["four"]', { type: "array", items: { type: "string" } }, ["four"]],
+        ["a number", "number", "42", { type: "number" }, 42],
+        ["a null", "null", "null", { type: ["string", "null"] }, null],
+      ])("%s that matches reaches the log under `value`, as the other tiers report it", async (_what, slug, text, schema, value) => {
+        const { structuredOutput, outputs } = await answerWith(`fake-structured-bare-${slug}`, text, schema);
+        expect(structuredOutput).toEqual({ value });
+        expect(outputs, "and written to the log").toEqual([{ value }]);
+        expect(extractStructuredOutput).not.toHaveBeenCalled();
       });
 
       it("a schema whose root is a $ref is checked with its $defs in place", async () => {
