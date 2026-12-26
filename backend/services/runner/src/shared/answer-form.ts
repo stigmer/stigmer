@@ -72,10 +72,11 @@ export function answerFormOf(schema: Readonly<Record<string, unknown>>): AnswerF
 }
 
 /**
- * The reasons `answer` does not fill `form`, or an empty list when it does.
+ * The reasons `answer` does not fill `form` (an answer form, or a person's
+ * schema as written), or an empty list when it does.
  * The same validator langchain's tool strategy checks a graph's answer with.
  */
-export function answerFormErrors(form: AnswerForm, answer: unknown): string[] {
+export function answerFormErrors(form: Readonly<Record<string, unknown>>, answer: unknown): string[] {
   const result = new Validator(form as ConstructorParameters<typeof Validator>[0]).validate(answer);
   return result.valid ? [] : result.errors.map((e) => `${e.instanceLocation}: ${e.error}`);
 }

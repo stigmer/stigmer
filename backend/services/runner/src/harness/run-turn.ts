@@ -1014,13 +1014,13 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
 
   /**
    * Where a value found in the text breaks the person's schema, by the check
-   * the LLM tier's answer gets. The form wraps a root that is not an object,
-   * so the value is wrapped to match; what is stored is the value as found.
+   * the LLM tier's answer gets. The value is stored as found, so it is checked
+   * against the schema itself: the form's wrapper would move the `$defs` a
+   * root `$ref` points into.
    */
   async function schemaErrorsOf(schema: Readonly<Record<string, unknown>>, found: unknown): Promise<string[]> {
-    const { answerFormErrors, answerFormOf, WRAPPED_ANSWER_KEY } = await import("../shared/answer-form.js");
-    const answer = schema.type === "object" ? found : { [WRAPPED_ANSWER_KEY]: found };
-    return answerFormErrors(answerFormOf(schema), answer);
+    const { answerFormErrors } = await import("../shared/answer-form.js");
+    return answerFormErrors(schema, found);
   }
 
   // ── Something threw ───────────────────────────────────────────────────────

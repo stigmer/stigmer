@@ -600,6 +600,31 @@ describe("run-turn: the fake adapter through the real runtime", () => {
         expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
         expect(broken.refusals).toHaveLength(1);
       });
+
+      it("a schema whose root is a $ref is checked with its $defs in place", async () => {
+        const schema = { $ref: "#/$defs/A", $defs: { A: structuredOutputSchema } };
+        const matching = await answerWith("fake-structured-ref", '{"answer": 42}', schema);
+        expect(matching.structuredOutput).toEqual({ answer: 42 });
+        expect(extractStructuredOutput).not.toHaveBeenCalled();
+
+        const broken = await answerWith("fake-structured-ref-broken", '{"answer": "forty-two"}', schema);
+        expect(broken.structuredOutput).toBeUndefined();
+        expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
+        expect(broken.refusals).toHaveLength(1);
+      });
+
+      it("a schema the validator cannot read is logged, and the run completes without structured output", async () => {
+        const schema = { type: "object", properties: { p: { type: "string", pattern: "^[\\w-.]+$" } } };
+        const error = vi.spyOn(console, "error");
+        try {
+          const { structuredOutput } = await answerWith("fake-structured-unreadable", '{"p": "a"}', schema);
+          expect(structuredOutput).toBeUndefined();
+          const failures = error.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("structured output extraction FAILED"));
+          expect(failures).toHaveLength(1);
+        } finally {
+          error.mockRestore();
+        }
+      });
     });
   });
 
