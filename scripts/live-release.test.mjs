@@ -1,3 +1,5 @@
+// The published guide must refresh both marketplace and plugin before
+// the walk can start stale. An empty guide must stop the workflow.
 // Tests for scripts/live-release.mjs: which commits the live workflow may run
 // with the provider keys. Run via `node --test scripts/live-release.test.mjs`
 // (wired into root `npm test`).
@@ -60,9 +62,11 @@ test("the command line: the decision's lines on stdout and exit 0, a skip exits 
 
 test("only a setup guide that updates the marketplace and the plugin starts with an old plugin", () => {
   const script = fileURLToPath(new URL("./guide-updates-plugin.mjs", import.meta.url));
-  const decide = (input) => execFileSync(process.execPath, [script], { input, encoding: "utf8" }).trim();
+  const decide = (input) => execFileSync(process.execPath, [script], { input, encoding: "utf8", stdio: "pipe" }).trim();
   const install = "claude plugin install stigmer --marketplace stigmer/coding-agent-plugin";
   const refresh = "claude plugin marketplace update stigmer";
+  assert.throws(() => decide("  \n"), /the published setup guide is empty/);
+  assert.equal(decide("claude plugin update stigmer@stigmer"), "stale-plugin=false");
   assert.equal(decide(install), "stale-plugin=false");
   assert.equal(decide(refresh), "stale-plugin=false");
   assert.equal(decide(`${refresh}\nclaude plugin update stigmer@stigmer`), "stale-plugin=true");
