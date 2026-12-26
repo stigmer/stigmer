@@ -4,8 +4,9 @@
 // Channels: Active or Paused, one line saying who can chat over it and who
 // made it when, the on/off switch, the chat link's menu (Edit, Reset link
 // on a public link, Delete), given the agent's versions which version it
-// runs with Change version, then Conversations and Copy link. A public
-// link on an edition that can't serve one (stigmer/stigmer#3071) says so.
+// runs with Change version, then Conversations (on a public link this
+// edition serves) and Copy link. A public link on an edition that can't
+// serve one (stigmer/stigmer#3071) says so.
 // It renders in the frame every channel card shares (ChannelCardFrame); a
 // chat link can always serve, so the switch is always there for an editor.
 
@@ -58,7 +59,13 @@ export interface ChatLinkCardProps {
   readonly versions?: NamedVersions;
   /** Opens Change version, offered to someone the server lets edit the channel. */
   readonly onChangeVersion?: () => void;
-  /** Opens the link's conversations; without it the card offers no Conversations. */
+  /**
+   * Opens the link's conversations. Offered on a public link this edition
+   * serves: the server ties a guest's conversation to its link, and a
+   * member's conversation over a members' link to no channel, so a
+   * members' link would always list none. Without it the card offers no
+   * Conversations.
+   */
   readonly onViewConversations?: () => void;
 }
 
@@ -82,6 +89,9 @@ export function ChatLinkCard({
   // made elsewhere (through the API) says it can't serve its visitors.
   const mode = useDeploymentMode();
   const publicLinks = publicChatLinksAvailable(mode);
+  // Only a guest's conversation carries its link (the guest token's
+  // channel), so only a served public link has conversations to list.
+  const listsConversations = audience === "public" && publicLinks;
   // The organization a members' link is for, by name when the page holds it.
   const orgs = useOptionalOrg();
   const channelOrg = meta?.org ?? "";
@@ -166,7 +176,7 @@ export function ChatLinkCard({
       }
       acts={
         <>
-          {onViewConversations !== undefined && (
+          {onViewConversations !== undefined && listsConversations && (
             <Button
               variant="outline"
               size="xs"

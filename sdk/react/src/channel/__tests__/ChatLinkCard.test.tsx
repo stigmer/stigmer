@@ -2,7 +2,7 @@
 // the card shows (one line saying who it's for and who made it when, never
 // its path or token, and Active, in the ready colour the theme contract
 // measures as text, or Paused, an omitted audience read as the
-// organization's), its Conversations and Copy link, what Copy link copies (the tokened URL on a
+// organization's), its Conversations (on a public link the edition serves) and Copy link, what Copy link copies (the tokened URL on a
 // public link, the clean URL on an organization link, the relative
 // /chat/<channel id> when the host builds no URL), that its switch
 // changes `spec.enabled` alone on the card's own channel, that Reset link
@@ -221,17 +221,28 @@ describe("ChatLinkCard", () => {
     expect(screen.queryByText(/Anyone with the link/)).toBeNull();
   });
 
-  it("offers Conversations and Copy link as words under the card, each naming the link for assistive tech", () => {
+  it("offers Conversations and Copy link as words under a public link's card, each naming the link for assistive tech", () => {
     const onViewConversations = vi.fn();
-    renderCard(createMockStigmer(), makeChatLink(), { onViewConversations }, "local");
+    renderCard(createMockStigmer(), makeChatLink(), { onViewConversations }, "cloud");
     const card = screen.getByRole("group", { name: "Chat link: Support Agent" });
     const conversations = within(card).getByRole("button", { name: "Conversations in Support Agent" });
     expect(conversations.textContent).toBe("Conversations");
     expect(conversations.getAttribute("data-cursor-target")).toBe("channel-conversations");
     fireEvent.click(conversations);
     expect(onViewConversations).toHaveBeenCalledTimes(1);
-    // A link for people signed in is still a link: Copy link on every edition.
     expect(within(card).getByRole("button", { name: "Copy link for Support Agent" }).textContent).toBe("Copy link");
+  });
+
+  it("offers only Copy link on a members' link and on a public link this edition can't serve, whose conversations aren't tied to it", () => {
+    const onViewConversations = vi.fn();
+    renderCard(createMockStigmer(), makeChatLink({ audience: ChannelAudience.org }), { onViewConversations }, "cloud");
+    expect(screen.queryByRole("button", { name: /^Conversations/ })).toBeNull();
+    // A link for people signed in is still a link: Copy link on every edition.
+    expect(screen.getByRole("button", { name: "Copy link for Support Agent" })).toBeTruthy();
+    cleanup();
+    renderCard(createMockStigmer(), makeChatLink(), { onViewConversations }, "local");
+    expect(screen.queryByRole("button", { name: /^Conversations/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy link for Support Agent" })).toBeTruthy();
   });
 
   it("offers no Conversations without the host's handler", () => {

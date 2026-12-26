@@ -324,7 +324,7 @@ describe("AgentDetailView's Where it runs", () => {
     expect(await screen.findByText(/every conversation here would be refused/)).toBeTruthy();
   });
 
-  it("says on each channel's card who it is for and who made it when, and opens its conversations, each on the version it ran", async () => {
+  it("says on each channel's card who it is for and who made it when, and opens a Slack channel's conversations, each on the version it ran, offering none on a members' link", async () => {
     renderPage();
     await openRoom(/^Channels/);
     const chat = await screen.findByRole("group", { name: "Chat link: Month-end questions" });
@@ -333,9 +333,11 @@ describe("AgentDetailView's Where it runs", () => {
     const slack = screen.getByRole("group", { name: "Slack: Slack #finance" });
     expect(within(slack).getByText(/^Acme HQ\u2019s workspace · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
     expect(within(chat).getByRole("button", { name: "Copy link for Month-end questions" })).toBeTruthy();
+    // A members' link lists no conversations: a member's conversation isn't tied to it.
+    expect(within(chat).queryByRole("button", { name: /^Conversations/ })).toBeNull();
 
-    fireEvent.click(within(chat).getByRole("button", { name: "Conversations in Month-end questions" }));
-    const dialog = (await screen.findByText(/^The conversations in Month-end questions, newest first/)).closest("dialog") as HTMLElement;
+    fireEvent.click(within(slack).getByRole("button", { name: "Conversations in Slack #finance" }));
+    const dialog = (await screen.findByText(/^The conversations in Slack #finance, newest first/)).closest("dialog") as HTMLElement;
     expect(within(dialog).getByRole("heading", { name: "Conversations", hidden: true })).toBeTruthy();
     const row = (subject: string) => within(dialog).getByText(subject).closest("li") as HTMLElement;
     await waitFor(() => expect(row("Is March closed?").textContent).toContain("on version 8"));

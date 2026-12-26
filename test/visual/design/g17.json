@@ -88036,8 +88036,8 @@
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
         "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts).",
-        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link.",
+        "type Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link."
       },
       "pending": {}
     },
@@ -88362,8 +88362,8 @@
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
         "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts).",
-        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link.",
+        "type Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link."
       },
       "pending": {}
     },

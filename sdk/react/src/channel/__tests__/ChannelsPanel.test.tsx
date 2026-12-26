@@ -309,7 +309,8 @@ describe("ChannelsPanel", () => {
       "WhatsApp: Support WhatsApp",
     ]);
     // The chat link's card says who it's for; the vendor cards their
-    // install state, beside it. Each opens its conversations.
+    // install state, beside it. Each opens its conversations (the chat
+    // link's is public, so its guests' conversations are tied to it).
     const chatCard = screen.getByRole("group", { name: "Chat link: Website chat" });
     expect(within(chatCard).getByText("Anyone with the link")).toBeTruthy();
     for (const name of ["Support Slack", "Website chat", "Support WhatsApp"]) {
