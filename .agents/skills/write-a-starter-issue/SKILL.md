@@ -41,6 +41,12 @@ All of these hold, or it is not a starter issue:
   maintainer has not made, make the choice first or pick other work.
 - **Free**: no assignee and no open pull request naming it.
 
+For an issue in `sdk/react` or another package the gallery draws
+(`test/visual/README.md`), check whether the change moves a scene. It still fits
+if the fix itself needs only Node, because CI renders the screenshots and the
+contributor can copy them from the run's artifact; note that requirement under
+"Set up and test" (section 3).
+
 Most good candidates are open issues the team filed for itself. Their text is
 written for the team, so the starter issue is a new issue written from the old
 one's work, not a label on the old one (section 4).
@@ -93,6 +99,13 @@ command's summary line, in the issue ("Checked from a fresh clone on 15 December
 2026: about 4 minutes") and wherever the batch's work is logged. An issue whose
 walk fails is fixed or not labelled. Each issue gets its own fresh container, so
 no walk is faster for another's cache.
+
+If the issue changes `sdk/react` or another package the gallery draws, check
+whether it moves a scene. If it does, say so under "Set up and test": name the
+screenshots that will change, tell the contributor how to replace them without
+Docker (download the failed run's `visual-differences-*` artifact and copy each
+`*-actual.png` over `test/visual/tests/__screenshots__/`, dropping `-actual`),
+and note `make test-visual UPDATE=1` for those who have Docker.
 
 ## 4. File it
 
