@@ -7,7 +7,7 @@
 // not hold is not a holder); every temp tree a search opened is disposed,
 // whatever the outcome.
 
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zipSync } from "fflate";
@@ -24,16 +24,23 @@ import { parseInstallRef } from "../ref.js";
 
 let root: string;
 let tempDir: string;
+let officialDir: string;
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "stigmer-marketplace-install-"));
   tempDir = mkdtempSync(join(tmpdir(), "stigmer-marketplace-temp-"));
+  officialDir = mkdtempSync(join(tmpdir(), "stigmer-marketplace-official-"));
   writeCursorMarketplace(root);
+  writeFileSync(
+    join(officialDir, "marketplace.json"),
+    JSON.stringify({ name: "stigmer", plugins: [] }),
+  );
 });
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(tempDir, { recursive: true, force: true });
+  rmSync(officialDir, { recursive: true, force: true });
 });
 
 describe("prepareEntry", () => {
@@ -118,6 +125,8 @@ describe("locateEntry", () => {
     }),
   };
 
+  const official = { repoDir: () => officialDir };
+
   function listing(...extra: MarketplaceListing["known"]): MarketplaceListing {
     return { known: [OFFICIAL_MARKETPLACE, ...extra], unreadable: [] };
   }
@@ -179,6 +188,7 @@ describe("locateEntry", () => {
     };
     await expect(
       locateEntry(parseInstallRef("warmer"), listing(chosen), {
+        official,
         fetchImpl: servingZipOf({ [file]: "{ oops" }),
       }),
     ).rejects.toThrow(
@@ -194,6 +204,7 @@ describe("locateEntry", () => {
     const located = await locateEntry(
       parseInstallRef("codeforge"),
       listing(local),
+      { official },
     );
     try {
       expect(located.marketplace.name).toBe("acme-plugins");
@@ -208,10 +219,14 @@ describe("locateEntry", () => {
       source: { type: "local", path: root } as const,
     };
     await expect(
-      locateEntry(parseInstallRef("nope"), {
-        known: [OFFICIAL_MARKETPLACE, local],
-        unreadable: [{ name: "broken", reason: "x" }],
-      }),
+      locateEntry(
+        parseInstallRef("nope"),
+        {
+          known: [OFFICIAL_MARKETPLACE, local],
+          unreadable: [{ name: "broken", reason: "x" }],
+        },
+        { official },
+      ),
     ).rejects.toThrow(
       /no configured marketplace offers a plugin named 'nope'\n\nSearched: stigmer, acme-plugins\. Not searched.*broken/,
     );
@@ -229,6 +244,7 @@ describe("locateEntry", () => {
     const before = countTempTrees();
     await expect(
       locateEntry(parseInstallRef("warmer"), listing(local, remote), {
+        official,
         fetchImpl: servingZipOf(remoteFiles),
         tempDir,
       }),
@@ -250,6 +266,7 @@ describe("locateEntry", () => {
     const requests: string[] = [];
     // `codeforge` is offered by the local fixture alone: the remote is peeked, not downloaded.
     const located = await locateEntry(parseInstallRef("codeforge"), listing(local, remote), {
+      official,
       fetchImpl: servingZipOf(remoteFiles, "r-HEAD", requests),
     });
     located.open.dispose();
@@ -264,6 +281,7 @@ describe("locateEntry", () => {
     };
     await expect(
       locateEntry(parseInstallRef("nope"), listing(empty), {
+        official,
         fetchImpl: servingZipOf({}),
       }),
     ).rejects.toThrow(/no configured marketplace offers a plugin named 'nope'\n\nSearched: stigmer, empty\./);
@@ -275,6 +293,7 @@ describe("locateEntry", () => {
     const before = countTempTrees();
     await expect(
       locateEntry(parseInstallRef("ghost"), listing(phantom), {
+        official,
         fetchImpl: servingZipOf({
           "marketplace.json": JSON.stringify({
             name: "phantom",
