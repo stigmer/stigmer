@@ -47,8 +47,8 @@ describe("outputKey", () => {
     ];
     const { result } = renderHook(() => useSessionOutputs(files, [run("run_1"), run("run_2")]));
     expect(result.current.outputs).toHaveLength(1);
-    expect(result.current.outputs[0].runId).toBe("run_2");
-    expect(result.current.outputs[0].file.metadata?.id).toBe("f_new");
+    expect(result.current.outputs[0]!.runId).toBe("run_2");
+    expect(result.current.outputs[0]!.file.metadata?.id).toBe("f_new");
   });
 });
 
@@ -98,7 +98,7 @@ describe("useSessionOutputs", () => {
     const { result } = renderHook(() =>
       useSessionOutputs(files, [run("run_1", RunPhase.RUN_IN_PROGRESS)]),
     );
-    expect(result.current.outputs[0].isTerminal).toBe(false);
+    expect(result.current.outputs[0]!.isTerminal).toBe(false);
   });
 
   it("ignores a run with no id: its Files rank as an unloaded run's and count as ended", () => {
@@ -112,6 +112,6 @@ describe("useSessionOutputs", () => {
     // run_1 is not among the loaded runs (the id-less run never stands in for
     // it), so run_2's File wins the shared path; run_1 still counts as ended.
     expect(result.current.outputs.map((e) => e.file.metadata?.id)).toEqual(["late"]);
-    expect(result.current.outputs[0].isTerminal).toBe(true);
+    expect(result.current.outputs[0]!.isTerminal).toBe(true);
   });
 });

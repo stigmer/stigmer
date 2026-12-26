@@ -47,7 +47,7 @@ describe("useReviewFileChanges", () => {
       await result.current.reviewFileChanges("ses_1", "cs-1", "keep", { expectedDigest: "agg-1" });
     });
 
-    expect(reviewFileChanges.mock.calls[0][0]).toMatchObject({
+    expect(reviewFileChanges.mock.calls[0]![0]).toMatchObject({
       sessionId: "ses_1",
       changeSetId: "cs-1",
       scope: "change_set",
@@ -77,7 +77,7 @@ describe("useReviewFileChanges", () => {
       });
     });
 
-    expect(reviewFileChanges.mock.calls[0][0]).toMatchObject({
+    expect(reviewFileChanges.mock.calls[0]![0]).toMatchObject({
       scope: "file",
       fileChangeId: "fc-bin",
       action: "keep",
@@ -85,7 +85,7 @@ describe("useReviewFileChanges", () => {
       reason: "it is the logo",
       acknowledgeUnreviewable: true,
     });
-    expect(reviewFileChanges.mock.calls[1][0]).toMatchObject({ scope: "change_set", action: "undo" });
+    expect(reviewFileChanges.mock.calls[1]![0]).toMatchObject({ scope: "change_set", action: "undo" });
   });
 
   it("tracks the decision key in flight, then releases it", async () => {

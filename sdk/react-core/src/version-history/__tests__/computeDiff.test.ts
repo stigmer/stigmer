@@ -9,7 +9,7 @@ describe("computeDiff", () => {
   it("maps an addition with a new-side line number and no old-side number", () => {
     const hunks = computeDiff("hello\n", "hello\nworld\n");
     expect(hunks).toHaveLength(1);
-    const added = hunks[0].lines.find((l) => l.type === "added");
+    const added = hunks[0]!.lines.find((l) => l.type === "added");
     expect(added).toMatchObject({ type: "added", content: "world" });
     expect(added?.newLineNumber).toBe(2);
     expect(added?.oldLineNumber).toBeUndefined();
@@ -17,7 +17,7 @@ describe("computeDiff", () => {
 
   it("maps a replacement into a removed + added pair with correct numbers", () => {
     const hunks = computeDiff("alpha\n", "beta\n");
-    expect(hunks[0].lines).toEqual([
+    expect(hunks[0]!.lines).toEqual([
       { type: "removed", content: "alpha", oldLineNumber: 1 },
       { type: "added", content: "beta", newLineNumber: 1 },
     ]);
@@ -27,7 +27,7 @@ describe("computeDiff", () => {
     // structuredPatch emits "\ No newline at end of file" here; the shared
     // mapper must drop it rather than render it as a spurious context line.
     const hunks = computeDiff("alpha", "beta");
-    expect(hunks[0].lines).toEqual([
+    expect(hunks[0]!.lines).toEqual([
       { type: "removed", content: "alpha", oldLineNumber: 1 },
       { type: "added", content: "beta", newLineNumber: 1 },
     ]);

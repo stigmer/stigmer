@@ -82,9 +82,9 @@ describe("deriveRunFileChanges", () => {
       ]),
     ]);
     expect(r).toHaveLength(1);
-    expect(inlineText(r[0].before)).toBe("v0");
-    expect(inlineText(r[0].after)).toBe("v2");
-    expect(r[0].changeType).toBe("modified");
+    expect(inlineText(r[0]!.before)).toBe("v0");
+    expect(inlineText(r[0]!.after)).toBe("v2");
+    expect(r[0]!.changeType).toBe("modified");
   });
 
   it("anchors the net diff on INPUT order — reversed executions produce the reversed anchors (chronology is a correctness input)", () => {
@@ -96,8 +96,8 @@ describe("deriveRunFileChanges", () => {
     ]);
 
     const reversed = deriveRunFileChanges([second, first]);
-    expect(inlineText(reversed[0].before)).toBe("v1");
-    expect(inlineText(reversed[0].after)).toBe("v1");
+    expect(inlineText(reversed[0]!.before)).toBe("v1");
+    expect(inlineText(reversed[0]!.after)).toBe("v1");
   });
 
   it("reconciles an add (execution 1) then a delete (execution 2) to deleted across the span", () => {
@@ -110,7 +110,7 @@ describe("deriveRunFileChanges", () => {
       ]),
     ]);
     expect(r).toHaveLength(1);
-    expect(r[0].changeType).toBe("deleted");
+    expect(r[0]!.changeType).toBe("deleted");
   });
 
   it("rolls up a finished run and a live run in one list", () => {

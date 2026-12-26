@@ -46,7 +46,7 @@ export function deriveRunFileChanges(
   executions: readonly Run[],
 ): readonly DisplayFileChange[] {
   // Path -> chronological list of raw changes to that path.
-  const groups = new Map<string, DisplayFileChange[]>();
+  const groups = new Map<string, [DisplayFileChange, ...DisplayFileChange[]]>();
   // Preserve first-seen path order as a stable tiebreaker before sorting.
   const collect = (change: DisplayFileChange) => {
     const key = change.path;
@@ -71,11 +71,13 @@ export function deriveRunFileChanges(
  * Reduces a path's chronological change list to a single net change.
  * A one-change group is returned as-is (the common path, no allocation).
  */
-function netChange(changes: DisplayFileChange[]): DisplayFileChange {
-  if (changes.length === 1) return changes[0];
+function netChange([first, ...rest]: [
+  DisplayFileChange,
+  ...DisplayFileChange[],
+]): DisplayFileChange {
+  const last = rest.at(-1);
+  if (!last) return first;
 
-  const first = changes[0];
-  const last = changes[changes.length - 1];
   const changeType = netChangeType(first, last);
 
   return {
