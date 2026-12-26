@@ -106,6 +106,15 @@ export interface NewSessionViewerProps {
   readonly fileReview?: boolean;
 
   /**
+   * Standing context about the person that the agent receives on every turn
+   * and the conversation never shows: who they are, the page they have open,
+   * their preferences. Read once, when the conversation is created. It is
+   * readable through the API, so never put a secret in it (see
+   * `useNewSessionFlow`'s `sessionContext`).
+   */
+  readonly sessionContext?: string;
+
+  /**
    * The app's own tools the created conversation offers its agent (the
    * session's `custom_tools`; make each with `defineCustomTool` from
    * `@stigmer/client`). A call of one waits for the app's answer: a tool
@@ -390,6 +399,7 @@ export function NewSessionViewer({
   onBrowseLocalFolder,
   includeMyVault,
   fileReview,
+  sessionContext,
   customTools,
   vaults,
   audience = "integrator",
@@ -452,6 +462,7 @@ export function NewSessionViewer({
     onError,
     includeMyVault: includesMyVault,
     fileReview,
+    sessionContext,
     customTools,
     vaults,
     defaultHarness,
