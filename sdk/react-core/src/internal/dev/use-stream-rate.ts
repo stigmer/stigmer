@@ -136,8 +136,6 @@ function computeIntervals(timestamps: number[]) {
     prev = ts;
   }
 
-  if (count === 0) return null;
-
   const avg = sum / count;
   const rate = avg > 0 ? 1000 / avg : 0;
 
