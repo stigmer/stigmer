@@ -124,6 +124,22 @@ describe("fake LLM upstream", () => {
     await control.llm.reset();
   });
 
+  it("carries an answer's data match across the control address, so it answers only its own request", async () => {
+    await control.llm.enqueue({ kind: "anthropic", body: anthropicText("the judge's"), match: { contains: ["Did the task"] } });
+    await control.llm.enqueue({ kind: "anthropic", body: anthropicText("the turn's"), match: { contains: ["June close"], excludes: ["Did the task"] } });
+    const ask = (content: string): Promise<Response> =>
+      fetch(`${fixtures.addresses.llmUpstreamUrl}/v1/messages`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: "m", messages: [{ role: "user", content }] }),
+      });
+    expect(JSON.stringify(await (await ask("June close, first pass")).json())).toContain("the turn's");
+    expect(JSON.stringify(await (await ask("Did the task? June close")).json())).toContain("the judge's");
+    // Neither text: nothing scripted answers, and nothing is queued (500).
+    expect((await ask("hello")).status).toBe(500);
+    await control.llm.reset();
+  });
+
   it("answers 500 with a legible body when nothing is queued", async () => {
     const response = await fetch(`${fixtures.addresses.llmUpstreamUrl}/v1/messages`, { method: "POST", body: "{}" });
     expect(response.status).toBe(500);

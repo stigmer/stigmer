@@ -12,14 +12,16 @@
 // MockLlmProxy rule — and never assumes an empty queue it did not create.
 import { CLOUD_ENV } from "../harness/cloud-env";
 import type { CapturedDiscordPost } from "../harness/fake-discord-webhook";
-import type { CapturedUpstreamRequest, UpstreamScript } from "@stigmer/test-support/fake-llm-upstream";
+import type { CapturedUpstreamRequest, WireUpstreamScript } from "@stigmer/test-support/fake-llm-upstream";
 import type { CapturedStripeRequest, StripeFailure } from "../harness/fake-stripe";
 
 export class CloudFixturesClient {
   constructor(private readonly controlUrl: string) {}
 
   readonly llm = {
-    enqueue: (script: UpstreamScript): Promise<void> => this.post("/llm/enqueue", script),
+    // An answer crosses as JSON, so it says which request it is for as data
+    // (`match`), never as a function.
+    enqueue: (script: WireUpstreamScript): Promise<void> => this.post("/llm/enqueue", script),
     requests: (): Promise<CapturedUpstreamRequest[]> => this.get("/llm/requests"),
     reset: (): Promise<void> => this.post("/llm/reset"),
   };
