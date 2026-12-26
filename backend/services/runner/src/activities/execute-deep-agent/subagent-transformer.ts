@@ -674,6 +674,7 @@ export async function compileSubagents(
           // deepagents' own test on this graph's backend: where it hides
           // `execute`, a call to it is refused as unbound (`unbound-tool.ts`).
           runsCommands: isSandboxBackend(backend),
+          toolNames: spec.tools.map((tool) => tool.name),
         })] as unknown[],
         backend,
         // Enforced inside this graph's own filesystem tools — and inherited by

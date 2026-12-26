@@ -50,25 +50,41 @@
  *
  * The message keeps LangChain's first sentence word for word (what a model
  * on this engine read before), and lists no tools: the model has its tool
- * definitions, and the names this seam could see are the graph's before the
- * tool scope hides the ones the agent's lists exclude.
+ * definitions. What it does name is the tool a bare name stands for: a model
+ * calls a server's tool by its bare name (`list_environments`), which is how
+ * the server and its people write it, though it was offered
+ * `mcp__<server>__list_environments`. The refusal gives the full name of
+ * every MCP tool of this graph that has that bare name and that the agent's
+ * lists admit (`tool-scope.ts` `mcpToolsByBareName`; stigmer#4160). The call
+ * is still refused, even when one tool alone fits, so a guessed name never
+ * lands on a tool the model did not choose.
  *
  * Pinned by `__tests__/unbound-tool.test.ts` (the check, its place on the
  * root stack, `delete` and a hidden `execute` on a real graph under
  * Stigmer's profile) and the hermetic
  * `execute-deep-agent/__tests__/hermetic/unbound-tool.test.ts` (the row, what
  * the model read, the session log, a sub-agent's call, the plan-mode and
- * no-computer `execute` with no card).
+ * no-computer `execute` with no card, the full name a bare one is answered
+ * with, on the root and in a sub-agent).
  */
 
 import { ToolMessage } from "@langchain/core/messages";
 import { ENGINE_TOOL } from "../activities/execute-deep-agent/engine-tools.js";
-import { writeToolRefused } from "./tool-scope.js";
+import { mcpToolsByBareName, writeToolRefused, type ToolScopeConfig } from "./tool-scope.js";
 import type { StigmerMiddleware } from "./types.js";
 
-/** What the model reads, and the call's row shows, for a call to a tool the graph does not have. */
-export function unboundToolMessage(name: string): string {
-  return `Error: ${name} is not a valid tool. Call only the tools you were given.`;
+/**
+ * What the model reads, and the call's row shows, for a call to a tool the
+ * graph does not have; `fullNames` are the MCP tools whose bare name it is,
+ * by the names the model was offered them under.
+ */
+export function unboundToolMessage(name: string, fullNames: readonly string[] = []): string {
+  const hint = fullNames.length === 0
+    ? ""
+    : fullNames.length === 1
+      ? ` To call that tool, use its full name: ${fullNames[0]}.`
+      : ` ${fullNames.length} tools have that name. Call the one you mean by its full name: ${fullNames.join(", ")}.`;
+  return `Error: ${name} is not a valid tool.${hint} Call only the tools you were given.`;
 }
 
 export interface UnboundToolConfig {
@@ -78,6 +94,11 @@ export interface UnboundToolConfig {
    * `execute` is refused as unbound; see the module header.
    */
   readonly runsCommands: boolean;
+  /**
+   * The names of the tools this graph binds, and the scope that says which of
+   * them the model is shown: what a refusal may name. Absent, it names none.
+   */
+  readonly offered?: { readonly toolNames: readonly string[]; readonly scope: ToolScopeConfig };
 }
 
 /** The middleware; see the module header. */
@@ -89,7 +110,7 @@ export function createUnboundToolMiddleware(config: UnboundToolConfig): StigmerM
       const { id, name } = request.toolCall;
       const hidden = name === ENGINE_TOOL.execute && !config.runsCommands;
       if (request.tool !== undefined && !hidden) return handler(request);
-      const message = unboundToolMessage(name);
+      const message = unboundToolMessage(name, config.offered && mcpToolsByBareName(config.offered.scope, config.offered.toolNames, name));
       writeToolRefused(request, { message });
       return new ToolMessage({ content: message, tool_call_id: id ?? "", name, status: "error" });
     },

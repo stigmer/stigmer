@@ -5,6 +5,9 @@
  *  - a call with no tool is answered with an error `ToolMessage` carrying
  *    `unboundToolMessage`, its refusal written once to the custom stream with
  *    the call's id, name and input, and its handler never runs;
+ *  - a call naming an MCP tool by its bare name is refused with the full
+ *    name of each tool of the graph that has it and that the scope admits
+ *    (stigmer#4160);
  *  - on the root stack it sits right after tool truncation and ahead of the
  *    tool scope, the custom-tool gate and the approval gate (no other test
  *    pins the middle of that stack);
@@ -103,6 +106,70 @@ describe("the unbound-tool middleware", () => {
 
   it("keeps LangChain's own first sentence and names no tools", () => {
     expect(unboundToolMessage("search_web")).toBe("Error: search_web is not a valid tool. Call only the tools you were given.");
+  });
+});
+
+describe("a call naming an MCP tool by its bare name", () => {
+  const LONG_TOOL = "list_every_environment_of_the_organization_with_its_variables";
+  const mcpIndex = McpToolIndex.of([
+    { slug: "console", tools: ["list_environments", "search", LONG_TOOL] },
+    { slug: "docs", tools: ["search"] },
+  ]);
+  const everyName = [...mcpIndex.engineNames()];
+
+  /** What a call of `name` reads on a graph that binds `toolNames` under `lists`. */
+  async function refusalOf(name: string, toolNames: readonly string[] = everyName, disallowedTools: string[] = []): Promise<unknown> {
+    const wrap = createUnboundToolMiddleware({
+      runsCommands: true,
+      offered: {
+        toolNames,
+        scope: {
+          scope: ToolScope.of("The agent", { tools: [], disallowedTools }),
+          mcpIndex,
+          platformServerSlugs: new Set(),
+          admitsRoutedRead: async () => false,
+          readsSkillContent: async () => false,
+        },
+      },
+    }).wrapToolCall!;
+    const handler = vi.fn();
+    const writer = vi.fn();
+    const answer = (await wrap({ toolCall: { id: "call_bare", name, args: {} }, tool: undefined, state: {}, runtime: { writer } }, handler)) as ToolMessage;
+    expect(handler, "the call never runs under the other name").not.toHaveBeenCalled();
+    expect(writer.mock.calls.map(([event]) => (event as ToolRefusedPayload).message), "the row says what the model read").toEqual([answer.content]);
+    return answer.content;
+  }
+
+  it("is told the full name of the one tool that has it", async () => {
+    expect(await refusalOf("list_environments")).toBe(
+      "Error: list_environments is not a valid tool. To call that tool, use its full name: mcp__console__list_environments. Call only the tools you were given.",
+    );
+  });
+
+  it("is told every full name when several servers have a tool of that name", async () => {
+    expect(await refusalOf("search")).toBe(
+      "Error: search is not a valid tool. 2 tools have that name. Call the one you mean by its full name: mcp__console__search, mcp__docs__search. Call only the tools you were given.",
+    );
+  });
+
+  it("is told the fitted name of a tool whose full name is past the providers' limit", async () => {
+    const fitted = mcpIndex.engineName("console", LONG_TOOL)!;
+    expect(fitted).not.toContain(LONG_TOOL);
+    expect(await refusalOf(LONG_TOOL)).toContain(`use its full name: ${fitted}.`);
+  });
+
+  it("is told only the tools this graph binds", async () => {
+    expect(await refusalOf("search", ["mcp__docs__search"])).toContain("use its full name: mcp__docs__search.");
+    expect(await refusalOf("list_environments", ["mcp__docs__search"])).toBe(unboundToolMessage("list_environments"));
+  });
+
+  it("is never told a tool the agent's lists exclude", async () => {
+    expect(await refusalOf("list_environments", everyName, ["mcp__console__list_environments"])).toBe(unboundToolMessage("list_environments"));
+    expect(await refusalOf("search", everyName, ["mcp__docs"])).toContain("use its full name: mcp__console__search.");
+  });
+
+  it("is told none for a name no server listed", async () => {
+    expect(await refusalOf("made_up_tool")).toBe(unboundToolMessage("made_up_tool"));
   });
 });
 

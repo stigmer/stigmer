@@ -18,6 +18,10 @@
  *    reads a refusal by the agent's lists.
  *  - Inside a sub-agent, the worker's call to an unbound name is one failed
  *    row in its own transcript.
+ *  - A call naming a server's tool by its bare name is refused with the
+ *    full name that graph was offered, beside a host app's own tool too, and
+ *    the model's next call by that name runs. The root and a saved sub-agent
+ *    whose servers list one bare name are each told their own (stigmer#4160).
  *  - A call to `execute` on a graph whose backend runs no commands (plan
  *    mode, a conversation without a computer) is refused as unbound, though
  *    deepagents builds the tool there and only hides it from the model: one
@@ -39,7 +43,7 @@ import { mkdirSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ToolMessage, type BaseMessage } from "@langchain/core/messages";
 import { InteractionMode, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { foldSession, turnOf, type ToolUse } from "@stigmer/session-log";
 
 vi.mock("../../../../shared/model-client.js", async () =>
@@ -56,6 +60,7 @@ import {
   type HermeticEnvironment,
 } from "../../../../__test-utils__/hermetic-activity.js";
 import { savedAgentFixture } from "../../../../__test-utils__/execution-record-fixture.js";
+import { HttpMcpServer } from "../../../../__test-utils__/http-mcp-server.js";
 import { stubRegistryFetch } from "../../../../__test-utils__/model-registry-fixture.js";
 import { ToolScope, outOfScopeMessage } from "../../../../shared/tool-lists.js";
 import { unboundToolMessage } from "../../../../middleware/unbound-tool.js";
@@ -70,6 +75,10 @@ import { ApprovalPolicySource, ToolCallStatus } from "../../../../gen/turn/ai/st
 
 const UNBOUND_CALL: ScriptedToolCall = { id: "call-hermetic-unbound-0001", name: "made_up_tool", args: { query: "anything" } };
 const BOUND_CALL: ScriptedToolCall = { id: "call-hermetic-bound-0001", name: "ls", args: { path: "/" } };
+
+const LIST_ENVIRONMENTS = { name: "list_environments", description: "List the environments.", inputSchema: { type: "object" as const, properties: {} } };
+const consoleServer = new HttpMcpServer([LIST_ENVIRONMENTS], async () => "dev, demo");
+const opsServer = new HttpMcpServer([LIST_ENVIRONMENTS], async () => "staging");
 
 /** Each tool result the model was handed, by its call id. */
 function resultsById(transcript: readonly BaseMessage[]): Map<string, string> {
@@ -89,16 +98,18 @@ describe("ExecuteDeepAgent hermetic — a call to a tool the graph does not have
   let registry: ReturnType<typeof stubRegistryFetch>;
   const clock = new ScriptedClock();
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    await Promise.all([consoleServer.start(), opsServer.start()]);
     env = createHermeticEnvironment();
-    registry = stubRegistryFetch();
+    registry = stubRegistryFetch({ localOrigins: [consoleServer.url, opsServer.url] });
     clock.install();
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     clock.uninstall();
     registry.restore();
     env.dispose();
+    await Promise.all([consoleServer.stop(), opsServer.stop()]);
   });
 
   // The fold's reading of a refusal by the agent's lists, measured on the same driver, so the unbound case is pinned to it.
@@ -198,6 +209,63 @@ describe("ExecuteDeepAgent hermetic — a call to a tool the graph does not have
     expect(subRows.map((r) => [r.id, r.status])).toEqual([[subCall.id, ToolCallStatus.TOOL_CALL_FAILED]]);
     expect(subRows[0]!.error || subRows[0]!.result).toBe(unboundToolMessage(subCall.name));
     expect(subRows[0]!.approvalPolicySource).toBe(ApprovalPolicySource.UNSPECIFIED);
+  });
+
+  it("answers a server tool's bare name with its full one, on the root and in a sub-agent, and the full name runs", async () => {
+    clock.reset();
+    const WORKER = "You are the hermetic ops worker.";
+    const worker = savedAgentFixture("worker", {
+      description: "Works.",
+      instructions: WORKER,
+      harness: Harness.STIGMER,
+      mcpServers: [{ name: "ops", url: `${opsServer.url}/mcp` }],
+    });
+    const record = deepAgentExecutionRecord({
+      message: "Which environments are there?",
+      mcpServers: [{ name: "console", url: `${consoleServer.url}/mcp` }],
+      customTools: [{ name: "current_page", description: "The page the person has open.", inputSchema: { type: "object" } }],
+      subagents: [worker],
+    });
+    const scenario = beginDeepAgentScenario({
+      env,
+      clock,
+      record,
+      script: (_tools, context) =>
+        context.systemPrompt.includes(WORKER)
+          ? {
+              turns: [
+                { toolCalls: [{ id: "call-sub-bare", name: "list_environments", args: {} }] },
+                { toolCalls: [{ id: "call-sub-full", name: "mcp__ops__list_environments", args: {} }] },
+                { text: "staging" },
+              ],
+            }
+          : {
+              turns: [
+                { toolCalls: [{ id: "call-bare", name: "list_environments", args: {} }] },
+                { toolCalls: [{ id: "call-full", name: "mcp__console__list_environments", args: {} }] },
+                { toolCalls: [{ id: "call-task", name: "task", args: { description: "Ask ops.", subagent_type: "worker" } }] },
+                { text: "Done." },
+              ],
+            },
+    });
+    mkdirSync(sessionWorkspaceDir(env), { recursive: true });
+
+    await runDeepAgentTurn(scenario);
+
+    expect(record.persistedPhases.at(-1)).toBe(RunPhase.RUN_COMPLETED);
+    const rootRows = record.toolCalls().filter((row) => row.name === "list_environments");
+    const subRows = record.lastFullRows!.subAgentRuns.flatMap((sa) => sa.messages.flatMap((m) => m.toolCalls));
+    const refusal = (full: string) => `Error: list_environments is not a valid tool. To call that tool, use its full name: ${full}. Call only the tools you were given.`;
+    const read = (rows: typeof rootRows) => rows.map((row) => [row.id, row.status, row.error || row.result]);
+    expect(read(rootRows)).toEqual([
+      ["call-bare", ToolCallStatus.TOOL_CALL_FAILED, refusal("mcp__console__list_environments")],
+      ["call-full", ToolCallStatus.TOOL_CALL_COMPLETED, "dev, demo"],
+    ]);
+    expect(read(subRows)).toEqual([
+      ["call-sub-bare", ToolCallStatus.TOOL_CALL_FAILED, refusal("mcp__ops__list_environments")],
+      ["call-sub-full", ToolCallStatus.TOOL_CALL_COMPLETED, "staging"],
+    ]);
+    expect([consoleServer.calls.length, opsServer.calls.length], "a refused call reaches no server").toEqual([1, 1]);
   });
 
   /** Plays one `execute` call and the reply after it, on a graph whose backend runs no commands. */

@@ -136,6 +136,8 @@ export interface SubAgentMiddlewareOptions {
    * on the parent.
    */
   readonly runsCommands: boolean;
+  /** The names of the tools this sub-agent's graph is built with, for the refusal of a bare MCP name (`middleware/unbound-tool.ts`). */
+  readonly toolNames?: readonly string[];
   /** The turn's stop, taken at this sub-agent's model calls (`middleware/turn-boundary.ts`); absent, nothing is checked (unit tests). */
   readonly turnBoundary?: TurnBoundarySignals;
 }
@@ -191,7 +193,10 @@ export function buildSubAgentMiddleware(
 
   if (options.folderInstructions) stack.push(createFolderInstructionsMiddleware(options.folderInstructions));
   stack.push(createToolTruncationMiddleware(options.toolTruncation));
-  stack.push(createUnboundToolMiddleware({ runsCommands: options.runsCommands }));
+  stack.push(createUnboundToolMiddleware({
+    runsCommands: options.runsCommands,
+    ...(options.toolNames && options.toolScope ? { offered: { toolNames: options.toolNames, scope: options.toolScope } } : {}),
+  }));
 
   if (options.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(options.toolScope));
