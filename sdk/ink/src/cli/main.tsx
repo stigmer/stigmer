@@ -33,11 +33,12 @@ export interface CliDeps {
 
 const DEFAULT_DEPS: CliDeps = { createClient: createNodeClient, run: runInTerminal };
 
-/** What a watch saw last: the newest turn, whether a newer one was missing, or the error that kept the session or its events from loading. */
+/** What a watch saw last: the newest turn, whether a newer one was missing, and the error that kept the session from loading or ended its events. */
 interface Watched {
   newest?: Turn;
   turnsMissing?: boolean;
   loadError?: Error;
+  streamError?: Error;
 }
 
 /**
@@ -63,9 +64,9 @@ function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: str
         view.close();
       },
       onStreamError: (error) => {
-        if (view.isClosing() || canAnswer) return;
-        seen.loadError = error;
-        view.close();
+        if (view.isClosing()) return;
+        seen.streamError = error;
+        if (!canAnswer) view.close();
       },
     }),
     [canAnswer, seen, view],
@@ -86,15 +87,17 @@ function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: str
   );
 }
 
-/** A watch's exit code: the load error's, else 130 when it closed before the newest turn was seen to end, else that turn's phase (no turns: 0, or 130 when stopped). */
+/**
+ * A watch's exit code: the load error's, else the newest turn's phase once it
+ * was seen to end, else the refusal's when the server refused the events, else
+ * 130. A session with no turns is 0, or 130 when stopped.
+ */
 function watchExitCode(seen: Watched, stopped: boolean): number {
   if (seen.loadError !== undefined) return failureExitCode(seen.loadError);
-  if (seen.turnsMissing === true) return ExitCode.Interrupted;
-  const newest = seen.newest;
-  if (newest === undefined) return stopped ? ExitCode.Interrupted : ExitCode.Success;
-  const ended = newest.status !== undefined && newest.ended;
-  if (!ended) return ExitCode.Interrupted;
-  return exitCodeOf({ phase: newest.status!.phase });
+  const { newest, turnsMissing, streamError } = seen;
+  if (!turnsMissing && newest?.status !== undefined && newest.ended) return exitCodeOf({ phase: newest.status.phase });
+  if (streamError !== undefined) return failureExitCode(streamError);
+  return turnsMissing || newest !== undefined || stopped ? ExitCode.Interrupted : ExitCode.Success;
 }
 
 /** How the bin comes back to a session, as the leave line says it. */

@@ -205,12 +205,16 @@ describe("runCli", () => {
     }
   });
 
+  const refused = new ConnectError("not allowed", Code.PermissionDenied);
   it.each([
-    ["while its newest turn still arrives", null, samples.turn({ runId: "run_a", phase: "running" })],
-    ["after the server refused the rest of its turns", new ConnectError("not allowed", Code.PermissionDenied), samples.turn({ runId: "run_a", phase: "failed" })],
-  ] as const)("stays open on a live terminal until the person leaves, and exits 130, %s", async (_name, refusal, arrived) => {
+    ["130 while its newest turn still arrives", null, "running", ["run_a", "run_b"], 130],
+    ["the refusal's code when the server refused the rest of its turns", refused, "failed", ["run_a", "run_b"], 4],
+    ["the refusal's code when its newest turn still worked", refused, "running", ["run_a"], 4],
+    ["its newest turn's code when that turn had ended", refused, "completed", ["run_a"], 0],
+  ] as const)("stays open on a live terminal until the person leaves, and exits with %s", async (_name, refusal, phase, listed, exitCode) => {
+    const arrived = samples.turn({ runId: "run_a", phase });
     turns = [arrived];
-    runs = ["run_a", "run_b"].map((id) => create(RunSchema, { metadata: { id } }));
+    runs = listed.map((id) => create(RunSchema, { metadata: { id } }));
     streamError = refusal;
     const stdin = new FakeStdin();
     const stdout = new FakeStdout(100, 40);
@@ -226,7 +230,7 @@ describe("runCli", () => {
       await vi.waitFor(() => expect(screenOf(stdout.output())).toContain("Press Ctrl+C again to leave."));
       expect(closed).toBe(false);
       stdin.write("\u0003");
-      expect(await watching).toBe(130);
+      expect(await watching).toBe(exitCode);
     } finally {
       runs = [];
       streamError = null;
