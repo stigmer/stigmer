@@ -27,6 +27,9 @@ advances. This guide is an index; the files it names are the truth.
 - `fga/model/README.md`: the authorization model and its compiled file's
   contract.
 - `test/conformance/README.md`: the cross-edition suite this server is held to.
+- `scripts/sample-org/README.md`: the sample organization's seeder, a
+  development tool that fills a running Stigmer with the design's sample record
+  through the API and the store.
 
 ## Laws
 

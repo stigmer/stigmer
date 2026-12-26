@@ -216,6 +216,7 @@ export async function seedStructure(api: Signers, say: Say): Promise<Structure> 
       specs: [listerSpec(lister.desc, id("acme"), "ledger-reviewer", ledger[bare - 1] ?? "")],
       meta: [{ d: lister.d, by: lister.by }],
     });
+    agents[`${lister.org}/${lister.slug}`] = applied[applied.length - 1]?.id ?? "";
   }
 
   // Where the ledger reviewer runs: Acme's places and Globex's.

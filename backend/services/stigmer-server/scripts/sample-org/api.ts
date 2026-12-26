@@ -143,13 +143,19 @@ export async function ensureMembers(api: Signers, orgs: OrgIds, say: Say): Promi
         await grantRole(api, org.by, orgId, who, role);
         continue;
       }
-      const invitation = await api.as(org.by, InvitationCommandController).create({
-        apiVersion: "iam.stigmer.ai/v1",
-        kind: "Invitation",
-        metadata: { org: orgId, name: `sample ${who}` },
-        spec: { role: ROLE[role], maxRedemptions: 1, expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 86_400) } },
-      });
-      await api.as(who, InvitationCommandController).redeem({ token: invitation.status?.token ?? "" });
+      try {
+        const invitation = await api.as(org.by, InvitationCommandController).create({
+          apiVersion: "iam.stigmer.ai/v1",
+          kind: "Invitation",
+          metadata: { org: orgId, name: `sample ${who}` },
+          spec: { role: ROLE[role], maxRedemptions: 1, expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 86_400) } },
+        });
+        await api.as(who, InvitationCommandController).redeem({ token: invitation.status?.token ?? "" });
+      } catch (error) {
+        // A server with no invitations (a self-hosted library) takes the role from its admin directly.
+        if (!isCode(error, Code.Unimplemented)) throw error;
+        await grantRole(api, org.by, orgId, who, role);
+      }
       say(`${who} joined ${org.name} as ${role}`);
     }
   }
@@ -168,7 +174,15 @@ async function grantRole(api: Signers, by: string, orgId: string, who: string, r
 export async function ensureProviderKeys(api: Signers, orgs: OrgIds, say: Say): Promise<void> {
   for (const org of SAMPLE_ORGS) {
     const orgId = orgs[org.slug] ?? "";
-    const held = await api.as(org.by, ProviderKeyQueryController).list({ org: orgId });
+    let held;
+    try {
+      held = await api.as(org.by, ProviderKeyQueryController).list({ org: orgId });
+    } catch (error) {
+      // A server with no organization keys (a self-hosted library) answers with its own: "judge has no key" then reads as keyed.
+      if (!isCode(error, Code.Unimplemented)) throw error;
+      say("this server keeps no organization provider keys: they were left out");
+      return;
+    }
     for (const provider of org.keys) {
       if (held.entries.some((k) => k.provider === provider)) continue;
       const apiKey = api.file.providerKeys[provider] ?? "";
@@ -384,7 +398,8 @@ async function grantEditor(api: Signers, agent: string, who: string): Promise<vo
       resource: { kind: "agent", id: agent },
     });
   } catch (error) {
-    if (!isCode(error, Code.AlreadyExists)) throw error;
+    // A server with no per-resource grants (a self-hosted library) decides who may save by role alone.
+    if (!isCode(error, Code.AlreadyExists) && !isCode(error, Code.Unimplemented)) throw error;
   }
 }
 
