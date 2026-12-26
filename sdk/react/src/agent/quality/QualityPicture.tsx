@@ -15,8 +15,9 @@
  * an older version shown), then passing; past eight, the first six show,
  * with "Show all" and the rest in words.
  *
- * The newest five versions show (three on a narrow screen), and a line
- * says how many there are, linking Versions. A version's head opens
+ * The newest five versions show (three on a narrow screen), and when the
+ * counts loaded, a line says how many there are, linking Versions. A
+ * version's head opens
  * Versions at it, a column of squares opens Needs a look on that version,
  * a row opens the case, and Compare two versions opens the one Compare at
  * How each did. A guest is told whose the cases are; a read that fails
@@ -105,8 +106,9 @@ export interface QualityPictureProps {
 /**
  * The versions the picture can draw, oldest first: every version with an
  * answer or a run that ended with none in the window, every version a case
- * has a result on (so a report that can't be read keeps the cases' grid and
- * Compare), and the current one.
+ * has a result on, and the current one; when the counts can't be read
+ * (`report` is null), the agent's version history as well, so the eval
+ * grid and Compare keep recent versions that had no case results.
  */
 export function pictureVersionsOf(
   report: AgentQualityReport | null,
@@ -115,8 +117,12 @@ export function pictureVersionsOf(
   results: ReadonlyMap<string, VersionEval> = new Map(),
 ): readonly string[] {
   const used = new Set<string>();
-  for (const version of report?.versions ?? []) {
-    if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
+  if (report === null) {
+    for (const entry of versions) if (entry.id !== "") used.add(entry.id);
+  } else {
+    for (const version of report?.versions ?? []) {
+      if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
+    }
   }
   for (const hash of results.keys()) if (hash !== "") used.add(hash);
   if (current !== "") used.add(current);
@@ -268,7 +274,7 @@ export function QualityPicture({
   );
   const shown = every.slice(-shownVersionCount(narrow));
   const summaryOf = (hash: string) =>
-    reportData?.versions.find((version) => version.agentVersionHash === hash)?.summary;
+    reportData?.versions?.find((version) => version.agentVersionHash === hash)?.summary;
   const most = Math.max(0, ...shown.map((hash) => summaryOf(hash)?.runs ?? 0));
   const unit = squareUnitOf(most);
   const columns = narrow
@@ -324,7 +330,7 @@ export function QualityPicture({
 
   return (
     <div ref={root} className="stg:flex stg:flex-col stg:rounded-lg stg:border stg:border-border stg:px-4 stg:pb-2 stg:pt-4">
-      {every.length > shown.length && (
+      {reportData !== null && every.length > shown.length && (
         <p className="stg:mb-2 stg:text-xs stg:text-muted-foreground">
           The {shown.length} newest of{" "}
           <button
