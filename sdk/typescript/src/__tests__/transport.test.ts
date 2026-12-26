@@ -24,6 +24,6 @@ describe("browser transport without a credential", () => {
     await stigmer.session.create({ name: "test", org: "test-org" });
 
     expect(seen).toHaveLength(1);
-    expect(seen[0].has("Authorization")).toBe(false);
+    expect(seen[0]!.has("Authorization")).toBe(false);
   });
 });

@@ -107,7 +107,7 @@ describe("RoutedFileClient.uploadFile size routing", () => {
 
     expect(captured.mints).toHaveLength(0);
     expect(captured.uploads).toHaveLength(1);
-    const sent = captured.uploads[0];
+    const sent = captured.uploads[0]!;
     expect(sent.org).toBe("acme");
     expect(sent.sessionId).toBe("ses_1");
     expect(sent.filename).toBe("a.bin");
@@ -124,7 +124,7 @@ describe("RoutedFileClient.uploadFile size routing", () => {
     await client.uploadFile({ org: "acme", filename: "empty.txt", content: new Blob([]) });
 
     expect(captured.mints).toHaveLength(0);
-    expect(captured.uploads[0].source).toEqual({ case: "data", value: new Uint8Array(0) });
+    expect(captured.uploads[0]!.source).toEqual({ case: "data", value: new Uint8Array(0) });
   });
 
   it("stages content above the threshold: exact bytes, no Authorization, upload by reference", async () => {
@@ -136,17 +136,17 @@ describe("RoutedFileClient.uploadFile size routing", () => {
     await client.uploadFile({ org: "acme", sessionId: "ses_1", filename: "big.bin", content });
 
     expect(captured.mints).toHaveLength(1);
-    expect(captured.mints[0].org).toBe("acme");
-    expect(captured.mints[0].sessionId).toBe("ses_1");
-    expect(captured.mints[0].sizeBytes).toBe(BigInt(content.byteLength));
+    expect(captured.mints[0]!.org).toBe("acme");
+    expect(captured.mints[0]!.sessionId).toBe("ses_1");
+    expect(captured.mints[0]!.sizeBytes).toBe(BigInt(content.byteLength));
     expect(received).toHaveLength(1);
-    expect(received[0].method).toBe("PUT");
-    expect(received[0].path).toBe("/v1/file-uploads/fup_t?sig=s3cret");
-    expect(received[0].headers["content-length"]).toBe(String(content.byteLength));
-    expect(received[0].headers.authorization).toBeUndefined();
-    expect(received[0].bytes.equals(Buffer.from(content))).toBe(true);
+    expect(received[0]!.method).toBe("PUT");
+    expect(received[0]!.path).toBe("/v1/file-uploads/fup_t?sig=s3cret");
+    expect(received[0]!.headers["content-length"]).toBe(String(content.byteLength));
+    expect(received[0]!.headers.authorization).toBeUndefined();
+    expect(received[0]!.bytes.equals(Buffer.from(content))).toBe(true);
     expect(captured.uploads).toHaveLength(1);
-    const sent = captured.uploads[0];
+    const sent = captured.uploads[0]!;
     expect(sent.source).toEqual({ case: "uploadRef", value: "fup_t" });
     expect(sent.filename).toBe("big.bin");
     expect(sent.sessionId).toBe("ses_1");
@@ -169,7 +169,7 @@ describe("RoutedFileClient.uploadFile size routing", () => {
     await client.uploadFile({ org: "acme", filename: "big.bin", content: blob });
 
     expect(putBody).toBe(blob);
-    expect(captured.uploads[0].source).toEqual({ case: "uploadRef", value: "fup_t" });
+    expect(captured.uploads[0]!.source).toEqual({ case: "uploadRef", value: "fup_t" });
   });
 
   it("routes upload() itself when its inline data is above the threshold", async () => {
@@ -182,9 +182,9 @@ describe("RoutedFileClient.uploadFile size routing", () => {
       create(UploadFileInputSchema, { org: "acme", filename: "big.bin", mimeType: "text/csv", source: { case: "data", value: data } }),
     );
 
-    expect(received[0].bytes.byteLength).toBe(data.byteLength);
-    expect(captured.uploads[0].source).toEqual({ case: "uploadRef", value: "fup_t" });
-    expect(captured.uploads[0].mimeType).toBe("text/csv");
+    expect(received[0]!.bytes.byteLength).toBe(data.byteLength);
+    expect(captured.uploads[0]!.source).toEqual({ case: "uploadRef", value: "fup_t" });
+    expect(captured.uploads[0]!.mimeType).toBe("text/csv");
   });
 
   it("reports a rejected PUT by its status and the bucket's Code and Message, never the URL", async () => {
@@ -231,7 +231,7 @@ describe("RoutedFileClient.uploadFile size routing", () => {
       create(UploadFileInputSchema, { org: "acme", filename: "a.txt", source: { case: "data", value: new Uint8Array([1]) } }),
     );
     expect(captured.mints).toHaveLength(0);
-    expect(captured.uploads[0].source).toEqual({ case: "data", value: new Uint8Array([1]) });
+    expect(captured.uploads[0]!.source).toEqual({ case: "data", value: new Uint8Array([1]) });
   });
 
   it("reports a rejected PUT whose body cannot be read by its status alone", async () => {
@@ -290,10 +290,10 @@ describe("uploadFileFromPath", () => {
 
     await uploadFileFromPath(client, { org: "acme", path });
 
-    expect(received[0].headers["content-length"]).toBe(String(content.byteLength));
-    expect(received[0].bytes.equals(Buffer.from(content))).toBe(true);
-    expect(captured.uploads[0].filename).toBe("ledger.xlsx");
-    expect(captured.uploads[0].source).toEqual({ case: "uploadRef", value: "fup_t" });
+    expect(received[0]!.headers["content-length"]).toBe(String(content.byteLength));
+    expect(received[0]!.bytes.equals(Buffer.from(content))).toBe(true);
+    expect(captured.uploads[0]!.filename).toBe("ledger.xlsx");
+    expect(captured.uploads[0]!.source).toEqual({ case: "uploadRef", value: "fup_t" });
   });
 
   it("uploads a small file inline under the name given", async () => {
@@ -304,7 +304,7 @@ describe("uploadFileFromPath", () => {
     await uploadFileFromPath(client, { org: "acme", path, filename: "renamed.txt" });
 
     expect(captured.mints).toHaveLength(0);
-    expect(captured.uploads[0].filename).toBe("renamed.txt");
-    expect(captured.uploads[0].source).toEqual({ case: "data", value: new TextEncoder().encode("hello") });
+    expect(captured.uploads[0]!.filename).toBe("renamed.txt");
+    expect(captured.uploads[0]!.source).toEqual({ case: "data", value: new TextEncoder().encode("hello") });
   });
 });

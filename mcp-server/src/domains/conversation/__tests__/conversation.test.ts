@@ -101,7 +101,7 @@ describe("conversation roster", () => {
     // credential's channel labels (identity is never caller-supplied), so
     // reason is the ONLY argument — a channel or conversation id here
     // would be a caller-supplied identity the reach must never trust.
-    const properties = (tools[0].inputSchema as { properties?: Record<string, unknown> })
+    const properties = (tools[0]!.inputSchema as { properties?: Record<string, unknown> })
       .properties;
     expect(Object.keys(properties ?? {})).toEqual(["reason"]);
   });

@@ -99,7 +99,7 @@ describe("channels roster", () => {
     // The agent audience gets no org argument — a session-bound
     // caller's org is server-derived, and offering the argument would
     // only invite INVALID_ARGUMENT rejections.
-    const properties = (tools[0].inputSchema as { properties?: Record<string, unknown> })
+    const properties = (tools[0]!.inputSchema as { properties?: Record<string, unknown> })
       .properties;
     expect(Object.keys(properties ?? {}).sort()).toEqual([
       "channel",
