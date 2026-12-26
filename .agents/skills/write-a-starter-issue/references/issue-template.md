@@ -45,6 +45,15 @@ _Checked from a fresh clone on (date): about (N) minutes from clone to a passing
 run on `main`. Add one line when CI also runs something this command does not,
 such as the prose linter or the site build._
 
+_Keep this paragraph if the change moves a gallery scene; delete it otherwise._
+
+CI's visual suite compares the gallery with approved screenshots, so this change
+will update `(scene-id)-*.png` under `test/visual/tests/__screenshots__/`. No
+Docker is needed: after CI runs, download the failed run's
+`visual-differences-*` artifact and copy each `*-actual.png` over the matching
+file under `test/visual/tests/__screenshots__/`, without `-actual`. If you have
+Docker, `make test-visual UPDATE=1` redraws them locally.
+
 ## Size
 
 _Roughly how many lines change, and roughly how long it takes someone new to the
