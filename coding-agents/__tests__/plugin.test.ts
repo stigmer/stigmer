@@ -362,6 +362,14 @@ describe("the guide", () => {
     expect(claudeCode).toContain("Either answer is fine: this setup doesn't need it in this session.");
   });
 
+  it("invalidates chat tokens through the app's existing sign-out form", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step = guide.slice(guide.indexOf("## 4."), guide.indexOf("## 5.")).replace(/\s+/g, " ");
+    expect(step).toContain("Keep the app's sign-out form, action and method");
+    expect(step).toContain("onSubmit={() => tokens.invalidate()}");
+    expect(step).toContain("Don't add a second form or put a form inside a paragraph");
+  });
+
   it("has the app's own look set where the app is dark, since the handover writes light (stigmer#3627)", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     const step4 = guide.slice(guide.indexOf("## 4."), guide.indexOf("## 5."));
