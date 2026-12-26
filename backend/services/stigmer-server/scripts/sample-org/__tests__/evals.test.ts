@@ -48,7 +48,7 @@ describe("an eval run's scripted tries", () => {
     expect(pass.close).toContain(tryRef("run/late/0"));
     expect(fail.close).toContain(tryRef("run/late/1"));
     expect(tryRef("run/late/0")).not.toBe(tryRef("run/late/1"));
-    expect(JSON.parse(pass.verdict ?? "{}")).toMatchObject({ criteria: { result: "passed" } });
-    expect(JSON.parse(fail.verdict ?? "{}")).toEqual({ criteria: { result: "failed", reason: "put it in April" } });
+    expect(pass.verdict).toMatchObject({ result: "passed" });
+    expect(fail.verdict).toEqual({ result: "failed", reason: "put it in April" });
   });
 });

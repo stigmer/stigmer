@@ -263,7 +263,9 @@ function modelId(shown: string): string {
 /** A hook of the record as Claude Code's format writes it. */
 function hookGroup(hook: RecordHook) {
   const event = hook.after === true ? "PostToolUse" : "PreToolUse";
-  const condition = hook.match === "" ? "" : `${hook.tool}(${hook.match})`;
+  // A path rule for a tool that writes a file is spelled Edit(path) in Claude Code, and covers Write too; Write(path) is no rule it reads.
+  const ruleTool = hook.tool === "Write" ? "Edit" : hook.tool;
+  const condition = hook.match === "" ? "" : `${ruleTool}(${hook.match})`;
   const said = JSON.stringify(hook.why ?? "");
   const command =
     hook.does === "stops it"

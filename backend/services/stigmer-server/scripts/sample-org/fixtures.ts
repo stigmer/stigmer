@@ -22,12 +22,21 @@ export type AnthropicBlock =
 /** The model the scripted answers say they come from. */
 const MODEL = "claude-sonnet-4-6";
 
+/** The tokens an answer says it used, which decide what its run costs. */
+export interface AnswerUsage {
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+}
+
+/** What a conversation's answer says it used: a turn's worth. */
+export const TURN_USAGE: AnswerUsage = { input_tokens: 1200, output_tokens: 180 };
+
 /** An Anthropic answer, as the fake serves it. */
-export function anthropicAnswer(id: string, content: readonly AnthropicBlock[], match: AnswerMatch): Record<string, unknown> {
+export function anthropicAnswer(id: string, content: readonly AnthropicBlock[], match: AnswerMatch, usage: AnswerUsage = TURN_USAGE): Record<string, unknown> {
   const toolUse = content.some((b) => b.type === "tool_use");
   return {
     kind: "anthropic",
-    body: { id: `msg_${id}`, type: "message", role: "assistant", model: MODEL, content, stop_reason: toolUse ? "tool_use" : "end_turn", usage: { input_tokens: 1200, output_tokens: 180 } },
+    body: { id: `msg_${id}`, type: "message", role: "assistant", model: MODEL, content, stop_reason: toolUse ? "tool_use" : "end_turn", usage },
     match: { contains: match.contains, excludes: match.excludes ?? [] },
   };
 }
@@ -46,6 +55,12 @@ export class ScriptedModel {
   async enqueue(answer: Record<string, unknown>): Promise<void> {
     const response = await fetch(`${this.control}/llm/enqueue`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answer) });
     if (!response.ok) throw new Error(`the scripted model refused an answer: ${response.status} ${await response.text()}`);
+  }
+
+  /** Empties the queue of answers no request took, keeping the fake's mode: an act starts with only its own answers queued. */
+  async reset(): Promise<void> {
+    const response = await fetch(`${this.control}/llm/reset`, { method: "POST" });
+    if (!response.ok) throw new Error(`the scripted model could not be reset: ${response.status}`);
   }
 
   /** Every request the fake model was sent, oldest first, as far as it keeps them. */

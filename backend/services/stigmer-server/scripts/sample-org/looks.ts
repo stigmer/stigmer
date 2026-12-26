@@ -177,6 +177,8 @@ export async function seedLooks(
     const judged = run.j !== null && run.j.length === 4;
     await judgeEvery(api, scene.ruleId, judged);
     if (model !== null) {
+      // An answer an earlier act left queued would be taken by this conversation's first request like it.
+      await model.reset();
       const { calls, close } = roundsOf(look, label.replace(/[^a-z0-9]/g, "_"), run);
       const ask = look.ask;
       for (let k = 0; k <= calls.length; k++) {

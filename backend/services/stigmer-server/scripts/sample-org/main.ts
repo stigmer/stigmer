@@ -82,7 +82,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const runs = await seedEvalRuns(
         api,
         model,
-        { orgId: made.orgs[scene.org] ?? "", agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], tag: `${scene.org}-${scene.slug}`, tests: w.tests, pluginId: "", comparedPluginId: compared },
+        { orgId: made.orgs[scene.org] ?? "", agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], tag: `${scene.org}-${scene.slug}`, tests: w.tests, own: w.own, pluginId: "", comparedPluginId: compared },
         w.ran,
         say,
       );

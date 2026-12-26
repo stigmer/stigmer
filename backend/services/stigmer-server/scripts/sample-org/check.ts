@@ -18,6 +18,7 @@ import type { QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/i
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 
 import { versionsOf } from "./api.js";
+import { earlyPlan, EVAL_RUN_LABEL } from "./evals.js";
 import { expectedReport, type ReportExpectation } from "./expected.js";
 import { tooManyBulk } from "./history.js";
 import type { Signers } from "./people.js";
@@ -134,6 +135,27 @@ export async function checkSample(api: Signers, structure: Structure, say: Say):
         const runs = await api.as("ada", EvalRunQueryController).listByAgent({ agentId, pageSize: 100 });
         const want = w.ran.filter((r) => r.ended !== "failed").length;
         line(runs.entries.length === want, `eval runs: ${runs.entries.length} (record ${want}, of which ${w.ran.length - want} could not start and are walked as pictures)`);
+        for (const run of w.ran.filter((r) => r.ended !== "failed")) {
+          const listed = runs.entries.find((e) => e.metadata?.labels[EVAL_RUN_LABEL] === `${scene.org}-${scene.slug}-${run.id}`);
+          if (listed === undefined) {
+            line(false, `  ${run.id} "${run.what}": not made`);
+            continue;
+          }
+          const got = await api.as("ada", EvalRunQueryController).get({ value: listed.metadata?.id ?? "" });
+          const cases = [...(got.status?.evals ?? []), ...(got.status?.plugins ?? [])].flatMap((e) => e.cases);
+          const plan = run.ended === "cost" || run.ended === "cancel" ? earlyPlan(run, w) : Object.entries(run.r).map(([name, result]) => ({ name, result }));
+          const diffs: string[] = [];
+          for (const { name, result } of plan) {
+            const shown = w.tests[name]?.name ?? name;
+            const target = cases.find((c) => c.caseName === shown || c.path === shown)?.targets[0];
+            const passes = (target?.withPlugin?.tries ?? []).filter((t) => t.score === 1).length;
+            if (passes !== result[0]) diffs.push(`${shown} ${passes}/${result[1]} (record ${result[0]})`);
+            const without = run.without?.[name];
+            const passesWithout = (target?.withoutPlugin?.tries ?? []).filter((t) => t.score === 1).length;
+            if (without !== undefined && passesWithout !== without[0]) diffs.push(`${shown} without ${passesWithout} (record ${without[0]})`);
+          }
+          line(diffs.length === 0, `  ${run.id} "${run.what}" on version ${run.v}: ${plan.map(({ name, result }) => `${w.tests[name]?.name ?? name} ${result[0]}/${result[1]}`).join(", ")}${diffs.length === 0 ? "" : ` | ${diffs.join("; ")}`}`);
+        }
       }
     }
 
