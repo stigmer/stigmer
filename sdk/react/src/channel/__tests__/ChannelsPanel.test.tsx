@@ -112,6 +112,10 @@ function createMockStigmer(overrides: MockOverrides = {}) {
         overrides.checkMyPermission ??
         vi.fn().mockResolvedValue({ isAuthorized: true }),
     },
+    // A card's Conversations reads the channel's conversations.
+    session: {
+      listByChannel: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }),
+    },
   } as never;
 }
 
@@ -316,6 +320,14 @@ describe("ChannelsPanel", () => {
     for (const name of ["Support Slack", "Website chat", "Support WhatsApp"]) {
       expect(screen.getByRole("button", { name: `Conversations in ${name}` })).toBeTruthy();
     }
+    fireEvent.click(within(chatCard).getByRole("button", { name: "Conversations in Website chat" }));
+    expect(await screen.findByText(/^The conversations in Website chat, newest first/)).toBeTruthy();
+    const { session } = client as unknown as { session: { listByChannel: ReturnType<typeof vi.fn> } };
+    await waitFor(() =>
+      expect(session.listByChannel).toHaveBeenCalledWith(
+        expect.objectContaining({ channelId: makeChatLink().metadata?.id }),
+      ),
+    );
     expect(
       within(screen.getByRole("group", { name: "Slack: Support Slack" })).getByText("Installed"),
     ).toBeTruthy();
