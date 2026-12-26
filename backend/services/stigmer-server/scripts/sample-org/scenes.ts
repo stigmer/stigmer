@@ -113,4 +113,6 @@ export const STACK_DIFFERENCES: readonly string[] = [
   "Every chat link and Slack channel is made by Ada, where the drawing has Grace make Slack #finance: a channel is the agent owner's act, and an admin's.",
   "Globex has no Slack #globex-close on Acme's ledger reviewer: a channel lives in its agent's organization.",
   "Eval runs cost what the fake model's answers cost, not the drawn amounts.",
+  "An answer that needs a look opens for the person who asked it: a conversation is its asker's own, so Grace does not see the reader's \"Anything odd in travel this month?\" the drawing lets her open, and Ada sees none of them.",
+  "Routines are on, as drawn, so each one that fires adds a real run to its agent's counts: check names the drift.",
 ];

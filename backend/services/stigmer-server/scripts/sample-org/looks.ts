@@ -20,7 +20,7 @@ import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/co
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
 import { ScoreCommandController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/command_pb";
-import { ScoreSource } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
+import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoringRuleCommandController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/command_pb";
 import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
@@ -28,7 +28,7 @@ import { SessionCommandController } from "@stigmer/apis/ai/stigmer/agentic/sessi
 import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
 
 import { FINANCE_VAULT, type Say } from "./api.js";
-import { anthropicAnswer, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
+import { anthropicAnswer, STRUCTURED_TOOL, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
 import type { Signers } from "./people.js";
 import { ASKS, RUNS, type RecordLook, type RecordRun } from "./record/quality.js";
 
@@ -84,18 +84,16 @@ function roundsOf(look: RecordLook, tag: string, run: RecordRun): { readonly cal
   };
 }
 
-/** The judge's verdict for a record run's four letters, with the look's own reason on the question it fails. */
-function verdictOf(look: RecordLook, letters: string): string {
+/** The judge's verdict for a record run's four letters, with the look's own reason on the question it fails: the structured output the judge run must deliver. */
+function verdictOf(look: RecordLook, letters: string): Record<string, { readonly result: string; readonly reason: string }> {
   const said = (name: string): string | undefined => look.why.find((w) => w[0] === "judge" && w[1] === name)?.[2];
   const result = (c: string): string => (c === "f" ? "failed" : c === "n" ? "not_applicable" : "passed");
-  return JSON.stringify(
-    Object.fromEntries(
-      ASKS.map(([name, , question], i) => {
-        const c = letters[i] ?? "n";
-        const reason = said(name) ?? (c === "n" ? "The request gave this no occasion." : `Yes: ${question.toLowerCase()}`);
-        return [name, { result: result(c), reason }];
-      }),
-    ),
+  return Object.fromEntries(
+    ASKS.map(([name, , question], i) => {
+      const c = letters[i] ?? "n";
+      const reason = said(name) ?? (c === "n" ? "The request gave this no occasion." : `Yes: ${question.toLowerCase()}`);
+      return [name, { result: result(c), reason }];
+    }),
   );
 }
 
@@ -126,7 +124,8 @@ async function awaitScore(api: Signers, who: string, runId: string, source: Scor
   const deadline = Date.now() + 240_000;
   for (;;) {
     const scores = await api.as(who, ScoreQueryController).listByRun({ runId, pageSize: 50 });
-    if (scores.entries.some((s) => s.spec?.source === source)) return;
+    // A judge first writes a pending score and replaces it with its verdict: only the verdict is waited for.
+    if (scores.entries.some((s) => s.spec?.source === source && s.status?.state !== ScoreState.pending)) return;
     if (Date.now() > deadline) throw new Error(`the run ${runId} got no ${ScoreSource[source]} score in four minutes`);
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
@@ -150,13 +149,14 @@ export async function restoreJudge(api: Signers, ruleId: string, on: boolean, ra
   await api.as("ada", ScoringRuleCommandController).update({ resource: rule, updateMask: { paths: ["spec.enabled", "spec.sample_rate"] } });
 }
 
-/** One scene's openable answers, each made unless its labelled session exists. */
+/** One scene's openable answers, each made unless its labelled session exists; with `make` false, only those found. */
 export async function seedLooks(
   api: Signers,
   model: ScriptedModel | null,
   scene: { readonly orgId: string; readonly slug: string; readonly agentId: string; readonly hashes: readonly string[]; readonly ruleId: string; readonly tag: string },
   looks: readonly RecordLook[],
   say: Say,
+  make = true,
 ): Promise<SeededLook[]> {
   const out: SeededLook[] = [];
   for (const look of looks) {
@@ -173,6 +173,7 @@ export async function seedLooks(
         continue;
       }
     }
+    if (!make) continue;
     const run = lookRun(look);
     const judged = run.j !== null && run.j.length === 4;
     await judgeEvery(api, scene.ruleId, judged);
@@ -192,7 +193,7 @@ export async function seedLooks(
           }),
         );
       }
-      if (judged) await model.enqueue(anthropicAnswer(`${label}_judge`, [{ type: "text", text: verdictOf(look, run.j ?? "") }], { contains: [ask, ASKS[3]?.[0] ?? "asked-when-unclear"] }));
+      if (judged) await model.enqueue(anthropicAnswer(`${label}_judge`, [{ type: "tool_use", id: `toolu_${label}_judge`, name: STRUCTURED_TOOL, input: verdictOf(look, run.j ?? "") }], { contains: [ask, ASKS[3]?.[0] ?? "asked-when-unclear"] }));
     }
     const session = await api.as(asker, SessionCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",

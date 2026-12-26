@@ -31,6 +31,9 @@ export interface AnswerUsage {
 /** What a conversation's answer says it used: a turn's worth. */
 export const TURN_USAGE: AnswerUsage = { input_tokens: 1200, output_tokens: 180 };
 
+/** The tool a judge or grader run calls to deliver its verdict as structured output; a text answer is not read as one. */
+export const STRUCTURED_TOOL = "StructuredOutput";
+
 /** An Anthropic answer, as the fake serves it. */
 export function anthropicAnswer(id: string, content: readonly AnthropicBlock[], match: AnswerMatch, usage: AnswerUsage = TURN_USAGE): Record<string, unknown> {
   const toolUse = content.some((b) => b.type === "tool_use");

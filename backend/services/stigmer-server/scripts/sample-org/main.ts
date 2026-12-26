@@ -57,7 +57,9 @@ async function main(argv: readonly string[]): Promise<number> {
     const fixtures = values.fixtures ?? file.fixtures;
     const model = fixtures === "" ? null : new ScriptedModel(fixtures);
     const looks: SeededLook[] = [];
-    const live = SCENES.filter((s) => s.world !== null && (values.scene === undefined || s.slug === values.scene));
+    // Every scene's acts are found, for the store phase to date; only the --scene one's (or every one's) are made.
+    const live = SCENES.filter((s) => s.world !== null);
+    const makes = (slug: string): boolean => values.scene === undefined || slug === values.scene;
     for (const scene of live.filter((s) => s.liveLooks)) {
       const key = `${scene.org}/${scene.slug}`;
       const w = world(scene.world ?? "");
@@ -69,6 +71,7 @@ async function main(argv: readonly string[]): Promise<number> {
           { orgId: made.orgs[scene.org] ?? "", slug: scene.slug, agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], ruleId, tag: `${scene.org}-${scene.slug}` },
           w.looks,
           say,
+          makes(scene.slug),
         )),
       );
       await restoreJudge(api, ruleId, w.judge.on, w.judge.rate);
@@ -85,6 +88,7 @@ async function main(argv: readonly string[]): Promise<number> {
         { orgId: made.orgs[scene.org] ?? "", agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], tag: `${scene.org}-${scene.slug}`, tests: w.tests, own: w.own, pluginId: "", comparedPluginId: compared },
         w.ran,
         say,
+        makes(scene.slug),
       );
       evalRuns.push(...runs);
     }

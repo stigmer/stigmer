@@ -19,6 +19,7 @@ import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/
 
 import { versionsOf } from "./api.js";
 import { earlyPlan, EVAL_RUN_LABEL } from "./evals.js";
+import { askerOf } from "./looks.js";
 import { expectedReport, type ReportExpectation } from "./expected.js";
 import { tooManyBulk } from "./history.js";
 import type { Signers } from "./people.js";
@@ -127,8 +128,12 @@ export async function checkSample(api: Signers, structure: Structure, say: Say):
         line(diff.length === 0, `${w.days} days: ${reads(want)}${diff.length === 0 ? "" : ` | ${diff.join("; ")}`}`);
       }
       if (scene.liveLooks) {
-        const flaggedList = await api.as("ada", ScoreQueryController).listFlaggedByAgent({ org: orgId, agentId, days: w.days });
-        const runs = new Set(flaggedList.entries.map((e) => e.spec?.runId ?? ""));
+        // A conversation is its asker's own: each asker sees the answers they asked.
+        const runs = new Set<string>();
+        for (const asker of new Set(w.looks.map(askerOf))) {
+          const flaggedList = await api.as(asker, ScoreQueryController).listFlaggedByAgent({ org: orgId, agentId, days: w.days });
+          for (const e of flaggedList.entries) runs.add(e.spec?.runId ?? "");
+        }
         line(runs.size === w.looks.length, `needs a look: ${runs.size} answers (record ${w.looks.length}: ${w.looks.map((l) => l.title).join("; ")})`);
       }
       if (scene.liveEvals) {

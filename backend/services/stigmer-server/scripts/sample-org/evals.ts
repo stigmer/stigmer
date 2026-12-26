@@ -33,15 +33,13 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { VOTES_PER_CHECK } from "../../src/domain/eval-run/graders/llm.js";
 import { FINANCE_VAULT, type Say } from "./api.js";
 import { serverTool, standsOf } from "./archives.js";
-import { anthropicAnswer, type AnswerUsage, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
+import { anthropicAnswer, STRUCTURED_TOOL, type AnswerUsage, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
 import type { Signers } from "./people.js";
 import type { RecordCase, RecordEvalRun } from "./record/quality.js";
 
 /** The label an eval run carries, so a re-run finds it. */
 export const EVAL_RUN_LABEL = "sample-eval-run";
 
-/** The tool a grader answers with: its input is the verdict. */
-const STRUCTURED_TOOL = "StructuredOutput";
 
 /** What a try's answer says it used: small, so a try stays under the smallest cap the server gives one. */
 const TRY_USAGE: AnswerUsage = { input_tokens: 100, output_tokens: 20 };
@@ -144,8 +142,15 @@ function casesOf(run: RecordEvalRun, tests: Readonly<Record<string, RecordCase>>
   return { names, plugin: names.length > 0 && names.every((n) => tests[n]?.set === "ledger-tools") };
 }
 
-/** Each of the scene's record eval runs, oldest first, made unless one carrying its label exists. */
-export async function seedEvalRuns(api: Signers, model: ScriptedModel | null, scene: EvalScene, ran: readonly RecordEvalRun[], say: Say): Promise<Array<{ readonly id: string; readonly at: string }>> {
+/** Each of the scene's record eval runs, oldest first, made unless one carrying its label exists; with `make` false, only those found. */
+export async function seedEvalRuns(
+  api: Signers,
+  model: ScriptedModel | null,
+  scene: EvalScene,
+  ran: readonly RecordEvalRun[],
+  say: Say,
+  make = true,
+): Promise<Array<{ readonly id: string; readonly at: string }>> {
   const made: Array<{ id: string; at: string }> = [];
   const existing = await api.as("ada", EvalRunQueryController).listByAgent({ agentId: scene.agentId, pageSize: 100 });
   for (const run of [...ran].reverse()) {
@@ -156,6 +161,7 @@ export async function seedEvalRuns(api: Signers, model: ScriptedModel | null, sc
       made.push({ id: prior.metadata?.id ?? "", at: run.at });
       continue;
     }
+    if (!make) continue;
     const { plugin } = casesOf(run, scene.tests);
     const early = run.ended === "cost" || run.ended === "cancel";
     const plan = early ? earlyPlan(run, scene) : Object.entries(run.r).map(([name, result]) => ({ name, result }));
