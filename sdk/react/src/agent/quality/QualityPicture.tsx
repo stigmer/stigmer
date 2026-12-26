@@ -15,8 +15,9 @@
  * an older version shown), then passing; past eight, the first six show,
  * with "Show all" and the rest in words.
  *
- * The newest five versions show (three on a narrow screen), and a line
- * says how many there are, linking Versions. A version's head opens
+ * The newest five versions show (three on a narrow screen), and when the
+ * counts loaded, a line says how many there are, linking Versions. A
+ * version's head opens
  * Versions at it, a column of squares opens Needs a look on that version,
  * a row opens the case, and Compare two versions opens the one Compare at
  * How each did. A guest is told whose the cases are; a read that fails
@@ -119,7 +120,7 @@ export function pictureVersionsOf(
   if (report === null) {
     for (const entry of versions) if (entry.id !== "") used.add(entry.id);
   } else {
-    for (const version of report.versions) {
+    for (const version of report?.versions ?? []) {
       if (version.agentVersionHash !== "") used.add(version.agentVersionHash);
     }
   }
@@ -273,7 +274,7 @@ export function QualityPicture({
   );
   const shown = every.slice(-shownVersionCount(narrow));
   const summaryOf = (hash: string) =>
-    reportData?.versions.find((version) => version.agentVersionHash === hash)?.summary;
+    reportData?.versions?.find((version) => version.agentVersionHash === hash)?.summary;
   const most = Math.max(0, ...shown.map((hash) => summaryOf(hash)?.runs ?? 0));
   const unit = squareUnitOf(most);
   const columns = narrow

@@ -6,9 +6,10 @@
  * it; past eight own cases, the first six with "Show all" and the rest in
  * words; a case a going eval run on the current version hasn't
  * finished drawn as running in that column; a picture that loads
- * first still learns it is narrow once its reads answer; and
- * `pictureVersionsOf` keeping every version a case ran on when the counts
- * can't be read.
+ * first still learns it is narrow once its reads answer; failing or
+ * too-large counts keeping the five newest versions from history without
+ * claiming how many were used; and `pictureVersionsOf` keeping the
+ * agent's version history when the counts can't be read.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
