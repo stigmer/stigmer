@@ -22,7 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OAuthConfig } from "../config";
 import { MAX_BODY_ITEMS, MAX_COLLECTION_ITEMS } from "../collection-bound";
 import { createMcpHttpHandler, createRoutedHandler, type BearerVerdict, type McpHttpHandler } from "../http-handler";
-import { configureLogger } from "../logger";
+import { configureLogger, log } from "../logger";
 
 configureLogger({ level: "error", format: "text" });
 
@@ -362,5 +362,66 @@ describe("createMcpHttpHandler", () => {
 
     const unknown = await fetch(`${base}/mcp`, { method: "POST", headers: headers("t"), body: TOOLS_LIST });
     expect(unknown.status).toBe(404);
+  });
+});
+
+describe("a mounted handler's logger", () => {
+  const sink = () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() });
+
+  it("sends registration, malformed bodies and tool errors only to the host", async () => {
+    const logger = sink();
+    const stderr = vi.spyOn(process.stderr, "write");
+    try {
+      // A duplicate info or warn line must reach the spy if routing leaks.
+      configureLogger({ level: "debug", format: "text" });
+      const base = await mount(createMcpHttpHandler({
+        logger,
+        target: { serverAddress: "127.0.0.1:1", apiKey: "" },
+        authRequired: false,
+        oauth: { ...OAUTH, enabled: false },
+      }));
+      expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("tools registered"), expect.anything());
+      await fetch(base, { method: "POST", headers: headers(), body: "{" });
+      expect(logger.warn).toHaveBeenCalledWith("mcp request body is not JSON", expect.anything());
+      await fetch(base, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_run", arguments: { run_id: "run_1" } } }),
+      });
+      expect(logger.warn).toHaveBeenCalledWith("rpc call failed", expect.anything());
+      expect(stderr).not.toHaveBeenCalled();
+    } finally {
+      configureLogger({ level: "error", format: "text" });
+      stderr.mockRestore();
+    }
+  });
+
+  it("keeps overlapping checks separate even if a logger throws", async () => {
+    const first = sink();
+    const second = sink();
+    first.error.mockImplementation(() => { throw new Error("offline"); });
+    let unblock!: () => void;
+    const ready = new Promise<void>((resolve) => { unblock = resolve; });
+    let checks = 0;
+    const handler = (logger: ReturnType<typeof sink>) => createRoutedHandler(() => echoServer(), {
+      logger, authRequired: true, oauth: OAUTH,
+      authenticate: async (token) => {
+        log.debug("checking");
+        if (++checks === 2) unblock();
+        await ready;
+        throw new Error(token === "one" ? "first failure" : "second failure");
+      },
+    });
+    const a = handler(first);
+    const b = handler(second);
+    const base = await mount((req, res) => (req.headers.authorization === "Bearer one" ? a : b)(req, res));
+    const responses = await Promise.all(["one", "two"].map((token) =>
+      fetch(base, { method: "POST", headers: headers(token), body: TOOLS_LIST }),
+    ));
+    expect(responses.map((response) => response.status)).toEqual([503, 503]);
+    expect(first.debug).toHaveBeenCalledTimes(1);
+    expect(second.debug).toHaveBeenCalledTimes(1);
+    expect(first.error.mock.calls).toEqual([["bearer check failed", { error: "first failure" }]]);
+    expect(second.error.mock.calls).toEqual([["bearer check failed", { error: "second failure" }]]);
   });
 });
