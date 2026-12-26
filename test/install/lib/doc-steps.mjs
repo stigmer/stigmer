@@ -66,7 +66,7 @@ export const HARNESS_LINES = Object.freeze([
   { line: "stigmer config context set --org <your-org>", performs: "org-context" },
   // The embedding tutorial (embed-agent.mdx), run by test/e2e's embed-tutorial project.
   { line: "npm create vite@latest my-app -- --template react-ts", performs: "vite-app" },
-  { line: "npm install @stigmer/react-sdk @stigmer/client @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node", performs: "react-sdk" },
+  { line: "npm install @stigmer/react-sdk @stigmer/client @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node lucide-react", performs: "react-sdk" },
   { line: "npx tsx server.ts", performs: "backend" },
   { line: "VITE_STIGMER_ORG=$STIGMER_ORG npm run dev", performs: "dev-server" },
   // The terminal kit: its README and docs/sdk/ink/cli-integration.mdx, run by
