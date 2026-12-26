@@ -147,8 +147,8 @@ describe("apply tools integration", () => {
     // Server "preserved" stored org; the tool must follow up once through
     // the guarded door and return the landed level, not the stale one.
     expect(visibilityUpdates).toHaveLength(1);
-    expect(visibilityUpdates[0].resourceId).toBe("agent-stored-1");
-    expect(visibilityUpdates[0].visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
+    expect(visibilityUpdates[0]!.resourceId).toBe("agent-stored-1");
+    expect(visibilityUpdates[0]!.visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
     const text = result.content.find((c) => c.type === "text")?.text ?? "";
     expect(JSON.parse(text).metadata.visibility).toBe("visibility_child_orgs");
   });
@@ -200,9 +200,9 @@ describe("apply tools integration", () => {
 
     const servers = appliedAgent?.spec?.mcpServers ?? [];
     expect(servers).toHaveLength(1);
-    expect(servers[0].name).toBe("zendesk");
-    expect(servers[0].url).toBe("https://acme-co.zendesk.com/mcp");
-    expect(servers[0].headers).toEqual({ "X-Api-Key": "${ZENDESK_KEY}" });
+    expect(servers[0]!.name).toBe("zendesk");
+    expect(servers[0]!.url).toBe("https://acme-co.zendesk.com/mcp");
+    expect(servers[0]!.headers).toEqual({ "X-Api-Key": "${ZENDESK_KEY}" });
   });
 
   it("apply_agent refuses an unknown key inside a nested object, naming it, and applies nothing", async () => {

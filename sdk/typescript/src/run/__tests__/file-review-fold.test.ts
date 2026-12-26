@@ -45,7 +45,7 @@ describe("displayFileChangeSets", () => {
 describe("fileChangeSetOf", () => {
   it("finds a change set by its id", () => {
     const status = create(RunStatusSchema, { fileChanges: [set("cs1"), set("cs2")] });
-    expect(fileChangeSetOf(status, "cs2")?.changes[0].pathAfter).toBe("src/cs2.ts");
+    expect(fileChangeSetOf(status, "cs2")?.changes[0]!.pathAfter).toBe("src/cs2.ts");
   });
 
   it("returns undefined for an unknown id or a missing status", () => {

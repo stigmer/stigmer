@@ -298,9 +298,9 @@ describe("a file is a desired state", () => {
       ].join("\n"),
     );
 
-    const parsed = doc.message as Agent;
+    const parsed = doc!.message as Agent;
     expect(parsed.metadata?.etag).toBe("");
-    expect(parsed.spec?.skillRefs[0].id).toBe("");
-    expect(parsed.spec?.skillRefs[0].slug).toBe("refunds");
+    expect(parsed.spec?.skillRefs[0]!.id).toBe("");
+    expect(parsed.spec?.skillRefs[0]!.slug).toBe("refunds");
   });
 });

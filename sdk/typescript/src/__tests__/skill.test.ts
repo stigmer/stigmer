@@ -71,7 +71,7 @@ describe("RoutedSkillClient.push size routing", () => {
 
     expect(captured.mints).toBe(0);
     expect(captured.pushes).toHaveLength(1);
-    expect(captured.pushes[0].artifact.length).toBe(1024);
+    expect(captured.pushes[0]!.artifact.length).toBe(1024);
   });
 
   it("stages large artifacts over HTTP and pushes by reference, preserving the envelope", async () => {
@@ -87,11 +87,11 @@ describe("RoutedSkillClient.push size routing", () => {
     expect(record.putBytes).toBe(artifact.length);
     expect(record.contentType).toBe("application/zip");
     expect(captured.pushes).toHaveLength(1);
-    expect(captured.pushes[0].artifact.length).toBe(0);
-    expect(captured.pushes[0].artifactUploadRef).toBe("sau_t");
+    expect(captured.pushes[0]!.artifact.length).toBe(0);
+    expect(captured.pushes[0]!.artifactUploadRef).toBe("sau_t");
     // The by-ref rewrite must not lose the rest of the request.
-    expect(captured.pushes[0].tag).toBe("stable");
-    expect(captured.pushes[0].message).toBe("big");
+    expect(captured.pushes[0]!.tag).toBe("stable");
+    expect(captured.pushes[0]!.message).toBe("big");
   });
 
   it("passes an explicit upload ref through untouched — the caller staged it", async () => {
@@ -102,7 +102,7 @@ describe("RoutedSkillClient.push size routing", () => {
 
     expect(captured.mints).toBe(0);
     expect(captured.pushes).toHaveLength(1);
-    expect(captured.pushes[0].artifactUploadRef).toBe("sau_mine");
+    expect(captured.pushes[0]!.artifactUploadRef).toBe("sau_mine");
   });
 
   it("fails loud against servers that predate the transfer lane (wrapped Unimplemented)", async () => {
