@@ -1,5 +1,7 @@
 /**
- * Pins what startWorker hands Temporal: an ACTIVITY worker only (no
+ * Pins what startWorker hands Temporal: it waits for Temporal to answer
+ * instead of crashing when the two start together, retrying on the server's
+ * backoff and warning on each failed try; an ACTIVITY worker only (no
  * workflow code at all), the run credential's activity interceptor on every
  * worker (the dispatch's input key is the credential's one channel) and
  * OpenTelemetry's beside it when traces export, the lane's connection
@@ -62,9 +64,86 @@ describe("startWorker", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     if (otelEndpoint === undefined)
       delete process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
     else process.env.OTEL_EXPORTER_OTLP_ENDPOINT = otelEndpoint;
+  });
+
+  it("waits for Temporal instead of crashing when the connection is refused", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.connect
+      .mockRejectedValueOnce(new Error("tcp connect error"))
+      .mockRejectedValueOnce(new Error("tcp connect error"))
+      .mockResolvedValue(sdk.connection);
+
+    const started = startWorker({ config, activities, lane: direct });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sdk.connect).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Temporal at 127.0.0.1:7233 is not answering (try 1): tcp connect error; trying again in 1s",
+    );
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sdk.connect).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      "Temporal at 127.0.0.1:7233 is not answering (try 2): tcp connect error; trying again in 2s",
+    );
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(started).resolves.toEqual({ worker: sdk.worker, connection: sdk.connection });
+    expect(sdk.connect).toHaveBeenCalledTimes(3);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops growing the wait at 30 seconds however long Temporal stays down", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let i = 0; i < 7; i++)
+      sdk.connect.mockRejectedValueOnce(new Error("tcp connect error"));
+    sdk.connect.mockResolvedValue(sdk.connection);
+
+    const started = startWorker({ config, activities, lane: direct });
+    // 1 + 2 + 4 + 8 + 16 + 30 + 30 seconds of waiting, then the eighth try.
+    await vi.advanceTimersByTimeAsync(91_000);
+    await expect(started).resolves.toEqual({ worker: sdk.worker, connection: sdk.connection });
+    expect(sdk.connect).toHaveBeenCalledTimes(8);
+    const waits = warn.mock.calls.map(([line]) => /trying again in (\d+)s/.exec(line as string)?.[1]);
+    expect(waits).toEqual(["1", "2", "4", "8", "16", "30", "30"]);
+  });
+
+  it("presents a token renewed while waiting as the next try's API key behind the server", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.connect
+      .mockRejectedValueOnce(new Error("PERMISSION_DENIED"))
+      .mockResolvedValue(sdk.connection);
+    let token: string | null = "boot-token";
+
+    const started = startWorker({
+      config,
+      activities,
+      lane: { kind: "through-server", connection: { apiKey: "boot-token", tls: false } },
+      currentToken: () => token,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sdk.connect).toHaveBeenNthCalledWith(1, {
+      address: "127.0.0.1:7233",
+      apiKey: "boot-token",
+      tls: false,
+    });
+
+    // The renewal lands while the wait runs; the boot token then expires.
+    token = "renewed-token";
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(started).resolves.toEqual({ worker: sdk.worker, connection: sdk.connection });
+    expect(sdk.connect).toHaveBeenNthCalledWith(2, {
+      address: "127.0.0.1:7233",
+      apiKey: "renewed-token",
+      tls: false,
+    });
   });
 
   it("adds OpenTelemetry's activity interceptor when the settings export traces", async () => {

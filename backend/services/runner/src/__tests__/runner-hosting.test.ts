@@ -21,6 +21,8 @@
  *
  * Temporal, the bootstrap, the preflight, the registry and the hosting are
  * replaced at their module seams, so the root's own wiring runs in-process.
+ * The worker seam also keeps the token reader the root hands it, so a test
+ * can call it and see the credential the root holds.
  */
 
 import { tmpdir } from "node:os";
@@ -41,11 +43,13 @@ const fakes = vi.hoisted(() => ({
   drainGraces: [] as number[],
   bootstrapFails: false,
   runFails: false,
+  currentToken: undefined as (() => string | null | undefined) | undefined,
 }));
 
 vi.mock("../worker.js", () => ({
-  startWorker: async ({ config }: { config: { drainGraceMs: number } }) => {
+  startWorker: async ({ config, currentToken }: { config: { drainGraceMs: number }; currentToken?: () => string | null | undefined }) => {
     fakes.drainGraces.push(config.drainGraceMs);
+    fakes.currentToken = currentToken;
     const drained = new Promise<void>((resolve) => {
       fakes.release = resolve;
     });
@@ -128,6 +132,24 @@ describe("the static root runs the hosted table", () => {
     runner.shutdown();
     await started;
     expect(fakes.order).toEqual(["harnesses shut down", "proxy closed", "connection closed"]);
+  });
+
+  it("hands the worker a token reader that returns the credential the root holds", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const runner = await createStigmerRunner({
+      taskQueue: "stigmer_runner_token",
+      stigmerEndpoint: "localhost:7234",
+      stigmerToken: "boot-token",
+      temporalAddress: "127.0.0.1:7233",
+      workspaceRootDir: join(tmpdir(), "stigmer-runner-hosting-test"),
+    });
+
+    expect(fakes.currentToken?.(), "the reader returns the boot credential").toBe("boot-token");
+
+    const started = runner.start();
+    runner.shutdown();
+    await started;
   });
 
   it("drains once with the default grace, and a second shutdown stops the queue's turns now without draining again", async () => {

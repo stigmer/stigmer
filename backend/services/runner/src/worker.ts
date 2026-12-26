@@ -28,6 +28,16 @@ export interface StartWorkerOptions {
   payloadCodecs?: PayloadCodec[];
   /** How the worker reaches Temporal (temporal-lane.ts). */
   lane: TemporalLane;
+  /**
+   * The control-plane token as it stands now, read on every connection
+   * try. Behind the server the token is the Temporal API key and it is
+   * renewed while the runner waits for Temporal to answer, so a try must
+   * present the current token, not the one the lane was decided with at
+   * boot: past the boot token's lifetime the server's door refuses it
+   * (PERMISSION_DENIED) and no later try could ever connect. Ignored on
+   * a direct lane, whose key is its own setting.
+   */
+  currentToken?: () => string | null | undefined;
 }
 
 /**
@@ -41,11 +51,15 @@ export interface StartedWorker {
 }
 
 export async function startWorker(opts: StartWorkerOptions): Promise<StartedWorker> {
-  const { config, activities, payloadCodecs, lane } = opts;
+  const { config, activities, payloadCodecs, lane, currentToken } = opts;
 
-  const connection = await NativeConnection.connect({
-    address: config.temporalAddress,
-    ...lane.connection,
+  const connection = await connectToTemporal(config.temporalAddress, () => {
+    const token = lane.kind === "through-server" ? currentToken?.()?.trim() : undefined;
+    return NativeConnection.connect({
+      address: config.temporalAddress,
+      ...lane.connection,
+      ...(token ? { apiKey: token } : {}),
+    });
   });
 
   // The run credential (shared/run-credential.ts): the activity interceptor
@@ -91,4 +105,42 @@ export async function startWorker(opts: StartWorkerOptions): Promise<StartedWork
   });
 
   return { worker, connection };
+}
+
+/** The longest wait between connection tries, the server's own cap. */
+const CONNECT_RETRY_CAP_MS = 30_000;
+
+/**
+ * Connect to Temporal, waiting for it to answer instead of crashing.
+ *
+ * The runner and Temporal usually come up together — a fresh install, a
+ * Temporal upgrade, a machine rebooting — so a refused first connection is
+ * the normal case, not a fatal one: without the wait an orchestrator
+ * restarts the runner again and again until Temporal is up. The delays are
+ * the server's (`calculateBackoff` in stigmer-server's temporal manager):
+ * 1 second, then 2, 4, 8, 16, and then every 30 seconds, for as long as it
+ * takes. Every failure is retried the same way, whatever its cause; the
+ * warning on each try is how an operator finds a wrong address or a bad
+ * certificate. Stopping the runner while it waits needs nothing here: the
+ * signal handlers are installed only once the worker exists, so the
+ * default handling ends the process straight away.
+ */
+async function connectToTemporal(
+  address: string,
+  connect: () => Promise<NativeConnection>,
+  wait: (ms: number) => Promise<void> = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<NativeConnection> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await connect();
+    } catch (err) {
+      const waitMs = Math.min(2 ** (attempt - 1) * 1_000, CONNECT_RETRY_CAP_MS);
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(
+        `Temporal at ${address} is not answering (try ${attempt}): ${message}; trying again in ${waitMs / 1_000}s`,
+      );
+      await wait(waitMs);
+    }
+  }
 }

@@ -172,6 +172,8 @@ The transport setting drives two credential modes:
 
 In local/direct mode, only Temporal and the Stigmer backend are required, and both default to localhost.
 
+The runner waits for Temporal at startup instead of crashing when it is not answering yet: it tries again after 1 second, then 2, 4, 8, 16, and then every 30 seconds, warning on each failed try, until Temporal answers.
+
 ## The stale-build guard
 
 The runner runs from compiled `dist/` output. A stale `dist/` — source changed but not rebuilt — silently runs old code, which has historically cost hours of debugging (structured-output failures, naming mismatches, env-resolution regressions).

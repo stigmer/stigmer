@@ -241,6 +241,10 @@ export async function startStaticSandboxTokenRenewal(
  * Temporal worker creation. Returns a handle with
  * `start()` and `shutdown()` methods.
  *
+ * If Temporal is not answering yet, creation waits for it instead of
+ * failing: it tries again after 1 second, then 2, 4, 8, 16, and then
+ * every 30 seconds, warning on each failed try, until Temporal answers.
+ *
  * @example
  * ```ts
  * import { createStigmerRunner } from '@stigmer/runner';
@@ -445,7 +449,15 @@ async function buildStigmerRunner(
   const shutdownController = registerWorkerShutdownSignal(config.taskQueue);
 
   const { startWorker } = await import("./worker.js");
-  const { worker, connection } = await startWorker({ config, activities, payloadCodecs, lane });
+  const { worker, connection } = await startWorker({
+    config,
+    activities,
+    payloadCodecs,
+    lane,
+    // Read per connection try: a token renewed while the worker waits for
+    // Temporal to answer is the key the next try presents (worker.ts).
+    currentToken: () => tokenRef.current,
+  });
   temporalApiKey.attach(lane, connection);
   markBoot("worker_created");
 
