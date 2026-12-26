@@ -1,24 +1,24 @@
 "use client";
 
 // The card of one chat link (a web channel) under an agent's Where it runs →
-// Channels: its link path with a copy button, who can chat over it, Active
-// or Paused, the on/off switch, the chat link's menu (Edit, Reset link on a
-// public link, Delete), and, given the agent's versions, which version it
-// runs with Change version. A public link on an edition that can't serve
-// one (stigmer/stigmer#3071) says so. It renders in the frame every channel card shares
-// (ChannelCardFrame); a chat link can always serve, so the switch is always
-// there for an editor.
+// Channels: Active or Paused, one line saying who can chat over it and who
+// made it when, the on/off switch, the chat link's menu (Edit, Reset link
+// on a public link, Delete), given the agent's versions which version it
+// runs with Change version, then Conversations (on a public link this
+// edition serves) and Copy link. A public link on an edition that can't
+// serve one (stigmer/stigmer#3071) says so.
+// It renders in the frame every channel card shares (ChannelCardFrame); a
+// chat link can always serve, so the switch is always there for an editor.
 
 import { useCallback } from "react";
 import { Copy, MoreHorizontal, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Button } from "../button/Button.js";
 import { appendLinkToken, chatPath, getUserMessage } from "@stigmer/client";
-import { IconButton } from "../button/IconButton.js";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { toast } from "../feedback/toast.js";
 import { ActionMenu } from "../action-menu/index.js";
 import { Switch } from "../switch/Switch.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
-import { TruncatedText } from "../internal/truncated-text.js";
 import { useCopyResource } from "../resource-detail/useCopyResource.js";
 import { useRotateChannelLink } from "../chat-link/useRotateChannelLink.js";
 import {
@@ -30,7 +30,9 @@ import { useDeploymentMode } from "@stigmer/react-core";
 import type { NamedVersions } from "../agent/where/useNamedVersions.js";
 import { ChannelCardFrame, ChannelStatePill } from "./ChannelCardFrame.js";
 import { ChannelVersionRow } from "./ChannelVersionRow.js";
-import { chatLinkMembersLabel, publicChatLinksAvailable } from "./providers.js";
+import { useOptionalOrg } from "../organization/OrgProvider.js";
+import { cardLine, chatLinkFor, madeWords } from "./cardLine.js";
+import { publicChatLinksAvailable } from "./providers.js";
 import { CHAT_LINK_TYPE } from "./channelTypes.js";
 import { useSaveChannel } from "./useSaveChannel.js";
 
@@ -57,6 +59,14 @@ export interface ChatLinkCardProps {
   readonly versions?: NamedVersions;
   /** Opens Change version, offered to someone the server lets edit the channel. */
   readonly onChangeVersion?: () => void;
+  /**
+   * Opens the link's conversations. Offered on a public link this edition
+   * serves: the server ties a guest's conversation to its link, and a
+   * member's conversation over a members' link to no channel, so a
+   * members' link would always list none. Without it the card offers no
+   * Conversations.
+   */
+  readonly onViewConversations?: () => void;
 }
 
 /** One chat link's card. */
@@ -68,6 +78,7 @@ export function ChatLinkCard({
   refetch,
   versions,
   onChangeVersion,
+  onViewConversations,
 }: ChatLinkCardProps) {
   const meta = channel.metadata;
   const id = meta?.id ?? "";
@@ -78,6 +89,17 @@ export function ChatLinkCard({
   // made elsewhere (through the API) says it can't serve its visitors.
   const mode = useDeploymentMode();
   const publicLinks = publicChatLinksAvailable(mode);
+  // Only a guest's conversation carries its link (the guest token's
+  // channel), so only a served public link has conversations to list
+  // until a member's is tied to its link too (stigmer/stigmer#4161).
+  const listsConversations = audience === "public" && publicLinks;
+  // The organization a members' link is for, by name when the page holds it.
+  const orgs = useOptionalOrg();
+  const channelOrg = meta?.org ?? "";
+  const orgName =
+    [orgs?.activeOrg, ...(orgs?.orgs ?? [])].find(
+      (org) => org != null && channelOrg !== "" && (org.metadata?.id === channelOrg || org.metadata?.slug === channelOrg),
+    )?.metadata?.name ?? "";
 
   const { copy } = useCopyResource();
   const { update, isPending } = useSaveChannel();
@@ -97,11 +119,10 @@ export function ChatLinkCard({
   );
 
   // The copied URL carries the link token on a public link (an org
-  // audience is gated by membership, not the token). The card shows the
-  // bare path: the token is a secret, not an address.
-  const displayPath = chatPath(id);
+  // audience is gated by membership, not the token): a secret, so the card
+  // never shows it.
   const copyUrl = (() => {
-    const base = buildChatLinkUrl ? buildChatLinkUrl(id) : displayPath;
+    const base = buildChatLinkUrl ? buildChatLinkUrl(id) : chatPath(id);
     return audience === "org" ? base : appendLinkToken(base, webLinkTokenOf(channel));
   })();
 
@@ -146,27 +167,36 @@ export function ChatLinkCard({
           <ChannelStatePill label="Paused" tone="muted" />
         )
       }
+      line={cardLine(chatLinkFor(audience, mode, orgName), madeWords(channel))}
       details={
-        <>
-          <div className="stg:mt-0.5 stg:flex stg:min-w-0 stg:items-center stg:gap-1.5">
-            <TruncatedText
-              text={displayPath}
-              className="stg:font-mono stg:text-xs stg:text-muted-foreground"
-            />
-            <IconButton
-              size="xs"
-              label={`Copy link for ${name}`}
-              icon={<Copy className="stg:size-3" aria-hidden="true" />}
-              onClick={handleCopyLink}
-            />
-          </div>
+        audience === "public" && !publicLinks ? (
           <p className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground">
-            {audience === "org"
-              ? chatLinkMembersLabel(mode)
-              : publicLinks
-                ? "Anyone with the link"
-                : "Anyone with the link, but this server can\u2019t let its visitors in. Edit it to make it for people signed in."}
+            {"This server can\u2019t let its visitors in. Edit it to make it for people signed in."}
           </p>
+        ) : undefined
+      }
+      acts={
+        <>
+          {onViewConversations !== undefined && listsConversations && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onViewConversations}
+              aria-label={`Conversations in ${name}`}
+              data-cursor-target="channel-conversations"
+            >
+              Conversations
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="xs"
+            icon={<Copy className="stg:size-3" aria-hidden="true" />}
+            onClick={handleCopyLink}
+            aria-label={`Copy link for ${name}`}
+          >
+            Copy link
+          </Button>
         </>
       }
       controls={

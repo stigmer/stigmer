@@ -9,8 +9,9 @@ import type { Stigmer } from "@stigmer/client";
 /**
  * An agent's Where it runs → Channels: its chat links, Slack and WhatsApp
  * channels in one list, added through one affordance. A chat link is
- * created through the chat-link dialog, listed on its card with its link,
- * paused with the card's switch and deleted through the card's menu. The
+ * created through the chat-link dialog, listed on its card saying who it is
+ * for, its Copy link copying the link by the channel's id, paused with the
+ * card's switch and deleted through the card's menu. The
  * agent's own menu offers Manage access and no Share item: "share" means
  * giving access. The Where it runs tab's count of the places that run the
  * agent (here only channels) agrees with the room after every add and
@@ -61,7 +62,7 @@ async function fillChatLinkDialog(page: Page, linkSlug: string) {
 
 // Creates a chat link from an empty Channels room, through its own button.
 async function createFirstChatLink(page: Page, linkSlug: string) {
-  await page.getByRole("button", { name: "Create a chat link" }).click();
+  await page.getByRole("button", { name: "Chat link", exact: true }).click();
   await fillChatLinkDialog(page, linkSlug);
 }
 
@@ -106,9 +107,9 @@ async function chatPathOf(
 }
 
 test.describe("Where it runs → Channels flow", () => {
-  // The card's copy affordance writes through navigator.clipboard, which
-  // automated Chromium only allows with an explicit permission grant.
-  test.use({ permissions: ["clipboard-write"] });
+  // The card's Copy link writes through navigator.clipboard, and the test
+  // reads it back, which automated Chromium only allows with explicit grants.
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
   // A fresh OSS stack has no organizations, so the OrgGate would block
   // every route on the onboarding screen. Idempotent — a no-op when the
@@ -151,26 +152,28 @@ test.describe("Where it runs → Channels flow", () => {
     const linkSlug = `${testAgent.slug}-link`;
     await createFirstChatLink(page, linkSlug);
 
-    // The list shows the chat link's card with its link (the name stays
-    // prefilled from the agent, so the card is addressed by the agent's
-    // name). The link names the channel by its id, which no rename or
-    // later holder of the organization's slug can move.
+    // The list shows the chat link's card saying who it is for (the name
+    // stays prefilled from the agent, so the card is addressed by the
+    // agent's name). Its link names the channel by its id, which no rename
+    // or later holder of the organization's slug can move.
     // The tab counts the link, and the profile header agrees.
     await expect(page.getByRole("tabpanel").getByRole("heading", { name: "1 channel", exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(channelsTab(page)).toHaveText("Where it runs1");
     const card = page.getByRole("group", { name: `Chat link: ${testAgent.slug}` });
     const expectedPath = await chatPathOf(stigmerClient, testAgent.id, linkSlug);
-    await expect(card.getByText(expectedPath)).toBeVisible({ timeout: 10_000 });
+    // On the open-source edition a link is for everyone signed in to the server.
+    await expect(card.getByText(/^People signed in to this server/)).toBeVisible({ timeout: 10_000 });
     await expect(card.getByText("Active")).toBeVisible();
 
-    // Copy the link (clipboard-permission-free assertion: the toast
-    // confirms; the copied URL additionally carries the link token).
+    // Copy the link: the toast confirms, and the copied address names the
+    // channel by its id.
     await card
       .getByRole("button", { name: `Copy link for ${testAgent.slug}` })
       .click();
     await expect(page.getByText("Link copied")).toBeVisible({
       timeout: 5_000,
     });
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(expectedPath);
 
     // The card's switch pauses the link, keeping its configuration.
     await card
@@ -258,8 +261,9 @@ test.describe("Where it runs → Channels flow", () => {
     // server-side resource, so it must survive the full remount.
     await openAgentDetail(page, testAgent.org, testAgent.slug);
     await openChannelsTab(page);
+    await chatPathOf(stigmerClient, testAgent.id, linkSlug);
     await expect(
-      page.getByText(await chatPathOf(stigmerClient, testAgent.id, linkSlug)),
+      page.getByRole("group", { name: `Chat link: ${testAgent.slug}` }),
     ).toBeVisible({ timeout: 10_000 });
 
     await deleteChatLink(page, testAgent.slug);

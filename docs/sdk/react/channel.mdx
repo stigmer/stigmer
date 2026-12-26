@@ -598,19 +598,15 @@ function ChannelToggle({ channel, onSaved }: { channel: Channel; onSaved: () => 
 
 ### ChannelConversationsDialog
 
-Lists the SESSIONS a channel created — the session-level forensics view
-(which run containers served the channel's traffic), visible to
-exactly the channel's viewers (the connector and org admins).
+Lists the conversations a channel served, newest first: each a session
+its visitors (a chat link's) or its Slack or WhatsApp runtime started
+(`session.listByChannel`), as the server lets the reader see them (the
+channel's owner and the organization's admins).
 
-Deliberately titled "Sessions", not "Conversations": the customer-facing
-Conversations surface is the top-level `ConversationsWorkbench` over the
-conversation timeline API, which supersedes this read for that purpose.
-This dialog remains what it actually is — the observability view
-underneath a conversation. The component name keeps its historical
-export for API stability.
-
-Each row shows the session subject, the external platform user it
-belongs to (an opaque provider id in v1), and the last activity time.
+Each row shows the conversation's subject, the external platform user it
+belongs to (an opaque provider id in v1), the version of the agent it
+ran when the host names versions (`versionName`), and the last activity
+time.
 Rows link to the host's session route, where `SessionViewer` renders the
 transcript read-only (the observer audience — channel viewers hold
 `can_view` only, never `can_create_run_in`, which a session grants only
@@ -629,6 +625,7 @@ channel card action.
     onOpenChange: { type: "(open: boolean) => void", description: "Called when the dialog requests an open-state change.", required: true },
     open: { type: "boolean", description: "Whether the dialog is open.", required: true },
     sessionHref: { type: "(sessionId: string) => string", description: "Maps a session id to the host's session route (the console passes `` (id) => `/sessions/${id}` ``). When absent, rows render without links — the SDK never assumes a routing scheme." },
+    versionName: { type: "(versionHash: string) => string", description: "Names a version of the channel's agent by its hash (\"Version 7\"): given, each row says the version its conversation ran (\"on version 7\"). `ChannelsPanel` passes the agent's named versions. When absent, rows say no version." },
   }}
 />
 
@@ -711,18 +708,20 @@ workspaces and WhatsApp numbers — rendered as the agent detail view's
 Where it runs → Channels.
 
 One card per channel, in the frame every type shares: the type's mark
-and label, the channel's name, its state, its on/off switch where it can
-serve, and its menu. A chat link (`ChatLinkCard`) shows its link,
-audience and Active/Paused; a Slack or WhatsApp channel
-(`VendorChannelCard`) shows its install state and serving app, and
-serves only when installed and on. Every card says which version of the
-agent each new conversation starts on, and offers Change version to
-someone the server lets edit that channel.
+and label, the channel's name, its state, one line saying who it is for
+and who made it when, its on/off switch where it can serve, and its menu.
+A chat link (`ChatLinkCard`) is Active or Paused and offers Copy
+link; a Slack or WhatsApp channel (`VendorChannelCard`) shows its
+install state, and serves only when installed and on. Every card says
+which version of the agent each new conversation starts on, offers
+Change version to someone the server lets edit that channel, and opens
+its conversations ([`ChannelConversationsDialog`](#channelconversationsdialog)), each naming the
+version it ran.
 
 Adding runs through one affordance for every type
-([`useAddChannelOptions`](#useaddchanneloptions)): with channels listed, one "Add channel"
-menu; on an empty tab, one visible button per type, where a newcomer
-chooses. A chat link opens the chat-link dialog ([`ChatLinkDialog`](/docs/sdk/react/chat-link#chatlinkdialog));
+([`useAddChannelOptions`](#useaddchanneloptions)): one "Add channel" menu in the head once
+the list has answered, and on an empty tab one visible button per type
+too, where a newcomer chooses. A chat link opens the chat-link dialog ([`ChatLinkDialog`](/docs/sdk/react/chat-link#chatlinkdialog));
 Slack and WhatsApp open their connect dialogs. Vendor installs need
 Stigmer Cloud ([`channelInstallsAvailable`](#channelinstallsavailable)), and so do public chat
 links (`publicChatLinksAvailable`); elsewhere one notice says what
@@ -953,7 +952,7 @@ Display descriptor for one channel type.
 <TypeTable
   type={{
     addCursorTarget: { type: "string", description: "The stable `data-cursor-target` of this type's add affordance, the same on the empty state's button and the Add menu's item, so the docs demos find it either way.", required: true },
-    addLabel: { type: "string", description: "The empty state's button text for adding one (\"Create a chat link\", \"Connect to Slack\").", required: true },
+    addLabel: { type: "string", description: "The words for adding one (\"Create a chat link\", \"Connect to Slack\").", required: true },
     deleteLabel: { type: "string", description: "The word the card's destructive action uses: a chat link is deleted; a vendor channel is disconnected, which also removes its stored install.", required: true },
     Icon: { type: "ComponentType<{ className?: string }>", description: "The type's mark; consumers size it via className.", required: true },
     id: { type: "ChannelTypeId", description: "", required: true, typeDescriptionLink: "#channeltypeid" },

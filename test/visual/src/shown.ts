@@ -302,8 +302,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-add",
     title: "The agent's Where it runs → Channels with its chat link, Add channel open on Chat link, Slack and WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The room's header row from y 317 and the chat link card to y 549, x 428 to 1064; the menu at x 840 to 1064, y 348 to 441, over them.
-    clip: { x: 420, y: 309, width: 652, height: 248 },
+    // The room's header row from y 317 and the chat link card to y 559, x 428 to 1064; the menu at x 840 to 1064, y 352 to 445, over them.
+    clip: { x: 420, y: 309, width: 652, height: 258 },
   },
   {
     name: "chat-link-link",
@@ -316,10 +316,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "chat-link-card",
     scene: "channel-list",
-    title: "The chat link's card in Where it runs → Channels: its link with a copy button, Anyone with the link, the on switch and its menu, and the version it runs with Change version",
+    title: "The chat link's card in Where it runs → Channels: Active, Anyone with the link and who made it when, the on switch and its menu, the version it runs with Change version, then Conversations and Copy link",
     viewport: { width: 1280, height: 900 },
-    // The first card: x 428 to 1064, y 395 to 550; the clip stops in the gap below it.
-    clip: { x: 420, y: 387, width: 652, height: 167 },
+    // The first card: x 428 to 1064, y 395 to 559; the clip stops in the gap below it.
+    clip: { x: 420, y: 387, width: 652, height: 177 },
   },
   {
     name: "chat-link-embed",
@@ -349,10 +349,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "slack-card",
     scene: "channel-list",
-    title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app, on the agent's current version",
+    title: "The Slack channel's card: variance-reporter-slack, Installed, Acme's workspace and who made it when, on the agent's current version, with Conversations",
     viewport: { width: 1280, height: 900 },
-    // The second card: x 428 to 1064, y 558 to 701; the clip stops in the gaps between the cards.
-    clip: { x: 420, y: 554, width: 652, height: 151 },
+    // The second card: x 428 to 1064, y 568 to 732; the clip stops in the gaps between the cards.
+    clip: { x: 420, y: 564, width: 652, height: 172 },
   },
   {
     name: "connect-whatsapp",
@@ -365,10 +365,11 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "whatsapp-card",
     scene: "channel-list",
-    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp, on the agent's current version",
-    viewport: { width: 1280, height: 900 },
-    // The third card: x 428 to 1064, y 709 to 868; the clip stops in the gaps round the card.
-    clip: { x: 420, y: 705, width: 652, height: 171 },
+    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name through Acme WhatsApp and who made it when, on the agent's current version, with Conversations",
+    // Tall enough for the third card, which ends at y 905.
+    viewport: { width: 1280, height: 960 },
+    // The third card: x 428 to 1064, y 741 to 905; the clip stops in the gaps round the card.
+    clip: { x: 420, y: 737, width: 652, height: 177 },
   },
   {
     name: "channel-app-new",

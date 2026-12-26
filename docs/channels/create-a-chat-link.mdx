@@ -26,13 +26,13 @@ or change it is a separate setting, **Manage access** on the Agent:
 You must be an admin of the Agent's Organization to create a chat link. A chat
 link runs the Agent on the Organization's provider keys for anyone who holds it,
 so it is an admin-level decision; members who can edit the Agent but are not
-admins do not see **Add channel** or **Create a chat link**.
+admins do not see **Add channel**.
 
 1. Open your Agent in the web console under **Library → Agents**.
 2. Open **Where it runs → Channels**.
-3. Click **Add channel → Chat link** (with no channels yet, **Create a chat
-   link**), keep the suggested name and slug (or pick your own), pick which
-   version of the Agent it runs, and confirm.
+3. Click **Add channel → Chat link** (with no channels yet, **Chat link** under
+   the empty list does the same), keep the suggested name and slug (or pick your
+   own), pick which version of the Agent it runs, and confirm.
 
 <Screen
   name="channels-add"
@@ -66,14 +66,17 @@ Each card says which version of the Agent the link's new conversations start on:
 the current version, the one holding a tag, or one version it stays on. **Change
 version** picks another; conversations under way keep theirs.
 
-On its card you can copy the link and turn it off or on with the switch; its
-menu has **Edit** (the dialog), **Reset link** on public links, and **Delete**.
-Turning it off stops the link immediately while keeping the configuration;
-deleting removes the chat link and its configuration for good.
+Its card says who the link is for and who made it when. **Copy link** copies the
+link; on a public link, **Conversations** lists the conversations its visitors
+had, each with the version it ran (a members' link doesn't list them yet, since
+a member's conversation isn't tied to the link); and the switch turns it off or
+on; its menu has **Edit** (the dialog), **Reset link** on public links, and
+**Delete**. Turning it off stops the link immediately while keeping the
+configuration; deleting removes the chat link and its configuration for good.
 
 <Screen
   name="chat-link-card"
-  alt="A chat link's card under Where it runs → Channels: its name, Chat link, Active, the link with a copy button, Anyone with the link, the on switch, the actions menu, and the version it runs with Change version"
+  alt="A chat link's card under Where it runs → Channels: its name, Chat link, Active, Anyone with the link and who made it when, the on switch, the actions menu, the version it runs with Change version, then Conversations and Copy link"
 />
 
 ## Choose who can chat

@@ -3,6 +3,7 @@ import {
   cadenceToCron,
   cronToCadence,
   describeCadence,
+  describeNextFire,
   formatTime,
   validateCron,
   validateTimeZone,
@@ -275,4 +276,53 @@ describe("validateTimeZone", () => {
       );
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// A routine's next run, on its own clock
+// ---------------------------------------------------------------------------
+
+describe("describeNextFire", () => {
+  const NOW = new Date(Date.UTC(2026, 6, 20, 11, 0));
+  const at = (day: number, hour: number, minute = 0) => new Date(Date.UTC(2026, 6, day, hour, minute));
+
+  it("says today, tonight or tomorrow with the routine's own 24-hour time", () => {
+    expect(describeNextFire(at(20, 14), NOW, "UTC")).toBe("today, 14:00");
+    expect(describeNextFire(at(21, 2), NOW, "UTC")).toBe("tonight, 02:00");
+    expect(describeNextFire(at(20, 21, 30), NOW, "UTC")).toBe("tonight, 21:30");
+    expect(describeNextFire(at(21, 9), NOW, "UTC")).toBe("tomorrow, 09:00");
+  });
+
+  it("says now for a fire time that is due or just past, never a past day", () => {
+    expect(describeNextFire(NOW, NOW, "UTC")).toBe("now");
+    const justAfterMidnight = new Date(Date.UTC(2026, 6, 21, 0, 0, 10));
+    expect(describeNextFire(at(20, 23, 59), justAfterMidnight, "UTC")).toBe("now");
+  });
+
+  it("holds tonight from 18:00 today to 06:00 tomorrow", () => {
+    expect(describeNextFire(at(20, 17, 59), NOW, "UTC")).toBe("today, 17:59");
+    expect(describeNextFire(at(20, 18), NOW, "UTC")).toBe("tonight, 18:00");
+    expect(describeNextFire(at(21, 5, 59), NOW, "UTC")).toBe("tonight, 05:59");
+    expect(describeNextFire(at(21, 6), NOW, "UTC")).toBe("tomorrow, 06:00");
+  });
+
+  it("names a later day by month and day, and the year only when it is not this one", () => {
+    expect(describeNextFire(at(28, 7), NOW, "UTC")).toBe("Jul 28, 07:00");
+    expect(describeNextFire(new Date(Date.UTC(2027, 0, 4, 7)), NOW, "UTC")).toBe("Jan 4, 2027, 07:00");
+  });
+
+  it("dates the run as the routine's zone has it, not UTC", () => {
+    // 20:30 UTC on Jul 20 is 02:00 on Jul 21 in Kolkata, where it is 16:30 now.
+    expect(describeNextFire(at(20, 20, 30), NOW, "Asia/Kolkata")).toBe("tonight, 02:00");
+    // 23:00 UTC on Jul 21 is 04:30 on Jul 22 in Kolkata: two days on there.
+    expect(describeNextFire(at(21, 23), NOW, "Asia/Kolkata")).toBe("Jul 22, 04:30");
+    // 03:00 UTC on Jul 21 is still Jul 20, 20:00, in Los Angeles.
+    expect(describeNextFire(at(21, 3), NOW, "America/Los_Angeles")).toBe("tonight, 20:00");
+  });
+
+  it("reads an unset or unknown zone as UTC, as the server dates such a routine", () => {
+    expect(describeNextFire(at(21, 2), NOW)).toBe("tonight, 02:00");
+    expect(describeNextFire(at(21, 2), NOW, "")).toBe("tonight, 02:00");
+    expect(describeNextFire(at(21, 2), NOW, "Mars/Olympus")).toBe("tonight, 02:00");
+  });
 });

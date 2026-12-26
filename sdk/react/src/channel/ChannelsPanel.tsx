@@ -113,18 +113,20 @@ export interface ChannelsPanelProps {
  * Where it runs → Channels.
  *
  * One card per channel, in the frame every type shares: the type's mark
- * and label, the channel's name, its state, its on/off switch where it can
- * serve, and its menu. A chat link ({@link ChatLinkCard}) shows its link,
- * audience and Active/Paused; a Slack or WhatsApp channel
- * ({@link VendorChannelCard}) shows its install state and serving app, and
- * serves only when installed and on. Every card says which version of the
- * agent each new conversation starts on, and offers Change version to
- * someone the server lets edit that channel.
+ * and label, the channel's name, its state, one line saying who it is for
+ * and who made it when, its on/off switch where it can serve, and its menu.
+ * A chat link ({@link ChatLinkCard}) is Active or Paused and offers Copy
+ * link; a Slack or WhatsApp channel ({@link VendorChannelCard}) shows its
+ * install state, and serves only when installed and on. Every card says
+ * which version of the agent each new conversation starts on, offers
+ * Change version to someone the server lets edit that channel, and opens
+ * its conversations ({@link ChannelConversationsDialog}), each naming the
+ * version it ran.
  *
  * Adding runs through one affordance for every type
- * ({@link useAddChannelOptions}): with channels listed, one "Add channel"
- * menu; on an empty tab, one visible button per type, where a newcomer
- * chooses. A chat link opens the chat-link dialog ({@link ChatLinkDialog});
+ * ({@link useAddChannelOptions}): one "Add channel" menu in the head once
+ * the list has answered, and on an empty tab one visible button per type
+ * too, where a newcomer chooses. A chat link opens the chat-link dialog ({@link ChatLinkDialog});
  * Slack and WhatsApp open their connect dialogs. Vendor installs need
  * Stigmer Cloud ({@link channelInstallsAvailable}), and so do public chat
  * links ({@link publicChatLinksAvailable}); elsewhere one notice says what
@@ -322,7 +324,7 @@ export function ChannelsPanel({
     <RoomHead
       title={!isLoading && !error && channels.length > 0 ? `${channels.length} ${channels.length === 1 ? "channel" : "channels"}` : "Channels"}
       line="Each new conversation in a channel starts on the version the channel names. Conversations under way keep theirs."
-      {...(!isLoading && !error && channels.length > 0 && canAdd ? { aside: <AddChannelMenu options={addOptions} onAddClick={handleAdd} /> } : {})}
+      {...(!isLoading && !error && canAdd ? { aside: <AddChannelMenu options={addOptions} onAddClick={handleAdd} /> } : {})}
     />
   );
 
@@ -388,6 +390,7 @@ export function ChannelsPanel({
                     refetch={refetch}
                     versions={namedVersions}
                     onChangeVersion={() => setChangingVersion(channel)}
+                    onViewConversations={() => setViewingConversations(channel)}
                   />,
                 );
               }
@@ -476,6 +479,7 @@ export function ChannelsPanel({
           }}
           channel={viewingConversations}
           sessionHref={sessionHref}
+          versionName={namedVersions.nameOf}
         />
       )}
 
@@ -564,7 +568,7 @@ function AddChannelMenu({
         render={
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             icon={<Plus className="stg:size-3" />}
             data-cursor-target="add-channel"
           />
@@ -622,19 +626,21 @@ function ChannelEmptyState({
     >
       {/* Rendered via the children slot (not `action`) so each button can
           carry its docs-demo cursor target, which EmptyState's action
-          config does not thread through. One visible button per type: an
-          empty tab is where a newcomer chooses. */}
+          config does not thread through. One visible button per type, named
+          by the way itself ("Chat link", "Slack"): an empty tab is where a
+          newcomer chooses, and the head's Add channel says what they add. */}
       {available.length > 0 && (
         <span className="stg:flex stg:flex-wrap stg:items-center stg:justify-center stg:gap-2">
           {available.map((o) => (
             <Button
               key={o.type.id}
-              variant="primary"
+              variant="outline"
+              size="sm"
               icon={<o.type.Icon className="stg:size-3" />}
               onClick={() => onAddClick(o)}
               data-cursor-target={o.type.addCursorTarget}
             >
-              {o.type.addLabel}
+              {o.type.label}
             </Button>
           ))}
         </span>

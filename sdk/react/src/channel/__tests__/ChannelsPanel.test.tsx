@@ -1,14 +1,17 @@
 // ChannelsPanel: the Channels tab — every channel of an agent (its chat
 // links, Slack workspaces and WhatsApp numbers) in one list, in the order
 // listByAgent answers. Pins the count heading and the empty state, the one
-// Add affordance per edition (an "Add channel" menu once channels are
-// listed, one visible button per type on an empty tab, the unavailable
-// types named with what they need), the cloud notice only for a listed
-// vendor channel this edition cannot connect, the chat link's create, edit
-// and delete flows, and the vendor cards' install and serving axes with
-// their connect, pause, disconnect and per-card dialogs, an installed card's
-// state drawn in the ready colour the theme contract measures as text. The
-// chat link's own card is pinned in ChatLinkCard.test.tsx.
+// Add affordance per edition (an "Add channel" menu in the head once the
+// list answers, and on an empty tab one visible button per type named by
+// the way, the unavailable types named with what they need), the cloud
+// notice only for a listed vendor channel this edition cannot connect, the
+// chat link's create, edit and delete flows, every card's Conversations,
+// and the vendor cards' install state and line (the workspace or number,
+// the organization's own serving app) with their connect, pause,
+// disconnect and per-card dialogs, an installed card's state drawn in the
+// ready colour the theme contract measures as text, and no menu for a
+// viewer who may do nothing in it. The chat link's own card is pinned in
+// ChatLinkCard.test.tsx.
 
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
@@ -108,6 +111,10 @@ function createMockStigmer(overrides: MockOverrides = {}) {
       checkMyPermission:
         overrides.checkMyPermission ??
         vi.fn().mockResolvedValue({ isAuthorized: true }),
+    },
+    // A card's Conversations reads the channel's conversations.
+    session: {
+      listByChannel: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }),
     },
   } as never;
 }
@@ -264,7 +271,7 @@ describe("ChannelsPanel", () => {
     );
     // What a channel is for, and that each one names the version it runs.
     expect(screen.getByText(/Each one names the version it runs\.$/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /connect to slack/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Slack" })).toBeTruthy();
   });
 
   it("lists channels with install state and workspace facts", async () => {
@@ -305,11 +312,22 @@ describe("ChannelsPanel", () => {
       "Chat link: Website chat",
       "WhatsApp: Support WhatsApp",
     ]);
-    // The chat link's card shows its link and audience; the vendor cards
-    // their install state, beside it.
+    // The chat link's card says who it's for; the vendor cards their
+    // install state, beside it. Each opens its conversations (the chat
+    // link's is public, so its guests' conversations are tied to it).
     const chatCard = screen.getByRole("group", { name: "Chat link: Website chat" });
-    expect(within(chatCard).getByText("/chat/chn_1")).toBeTruthy();
     expect(within(chatCard).getByText("Anyone with the link")).toBeTruthy();
+    for (const name of ["Support Slack", "Website chat", "Support WhatsApp"]) {
+      expect(screen.getByRole("button", { name: `Conversations in ${name}` })).toBeTruthy();
+    }
+    fireEvent.click(within(chatCard).getByRole("button", { name: "Conversations in Website chat" }));
+    expect(await screen.findByText(/^The conversations in Website chat, newest first/)).toBeTruthy();
+    const { session } = client as unknown as { session: { listByChannel: ReturnType<typeof vi.fn> } };
+    await waitFor(() =>
+      expect(session.listByChannel).toHaveBeenCalledWith(
+        expect.objectContaining({ channelId: makeChatLink().metadata?.id }),
+      ),
+    );
     expect(
       within(screen.getByRole("group", { name: "Slack: Support Slack" })).getByText("Installed"),
     ).toBeTruthy();
@@ -486,17 +504,16 @@ describe("ChannelsPanel", () => {
     );
 
     // Two channels of one workspace are only tellable apart by their
-    // serving app — the whole point of BYO. The line also
-    // names the bot members @mention (falls back to the ref slug when
-    // the app isn't in the fetched list).
+    // serving app — the whole point of BYO — so the organization's own
+    // app is named (by its ref slug when the app isn't in the fetched
+    // list); the platform's Stigmer app goes unsaid.
     await waitFor(() =>
       expect(
-        screen.getByText(/Serving app: Stigmer — members @mention Stigmer/),
+        within(screen.getByRole("group", { name: "Slack: Branded Channel" })).getByText("Its Slack workspace, through acme-support-app"),
       ).toBeTruthy(),
     );
-    expect(
-      screen.getByText(/Serving app: acme-support-app \(your app\)/),
-    ).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Slack: Platform Channel" })).getByText("Its Slack workspace")).toBeTruthy();
+    expect(screen.queryByText(/Stigmer/)).toBeNull();
   });
 
   it("names the serving app by the name members @mention when the organization's app list holds it", async () => {
@@ -514,7 +531,7 @@ describe("ChannelsPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText(/Serving app: Acme Support \(your app\) — members @mention Acme Support/)).toBeTruthy(),
+      expect(screen.getByText("Its Slack workspace, through Acme Support")).toBeTruthy(),
     );
   });
 
@@ -527,8 +544,7 @@ describe("ChannelsPanel", () => {
         <ChannelsPanel agent={makeAgent()} />
       </Providers>,
     );
-    await waitFor(() => expect(screen.getByText(/Serving app: deleted channel app/)).toBeTruthy());
-    expect(screen.queryByText(/members @mention Stigmer/)).toBeNull();
+    await waitFor(() => expect(screen.getByText("Its Slack workspace, through the deleted channel app")).toBeTruthy());
   });
 
   it("opens the connect dialog from the empty state", async () => {
@@ -540,9 +556,9 @@ describe("ChannelsPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /connect to slack/i })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Slack" })).toBeTruthy(),
     );
-    fireEvent.click(screen.getByRole("button", { name: /connect to slack/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Slack" }));
 
     expect(
       await screen.findByRole("heading", { name: "Connect to Slack" }),
@@ -602,10 +618,10 @@ describe("ChannelsPanel", () => {
       </Providers>,
     );
 
-    const create = await screen.findByRole("button", { name: /create a chat link/i });
+    const create = await screen.findByRole("button", { name: "Chat link" });
     expect(create.getAttribute("data-cursor-target")).toBe("add-chat-link");
-    expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Slack" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "WhatsApp" })).toBeNull();
     // Said once, by the panel's notice, with what a chat link is here
     // (stigmer/stigmer#3071); the empty card doesn't repeat it.
     expect(screen.getByText("Slack and WhatsApp need Stigmer Cloud.")).toBeTruthy();
@@ -620,9 +636,9 @@ describe("ChannelsPanel", () => {
       </Providers>,
     );
 
-    expect(await screen.findByRole("button", { name: /create a chat link/i })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Chat link" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Slack" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "WhatsApp" })).toBeNull();
     expect(screen.getByText("Slack and WhatsApp need Stigmer Cloud.")).toBeTruthy();
     // Enterprise names its members as the organization's.
     expect(screen.getByText(/A chat link here is for the organization’s members/)).toBeTruthy();
@@ -678,18 +694,13 @@ describe("ChannelsPanel", () => {
     // rendered", so wait for the state this test is actually about instead
     // of racing the re-render (flaked under CPU contention, ~1/20).
     await waitFor(() => expect(screen.queryByRole("switch")).toBeNull());
-    expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Slack" })).toBeNull();
 
-    // The card menu still renders: Sessions is a viewer-level action
-    // (everyone who sees the card holds can_view on the channel — the same
-    // bar as viewing its sessions). Mutation items stay
-    // permission-gated and absent.
-    await openMenu(screen.getByRole("button", { name: /actions for/i }));
-    // The awaited query anchors on the portaled menu's mount (#323) — only
-    // then are the absence assertions below meaningful rather than vacuous.
-    expect(await screen.findByRole("menuitem", { name: /sessions/i })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: /tool credentials/i })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: /disconnect/i })).toBeNull();
+    // Conversations stays: a viewer-level act (everyone who sees the card
+    // holds can_view on the channel, the bar for its conversations). With
+    // nothing else the viewer may do, the card offers no menu at all.
+    expect(screen.getByRole("button", { name: "Conversations in Support Slack" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: /actions for/i })).toBeNull());
   });
 
   it("offers Manage access from the card menu — the channel's canonical access home", async () => {
@@ -796,7 +807,7 @@ describe("ChannelsPanel", () => {
         expect.objectContaining({ relation: "can_manage_audience" }),
       ),
     );
-    expect(await screen.findByRole("button", { name: /connect to slack/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Slack" })).toBeTruthy();
   });
 
   it("offers no connect affordance to a member who owns the agent: connecting also asks can_create_channel on the organization", async () => {
@@ -822,9 +833,9 @@ describe("ChannelsPanel", () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull(),
+      expect(screen.queryByRole("button", { name: "Slack" })).toBeNull(),
     );
-    expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "WhatsApp" })).toBeNull();
   });
 
   it("offers no connect affordance to an editor of the agent — connecting asks can_manage_audience, the owner's", async () => {
@@ -851,9 +862,9 @@ describe("ChannelsPanel", () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull(),
+      expect(screen.queryByRole("button", { name: "Slack" })).toBeNull(),
     );
-    expect(screen.queryByRole("button", { name: /connect to whatsapp/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "WhatsApp" })).toBeNull();
   });
 
   it("offers one visible connect button per provider, each with its cursor target", async () => {
@@ -866,8 +877,8 @@ describe("ChannelsPanel", () => {
 
     // Two providers = two buttons side by side, not a dropdown — each
     // keeps its stable docs-demo cursor target (see providers.ts).
-    const slackBtn = await screen.findByRole("button", { name: /connect to slack/i });
-    const whatsappBtn = screen.getByRole("button", { name: /connect to whatsapp/i });
+    const slackBtn = await screen.findByRole("button", { name: "Slack" });
+    const whatsappBtn = screen.getByRole("button", { name: "WhatsApp" });
     expect(slackBtn.getAttribute("data-cursor-target")).toBe("connect-slack");
     expect(whatsappBtn.getAttribute("data-cursor-target")).toBe("connect-whatsapp");
   });
@@ -881,7 +892,7 @@ describe("ChannelsPanel", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: /connect to whatsapp/i }),
+      await screen.findByRole("button", { name: "WhatsApp" }),
     );
 
     expect(
@@ -905,11 +916,9 @@ describe("ChannelsPanel", () => {
     expect(screen.getByText("Installed")).toBeTruthy();
     expect(screen.getByText(/\+1 555 025 3483/)).toBeTruthy();
     expect(screen.getByText(/Acme Corp/)).toBeTruthy();
-    // The serving line names the Meta app (falls back to the ref slug
-    // when the app isn't in the fetched list) — never "@mention".
-    expect(
-      screen.getByText(/Serving app: acme-meta-app \(your Meta app\)/),
-    ).toBeTruthy();
+    // The number, its verified name and the Meta app it is served through
+    // (the ref slug when the app isn't in the fetched list), in one line.
+    expect(screen.getByText("+1 555 025 3483 (Acme Corp), through acme-meta-app")).toBeTruthy();
   });
 
   it("connects WhatsApp in-app even when the host provides onConnectExternal", async () => {
@@ -952,12 +961,12 @@ describe("ChannelsPanel", () => {
     // to a note naming what it needs.
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: /connect to slack/i }),
+        screen.getByRole("button", { name: "Slack" }),
       ).toBeTruthy(),
     );
-    expect(screen.getByRole("button", { name: /create a chat link/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Chat link" })).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /connect to whatsapp/i }),
+      screen.queryByRole("button", { name: "WhatsApp" }),
     ).toBeNull();
     expect(screen.getByText("WhatsApp needs Stigmer Cloud.")).toBeTruthy();
   });
@@ -1027,7 +1036,7 @@ describe("ChannelsPanel", () => {
     // Slack has no template concept: hidden, not disabled — a disabled
     // item would imply the capability might one day exist there.
     expect(
-      await screen.findByRole("menuitem", { name: /sessions/i }),
+      await screen.findByRole("menuitem", { name: /run settings/i }),
     ).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Templates" })).toBeNull();
   });
@@ -1050,12 +1059,11 @@ describe("ChannelsPanel", () => {
       expect(screen.getByText("Support WhatsApp")).toBeTruthy(),
     );
     await waitFor(() => expect(checkMyPermission).toHaveBeenCalled());
-    await openMenu(screen.getByRole("button", { name: /actions for/i }));
-
-    expect(
-      await screen.findByRole("menuitem", { name: /sessions/i }),
-    ).toBeTruthy();
+    // A viewer may do nothing in the menu, so there is none, Templates
+    // included; the card still opens its conversations.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /actions for/i })).toBeNull());
     expect(screen.queryByRole("menuitem", { name: "Templates" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Conversations in Support WhatsApp" })).toBeTruthy();
   });
 
   it("renders an error state when the list fails to load", async () => {
@@ -1082,7 +1090,7 @@ describe("ChannelsPanel", () => {
   });
 
   describe("adding a channel", () => {
-    it("offers one visible button per type on an empty tab in cloud, with no unavailable note", async () => {
+    it("offers one visible button per type on an empty tab in cloud, named by the way, with Add channel kept in the head", async () => {
       const client = createMockStigmer();
       render(
         <Providers client={client}>
@@ -1090,19 +1098,22 @@ describe("ChannelsPanel", () => {
         </Providers>,
       );
 
-      const create = await screen.findByRole("button", { name: /create a chat link/i });
+      const create = await screen.findByRole("button", { name: "Chat link" });
       expect(create.getAttribute("data-cursor-target")).toBe("add-chat-link");
       expect(
-        screen.getByRole("button", { name: /connect to slack/i }).getAttribute("data-cursor-target"),
+        screen.getByRole("button", { name: "Slack" }).getAttribute("data-cursor-target"),
       ).toBe("connect-slack");
       expect(
         screen
-          .getByRole("button", { name: /connect to whatsapp/i })
+          .getByRole("button", { name: "WhatsApp" })
           .getAttribute("data-cursor-target"),
       ).toBe("connect-whatsapp");
       expect(screen.queryByText(/need(s)? Stigmer Cloud/)).toBeNull();
-      // The empty tab chooses with buttons, never the menu.
-      expect(screen.queryByRole("button", { name: /add channel/i })).toBeNull();
+      // The head keeps Add channel, the same menu as on a listed tab.
+      const add = screen.getByRole("button", { name: /add channel/i });
+      expect(add.getAttribute("data-cursor-target")).toBe("add-channel");
+      await openMenu(add);
+      expect(await screen.findByRole("menuitem", { name: /^Slack/ })).toBeTruthy();
     });
 
     it("offers every type from one Add channel menu once channels are listed (cloud)", async () => {
@@ -1116,8 +1127,8 @@ describe("ChannelsPanel", () => {
       const trigger = await screen.findByRole("button", { name: /add channel/i });
       expect(trigger.getAttribute("data-cursor-target")).toBe("add-channel");
       // The listed tab offers no per-type buttons beside the menu.
-      expect(screen.queryByRole("button", { name: /create a chat link/i })).toBeNull();
-      expect(screen.queryByRole("button", { name: /connect to slack/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Chat link" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Slack" })).toBeNull();
 
       await openMenu(trigger);
       const items = screen.getAllByRole("menuitem");
@@ -1216,7 +1227,7 @@ describe("ChannelsPanel", () => {
 
       await screen.findByText("No channels yet.");
       await waitFor(() =>
-        expect(screen.queryByRole("button", { name: /create a chat link/i })).toBeNull(),
+        expect(screen.queryByRole("button", { name: "Chat link" })).toBeNull(),
       );
       // A viewer with nothing to add reads no reasons about what they cannot.
       expect(screen.queryByText(/need(s)? Stigmer Cloud/)).toBeNull();
@@ -1246,7 +1257,7 @@ describe("ChannelsPanel", () => {
         </Providers>,
       );
 
-      fireEvent.click(await screen.findByRole("button", { name: /create a chat link/i }));
+      fireEvent.click(await screen.findByRole("button", { name: "Chat link" }));
 
       expect(await screen.findByRole("heading", { name: "Create a chat link" })).toBeTruthy();
     });
@@ -1259,7 +1270,7 @@ describe("ChannelsPanel", () => {
         </Providers>,
       );
 
-      fireEvent.click(await screen.findByRole("button", { name: /create a chat link/i }));
+      fireEvent.click(await screen.findByRole("button", { name: "Chat link" }));
       await screen.findByRole("heading", { name: "Create a chat link" });
       fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true }));
 

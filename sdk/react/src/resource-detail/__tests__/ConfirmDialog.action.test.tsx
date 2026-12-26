@@ -11,7 +11,9 @@
  * act that settles after its confirmation was replaced touches nothing.
  * A failure the confirmation's `refusal` names is said as that answer (its
  * title, sentence and content) with Close as the only act; any other
- * failure stays the usual failure.
+ * failure stays the usual failure. A confirmation opened `refused` keeps
+ * its question, says why in a failed notice under it, and holds the
+ * confirm button beside Cancel.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -268,5 +270,40 @@ describe("ConfirmDialog with a refusal the page names", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText("Grace Hopper is still in use.")).toBeNull();
+  });
+});
+
+describe("ConfirmDialog opened refused", () => {
+  const refused = {
+    title: "Can\u2019t remove her yet: Ledger lists her as its reviewer.",
+    description: "Remove her there first, or ask Ada Lovelace.",
+    content: <a href="/agents/ledger">Ledger</a>,
+  };
+
+  it("keeps the question, says why in a failed notice under it, and holds the confirm button beside Cancel", async () => {
+    const answers: boolean[] = [];
+    const action = vi.fn(() => Promise.resolve());
+    render(<Page options={{ ...BASE, action, refused, content: <p>Goes with it: her keys</p> }} answers={answers} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Grace" }));
+
+    expect(await screen.findByText("Remove Grace Hopper from acme?")).toBeTruthy();
+    expect(screen.getByText("Grace loses the Admin role.")).toBeTruthy();
+    const notice = screen.getByRole("alert");
+    expect(notice.textContent).toContain(refused.title);
+    expect(notice.textContent).toContain(refused.description);
+    expect(screen.getByRole("link", { name: "Ledger" })).toBeTruthy();
+    expect(screen.getByText("Goes with it: her keys")).toBeTruthy();
+    // The notice reads before what goes with it.
+    expect(notice.compareDocumentPosition(screen.getByText("Goes with it: her keys")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const remove = screen.getByRole("button", { name: "Remove" });
+    expect((remove as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(remove);
+    expect(action).not.toHaveBeenCalled();
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel.hasAttribute("data-autofocus")).toBe(true);
+    fireEvent.click(cancel);
+    await waitFor(() => expect(answers).toEqual([false]));
   });
 });

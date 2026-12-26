@@ -194,16 +194,26 @@ export interface ConfirmOptions {
    */
   readonly content?: ReactNode;
   /**
-   * Opens already refused, with this answer and Close, when the page knows
-   * the act would be refused (an agent it can see still lists the one
-   * being deleted). When omitted, the dialog asks.
+   * Opens refused when the page knows the act would be refused (an agent it
+   * can see still lists the one being deleted): the question and its
+   * sentence stay, this answer is a failed notice under them, and the
+   * confirm button is held beside Cancel. When omitted, the dialog asks.
    */
   readonly refused?: ConfirmRefusal;
 }
 
-/** What a confirmation says when its act is refused for a reason the page names (see `ConfirmOptions.refusal`). */
+/**
+ * What a confirmation says when its act is refused for a reason the page
+ * names. Read two ways: after the act was tried (`ConfirmOptions.refusal`)
+ * it replaces the question, with Close; known before trying
+ * (`ConfirmOptions.refused`) it is a failed notice under the question.
+ */
 export interface ConfirmRefusal {
-  /** The dialog's title in place of the question ("Receipt matcher is still in use."). */
+  /**
+   * After trying, the dialog's title in place of the question ("Receipt
+   * matcher is still in use."); before, the notice's headline ("Can't
+   * delete it yet: Month-end close lists it as a subagent.").
+   */
   readonly title: string;
   /**
    * What happened and what to do. A refusal after the act was tried ends

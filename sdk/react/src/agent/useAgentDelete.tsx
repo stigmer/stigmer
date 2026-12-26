@@ -7,8 +7,9 @@
  * (STILL_LISTED) answered in the dialog, naming each of them
  * (`../library-pages/agentStillInUse.tsx`), their names read once, only
  * after that refusal. The page adds what goes with the agent (`content`)
- * and, when an agent it can see lists this one, opens already refused
- * (`refused`), so Delete is never offered only to be refused.
+ * and, when an agent it can see lists this one, opens with the refusal
+ * under the question and Delete held (`refused`), so Delete is never
+ * offered only to be refused.
  *
  * Pinned by `library-pages/__tests__/LibrarySections.test.tsx` and
  * `agent/__tests__/AgentDetailView.where.test.tsx`.

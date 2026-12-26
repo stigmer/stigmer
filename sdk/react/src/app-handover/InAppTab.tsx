@@ -626,6 +626,10 @@ function EmbeddingRow({
 }) {
   const permission = useCheckPermission(org ? { kind: "organization", id: org } : null, "can_edit", { fail: "closed" });
   const canEdit = !permission.isLoading && permission.allowed;
+  // Someone the check answered no: told who changes the setting, in place
+  // of an admin's details. Until it answers, the line is the admin's, as
+  // the switch's place waits too.
+  const member = !permission.isLoading && !permission.allowed;
   const update = useUpdateOrganizationEmbedding();
   // The server's answer to a save, until the page's next read arrives: held
   // against the read it answered, so a newer read (another admin's change)
@@ -673,7 +677,14 @@ function EmbeddingRow({
       </>
     );
   } else if (on) {
-    line = <>They&apos;d get accounts but couldn&apos;t chat: they join with no role that can. Let them chat as Member.</>;
+    line = (
+      <>
+        They&apos;d get accounts but couldn&apos;t chat: they join with no role that can.{" "}
+        {member ? "An admin of this organization can let them chat as Member." : "Let them chat as Member."}
+      </>
+    );
+  } else if (member) {
+    line = <>Off for this organization, so your backend can&apos;t sign anyone in yet. An admin of this organization turns this on.</>;
   } else {
     line = (
       <>
@@ -698,9 +709,7 @@ function EmbeddingRow({
             </Button>
           )}
         </div>
-      ) : (
-        !permission.isLoading && !done && <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">An admin of this organization turns this on.</p>
-      )}
+      ) : null}
       {update.error !== null && (
         <FieldError>The setting wasn&apos;t saved. {serverSentence(update.error)} Try again.</FieldError>
       )}

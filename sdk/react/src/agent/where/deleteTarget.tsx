@@ -5,8 +5,9 @@
  * places: what goes with the agent (its channels and routines by name; the
  * delete cascades both, `agent/controller.ts` on the server, routines the
  * viewer can't see included), and, when an agent the viewer can see lists
- * it as a subagent, the refusal the server would give, so the dialog opens
- * refused rather than offer Delete only to refuse it. The server's guard
+ * it as a subagent, the refusal the server would give, so the dialog keeps
+ * its question, says why it can't go yet under it and holds Delete, rather
+ * than offer Delete only to refuse it. The server's guard
  * (`guard-unlisted.ts`) keeps to the agent's own organization, so only that
  * organization's listers refuse it: a guest's read lists their own
  * organization's agents, which the guard never asks about. The places are
@@ -87,12 +88,10 @@ export function deleteTargetOf(agent: Agent, places: AgentPlaces): AgentDeleteTa
     id: agent.metadata?.id ?? "",
     name,
     content,
+    // Under the question, which keeps its sentence and what goes with it.
     refused: {
-      title: `Delete ${name}?`,
-      description: `Can\u2019t delete it yet: ${names} ${listers.length === 1 ? "lists" : "list"} it as a subagent. Remove it there first${
-        maker !== "" ? `, or ask ${maker}` : ""
-      }.`,
-      content,
+      title: `Can\u2019t delete it yet: ${names} ${listers.length === 1 ? "lists" : "list"} it as a subagent.`,
+      description: `Remove it there first${maker !== "" ? `, or ask ${maker}` : ""}.`,
     },
   };
 }

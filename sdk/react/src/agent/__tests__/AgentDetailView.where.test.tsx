@@ -7,9 +7,13 @@
  *   counts them in one line, and the tab's badge counts the same places;
  * - a tag no version holds is its own group, first, and the channel's
  *   card says every conversation would be refused;
+ * - each channel's card says who it is for and who made it when, and its
+ *   Conversations lists the channel's conversations, each on the version
+ *   it ran;
  * - Change version on a channel saves only its reference's version;
  *   only a routine's owner is offered it; Update on a listing agent
- *   saves its list with that one pin cleared;
+ *   saves its list with that one pin cleared, and names a subagent's pin
+ *   that moved by the subagent's own number;
  * - a server without `agent.listBySubagent` (UNIMPLEMENTED) says so in
  *   Other agents and on Everywhere, while every other room works;
  * - a guest (the agent is shared with their organization) reads their
@@ -19,18 +23,21 @@
  *   calls the host's `onDeleted`; declined, it deletes nothing and stays;
  *   while the channels or routines are still reading or failed, it says
  *   they go with it without naming them; while a visible agent of the
- *   agent's own organization lists it, it opens refused with Delete held,
+ *   agent's own organization lists it, it keeps its question, says why in
+ *   a failed notice and holds Delete,
  *   and a guest's own organization's agents never refuse it; with nothing
  *   running it there is no line;
  * - after Tag it on Versions, each place is filed by where the tag is now;
  * - Update on a list that no longer names the agent by id says why;
  * - a row under Everywhere opens its room with the place brought into view;
- *   with nothing running it, each way opens its room; past twelve places a
+ *   with nothing running it, each way opens its room, and the empty
+ *   Channels room keeps Add channel and names each way; past twelve places a
  *   version shows four and links the rest's room; a controlled host's old
  *   tab ids land on their rooms as they change;
  * - New routine opens the routines page's form with this agent picked and
  *   reads the routines again once it is made; a routine's owner changes its
- *   version by its agent alone, and the row says when it runs next;
+ *   version by its agent alone, and the row says when it runs next, on
+ *   its schedule's clock;
  * - a refused save says why in its dialog, which closes on Cancel or
  *   Escape; a listing agent's name opens its page;
  * - a room still reading draws as loading, and one whose read failed offers
@@ -38,11 +45,12 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { ReactNode } from "react";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import { ChannelSchema, type Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { RoutineSchema, type Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
@@ -76,15 +84,19 @@ const V8 = "8".repeat(64);
 const DAY = (d: number) => new Date(Date.UTC(2026, 6, d, 12));
 
 /** The history, newest first, with `stable` on the version `stableAt` names. */
-function history(stableAt: string = V7) {
+function history(stableAt: string = V7, specs: Specs = {}) {
   const stable = (hash: string) => (hash === stableAt ? { tag: "stable" } : {});
+  const spec = (hash: string) => (specs[hash] !== undefined ? { specSnapshot: specs[hash] } : {});
   return [
-    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)), ...stable(V8) }),
-    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, appliedAt: timestampFromDate(DAY(7)), ...stable(V7) }),
-    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)), ...stable(V6) }),
-    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)), ...stable(V5) }),
+    create(AgentVersionEntrySchema, { versionHash: V8, number: 8, isCurrent: true, appliedAt: timestampFromDate(DAY(8)), ...stable(V8), ...spec(V8) }),
+    create(AgentVersionEntrySchema, { versionHash: V7, number: 7, appliedAt: timestampFromDate(DAY(7)), ...stable(V7), ...spec(V7) }),
+    create(AgentVersionEntrySchema, { versionHash: V6, number: 6, appliedAt: timestampFromDate(DAY(6)), ...stable(V6), ...spec(V6) }),
+    create(AgentVersionEntrySchema, { versionHash: V5, number: 5, appliedAt: timestampFromDate(DAY(5)), ...stable(V5), ...spec(V5) }),
   ];
 }
+
+/** The specs some versions stored, by hash. */
+type Specs = Readonly<Record<string, MessageInitShape<typeof AgentSpecSchema>>>;
 
 function ledger(org: string): Agent {
   const agent = samples.agent({ name: "Ledger", slug: "ledger", org });
@@ -94,13 +106,14 @@ function ledger(org: string): Agent {
 }
 
 function channel(id: string, name: string, version: string, kind: "web" | "slack"): Channel {
+  const audit = { specAudit: { createdBy: { id: "ida_ada", displayName: "Ada Lovelace" }, createdAt: timestampFromDate(new Date(2026, 4, 2, 12)) } };
   return create(ChannelSchema, {
     metadata: { id, org: ACME_ID, slug: id, name, etag: `etag-${id}` },
     spec: { agentRef: { org: ACME_ID, slug: "ledger", id: "agt_ledger", version }, enabled: true, type: { case: kind, value: {} } },
     status:
       kind === "web"
-        ? { typeStatus: { case: "web", value: { linkToken: "tok" } } }
-        : { installState: 2, typeStatus: { case: "slack", value: { teamName: "Acme HQ" } } },
+        ? { audit, typeStatus: { case: "web", value: { linkToken: "tok" } } }
+        : { audit, installState: 2, typeStatus: { case: "slack", value: { teamName: "Acme HQ" } } },
   });
 }
 
@@ -151,6 +164,10 @@ interface Setup {
   readonly saveFails?: string;
   readonly canEdit?: boolean;
   readonly canDelete?: boolean;
+  /** The specs some versions stored; the subagents they pin are numbered by `versionNumbers`. */
+  readonly specs?: Specs;
+  /** A subagent's version numbers, by hash, as `agent.getVersion` answers. */
+  readonly versionNumbers?: Readonly<Record<string, number>>;
   readonly props?: Partial<AgentDetailViewProps>;
 }
 
@@ -187,12 +204,27 @@ function renderPage(setup: Setup = {}) {
       update: agentUpdate,
       delete: agentDelete,
       listBySubagent,
-      listVersions: vi.fn(async () => ({ entries: history(stableAt), nextPageToken: "" })),
+      listVersions: vi.fn(async () => ({ entries: history(stableAt, setup.specs), nextPageToken: "" })),
+      getVersion: vi.fn(async (input: { readonly versionHash: string }) => {
+        const number = setup.versionNumbers?.[input.versionHash];
+        if (number === undefined) throw new ConnectError("no such version", Code.NotFound);
+        return { versionHash: input.versionHash, number };
+      }),
       tagVersion,
       // The routine form's agent field.
       list: vi.fn(async () => ({ entries: [agent], nextPageToken: "" })),
     },
     channel: { listByAgent, update: channelUpdate },
+    // A channel's conversations: one on version 8, one on version 6.
+    session: {
+      listByChannel: vi.fn(async () => ({
+        entries: [
+          { metadata: { id: "ses_1", org: ACME_ID }, spec: { subject: "Is March closed?" }, status: { agentVersionHash: V8 } },
+          { metadata: { id: "ses_2", org: ACME_ID }, spec: { subject: "Why the accrual?" }, status: { agentVersionHash: V6 } },
+        ],
+        nextPageToken: "",
+      })),
+    },
     routine: { listByAgent: routinesByAgent, update: routineUpdate, create: routineCreate },
     // The routine form's other fields.
     organization: { get: vi.fn(async () => ({ metadata: { id: ACME_ID }, spec: {} })) },
@@ -292,6 +324,26 @@ describe("AgentDetailView's Where it runs", () => {
     expect(await screen.findByText(/every conversation here would be refused/)).toBeTruthy();
   });
 
+  it("says on each channel's card who it is for and who made it when, and opens a Slack channel's conversations, each on the version it ran, offering none on a members' link", async () => {
+    renderPage();
+    await openRoom(/^Channels/);
+    const chat = await screen.findByRole("group", { name: "Chat link: Month-end questions" });
+    // The organization by its name (the fixture's is "acme"), the kind not said twice.
+    expect(within(chat).getByText(/^Acme\u2019s members who have the link · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
+    const slack = screen.getByRole("group", { name: "Slack: Slack #finance" });
+    expect(within(slack).getByText(/^Acme HQ\u2019s workspace · made by Ada Lovelace, May 2(, 2026)?$/)).toBeTruthy();
+    expect(within(chat).getByRole("button", { name: "Copy link for Month-end questions" })).toBeTruthy();
+    // A members' link lists no conversations: a member's conversation isn't tied to it.
+    expect(within(chat).queryByRole("button", { name: /^Conversations/ })).toBeNull();
+
+    fireEvent.click(within(slack).getByRole("button", { name: "Conversations in Slack #finance" }));
+    const dialog = (await screen.findByText(/^The conversations in Slack #finance, newest first/)).closest("dialog") as HTMLElement;
+    expect(within(dialog).getByRole("heading", { name: "Conversations", hidden: true })).toBeTruthy();
+    const row = (subject: string) => within(dialog).getByText(subject).closest("li") as HTMLElement;
+    await waitFor(() => expect(row("Is March closed?").textContent).toContain("on version 8"));
+    expect(row("Why the accrual?").textContent).toContain("on version 6");
+  });
+
   it("changes a channel's version by its reference alone", async () => {
     const { channelUpdate } = renderPage();
     await openRoom(/^Channels/);
@@ -331,6 +383,18 @@ describe("AgentDetailView's Where it runs", () => {
     const sent = JSON.stringify(agentUpdate.mock.calls[0]);
     expect(sent).toContain(V5);
     expect(sent).not.toContain(V6);
+  });
+
+  it("names what the newer version changed in a subagent's pin by the subagent's own number", async () => {
+    const R1 = "a".repeat(64);
+    const R2 = "b".repeat(64);
+    const pin = (version: string) => ({ subagents: [{ org: ACME_ID, slug: "reconciler", id: "agt_rec", version }] });
+    renderPage({ specs: { [V6]: pin(R1), [V8]: pin(R2) }, versionNumbers: { [R1]: 1, [R2]: 2 } });
+    await openRoom(/^Other agents/);
+    fireEvent.click(await screen.findByRole("button", { name: "Update to version 8" }));
+    const dialog = (await screen.findByText("Update Month-end close to version 8?")).closest("dialog") as HTMLElement;
+    await waitFor(() => expect(dialog.textContent).toContain("its version 2"));
+    expect(dialog.textContent).not.toContain(R2.slice(0, 12));
   });
 
   it("tells a reader who can't edit a listing agent whom to ask", async () => {
@@ -456,8 +520,16 @@ describe("AgentDetailView's Where it runs", () => {
     const { agentDelete } = renderPage({ props: { onDeleted: vi.fn() } });
     expect(await screen.findByText(/It\u2019s refused while Month-end close lists it\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
-    const dialog = (await screen.findByText(/Can.t delete it yet: Month-end close lists it as a subagent/)).closest("dialog") as HTMLElement;
-    expect(within(dialog).queryByRole("button", { name: "Delete", hidden: true })).toBeNull();
+    // The question stays; why it can't go yet is a failed notice under it, Delete held beside Cancel.
+    const dialog = (await screen.findByText("Delete Ledger?")).closest("dialog") as HTMLElement;
+    const notice = within(dialog).getByRole("alert", { hidden: true });
+    expect(within(notice).getByText("Can\u2019t delete it yet: Month-end close lists it as a subagent.")).toBeTruthy();
+    expect(within(notice).getByText("Remove it there first, or ask Grace Hopper.")).toBeTruthy();
+    expect(within(dialog).getByText("Goes with it")).toBeTruthy();
+    const remove = within(dialog).getByRole("button", { name: "Delete", hidden: true }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    fireEvent.click(remove);
+    expect(within(dialog).getByRole("button", { name: "Cancel", hidden: true }).hasAttribute("data-autofocus")).toBe(true);
     expect(agentDelete).not.toHaveBeenCalled();
   });
 
@@ -514,6 +586,9 @@ describe("AgentDetailView's Where it runs", () => {
     const back = () => openRoom(/^Everywhere/);
     fireEvent.click(screen.getByRole("button", { name: "channel" }));
     expect(await screen.findByText("No channels yet.")).toBeTruthy();
+    // The empty room keeps Add channel in its head and names each way by itself.
+    expect(await screen.findByRole("button", { name: /^Add channel/ })).toBeTruthy();
+    for (const way of ["Chat link", "Slack", "WhatsApp"]) expect(screen.getByRole("button", { name: way })).toBeTruthy();
     await back();
     fireEvent.click(await screen.findByRole("button", { name: "routine" }));
     expect(await screen.findByText("No routine runs it yet.")).toBeTruthy();
@@ -592,7 +667,8 @@ describe("AgentDetailView's Where it runs", () => {
     });
     await openRoom(/^Routines/);
     const row = (await screen.findByText("Nightly sweep")).closest("[id^=where-place-]") as HTMLElement;
-    expect(within(row).getByText(/ · next /)).toBeTruthy();
+    // On the schedule's own clock, in its zone, not "in 3h".
+    expect(within(row).getByText(/ · next (today|tonight|tomorrow), \d\d:\d\d/)).toBeTruthy();
     fireEvent.click(within(row).getByRole("button", { name: "Change version" }));
     fireEvent.click(within((await screen.findByText("Which version Nightly sweep runs")).closest("dialog") as HTMLElement).getByRole("button", { name: "Cancel", hidden: true }));
     await waitFor(() => expect(screen.queryByText("Which version Nightly sweep runs")).toBeNull());

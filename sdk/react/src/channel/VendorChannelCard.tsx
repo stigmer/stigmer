@@ -1,14 +1,16 @@
 "use client";
 
 // The card of one Slack or WhatsApp channel in an agent's Where it runs → Channels: the
-// vendor's install state, the serving app, the on/off switch once installed
-// (traffic flows only when installed and on), a Connect or Reconnect button
-// while it is not, and the vendor channel's menu. It renders in the frame
-// every channel card shares (ChannelCardFrame); its content and menu are
-// the vendor's own.
+// vendor's install state, one line saying who it is for (the workspace or
+// the number, and the organization's own serving app when it has one) and
+// who made it when, the on/off switch once installed (traffic flows only
+// when installed and on), a Connect or Reconnect button while it is not,
+// the vendor channel's menu, and Conversations under its version line. It
+// renders in the frame every channel card shares (ChannelCardFrame); its
+// words and menu are the vendor's own.
 
 import { useCallback } from "react";
-import { FileCode2, KeyRound, LayoutTemplate, MessageSquare, MoreHorizontal, Share2, SlidersHorizontal, Trash2 } from "lucide-react";
+import { FileCode2, KeyRound, LayoutTemplate, MoreHorizontal, Share2, SlidersHorizontal, Trash2 } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import {
   deletedReferenceLabel,
@@ -29,6 +31,7 @@ import { saveErrorMessage } from "@stigmer/react-core/internal";
 import type { NamedVersions } from "../agent/where/useNamedVersions.js";
 import { ChannelCardFrame, ChannelStatePill } from "./ChannelCardFrame.js";
 import { ChannelVersionRow } from "./ChannelVersionRow.js";
+import { cardLine, madeWords, vendorChannelFor } from "./cardLine.js";
 import { CHANNEL_PROVIDERS, channelProviderOf } from "./providers.js";
 import {
   channelPresentationOf,
@@ -104,7 +107,7 @@ export function VendorChannelCard({
         ?.metadata?.name || servingAppSlug
     : null;
   const servingAppName = isDeletedReference(servingAppRef)
-    ? deletedReferenceLabel(ApiResourceKind.channel_app)
+    ? `the ${deletedReferenceLabel(ApiResourceKind.channel_app)}`
     : namedServingApp;
 
   // The spec's provider marker is set at create; unknown cases (a newer
@@ -163,6 +166,9 @@ export function VendorChannelCard({
   );
 
   const name = meta?.name || meta?.slug || "\u2014";
+  // The menu holds only what the viewer may do; with nothing, no menu (an
+  // empty menu is worse than none).
+  const menu = access.action !== null || canEdit || canDelete;
 
   return (
     <ChannelCardFrame
@@ -170,15 +176,30 @@ export function VendorChannelCard({
       typeLabel={provider.label}
       name={name}
       state={<InstallStatePill state={installState} />}
+      line={cardLine(
+        installState === ChannelInstallState.installed ? vendorChannelFor(channel, servingAppName) : "",
+        madeWords(channel),
+      )}
       details={
-        <>
+        // Not serving yet: why, and what to do.
+        installState !== ChannelInstallState.installed ? (
           <p className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground">
             {presentation.describeChannel(channel)}
           </p>
-          <p className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground">
-            {presentation.servingLine(servingAppName)}
-          </p>
-        </>
+        ) : undefined
+      }
+      acts={
+        // Everyone who can see the card holds can_view on the channel (the
+        // FGA-filtered list), which is exactly the bar for its conversations.
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={onViewConversations}
+          aria-label={`Conversations in ${name}`}
+          data-cursor-target="channel-conversations"
+        >
+          Conversations
+        </Button>
       }
       controls={
         <>
@@ -199,82 +220,69 @@ export function VendorChannelCard({
                   : "Connect"}
               </Button>
             )}
-          {/* The menu always renders: everyone who can see the card holds
-              can_view on the channel (the FGA-filtered list), which is
-              exactly the bar for viewing its conversations. */}
-          <ActionMenu>
-            <ActionMenu.Trigger
-              aria-label={`Actions for ${meta?.name || meta?.slug}`}
-            >
-              <MoreHorizontal className="stg:size-4" />
-            </ActionMenu.Trigger>
-            <ActionMenu.Content>
-              <ActionMenu.Item
-                icon={<MessageSquare />}
-                onSelect={onViewConversations}
-                /* "Sessions", deliberately not "Conversations": this
-                   dialog is the session-level forensics view (which
-                   sessions served a conversation). The word
-                   Conversations belongs to the top-level customer
-                   surface. */
-                data-cursor-target="channel-conversations"
+          {menu && (
+            <ActionMenu>
+              <ActionMenu.Trigger
+                aria-label={`Actions for ${meta?.name || meta?.slug}`}
               >
-                Sessions
-              </ActionMenu.Item>
-              {access.action && (
-                <ActionMenu.Item icon={<Share2 />} onSelect={access.open}>
-                  Manage access
-                </ActionMenu.Item>
-              )}
-              {/* Gated on the bar the server enforces for listTemplates
-                  (ChannelMessagingReach: can_edit), and on the provider
-                  declaring a template registry at all — hidden, not
-                  disabled, for providers with no template concept. */}
-              {canEdit && provider.supportsMessageTemplates && (
-                <ActionMenu.Item
-                  icon={<LayoutTemplate />}
-                  onSelect={onViewTemplates}
-                  data-cursor-target="channel-templates"
-                >
-                  Templates
-                </ActionMenu.Item>
-              )}
-              {canEdit && (
-                <ActionMenu.Item
-                  icon={<SlidersHorizontal />}
-                  onSelect={onEditRunConfig}
-                  data-cursor-target="channel-run-config"
-                >
-                  Run settings
-                </ActionMenu.Item>
-              )}
-              {canEdit && (
-                <ActionMenu.Item
-                  icon={<KeyRound />}
-                  onSelect={onEditCredentials}
-                >
-                  Tool credentials
-                </ActionMenu.Item>
-              )}
-              {canEdit && (
-                <ActionMenu.Item
-                  icon={<FileCode2 />}
-                  onSelect={onEditYaml}
-                >
-                  Edit YAML
-                </ActionMenu.Item>
-              )}
-              {canDelete && (
-                <ActionMenu.Item
-                  icon={<Trash2 />}
-                  variant="destructive"
-                  onSelect={onDeleteClick}
-                >
-                  Disconnect
-                </ActionMenu.Item>
-              )}
-            </ActionMenu.Content>
-          </ActionMenu>
+                <MoreHorizontal className="stg:size-4" />
+              </ActionMenu.Trigger>
+              <ActionMenu.Content>
+                {access.action && (
+                  <ActionMenu.Item icon={<Share2 />} onSelect={access.open}>
+                    Manage access
+                  </ActionMenu.Item>
+                )}
+                {/* Gated on the bar the server enforces for listTemplates
+                    (ChannelMessagingReach: can_edit), and on the provider
+                    declaring a template registry at all — hidden, not
+                    disabled, for providers with no template concept. */}
+                {canEdit && provider.supportsMessageTemplates && (
+                  <ActionMenu.Item
+                    icon={<LayoutTemplate />}
+                    onSelect={onViewTemplates}
+                    data-cursor-target="channel-templates"
+                  >
+                    Templates
+                  </ActionMenu.Item>
+                )}
+                {canEdit && (
+                  <ActionMenu.Item
+                    icon={<SlidersHorizontal />}
+                    onSelect={onEditRunConfig}
+                    data-cursor-target="channel-run-config"
+                  >
+                    Run settings
+                  </ActionMenu.Item>
+                )}
+                {canEdit && (
+                  <ActionMenu.Item
+                    icon={<KeyRound />}
+                    onSelect={onEditCredentials}
+                  >
+                    Tool credentials
+                  </ActionMenu.Item>
+                )}
+                {canEdit && (
+                  <ActionMenu.Item
+                    icon={<FileCode2 />}
+                    onSelect={onEditYaml}
+                  >
+                    Edit YAML
+                  </ActionMenu.Item>
+                )}
+                {canDelete && (
+                  <ActionMenu.Item
+                    icon={<Trash2 />}
+                    variant="destructive"
+                    onSelect={onDeleteClick}
+                  >
+                    Disconnect
+                  </ActionMenu.Item>
+                )}
+              </ActionMenu.Content>
+            </ActionMenu>
+          )}
         </>
       }
     >

@@ -74701,16 +74701,16 @@
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Channels, at 390 wide",
@@ -75082,16 +75082,16 @@
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Routines, one of them someone else's",
@@ -75415,7 +75415,9 @@
         }
       ],
       "sample": {
-        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -75423,10 +75425,7 @@
         "button New routine": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Routines, one of them someone else's, at 390 wide",
@@ -75750,7 +75749,9 @@
         }
       ],
       "sample": {
-        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -75758,10 +75759,7 @@
         "button New routine": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Other agents",
@@ -77522,13 +77520,10 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Chat link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Slack": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button WhatsApp": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button WhatsApp": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Add channel": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState).",
-        "word Chat link": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState).",
-        "button Add channel": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Channels, none yet, at 390 wide",
@@ -77843,13 +77838,10 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Chat link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Slack": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button WhatsApp": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button WhatsApp": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Add channel": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState).",
-        "word Chat link": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState).",
-        "button Add channel": "When the empty room keeps Add channel in its head and names its ways Chat link, Slack and WhatsApp, as drawn; the panel's empty state offers one button per way, named Create a chat link, Connect to Slack and Connect to WhatsApp, and no head button (channel/ChannelsPanel.tsx ChannelEmptyState)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, many places",
@@ -79734,16 +79726,16 @@
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, the chat link moved to a tag, at 390 wide",
@@ -80222,16 +80214,16 @@
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, a routine held on one version",
@@ -80659,7 +80651,9 @@
         }
       ],
       "sample": {
-        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -80670,10 +80664,7 @@
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, a routine held on one version, at 390 wide",
@@ -81101,7 +81092,9 @@
         }
       ],
       "sample": {
-        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+        "word acme/ledger-reviewer · Made by Ada Lovelace · Updated 2026-07-16": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -81112,10 +81105,7 @@
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Save": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Slack moved to the current version",
@@ -82397,16 +82387,16 @@
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, a channel naming a tag no version has, at 390 wide",
@@ -82786,16 +82776,16 @@
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts). The organization's name is the scene's (Acme Corp).",
+        "word Slack #finance Slack Installed": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says, and Stigmer connects a whole Slack workspace, not one of its channels (channel/v1/status.proto, SlackInstallStatus), so the line names the workspace and no Slack channel.",
+        "button Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Conversations": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Copy link": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · Acme's members who have the link · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Copy link": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack #finance Slack Installed": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Slack · Acme's workspace, the #finance channel · made by Grace Hopper, Jun 3": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Update another agent",
@@ -83181,11 +83171,10 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Update to version 8": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Update": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Update": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Instructions: 2 lines changed · Subagent receipt-matcher: its version 2 → latest · Unblocked: post_adjustment (ledger) · Run defaults: 3 set or changed · and 2 more": "The owner's ruling of 2026-12-23: a tool is named the overview's way on every tab (ledger: post_adjustment). The fourth part is the scene's own difference between the two versions (its cost cap); the subagent reads by its number, as drawn."
       },
-      "pending": {
-        "word Instructions: 2 lines changed · Subagent receipt-matcher: its version 2 → latest · Unblocked: post_adjustment (ledger) · Run defaults: 3 set or changed · and 2 more": "When Update's change list names a subagent's pin by its number (its version 2) and a tool by its own name, as drawn; it shows the pin's short hash and the tool with its server (agent/agent-spec-diff.ts), the words Versions' Compare uses."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Update another agent, at 390 wide",
@@ -83571,11 +83560,10 @@
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Update to version 8": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Update": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Update": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Instructions: 2 lines changed · Subagent receipt-matcher: its version 2 → latest · Unblocked: post_adjustment (ledger) · Run defaults: 3 set or changed · and 2 more": "The owner's ruling of 2026-12-23: a tool is named the overview's way on every tab (ledger: post_adjustment). The fourth part is the scene's own difference between the two versions (its cost cap); the subagent reads by its number, as drawn."
       },
-      "pending": {
-        "word Instructions: 2 lines changed · Subagent receipt-matcher: its version 2 → latest · Unblocked: post_adjustment (ledger) · Run defaults: 3 set or changed · and 2 more": "When Update's change list names a subagent's pin by its number (its version 2) and a tool by its own name, as drawn; it shows the pin's short hash and the tool with its server (agent/agent-spec-diff.ts), the words Versions' Compare uses."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Delete asked first",
@@ -84136,14 +84124,13 @@
         "word Routine · Every night at 02:00": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
       },
       "ruled": {
-        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word It can't be undone. Every version goes with it.": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the page's delete says the agents list's sentence, one delete with one sentence (agent/useAgentDelete.tsx, library-pages/agentDeleteDescription.ts).",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Delete": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Can't delete it yet: Month-end close lists it as a subagent. Remove it there first, or ask Grace Hopper.": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: a confirmation opened refused says why in the kit's failed notice (resource-detail/ConfirmDialog.tsx), whose bold headline and the sentence under it are two blocks."
       },
-      "pending": {
-        "word It can't be undone. Every version goes with it.": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "word Cancel": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "button Cancel": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "button Delete": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Delete asked first, at 390 wide",
@@ -84704,14 +84691,13 @@
         "word Routine · Every night at 02:00": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
       },
       "ruled": {
-        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word It can't be undone. Every version goes with it.": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the page's delete says the agents list's sentence, one delete with one sentence (agent/useAgentDelete.tsx, library-pages/agentDeleteDescription.ts).",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Delete": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Can't delete it yet: Month-end close lists it as a subagent. Remove it there first, or ask Grace Hopper.": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: a confirmation opened refused says why in the kit's failed notice (resource-detail/ConfirmDialog.tsx), whose bold headline and the sentence under it are two blocks."
       },
-      "pending": {
-        "word It can't be undone. Every version goes with it.": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "word Cancel": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "button Cancel": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit.",
-        "button Delete": "When a refused confirm keeps its question's sentence and holds Delete beside Cancel, as drawn; the kit's refused view puts the refusal in the sentence's place and offers Close (resource-detail/ConfirmDialog.tsx), the same for every refused confirm in the kit."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, New routine",
@@ -85209,7 +85195,9 @@
         "word What it's asked each time": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
         "word When": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
         "word Every weekday at 07:00": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
-        "word Europe/London": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's."
+        "word Europe/London": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -85228,10 +85216,7 @@
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Create routine": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, New routine, at 390 wide",
@@ -85729,7 +85714,9 @@
         "word What it's asked each time": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
         "word When": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
         "word Every weekday at 07:00": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
-        "word Europe/London": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's."
+        "word Europe/London": "The drawing's note on the dialog: the form is the routines page's own (routine/RoutineForm.tsx), unchanged here but for its agent picked and its Version field; its redesign comes with the routine page's.",
+        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\".",
+        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), on the gallery's clock of Jul 20, 11:00 UTC: the room says the schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone) and the next run on that clock (describeNextFire), \"next Jul 28, 07:00\" and \"next tonight, 02:00\"."
       },
       "ruled": {
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -85748,10 +85735,7 @@
         "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Create routine": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {
-        "word The last weekday of each month, 07:00 · next Jul 31, 07:00 · owned by Ada Lovelace": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone).",
-        "word Every night at 02:00 · next tonight, 02:00 · owned by Grace Hopper": "When a routine's next run reads as drawn (a date and time, or tonight); the room uses the routines page's relative words today (next Jul 28, in 14h: routine/routineState.ts formatNextFire), changed with the routine page's own redesign. The scene's routines run on day 28 of the month and every day at 02:00 (the drawing's last weekday and nightly are its own data), and the room says a schedule in the routines page's words (routine/cadence.ts describeCadence, with the time zone)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, loading",
@@ -88049,13 +88033,13 @@
         "type Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts).",
+        "button Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link.",
+        "type Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, Channels on an open-source server, at 390 wide",
@@ -88375,13 +88359,13 @@
         "type Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type Change version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Add channel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Month-end questions Chat link Active": "The card's row is the kit frame's (channel/ChannelCardFrame.tsx), kept by the plan for stigmer#4125: the name, its kind and its state are each their own element in one row, so they read as three blocks, each holding its drawn words.",
+        "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: the card's line doesn't repeat the kind its row already says beside the name, so it starts at who the link is for (channel/cardLine.ts).",
+        "button Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link.",
+        "type Conversations": "The owner's ruling of 2026-12-26 on stigmer#4156's review: a chat link offers Conversations only where its conversations are tied to it, a public link this edition serves (channel/ChatLinkCard.tsx). A member's conversation over a members' link carries no channel, and every chat link on this edition is a members' link."
       },
-      "pending": {
-        "word Month-end questions Chat link Active": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "word Chat link · people signed in to this server · made by Ada Lovelace, May 2": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs.",
-        "button Conversations": "When the channel cards read as drawn (kind and state beside the name; who it's for, who made it and when on one line; Copy link and Conversations as words); the cards keep their own layout today (channel/ChatLinkCard.tsx, channel/VendorChannelCard.tsx), redrawn with the chat link and connect dialogs."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, In your app",
@@ -90300,12 +90284,10 @@
         "type components/StigmerAgentChat.tsx": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type The current version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "word Start your app and open /agent. The chat fills the box its page gives it.": "His Built look, 2026-11-17: the build's words stand (Start your app and open /agent. To put the chat elsewhere, give it a box with a height.); this drawing keeps an older line.",
-        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word An admin of this organization sees who signs in.": "The owner's acceptance of the plan for stigmer#4125, 2026-12-26: every member of an organization may see who signs in (app-handover/useAppAccess.ts, can_view_access), so a member is told the row ticks by itself, which is true for them."
       },
-      "pending": {
-        "word Off for this organization, so your backend can't sign anyone in yet. An admin of this organization turns this on.": "When In your app tells a member, as drawn, that an admin turns sign-up on and sees who signs in; it says today what an admin would see (app-handover/InAppTab.tsx), as his 2026-11-17 look left it.",
-        "word An admin of this organization sees who signs in.": "When In your app tells a member, as drawn, that an admin turns sign-up on and sees who signs in; it says today what an admin would see (app-handover/InAppTab.tsx), as his 2026-11-17 look left it."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Where it runs, In your app, on an open-source server",
