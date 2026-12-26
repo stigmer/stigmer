@@ -1,0 +1,221 @@
+// The structure the API phase makes, scene by scene: what each sample
+// organization holds before any conversation (the library, every agent with
+// its versions by their makers, tags, the places an agent runs and the
+// judge's settings), and the order it must be made in. The server refuses an
+// agent that names a skill, plugin, environment or subagent that does not
+// exist yet, so the library comes first, then the subagents, then the
+// agents that name them, then the agents that list those.
+// Domain: development tool (the sample organization).
+import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import type { MessageInitShape } from "@bufbuild/protobuf";
+import type { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+
+import {
+  agentId,
+  ensureAgent,
+  ensureEval,
+  ensureJudge,
+  ensureLibrary,
+  ensureMembers,
+  ensureOrgs,
+  ensurePlace,
+  ensureProviderKeys,
+  ensureTag,
+  ensureVisibility,
+  shareLibraryWithChildren,
+  specOf,
+  type AgentPlan,
+  type OrgIds,
+  type PlacePlan,
+  type Say,
+  type SubagentPins,
+} from "./api.js";
+import type { Signers } from "./people.js";
+import { LIST, LISTERS, LOADED, OLDER, sixtyVersions, twelveDefs, twelveMeta, VARIANCE, VDEF, VMETA, type ListAgent, type VersionMeta } from "./record/agents.js";
+import { cronOf, GPLACES, manyPlaces, placeSlug, WPLACES, type RecordPlace } from "./record/places.js";
+import { world } from "./record/quality.js";
+import { SCENES, type Scene } from "./scenes.js";
+
+type Spec = MessageInitShape<typeof AgentSpecSchema>;
+
+/** What the structure phase made, for the conversations, the store phase and the check to find. */
+export interface Structure {
+  readonly orgs: OrgIds;
+  /** Every applied agent's version hashes, oldest first, by "<org slug>/<agent slug>". */
+  readonly hashes: Readonly<Record<string, readonly string[]>>;
+  /** Every scene agent's id, by "<org slug>/<agent slug>". */
+  readonly agents: Readonly<Record<string, string>>;
+  /** Every scene's scoring rule id, by "<org slug>/<agent slug>". */
+  readonly judges: Readonly<Record<string, string>>;
+}
+
+const simpleSpec = (row: ListAgent): Spec => ({
+  description: row.desc,
+  instructions: `${row.desc}\n\nAnswer in plain words, and say what you could not find.`,
+  computer: Computer.NONE,
+});
+
+/** A subagent's two versions: the second adds a rule, so the ledger reviewer can pin "its version 2". */
+function subagentPlan(org: string, slug: string, name: string, desc: string, by: string, d: string, versions: number): AgentPlan {
+  const base = `${desc}\n\nHand back one line per item: what it is, and what you found.`;
+  const specs: Spec[] = [{ description: desc, instructions: base, computer: Computer.NONE }];
+  if (versions > 1) specs.push({ description: desc, instructions: `${base}\nSay when an item has no match at all.`, computer: Computer.NONE });
+  return { org, slug, name, specs, meta: specs.map(() => ({ d, by })) };
+}
+
+/** The ledger reviewer's subagents in `org`, made before any version that names them. */
+function subagentsOf(org: string): AgentPlan[] {
+  const receipt = LIST.find((a) => a.slug === "receipt-matcher");
+  const vendor = OLDER.find((a) => a.slug === "vendor-checker");
+  if (receipt === undefined || vendor === undefined) throw new Error("the record lost the ledger reviewer's subagents");
+  return [subagentPlan(org, receipt.slug, receipt.name, receipt.desc, receipt.by, receipt.d, 2), subagentPlan(org, vendor.slug, vendor.name, vendor.desc, vendor.by, vendor.d, 1)];
+}
+
+/** A scene's versions: its definitions and who saved each. */
+function versionsOf(scene: Scene, org: string, pins: SubagentPins): { specs: Spec[]; meta: VersionMeta[] } {
+  const w = scene.world === null ? null : world(scene.world);
+  const ledger = (defs: typeof VDEF, meta: readonly VersionMeta[]) => ({ specs: defs.map((d) => specOf(org, d, LOADED.desc, pins)), meta: [...meta] });
+  switch (scene.versions) {
+    case "eight":
+      return ledger(VDEF.slice(0, 8), VMETA.slice(0, 8));
+    case "seven":
+      return ledger(VDEF.slice(0, 7), VMETA.slice(0, 7));
+    case "twelve":
+      return ledger(twelveDefs(), twelveMeta(w?.applied ?? {}));
+    case "one":
+      return ledger(VDEF.slice(6, 7), [{ d: w?.applied[1] ?? "2026-07-18", by: "ada" }]);
+    case "sixty": {
+      const sixty = sixtyVersions();
+      // The deploy key saves every version, and only an admin may add an MCP server: the ledger server is left out (scenes.ts).
+      // The record's rules repeat every 21 versions, and the server folds a repeat into the version it repeats: each names its revision.
+      const serverless = sixty.defs.map((d, i) => ({ ...d, instr: `${d.instr}\nThese are revision ${i + 1} of the matching rules.`, servers: [], only: d.only.filter((t) => !t.startsWith("mcp__")) }));
+      return { specs: serverless.map((d) => specOf(org, d, "Matches an invoice against its purchase order and lists every line that differs.", pins)), meta: sixty.meta };
+    }
+    case "variance":
+      return {
+        specs: [{ description: VARIANCE.desc, instructions: VARIANCE.instr, disallowedTools: [...VARIANCE.never], computer: Computer.NONE }],
+        meta: [{ d: LIST.find((a) => a.slug === VARIANCE.slug)?.d ?? "2026-07-11", by: "ada" }],
+      };
+  }
+}
+
+/** The ledger reviewer's newest version with no subagents of its own: the one an agent may list. */
+export const LEDGER_PIN = VDEF.reduce((last, def, i) => (i < 8 && Object.keys(def.subs).length === 0 ? i + 1 : last), 0);
+
+/** A lister: an agent whose subagent is the ledger reviewer at one version. */
+function listerSpec(desc: string, agentOrg: string, slug: string, hash: string): Spec {
+  return {
+    description: desc,
+    instructions: `${desc}\n\nFor each question about a ledger entry, ask the ledger reviewer and pass on its answer.`,
+    subagents: [{ org: agentOrg, kind: ApiResourceKind.agent, slug, version: hash }],
+    computer: Computer.REQUIRED,
+  };
+}
+
+/** The version a place follows, as the API takes it: a tag, a version's hash, or "" for the latest. */
+function placeVersion(ref: string, hashes: readonly string[]): string {
+  const n = /^v(\d+)$/.exec(ref)?.[1];
+  return n === undefined ? ref : (hashes[Number(n) - 1] ?? "");
+}
+
+/** A drawn place as the API makes it, in `org`, on the agent `agentOrg/agentSlug`. */
+function placePlan(org: string, place: RecordPlace, agentOrg: string, agentSlug: string, hashes: readonly string[], prefix: string): PlacePlan | null {
+  if (place.kind === "agent" || place.kind === "whatsapp") return null;
+  return {
+    kind: place.kind,
+    org,
+    slug: placeSlug(`${prefix}${place.name}`),
+    name: place.name,
+    by: place.by,
+    agent: { org: agentOrg, slug: agentSlug, version: placeVersion(place.ref, hashes) },
+    ...(place.sched === undefined ? {} : { cron: cronOf(place.sched) }),
+    enabled: place.on,
+  };
+}
+
+/** Makes the whole structure, organization by organization; a re-run adds nothing. */
+export async function seedStructure(api: Signers, say: Say): Promise<Structure> {
+  const orgs = await ensureOrgs(api, say);
+  await ensureMembers(api, orgs, say);
+  await ensureProviderKeys(api, orgs, say);
+  const hashes: Record<string, string[]> = {};
+  const agents: Record<string, string> = {};
+  const judges: Record<string, string> = {};
+  const id = (slug: string): string => orgs[slug] ?? "";
+
+  const apply = async (orgSlug: string, plan: AgentPlan): Promise<string[]> => {
+    const made = await ensureAgent(api, id(orgSlug), plan, say);
+    hashes[`${orgSlug}/${plan.slug}`] = made;
+    return made;
+  };
+
+  for (const orgSlug of ["acme", "acme-lab"]) {
+    await ensureLibrary(api, id(orgSlug), "ada", say);
+    const pins: Record<string, string> = {};
+    for (const sub of subagentsOf(id(orgSlug))) {
+      const made = await apply(orgSlug, sub);
+      made.forEach((hash, i) => (pins[`${sub.slug} its version ${i + 1}`] = hash));
+    }
+    for (const scene of SCENES.filter((s) => s.org === orgSlug)) {
+      const { specs, meta } = versionsOf(scene, id(orgSlug), pins);
+      const made = await apply(orgSlug, { org: id(orgSlug), slug: scene.slug, name: scene.name, specs, meta });
+      const key = `${orgSlug}/${scene.slug}`;
+      agents[key] = await agentId(api, "ada", id(orgSlug), scene.slug);
+      if (scene.versions === "eight" || scene.versions === "seven") await ensureTag(api, "ada", id(orgSlug), scene.slug, made, 7, "stable", say);
+      if (scene.versions === "twelve") await ensureTag(api, "ada", id(orgSlug), scene.slug, made, 10, "stable", say);
+      if (scene.world !== null) {
+        const w = world(scene.world);
+        judges[key] = await ensureJudge(api, id(orgSlug), agents[key] ?? "", w.judge, say);
+        if (w.own.length > 0) await ensureEval(api, "ada", id(orgSlug), scene.slug, w.own, w.tests, say);
+      }
+    }
+  }
+
+  // Acme's other list rows, then the agent that lists the ledger reviewer.
+  const sceneSlugs = new Set(SCENES.map((s) => s.slug));
+  for (const row of [...LIST, ...OLDER.filter((a) => a.slug === "vendor-checker")]) {
+    if (sceneSlugs.has(row.slug) || row.slug === "receipt-matcher" || row.slug === "vendor-checker") continue;
+    await apply("acme", { org: id("acme"), slug: row.slug, name: row.name, specs: [simpleSpec(row)], meta: [{ d: row.d, by: row.by }], ...(row.priv === true ? { visibility: ApiResourceVisibility.visibility_private } : {}) });
+  }
+  // Acme Lab's older rows: the second page of its list.
+  for (const row of OLDER) {
+    if (sceneSlugs.has(row.slug) || row.slug === "vendor-checker") continue;
+    await apply("acme-lab", { org: id("acme-lab"), slug: row.slug, name: row.name, specs: [simpleSpec(row)], meta: [{ d: row.d, by: row.by }] });
+  }
+
+  const ledger = hashes["acme/ledger-reviewer"] ?? [];
+  await shareLibraryWithChildren(api, id("acme"), ["receipt-matcher", "vendor-checker"]);
+  await ensureVisibility(api, "ada", id("acme"), "ledger-reviewer", ApiResourceVisibility.visibility_child_orgs);
+  // A subagent may not list subagents of its own, and the ledger reviewer has some from version 4: an
+  // agent that lists it pins the newest version without any, not the drawn one (scenes.ts).
+  const bare = LEDGER_PIN;
+  for (const lister of LISTERS) {
+    await apply(lister.org, {
+      org: id(lister.org),
+      slug: lister.slug,
+      name: lister.name,
+      specs: [listerSpec(lister.desc, id("acme"), "ledger-reviewer", ledger[bare - 1] ?? "")],
+      meta: [{ d: lister.d, by: lister.by }],
+    });
+  }
+
+  // Where the ledger reviewer runs: Acme's places and Globex's.
+  for (const place of Object.values(WPLACES)) {
+    const plan = placePlan(id("acme"), place, id("acme"), "ledger-reviewer", ledger, "");
+    if (plan !== null) await ensurePlace(api, id("acme"), plan, say);
+  }
+  // Globex's Slack is left out: a channel lives in its agent's organization (scenes.ts); its controller is made above.
+  void GPLACES;
+
+  // "Many": the forty-five places of the lab's twelve-version agent, the agents that list it included.
+  const many = hashes["acme-lab/ledger-reviewer-many"] ?? [];
+  for (const place of Object.values(manyPlaces())) {
+    // Every one of the twelve versions has subagents, so no agent can list this one (scenes.ts).
+    if (place.kind === "agent") continue;
+    const plan = placePlan(id("acme-lab"), place, id("acme-lab"), "ledger-reviewer-many", many, "many ");
+    if (plan !== null) await ensurePlace(api, id("acme-lab"), plan, say);
+  }
+  return { orgs, hashes, agents, judges };
+}
