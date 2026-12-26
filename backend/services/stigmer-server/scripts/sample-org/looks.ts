@@ -51,7 +51,7 @@ export function lookRun(look: RecordLook): RecordRun {
 }
 
 /** Who asked: the person whose thumbs down it carries, else the editor. */
-function askerOf(look: RecordLook): string {
+export function askerOf(look: RecordLook): string {
   const down = look.why.find((w) => w[0] === "down");
   return down?.[1] === "reader" ? "reader" : "grace";
 }

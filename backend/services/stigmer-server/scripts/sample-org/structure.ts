@@ -19,6 +19,7 @@ import {
   ensureJudge,
   ensureLibrary,
   ensureMembers,
+  ensurePlugin,
   ensureOrgs,
   ensurePlace,
   ensureProviderKeys,
@@ -40,6 +41,9 @@ import { SCENES, type Scene } from "./scenes.js";
 
 type Spec = MessageInitShape<typeof AgentSpecSchema>;
 
+/** The plugin the lab's "two versions side by side" eval run compares with and without. */
+export const COMPARED_PLUGIN = "payroll-tools";
+
 /** What the structure phase made, for the conversations, the store phase and the check to find. */
 export interface Structure {
   readonly orgs: OrgIds;
@@ -49,6 +53,10 @@ export interface Structure {
   readonly agents: Readonly<Record<string, string>>;
   /** Every scene's scoring rule id, by "<org slug>/<agent slug>". */
   readonly judges: Readonly<Record<string, string>>;
+  /** Every applied agent's id and who saved each version on which record day, for the store phase to date. */
+  readonly applied: ReadonlyArray<{ readonly key: string; readonly id: string; readonly meta: readonly VersionMeta[] }>;
+  /** Every place made, by kind, with its record day. */
+  readonly places: ReadonlyArray<{ readonly kind: ApiResourceKind; readonly id: string; readonly d: string }>;
 }
 
 const simpleSpec = (row: ListAgent): Spec => ({
@@ -143,16 +151,25 @@ export async function seedStructure(api: Signers, say: Say): Promise<Structure> 
   const hashes: Record<string, string[]> = {};
   const agents: Record<string, string> = {};
   const judges: Record<string, string> = {};
+  const applied: Array<{ key: string; id: string; meta: readonly VersionMeta[] }> = [];
+  const places: Array<{ kind: ApiResourceKind; id: string; d: string }> = [];
   const id = (slug: string): string => orgs[slug] ?? "";
 
   const apply = async (orgSlug: string, plan: AgentPlan): Promise<string[]> => {
     const made = await ensureAgent(api, id(orgSlug), plan, say);
-    hashes[`${orgSlug}/${plan.slug}`] = made;
+    const key = `${orgSlug}/${plan.slug}`;
+    hashes[key] = made;
+    applied.push({ key, id: await agentId(api, plan.meta[0]?.by ?? "ada", id(orgSlug), plan.slug), meta: plan.meta.slice(0, made.length) });
     return made;
+  };
+  const place = async (orgSlug: string, plan: PlacePlan, d: string): Promise<void> => {
+    const placeId = await ensurePlace(api, id(orgSlug), plan, say);
+    places.push({ kind: plan.kind === "routine" ? ApiResourceKind.routine : ApiResourceKind.channel, id: placeId, d });
   };
 
   for (const orgSlug of ["acme", "acme-lab"]) {
     await ensureLibrary(api, id(orgSlug), "ada", say);
+    if (orgSlug === "acme-lab") await ensurePlugin(api, id(orgSlug), "ada", COMPARED_PLUGIN, say);
     const pins: Record<string, string> = {};
     for (const sub of subagentsOf(id(orgSlug))) {
       const made = await apply(orgSlug, sub);
@@ -168,7 +185,7 @@ export async function seedStructure(api: Signers, say: Say): Promise<Structure> 
       if (scene.world !== null) {
         const w = world(scene.world);
         judges[key] = await ensureJudge(api, id(orgSlug), agents[key] ?? "", w.judge, say);
-        if (w.own.length > 0) await ensureEval(api, "ada", id(orgSlug), scene.slug, w.own, w.tests, say);
+        if (w.own.length > 0) await ensureEval(api, "ada", id(orgSlug), scene.slug, w.own, w.tests, w.ran, say);
       }
     }
   }
@@ -202,20 +219,20 @@ export async function seedStructure(api: Signers, say: Say): Promise<Structure> 
   }
 
   // Where the ledger reviewer runs: Acme's places and Globex's.
-  for (const place of Object.values(WPLACES)) {
-    const plan = placePlan(id("acme"), place, id("acme"), "ledger-reviewer", ledger, "");
-    if (plan !== null) await ensurePlace(api, id("acme"), plan, say);
+  for (const drawn of Object.values(WPLACES)) {
+    const plan = placePlan(id("acme"), drawn, id("acme"), "ledger-reviewer", ledger, "");
+    if (plan !== null) await place("acme", plan, drawn.d);
   }
   // Globex's Slack is left out: a channel lives in its agent's organization (scenes.ts); its controller is made above.
   void GPLACES;
 
   // "Many": the forty-five places of the lab's twelve-version agent, the agents that list it included.
   const many = hashes["acme-lab/ledger-reviewer-many"] ?? [];
-  for (const place of Object.values(manyPlaces())) {
+  for (const drawn of Object.values(manyPlaces())) {
     // Every one of the twelve versions has subagents, so no agent can list this one (scenes.ts).
-    if (place.kind === "agent") continue;
-    const plan = placePlan(id("acme-lab"), place, id("acme-lab"), "ledger-reviewer-many", many, "many ");
-    if (plan !== null) await ensurePlace(api, id("acme-lab"), plan, say);
+    if (drawn.kind === "agent") continue;
+    const plan = placePlan(id("acme-lab"), drawn, id("acme-lab"), "ledger-reviewer-many", many, "many ");
+    if (plan !== null) await place("acme-lab", plan, drawn.d);
   }
-  return { orgs, hashes, agents, judges };
+  return { orgs, hashes, agents, judges, applied, places };
 }

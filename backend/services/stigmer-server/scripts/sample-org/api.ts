@@ -14,6 +14,8 @@
 // nothing. A version is applied only past the agent's stored count, so a
 // re-run applies none and a run cut short resumes where it stopped.
 // Domain: development tool (the sample organization).
+import { createHash } from "node:crypto";
+
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
@@ -55,7 +57,7 @@ import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/or
 
 import { evalArchive, pluginArchive, skillArchive } from "./archives.js";
 import { LIBRARY, LOADED, PEOPLE, type RecordHook, type RunRow, type VersionDef, type VersionMeta } from "./record/agents.js";
-import type { RecordCase } from "./record/quality.js";
+import type { RecordCase, RecordEvalRun } from "./record/quality.js";
 import { SAMPLE_LABEL } from "./store.js";
 import type { Signers } from "./people.js";
 
@@ -186,11 +188,7 @@ export async function ensureLibrary(api: Signers, org: string, by: string, say: 
     await api.as(by, SkillCommandController).push({ org, artifact: skillArchive(name), message: "" });
     say(`pushed the skill ${name} to ${org}`);
   }
-  for (const [name] of LIBRARY.plugins) {
-    if ((await found(() => api.as(by, PluginQueryController).getByReference(ref(org, ApiResourceKind.plugin, name)))) !== undefined) continue;
-    await api.as(by, PluginCommandController).push({ org, artifact: pluginArchive(name), message: "" });
-    say(`pushed the plugin ${name} to ${org}`);
-  }
+  for (const [name] of LIBRARY.plugins) await ensurePlugin(api, org, by, name, say);
   for (const [name, line] of LIBRARY.envs) {
     if ((await found(() => api.as("ada", EnvironmentQueryController).getByReference(ref(org, ApiResourceKind.environment, name)))) !== undefined) continue;
     // An Environment is made by an admin; its packages are left out, so a sandbox starts without an install.
@@ -203,6 +201,16 @@ export async function ensureLibrary(api: Signers, org: string, by: string, say: 
     say(`made the environment ${name} in ${org}`);
   }
   await ensureVault(api, org, say);
+}
+
+/** Pushes the plugin unless the one stored is its archive: a plugin's digest is its archive's SHA-256. Returns its id. */
+export async function ensurePlugin(api: Signers, org: string, by: string, name: string, say: Say): Promise<string> {
+  const artifact = pluginArchive(name);
+  const held = await found(() => api.as(by, PluginQueryController).getByReference(ref(org, ApiResourceKind.plugin, name)));
+  if (held?.status?.digest === createHash("sha256").update(artifact).digest("hex")) return held.metadata?.id ?? "";
+  const pushed = await api.as(by, PluginCommandController).push({ org, artifact, message: "" });
+  say(`pushed the plugin ${name} to ${org}`);
+  return pushed.metadata?.id ?? "";
 }
 
 /** The vault the ledger reviewer's secrets are found in. Its values are placeholders: no server they name exists. */
@@ -439,24 +447,29 @@ export interface PlacePlan {
   readonly enabled: boolean;
 }
 
-/** Makes the place unless one of its slug exists. */
-export async function ensurePlace(api: Signers, orgId: string, place: PlacePlan, say: Say): Promise<void> {
+/** Makes the place unless one of its slug exists; returns its id. */
+export async function ensurePlace(api: Signers, orgId: string, place: PlacePlan, say: Say): Promise<string> {
   const agentRef = ref(place.agent.org, ApiResourceKind.agent, place.agent.slug, place.agent.version);
   // A routine and a channel take no visibility: a routine is its maker's own, and a channel's audience says who reaches it.
   const metadata = { org: orgId, name: place.name, slug: place.slug };
   if (place.kind === "routine") {
-    if ((await found(() => api.as(place.by, RoutineQueryController).getByReference(ref(orgId, ApiResourceKind.routine, place.slug)))) !== undefined) return;
-    await api.as(place.by, RoutineCommandController).create({
+    const held = await found(() => api.as(place.by, RoutineQueryController).getByReference(ref(orgId, ApiResourceKind.routine, place.slug)));
+    if (held !== undefined) return held.metadata?.id ?? "";
+    const made = await api.as(place.by, RoutineCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "Routine",
       metadata,
       spec: { cron: place.cron ?? "", timeZone: "UTC", enabled: place.enabled, agent: { agentRef, message: `${place.name}: go through this period's entries.` } },
     });
-  } else {
-    if ((await found(() => api.as("ada", ChannelQueryController).getByReference(ref(orgId, ApiResourceKind.channel, place.slug)))) !== undefined) return;
+    say(`made the routine ${place.name}`);
+    return made.metadata?.id ?? "";
+  }
+  const held = await found(() => api.as("ada", ChannelQueryController).getByReference(ref(orgId, ApiResourceKind.channel, place.slug)));
+  if (held !== undefined) return held.metadata?.id ?? "";
+  {
     if (place.kind === "slack") await ensureSlackApp(api, orgId, "ada");
     // A channel is made by the agent's owner who may also open the organization to outside traffic: Ada here (scenes.ts).
-    await api.as("ada", ChannelCommandController).create({
+    const made = await api.as("ada", ChannelCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "Channel",
       metadata,
@@ -471,8 +484,9 @@ export async function ensurePlace(api: Signers, orgId: string, place: PlacePlan,
             : { case: "slack", value: { appRef: ref(orgId, ApiResourceKind.channel_app, "slack") } },
       },
     });
+    say(`made the ${place.kind} ${place.name}`);
+    return made.metadata?.id ?? "";
   }
-  say(`made the ${place.kind} ${place.name}`);
 }
 
 /** The judge's settings as a scene's world draws them. */
@@ -498,13 +512,13 @@ export async function ensureJudge(api: Signers, orgId: string, agentId: string, 
 }
 
 /** Pushes the agent's own eval cases unless its eval holds exactly them. */
-export async function ensureEval(api: Signers, who: string, orgId: string, slug: string, cases: readonly string[], tests: Readonly<Record<string, RecordCase>>, say: Say): Promise<void> {
+export async function ensureEval(api: Signers, who: string, orgId: string, slug: string, cases: readonly string[], tests: Readonly<Record<string, RecordCase>>, ran: readonly RecordEvalRun[], say: Say): Promise<void> {
   const agent = ref(orgId, ApiResourceKind.agent, slug);
   const existing = await found(() => api.as(who, EvalQueryController).getByAgent({ agent, version: "" }));
-  const held = (existing?.status?.cases ?? []).map((c) => c.caseName).sort();
-  const wanted = cases.map((k) => (k.includes("/") ? k : (tests[k]?.name ?? k))).sort();
-  if (JSON.stringify(held) === JSON.stringify(wanted)) return;
-  await api.as(who, EvalCommandController).push({ agent, artifact: evalArchive(cases, tests), message: "", replaces: existing?.status?.digest ?? "", force: false });
+  // An eval's version is its archive's SHA-256, and the archive is written byte for byte alike for one record.
+  const artifact = evalArchive(cases, tests, ran);
+  if (existing?.status?.digest === createHash("sha256").update(artifact).digest("hex")) return;
+  await api.as(who, EvalCommandController).push({ agent, artifact, message: "", replaces: existing?.status?.digest ?? "", force: false });
   say(`pushed ${cases.length} eval cases to ${slug}`);
 }
 

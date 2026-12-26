@@ -4,20 +4,30 @@
 //
 //   npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url>
 //     --database <url> --people <file> [--fixtures <control url>]
-//     [--now <iso>]
+//     [--now <iso>] [--scene <agent slug>]
+//
+// --scene limits the live acts (conversations, eval runs) to one scene's
+// agent, for a retake; the structure is always made whole.
 //
 // The README beside this file says what each phase writes and why.
 // Domain: development tool (the sample organization).
 import { parseArgs } from "node:util";
 
 import { ScriptedModel } from "./fixtures.js";
-import { restoreJudge, seedLooks, type SeededLook } from "./looks.js";
+import { askerOf, restoreJudge, seedLooks, type SeededLook } from "./looks.js";
 import { readPeopleFile, Signers } from "./people.js";
 import { world } from "./record/quality.js";
 import { SCENES } from "./scenes.js";
-import { seedStructure } from "./structure.js";
+import { COMPARED_PLUGIN, seedStructure } from "./structure.js";
+import { ensurePlugin } from "./api.js";
+import { seedEvalRuns } from "./evals.js";
+import { seedStore, tooManyBulk, type DatedEvalRun, type DatedLook } from "./history.js";
+import { sampleClock } from "./clock.js";
+import { openSampleStore } from "./store.js";
+import { checkSample } from "./check.js";
+import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 
-const USAGE = "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>]";
+const USAGE = "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>] [--scene <agent slug>]";
 
 async function main(argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseArgs({
@@ -29,6 +39,7 @@ async function main(argv: readonly string[]): Promise<number> {
       people: { type: "string" },
       fixtures: { type: "string" },
       now: { type: "string" },
+      scene: { type: "string" },
     },
   });
   const [command] = positionals;
@@ -39,13 +50,15 @@ async function main(argv: readonly string[]): Promise<number> {
   const file = readPeopleFile(values.people);
   const api = new Signers({ ...file, api: values.api ?? file.api, fixtures: values.fixtures ?? file.fixtures });
   const say = (line: string): void => console.log(line);
-  if (command === "seed") {
+  // A redate is a seed that finds everything made: only the dates move, to the new --now.
+  if (command === "seed" || command === "redate") {
     const made = await seedStructure(api, say);
     say(`structure: ${Object.keys(made.orgs).length} organizations, ${Object.keys(made.hashes).length} agents`);
     const fixtures = values.fixtures ?? file.fixtures;
     const model = fixtures === "" ? null : new ScriptedModel(fixtures);
     const looks: SeededLook[] = [];
-    for (const scene of SCENES.filter((s) => s.liveLooks && s.world !== null)) {
+    const live = SCENES.filter((s) => s.world !== null && (values.scene === undefined || s.slug === values.scene));
+    for (const scene of live.filter((s) => s.liveLooks)) {
       const key = `${scene.org}/${scene.slug}`;
       const w = world(scene.world ?? "");
       const ruleId = made.judges[key] ?? "";
@@ -61,6 +74,55 @@ async function main(argv: readonly string[]): Promise<number> {
       await restoreJudge(api, ruleId, w.judge.on, w.judge.rate);
     }
     say(`conversations: ${looks.length}`);
+    const compared = await ensurePlugin(api, made.orgs["acme-lab"] ?? "", "ada", COMPARED_PLUGIN, say);
+    const evalRuns: DatedEvalRun[] = [];
+    for (const scene of live.filter((s) => s.liveEvals)) {
+      const key = `${scene.org}/${scene.slug}`;
+      const w = world(scene.world ?? "");
+      const runs = await seedEvalRuns(
+        api,
+        model,
+        { orgId: made.orgs[scene.org] ?? "", agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], tag: `${scene.org}-${scene.slug}`, tests: w.tests, pluginId: "", comparedPluginId: compared },
+        w.ran,
+        say,
+      );
+      evalRuns.push(...runs);
+    }
+    say(`eval runs: ${evalRuns.length}`);
+    if (values.database === undefined) {
+      say("no --database: the store phase (dates, past weeks, judges' months) was skipped");
+      return 0;
+    }
+    const dated: DatedLook[] = [];
+    for (const { look, runId, sessionId } of looks) {
+      const scores = await api.as(askerOf(look), ScoreQueryController).listByRun({ runId, pageSize: 50 });
+      dated.push({ sessionId, runId, scoreIds: scores.entries.map((e) => e.metadata?.id ?? ""), d: look.d });
+    }
+    const clock = sampleClock(values.now === undefined ? new Date() : new Date(values.now));
+    const sample = await openSampleStore(values.database);
+    try {
+      await seedStore(
+        sample,
+        clock,
+        made,
+        SCENES.filter((s) => s.world !== null).map((s) => ({
+          key: `${s.org}/${s.slug}`,
+          world: world(s.world ?? ""),
+          liveLooks: s.liveLooks,
+          ...(s.world === "toomany" ? { bulk: tooManyBulk() } : {}),
+        })),
+        dated,
+        evalRuns,
+        say,
+      );
+    } finally {
+      await sample.close();
+    }
+    say(`dated to ${clock.now.toISOString()} (the record moved ${clock.shiftDays} days)`);
+  }
+  if (command === "check") {
+    const made = await seedStructure(api, say);
+    return (await checkSample(api, made, say)) === 0 ? 0 : 1;
   }
   return 0;
 }
