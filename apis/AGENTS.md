@@ -53,25 +53,22 @@ generator are the truth.
   storage strategy and implementation notes go below a full-line `@internal`
   marker, which the generators strip from every SDK, doc, schema and stub. No
   YAML examples, decorative dividers or Markdown headers in proto comments.
-- A resource's `<resource>/docs/overview.md` beside its protos is the
-  hand-written first section of its generated SDK reference page: two or three
-  sentences and one representative code block (a YAML manifest where the kind is
-  applied from one, otherwise an SDK call such as a TypeScript `create` call, as
-  on `Grant`), in the reference register.
+- A resource's `<resource>/docs/overview.md` is its SDK reference page intro:
+  two or three sentences and one code block (YAML manifest if applicable, else
+  an SDK call like TypeScript `create` on `Grant`), in reference register.
 - Proto field names, enum values and service names are wire bytes.
-  `buf breaking` runs in CI; a rename is a protocol break with a migration plan,
-  never a cleanup.
+  `buf breaking` runs in CI; a rename is a protocol break needing a migration
+  plan, never a cleanup.
 - A removed field or enum value keeps its number and name `reserved`.
-- After any `.proto` change, `make codegen` from the repository root, and the
-  generated output is committed. Hand edits under `stubs/` or any `gen`
-  directory are defects.
+- After any `.proto` change, run `make codegen` from the repo root and commit
+  its output. Hand edits under `stubs/` or any `gen` directory are defects.
 
 ## Skills
 
-- `.agents/skills/model-proto-resource/SKILL.md`: the procedure for adding or
-  reshaping a resource and its contract. Load it before a new kind or RPC.
+- `.agents/skills/model-proto-resource/SKILL.md`: procedure for adding or
+  reshaping a resource and its contract. Load before a new kind or RPC.
 
 ## Verify
 
-The root map's rows, plus `make -C apis fmt` before committing and
-`make stubs-internal-check` (no `@internal` text in a stub).
+The root map's rows, plus `make -C apis fmt` and `make stubs-internal-check` (no
+`@internal` text in a stub).
