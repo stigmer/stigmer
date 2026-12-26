@@ -18,8 +18,8 @@ function arm(): { stop: AbortSignal; handlers: Record<"SIGTERM" | "SIGINT", List
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     const fresh = process.listeners(signal).filter((l) => !before[signal].includes(l)) as Listener[];
     expect(fresh).toHaveLength(1);
-    handlers[signal] = fresh[0];
-    added.push({ signal, listener: fresh[0] });
+    handlers[signal] = fresh[0]!;
+    added.push({ signal, listener: fresh[0]! });
   }
   return { stop, handlers };
 }

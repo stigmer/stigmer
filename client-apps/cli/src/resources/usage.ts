@@ -361,10 +361,10 @@ export function formatServedBy(usage: UsageReportAggregate | undefined): string 
   const rows = usage.servedBy.filter((row) => row.totalTokens > 0n);
   const isKnown = (source: ProviderKeySource): boolean =>
     source !== ProviderKeySource.UNSPECIFIED;
-  const known = rows.filter((row) => isKnown(row.providerKeySource));
-  if (known.length === 0) return "";
-  if (known.length === 1) {
-    const label = servedByLabel(known[0].providerKeySource);
+  const [onlyKnown, ...moreKnown] = rows.filter((row) => isKnown(row.providerKeySource));
+  if (onlyKnown === undefined) return "";
+  if (moreKnown.length === 0) {
+    const label = servedByLabel(onlyKnown.providerKeySource);
     const unrecorded = rows
       .filter((row) => !isKnown(row.providerKeySource))
       .reduce((sum, row) => sum + row.totalTokens, 0n);

@@ -280,18 +280,22 @@ function endingOf(phase: string | undefined, stopCause: string, stopKind: string
 // millisecond-precise and the pair is in order; null otherwise.
 function toStartOf(run: Run | undefined, startedAt: string): number | null {
   const created = run?.status?.audit?.specAudit?.createdAt;
-  const fraction = FRACTION.exec(startedAt);
-  if (created === undefined || fraction === null || fraction[1].length < 3) return null;
+  const digits = FRACTION.exec(startedAt)?.[1];
+  if (created === undefined || digits === undefined || digits.length < 3) return null;
   const started = Date.parse(startedAt);
   const ms = started - timestampMs(created);
   return Number.isNaN(started) || ms < 0 ? null : ms;
 }
 
 function figuresOf(values: readonly number[]): Figures {
-  if (values.length === 0) return { median: null, p90: null, longest: null };
-  const sorted = [...values].sort((a, b) => a - b);
-  const rank = (p: number): number => sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];
-  return { median: rank(0.5), p90: rank(0.9), longest: sorted[sorted.length - 1] };
+  const [first, ...rest] = [...values].sort((a, b) => a - b);
+  if (first === undefined) return { median: null, p90: null, longest: null };
+  const sorted = [first, ...rest];
+  const rank = (p: number): number => {
+    const target = Math.max(0, Math.ceil(p * sorted.length) - 1);
+    return sorted.reduce((picked, value, i) => (i === target ? value : picked), first);
+  };
+  return { median: rank(0.5), p90: rank(0.9), longest: rank(1) };
 }
 
 function groupRefusals(runs: readonly RunOutcome[]): Array<Refusal & { count: number }> {

@@ -333,7 +333,7 @@ describe("delete (standard kinds)", () => {
     const plan = await planDelete(client, "agent", "agt_1", "acme");
 
     expect(plan.warning.status).toBe("warning");
-    expect(plan.warning.sections[0].fields).toEqual([
+    expect(plan.warning.sections[0]!.fields).toEqual([
       { key: "ID", value: "agt_1" },
       { key: "Name", value: "Reviewer" },
       { key: "Slug", value: "reviewer" },
@@ -343,8 +343,8 @@ describe("delete (standard kinds)", () => {
     const result = await plan.perform();
     expect(result.status).toBe("success");
     expect(result.message).toBe("Agent deleted successfully");
-    expect(result.sections[0].title).toBe("Deleted Agent");
-    expect(result.sections[0].fields).toContainEqual({ key: "ID", value: "agt_1" });
+    expect(result.sections[0]!.title).toBe("Deleted Agent");
+    expect(result.sections[0]!.fields).toContainEqual({ key: "ID", value: "agt_1" });
   });
 
   it("resolves an agent by org/slug for the pre-Get", async () => {
@@ -426,7 +426,7 @@ describe("delete (file)", () => {
   it("names the File by its filename and the conversation it leaves, then deletes it by id", async () => {
     const plan = await planDelete(client, "file", "file_given", "acme");
     expect(plan.warning.message).toBe("You are about to delete the following file:");
-    expect(plan.warning.sections[0].fields).toEqual([
+    expect(plan.warning.sections[0]!.fields).toEqual([
       { key: "ID", value: "file_given" },
       { key: "Name", value: "shot.png" },
       { key: "Org", value: "acme" },
@@ -438,7 +438,7 @@ describe("delete (file)", () => {
 
     const result = await plan.perform();
     expect(result.message).toBe("File deleted successfully");
-    expect(result.sections[0].fields).toEqual([
+    expect(result.sections[0]!.fields).toEqual([
       { key: "ID", value: "file_given" },
       { key: "Name", value: "shot.png" },
     ]);
@@ -480,7 +480,7 @@ describe("delete (organization)", () => {
     expect(organizationDeleteIds).toEqual([knownOrganization.metadata?.id]);
     expect(result.status).toBe("success");
     expect(result.message).toBe("Organization is being deleted");
-    expect(result.sections[0].fields).toContainEqual({ key: "Slug", value: "acme" });
+    expect(result.sections[0]!.fields).toContainEqual({ key: "Slug", value: "acme" });
     expect(result.hints).toEqual([
       "It no longer answers any request, and everything it owned is being removed in the background.",
       "Its name 'acme' is released once the removal finishes.",
@@ -536,8 +536,8 @@ describe("delete run (cancel special case)", () => {
     const result = await plan.perform();
     expect(result.status).toBe("success");
     expect(result.message).toBe("Run cancelled successfully");
-    expect(result.sections[0].fields).toContainEqual({ key: "Status", value: "cancelled" });
-    expect(result.sections[0].fields).toContainEqual({ key: "Stopped", value: "run_run, run_other" });
+    expect(result.sections[0]!.fields).toContainEqual({ key: "Status", value: "cancelled" });
+    expect(result.sections[0]!.fields).toContainEqual({ key: "Stopped", value: "run_run, run_other" });
     expect(cancelCalls).toEqual(["ses_run"]);
   });
 
@@ -546,7 +546,7 @@ describe("delete run (cancel special case)", () => {
     const result = await plan.perform();
     expect(result.status).toBe("warning");
     expect(result.message).toBe("Run was already in terminal state");
-    expect(result.sections[0].fields).toContainEqual({ key: "Status", value: "completed" });
+    expect(result.sections[0]!.fields).toContainEqual({ key: "Status", value: "completed" });
     expect(cancelCalls).toEqual([]);
   });
 

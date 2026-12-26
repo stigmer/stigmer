@@ -111,11 +111,11 @@ async function buildTransport(
 // command comes from the plugin's own configuration.
 // Exported for its unit test: discovery never spawns `go` in the suite.
 export function goRunEnvOverrides(command: string, args: readonly string[]): Record<string, string> {
-  if (command !== "go" || args.length < 2 || args[0] !== "run") return {};
-  const pkg = args[1].split("@")[0];
-  const parts = pkg.split("/");
-  if (parts.length < 3) return {};
-  const prefix = `${parts[0]}/${parts[1]}/${parts[2]}/*`;
+  const [subcommand, target] = args;
+  if (command !== "go" || subcommand !== "run" || target === undefined) return {};
+  const [host, owner, repo] = target.replace(/@.*$/, "").split("/");
+  if (host === undefined || owner === undefined || repo === undefined) return {};
+  const prefix = `${host}/${owner}/${repo}/*`;
   return { GONOSUMDB: prefix, GONOSUMCHECK: prefix };
 }
 

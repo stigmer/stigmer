@@ -141,14 +141,14 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
       const items = resolveApplyItems(dir);
       expect(items).toHaveLength(1);
 
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
 
       // The keystone: id (lossy in AgentInput) and spec round-trip intact.
       expect(appliedAgents).toHaveLength(1);
-      expect(appliedAgents[0].metadata?.id).toBe("agt_existing");
-      expect(appliedAgents[0].metadata?.slug).toBe("reviewer");
-      expect(appliedAgents[0].spec?.description).toBe("A code reviewer");
-      expect(appliedAgents[0].spec?.instructions).toBe("Review pull requests carefully");
+      expect(appliedAgents[0]!.metadata?.id).toBe("agt_existing");
+      expect(appliedAgents[0]!.metadata?.slug).toBe("reviewer");
+      expect(appliedAgents[0]!.spec?.description).toBe("A code reviewer");
+      expect(appliedAgents[0]!.spec?.instructions).toBe("Review pull requests carefully");
 
       // The server held that id, and says it updated.
       expect(outcome.result.status).toBe("success");
@@ -167,8 +167,8 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
         ["kind: Agent", "metadata:", "  name: New", "  slug: new", "spec:", "  description: d", ""].join("\n"),
       );
       const items = resolveApplyItems(dir);
-      const first = await applyItem(controllerFn, items[0], "acme", false);
-      const second = await applyItem(controllerFn, items[0], "acme", false);
+      const first = await applyItem(controllerFn, items[0]!, "acme", false);
+      const second = await applyItem(controllerFn, items[0]!, "acme", false);
       expect(first.result.message).toBe("Agent created successfully");
       expect(second.result.message).toBe("Agent updated successfully");
     } finally {
@@ -181,8 +181,8 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
     try {
       writeYaml(dir, "agent.yaml", AGENT_WITH_ID.replace("  id: agt_existing\n", ""));
       const items = resolveApplyItems(dir);
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
-      expect(appliedAgents[0].metadata?.id).toBe("");
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
+      expect(appliedAgents[0]!.metadata?.id).toBe("");
       expect(outcome.result.message).toBe("Agent updated successfully");
       expect((outcome.applied as Agent).metadata?.id).toBe("agt_existing");
     } finally {
@@ -195,7 +195,7 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
     try {
       writeYaml(dir, "agent.yaml", AGENT_WITH_ID.replace("agt_existing", "agt_gone").replace("slug: reviewer", "slug: fresh"));
       const items = resolveApplyItems(dir);
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
       expect(outcome.result.message).toBe("Agent created successfully");
       expect((outcome.applied as Agent).metadata?.id).not.toBe("agt_gone");
     } finally {
@@ -209,7 +209,7 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
     try {
       writeYaml(dir, "agent.yaml", AGENT_WITH_ID);
       const items = resolveApplyItems(dir);
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
       expect(outcome.result.message).toBe("Agent applied successfully");
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -225,8 +225,8 @@ describe("file-mode apply — fidelity (raw controller preserves full proto)", (
         ["kind: Agent", "metadata:", "  name: NoOrg", "  slug: no-org", "spec:", "  description: d", ""].join("\n"),
       );
       const items = resolveApplyItems(dir);
-      await applyItem(controllerFn, items[0], "acme", false);
-      expect(appliedAgents[0].metadata?.org).toBe("acme");
+      await applyItem(controllerFn, items[0]!, "acme", false);
+      expect(appliedAgents[0]!.metadata?.org).toBe("acme");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -303,12 +303,12 @@ describe("file-mode apply — a file is a desired state", () => {
       writeYaml(dir, "agent.yaml", renderProtoYaml(AgentSchema, read));
       const items = resolveApplyItems(dir);
 
-      await applyItem(controllerFn, items[0], "acme", false);
+      await applyItem(controllerFn, items[0]!, "acme", false);
 
       expect(appliedAgents).toHaveLength(1);
-      expect(appliedAgents[0].metadata?.id).toBe("agt_existing");
-      expect(appliedAgents[0].metadata?.etag).toBe("");
-      expect(appliedAgents[0].spec?.skillRefs.map((r) => [r.slug, r.id])).toEqual([
+      expect(appliedAgents[0]!.metadata?.id).toBe("agt_existing");
+      expect(appliedAgents[0]!.metadata?.etag).toBe("");
+      expect(appliedAgents[0]!.spec?.skillRefs.map((r) => [r.slug, r.id])).toEqual([
         ["refunds-v2", ""],
         ["", "skl_deleted"],
       ]);
@@ -326,11 +326,11 @@ describe("file-mode apply — channel app (#353)", () => {
       const items = resolveApplyItems(dir);
       expect(items).toHaveLength(1);
 
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
       expect(outcome.result.message).toBe("Channel App created successfully");
 
       expect(appliedChannelApps).toHaveLength(1);
-      const spec = appliedChannelApps[0].spec;
+      const spec = appliedChannelApps[0]!.spec;
       expect(spec?.providerConfig.case).toBe("whatsapp");
       if (spec?.providerConfig.case !== "whatsapp") throw new Error("unreachable");
       expect(spec.providerConfig.value.appId).toBe("108954");
@@ -354,9 +354,9 @@ describe("file-mode apply — channel app (#353)", () => {
         CHANNEL_APP_YAML.replace("metadata:", "metadata:\n  id: chapp_existing"),
       );
       const items = resolveApplyItems(dir);
-      const outcome = await applyItem(controllerFn, items[0], "acme", false);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", false);
       expect(outcome.result.message).toBe("Channel App updated successfully");
-      expect(appliedChannelApps[0].metadata?.id).toBe("chapp_existing");
+      expect(appliedChannelApps[0]!.metadata?.id).toBe("chapp_existing");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -421,7 +421,7 @@ describe("file-mode apply — orchestration", () => {
       writeYaml(dir, "agent.yaml", AGENT_WITH_ID);
       const items = resolveApplyItems(dir);
       const before = appliedAgents.length;
-      const outcome = await applyItem(controllerFn, items[0], "acme", true);
+      const outcome = await applyItem(controllerFn, items[0]!, "acme", true);
       expect(outcome.result.message).toBe("Dry run: Reviewer is valid");
       expect(appliedAgents.length).toBe(before);
     } finally {
@@ -446,7 +446,7 @@ describe("file-mode apply — orchestration", () => {
           ].join("\n"),
       );
       const [item] = resolveApplyItems(dir);
-      const agent = marshalItem(item) as Agent;
+      const agent = marshalItem(item!) as Agent;
       expect(agent.spec?.mcpServers.map((server) => ({ name: server.name, url: server.url, headers: { ...server.headers } }))).toEqual([
         { name: "zendesk", url: "https://acme-co.zendesk.com/mcp", headers: { "X-Api-Key": "${ZENDESK_KEY}" } },
       ]);
@@ -464,7 +464,7 @@ describe("file-mode apply — orchestration", () => {
         ["kind: Agent", "metadata:", "  name: Bad", "spec:", "  bogus_field: nope", ""].join("\n"),
       );
       const items = resolveApplyItems(dir);
-      await expect(applyItem(controllerFn, items[0], "acme", false)).rejects.toThrow(/invalid Agent/);
+      await expect(applyItem(controllerFn, items[0]!, "acme", false)).rejects.toThrow(/invalid Agent/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -493,7 +493,7 @@ describe("file-mode apply — orchestration", () => {
       );
       const items = resolveApplyItems(dir);
       const before = appliedAgents.length;
-      await expect(applyItem(controllerFn, items[0], "acme", false)).rejects.toThrow(/invalid Agent.*vaults/);
+      await expect(applyItem(controllerFn, items[0]!, "acme", false)).rejects.toThrow(/invalid Agent.*vaults/);
       expect(appliedAgents.length).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

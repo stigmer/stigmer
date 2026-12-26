@@ -60,7 +60,7 @@ describe("AgentPicker", () => {
 
     stdin.write(KEY.enter);
     await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
-    expect(onSelect.mock.calls[0][0].id).toBe("agt_1");
+    expect(onSelect.mock.calls[0]![0].id).toBe("agt_1");
   });
 
   it("offers the built-in assistant first when asked, and picks it without an agent", async () => {
@@ -167,7 +167,7 @@ describe("SessionPicker", () => {
 
     stdin.write(KEY.enter);
     await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
-    expect(onSelect.mock.calls[0][0]).toEqual(entries[0]);
+    expect(onSelect.mock.calls[0]![0]).toEqual(entries[0]);
   });
 
   it("filters by session id", async () => {
@@ -195,7 +195,7 @@ describe("SessionPicker", () => {
 
     stdin.write(KEY.enter);
     await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
-    expect(onSelect.mock.calls[0][0].id).toBe("ses_beta");
+    expect(onSelect.mock.calls[0]![0].id).toBe("ses_beta");
   });
 
   it("shows all entries when no query is given", async () => {
@@ -272,12 +272,12 @@ describe("SessionPicker", () => {
       expect(resolvers).toHaveLength(2);
     });
 
-    resolvers[1]({ entries: [activityEntry("ses_fresh", "fresh session")] });
+    resolvers[1]!({ entries: [activityEntry("ses_fresh", "fresh session")] });
     await vi.waitFor(() => {
       expect(lastFrame() ?? "").toContain("fresh session");
     });
 
-    resolvers[0]({ entries: [activityEntry("ses_stale", "stale session")] });
+    resolvers[0]!({ entries: [activityEntry("ses_stale", "stale session")] });
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     const frame = lastFrame() ?? "";

@@ -380,9 +380,9 @@ function formatLongDescription(input: string): string {
 
   const result: string[] = [];
   for (const rawLine of trimmed.split("\n")) {
-    const match = sectionHeaderRe.exec(rawLine);
-    if (match) {
-      result.push("", `### ${toTitleCase(match[1])}`, "");
+    const header = sectionHeaderRe.exec(rawLine)?.[1];
+    if (header !== undefined) {
+      result.push("", `### ${toTitleCase(header)}`, "");
       continue;
     }
     const line = rawLine.startsWith("  ") ? rawLine.slice(2) : rawLine;

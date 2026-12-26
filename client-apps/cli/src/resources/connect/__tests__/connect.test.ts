@@ -436,13 +436,13 @@ describe("renderConnectResult", () => {
     ]);
     const [local, bare] = plugin.status?.mcpServers ?? [];
     const lines: string[] = [];
-    renderConnectResult({ plugin, server: local, tools: [], dryRun: true }, (line) => lines.push(line), false);
+    renderConnectResult({ plugin, server: local!, tools: [], dryRun: true }, (line) => lines.push(line), false);
     expect(lines).toContain("MCP server: local (stdio: npx -y linear-mcp)");
     expect(lines).toContain("Tools (0):");
     expect(lines).toContain("  (none)");
 
     lines.length = 0;
-    renderConnectResult({ plugin, server: bare, tools: [], dryRun: true }, (line) => lines.push(line), false);
+    renderConnectResult({ plugin, server: bare!, tools: [], dryRun: true }, (line) => lines.push(line), false);
     expect(lines).toContain("MCP server: bare (unknown)");
   });
 });

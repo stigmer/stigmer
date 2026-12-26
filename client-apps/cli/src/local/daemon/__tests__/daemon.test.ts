@@ -278,10 +278,10 @@ describe("runInternalDaemon (full body with fakes)", () => {
     const components = snapshot as unknown as HealthState;
     expect(components.daemon_pid).toBe(process.pid);
     expect(Object.keys(components.components).sort()).toEqual(["runner", "stigmer-server", "temporal", "web-console"]);
-    expect(components.components["stigmer-server"].state).toBe("running");
-    expect(components.components.runner.state).toBe("running");
+    expect(components.components["stigmer-server"]!.state).toBe("running");
+    expect(components.components.runner!.state).toBe("running");
     // The record a detached `up` waits on says the runner is ready (stigmer#1629).
-    expect(components.components.runner.ready).toBe(true);
+    expect(components.components.runner!.ready).toBe(true);
 
     // Children were signaled, and the daemon cleaned up after shutdown.
     expect(host.killed).toContain("SIGTERM");
@@ -371,7 +371,7 @@ describe("runInternalDaemon (a runner that ends before it is ready)", () => {
     expect(temporal.stop).toHaveBeenCalledOnce();
     expect(readPidFile(join(data, "stigmer-server.pid"))).toBeNull();
     const record = loadHealthState(join(data, "health-state.json"));
-    expect(record?.components["stigmer-server"].state).toBe("stopped");
+    expect(record?.components["stigmer-server"]!.state).toBe("stopped");
     expect(record?.components.runner).toMatchObject({
       state: "failed",
       last_error: "the runner exited with code 1 before it was ready",

@@ -60,18 +60,19 @@ export function renderTable(
 ): string {
   if (rows.length === 0) return "";
 
-  const natural = headers.map((header, column) =>
-    rows.reduce(
+  const columns = headers.map((header, column) => ({
+    header,
+    natural: rows.reduce(
       (widest, row) => Math.max(widest, stringWidth(row[column] ?? "")),
       stringWidth(header),
     ),
-  );
-  const widths = fitWidths(headers, natural, options);
+  }));
+  const widths = fitWidths(columns, options);
 
   const renderRow = (cells: readonly string[]): string =>
-    headers
-      .map((_, column) =>
-        padRight(cut(cells[column] ?? "", widths[column]), widths[column]),
+    widths
+      .map((width, column) =>
+        padRight(cut(cells[column] ?? "", width), width),
       )
       .join(COLUMN_GAP)
       .replace(/ +$/, "");
@@ -103,35 +104,32 @@ export function renderEmpty(resourceName: string, query?: string): string {
 // column to take from; when the slack runs out first the row stays wider
 // than the terminal and the terminal wraps it.
 function fitWidths(
-  headers: readonly string[],
-  natural: readonly number[],
+  columns: readonly { readonly header: string; readonly natural: number }[],
   options: TableOptions,
 ): number[] {
-  const widths = [...natural];
-  if (options.width === undefined) return widths;
+  if (options.width === undefined) return columns.map((col) => col.natural);
   const shrinkable = new Set(options.shrink);
-  const floors = headers.map((header, column) =>
-    shrinkable.has(header)
+  const states = columns.map(({ header, natural }) => ({
+    width: natural,
+    floor: shrinkable.has(header)
       ? Math.max(SHRINK_FLOOR, stringWidth(header))
-      : natural[column],
-  );
+      : natural,
+  }));
   const rowWidth =
-    widths.reduce((sum, columnWidth) => sum + columnWidth, 0) +
-    COLUMN_GAP.length * (widths.length - 1);
-  const slack = widths.reduce(
-    (sum, columnWidth, column) => sum + columnWidth - floors[column],
+    states.reduce((sum, col) => sum + col.width, 0) +
+    COLUMN_GAP.length * (states.length - 1);
+  const slack = states.reduce(
+    (sum, col) => sum + col.width - col.floor,
     0,
   );
   for (let cuts = Math.min(rowWidth - options.width, slack); cuts > 0; cuts--) {
-    const open = widths.flatMap((columnWidth, column) =>
-      columnWidth > floors[column] ? [column] : [],
+    const open = states.filter((col) => col.width > col.floor);
+    const widest = open.reduce((best, col) =>
+      col.width > best.width ? col : best,
     );
-    const widest = open.reduce((best, column) =>
-      widths[column] > widths[best] ? column : best,
-    );
-    widths[widest] -= 1;
+    widest.width -= 1;
   }
-  return widths;
+  return states.map((col) => col.width);
 }
 
 // `text` cut to `width` columns: whole graphemes while they fit beside the

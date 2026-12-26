@@ -224,7 +224,7 @@ describe("pushSkill", () => {
       expect(result.isNewResource).toBe(false);
       expect(pushedTags).toEqual(["v1.2.3"]);
 
-      const entries = Object.keys(unzipSync(pushedArtifacts[0])).sort();
+      const entries = Object.keys(unzipSync(pushedArtifacts[0]!)).sort();
       expect(entries).toEqual(["SKILL.md", "tool.py"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
