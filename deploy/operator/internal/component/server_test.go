@@ -1,3 +1,5 @@
+// Pin the rollout boundary independently of pod availability. A runner
+// sharing the server pod may still be starting when the server is ready.
 package component
 
 import (
@@ -34,7 +36,8 @@ func TestServerRollout(t *testing.T) {
 		t.Fatal("the available replica could be the old one")
 	}
 	d.Status.Replicas = 1
+	d.Status.AvailableReplicas = 0
 	if !serverRolledOut(d) {
-		t.Fatal("the updated replica is available")
+		t.Fatal("the runner must not gate the updated server")
 	}
 }

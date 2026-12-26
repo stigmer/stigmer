@@ -1,3 +1,5 @@
+// Pin selection of the upgraded server when terminating pods and
+// unrelated containers with the same image still appear in the list.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { serverPodForImage } from "./install-operator.mjs";
