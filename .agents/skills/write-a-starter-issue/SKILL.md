@@ -101,11 +101,17 @@ walk fails is fixed or not labelled. Each issue gets its own fresh container, so
 no walk is faster for another's cache.
 
 If the issue changes `sdk/react` or another package the gallery draws, check
-whether it moves a scene. If it does, say so under "Set up and test": name the
-screenshots that will change, tell the contributor how to replace them without
-Docker (download the failed run's `visual-differences-*` artifact and copy each
-`*-actual.png` over `test/visual/tests/__screenshots__/`, dropping `-actual`),
-and note `make test-visual UPDATE=1` for those who have Docker.
+whether it moves a scene. Under "Set up and test", name the screenshots that
+will change. If the site shows the scene, include its picture too. Explain both
+ways to update them:
+
+- Without Docker, download every `visual-differences-*` artifact from the failed
+  run. Check the project in each result folder. Copy the gallery's
+  `*-actual.png` files to `test/visual/tests/__screenshots__/` and the `shown`
+  project's files to `test/visual/tests/__shown__/`. Drop `-actual` from each
+  filename. A shown picture uses its name, not the scene id (for example,
+  `approval-actual.png` becomes `test/visual/tests/__shown__/approval.png`).
+- With Docker, run `make test-visual UPDATE=1` to redraw both sets.
 
 ## 4. File it
 
