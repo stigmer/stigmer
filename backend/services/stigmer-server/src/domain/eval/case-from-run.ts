@@ -72,23 +72,31 @@
  *     alone is a whole rubric. It is never a verdict;
  *   - `graders/skill-fired.md`, when the caller names a skill the run
  *     should have read: a `tool_used: Skill` check, by the skill's bare or
- *     plugin-qualified name.
+ *     plugin-qualified name;
+ *   - `graders/file-written-<n>.md`, one per file the answer wrote with a
+ *     file tool: a `file_exists` check by the file's path in the workspace
+ *     ({@link writtenFilesOf}), so "the file was written" never rests on
+ *     what the reply says. A file a try's record of created files could not
+ *     hold (one in the outputs folder, or moved or deleted later in the
+ *     turn) gets none, since its check would fail every try; nor does a
+ *     file a shell command made, which that record does not hold either.
  *
  * Every way the case differs from the run is a note: an answer kept from
  * the first of several, an answer longer than the session keeps inline,
  * a platform tool, a name no mock file can hold, a call that never
  * returned, a mocked tool the turn recorded no definition of (a turn
  * recorded before definitions were) or whose input schema was too large
- * to record, a file left out, a history the conversation's own engine
- * cannot resume (`@stigmer/plugin-package`
- * `EVAL_ENGINE_UNSUPPORTED_FEATURES`). A note names things as the person
- * knows them, never by an id.
+ * to record, a file left out, a written file the case does not check, a
+ * history the conversation's own engine cannot resume
+ * (`@stigmer/plugin-package` `EVAL_ENGINE_UNSUPPORTED_FEATURES`). A note
+ * names things as the person knows them, never by an id.
  *
  * Proven by __tests__/case-from-run.test.ts: each part over a run's stored
  * events, and every case it builds loads through the library's
  * `readEvalFolder` with no finding.
  */
 import { createHash } from "node:crypto";
+import { posix } from "node:path";
 
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { timestampMs } from "@bufbuild/protobuf/wkt";
@@ -97,6 +105,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { parseToolsList, type SavedTool } from "@stigmer/eval-runtime";
 import {
   EVAL_ENGINE_UNSUPPORTED_FEATURES,
+  EVAL_MAX_GRADERS,
+  globError,
   isToolNameSegment,
   suggestCaseName as suggestCaseNameFrom,
   type EvalEngine,
@@ -120,10 +130,11 @@ import type { Logger } from "../../boot/logger.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import { AUTO_CREATED_SESSION_SUBJECT } from "../run/create-steps.js";
+import { toolApprovalCategory } from "../run/approval/tool-category.js";
 import { sessionIdOf } from "../run/target.js";
 import { EVAL_METRIC, FEEDBACK_METRIC, JUDGE_METRIC } from "../score/constants.js";
 import { EVAL_ENGINES } from "../eval-run/matrix.js";
-import { evalTraceOf } from "../score/eval/trace.js";
+import { evalTraceOf, pathArgumentOf } from "../score/eval/trace.js";
 import { listRunScores } from "../score/queries.js";
 import { toolUsesOf, turnOfTranscript } from "../score/turn.js";
 import { readSessionEvents } from "../session/events/run-events.js";
@@ -247,6 +258,12 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   if (input.skill !== "") {
     texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
+  const written = writtenFilesOf(toolUsesOf(turn), harness, sessionId, notes);
+  const checked = written.slice(0, EVAL_MAX_GRADERS - (input.skill !== "" ? 2 : 1));
+  if (checked.length < written.length) {
+    notes.push(`the answer wrote ${written.length} files; the case checks the first ${checked.length}, as many as a case may hold`);
+  }
+  texts.push(...checked.map((path, index) => ({ path: `graders/file-written-${index + 1}.md`, content: fileWrittenFile(path) })));
   files.push(...texts.map((file) => ({ path: file.path, bytes: encoder.encode(file.content) })));
   return { caseName, files: withinArchiveLimit(caseName, request, listed, files, context, inputs, notes), notes };
 }
@@ -611,6 +628,76 @@ function mockFilesOf(
   return [...mocks, ...toolsFilesOf([...kept.values()].map(({ use }) => use), definitions, suiteText, notes)];
 }
 
+/** The engines' tools that write a whole file: the Stigmer harness's and Claude's. */
+const FILE_WRITE_TOOLS: ReadonlySet<string> = new Set(["write_file", "Write"]);
+
+/** How the Stigmer harness's file tool answers a write that failed, which the log records as a result like any other. */
+const WRITE_FAILED = /^(?:Error|Cannot write)\b/;
+
+/**
+ * The files the turn wrote with a file tool and left in the workspace, by
+ * their path there, each once, in the order first written: what a try that
+ * does the same has on its record of created files (../score/eval/trace.ts),
+ * which holds only files a file tool wrote. A write that failed is no file.
+ * One that record could not hold is noted instead: written where it does
+ * not look ({@link workspacePathOf}), at a path no glob can carry, or named
+ * by a later command that moves or deletes. That last reading is of the
+ * command's text, so it may leave out a file that is still there, never
+ * check for one it saw go.
+ */
+function writtenFilesOf(uses: ReadonlyArray<ToolUse>, harness: Harness, sessionId: string, notes: string[]): string[] {
+  const written = new Set<string>();
+  const gone = new Set<string>();
+  const unplaced = new Set<string>();
+  for (const use of uses) {
+    if (use.mcpServerName !== "" || use.state !== "completed") continue;
+    if (toolApprovalCategory(use.name) === "shell") {
+      const command = typeof use.input["command"] === "string" ? use.input["command"] : "";
+      const removing = command.split(/[;&|\n]/).filter((part) => /\b(?:rm|mv|unlink)\b/.test(part));
+      for (const path of written) {
+        if (!removing.some((part) => part.includes(posix.basename(path)))) continue;
+        written.delete(path);
+        gone.add(path);
+      }
+      continue;
+    }
+    const raw = FILE_WRITE_TOOLS.has(use.name) && !WRITE_FAILED.test(use.result?.text ?? "") ? pathArgumentOf(use.input) : undefined;
+    if (raw === undefined) continue;
+    const path = workspacePathOf(raw, harness, sessionId);
+    if (path === undefined || /\p{Cc}/u.test(path) || globError(literalGlob(path)) !== undefined) {
+      unplaced.add(oneLine(posix.basename(raw)));
+      continue;
+    }
+    gone.delete(path);
+    written.add(path);
+  }
+  const uncheckedNote = (names: ReadonlyArray<string>, why: string): void => {
+    if (names.length === 0) return;
+    const [were, them] = names.length === 1 ? ["was", "it"] : ["were", "them"];
+    notes.push(`${names.join(", ")} ${were} ${why}, so the case does not check for ${them}`);
+  };
+  uncheckedNote([...unplaced], "written at a path no try records a created file at");
+  uncheckedNote([...gone], "moved or deleted later in the turn");
+  return [...written];
+}
+
+/**
+ * A file tool's path as the workspace holds it, or undefined for a
+ * folder's, one outside it or one under `.stigmer/`, whose outputs folder
+ * comes back as Files and is never recorded as created. A conversation's
+ * own workspace is `<root>/sessions/<session id>` (the runner's
+ * shared/workspace/session-root.ts), which this must follow; any other
+ * absolute path is the workspace's own to the Stigmer harness, whose `/` is
+ * its root, and cannot be placed for Claude, which names real paths.
+ */
+function workspacePathOf(raw: string, harness: Harness, sessionId: string): string | undefined {
+  const [root = "", own] = raw.split(`/sessions/${sessionId}/`, 2);
+  const inOwn = own !== undefined && !root.endsWith("/.stigmer");
+  if (!inOwn && harness === Harness.CLAUDE && raw.startsWith("/")) return undefined;
+  const path = posix.normalize((inOwn ? own : raw).replace(/^\/+/, ""));
+  return /^(?:\s*|\.{1,2}|\.\.\/.*|\.stigmer\/.*|.*\/)$/s.test(path) ? undefined : path;
+}
+
 /** One tool of a `_tools.json`, in MCP's `tools/list` shape. */
 interface ListedTool {
   readonly name: string;
@@ -714,6 +801,16 @@ function skillFiredFile(skill: string): string {
   // written twice; the skill name is escaped as regex text first.
   const pattern = `"skill"\\s*:\\s*"(?:[\\w-]+:)?${escapeRegex(bare)}"`.replaceAll("'", "''");
   return `---\ntype: tool_used\ntool: Skill\ninput_match: '${pattern}'\n---\n`;
+}
+
+/** A `file_exists` check for the file at `path`; a quote is doubled for the YAML scalar, as in {@link skillFiredFile}. */
+function fileWrittenFile(path: string): string {
+  return `---\ntype: file_exists\npath: '${literalGlob(path).replaceAll("'", "''")}'\n---\n`;
+}
+
+/** A glob matching `path` alone: the grammar (../eval-run/glob.ts) has no escape, so each special character is a class of its own. */
+function literalGlob(path: string): string {
+  return path.replace(/[*?[{]/g, "[$&]");
 }
 
 function escapeRegex(text: string): string {

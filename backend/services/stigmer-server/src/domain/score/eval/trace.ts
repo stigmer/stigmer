@@ -343,7 +343,8 @@ function skillReadOf(path: string, deps: EvalTraceDeps): string | undefined {
   return byDigest === undefined ? `${deps.pluginName}:${own}` : own;
 }
 
-function pathArgumentOf(args: JsonObject): string | undefined {
+/** The path a file tool's call names, whichever argument carries it; undefined when none does. */
+export function pathArgumentOf(args: JsonObject): string | undefined {
   for (const key of PATH_ARGUMENTS) {
     const value = args[key];
     if (typeof value === "string" && value !== "") {

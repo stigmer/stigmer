@@ -32,6 +32,14 @@
  *     reason, else the eval run's, else the caller's own thumbs-down note
  *     (another person's is not theirs to quote), else a placeholder; a
  *     named skill adds a `tool_used: Skill` check;
+ *   - each file the answer wrote with a file tool is one `file_exists`
+ *     check by its path in the workspace, graded here over a try's file
+ *     record: a try that wrote it passes whatever it says, one that only
+ *     says so fails, and an answer that wrote none makes the case it
+ *     always made. A path holding glob or YAML characters is matched as
+ *     written; a write that failed is no file; a file moved or deleted
+ *     since, one outside the workspace (the outputs folder included) and
+ *     those past the format's graders are left out with a note;
  *   - the conversation's files, this turn's and the earlier turns', go
  *     under `files/` once each with `context.add_dirs` (beside the history
  *     when there is one), smallest first within the budget, a repeated name
@@ -57,6 +65,8 @@ import { parseTranscript } from "@stigmer/eval-runtime";
 import { inMemoryPluginFiles, readEvalFolder } from "@stigmer/plugin-package";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { CapturedFileChangeSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { CriterionResult, ScoreSource } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
@@ -68,7 +78,11 @@ import { createLogger } from "../../../boot/logger.js";
 import { tempStore } from "../../../store/sqlite/__tests__/support.js";
 import type { TempStore } from "../../../store/sqlite/__tests__/support.js";
 import type { Store } from "../../../store/interface.js";
+import { gradeFileExists } from "../../eval-run/graders/file-exists.js";
+import { capturedSet } from "../../run/__tests__/file-review-seed.js";
+import { evalTraceOf } from "../../score/eval/trace.js";
 import { RunEventsBuilder, appendRunEvents } from "../../session/events/__tests__/run-events-fixture.js";
+import type { FixtureCall } from "../../session/events/__tests__/run-events-fixture.js";
 import { draftOf } from "../../session/events/codec.js";
 import type { BuiltCase } from "../case-from-run.js";
 import type { CaseFileReader, CaseInputFile } from "../case-from-run.js";
@@ -648,6 +662,140 @@ describe("a case's rubric", () => {
     expectLoads(built);
     const bare = await buildCaseFromRun(temp.store, logger, { run: runRow("run_3", "Refund it."), caseName: "bare", skill: "thermos:refund.policy", callerId: CALLER, ...PLAIN });
     expect(fileOf(bare, "graders/skill-fired.md")).toContain("refund\\.policy");
+  });
+});
+
+describe("a case checks the files its answer wrote", () => {
+  const write = (id: string, path: string, extra: Partial<FixtureCall> = {}): FixtureCall => ({
+    id,
+    name: "write_file",
+    input: { file_path: path, content: "x" },
+    result: `Successfully wrote to '${path}'`,
+    ...extra,
+  });
+  const shell = (id: string, command: string): FixtureCall => ({ id, name: "execute", input: { command }, result: "" });
+
+  /** The case of an answer that made `calls`. */
+  async function caseOf(calls: ReadonlyArray<FixtureCall>, options: { readonly harness?: Harness; readonly skill?: string } = {}): Promise<BuiltCase> {
+    await seedSession(options.harness);
+    const run = await seedRun(
+      runRow("run_3", "Write the variance report."),
+      new RunEventsBuilder("run_3").user("Write the variance report.").turnMessage("Writing.", calls).turnMessage("Done."),
+    );
+    return buildCaseFromRun(temp.store, logger, { run, caseName: "report", skill: options.skill ?? "", callerId: CALLER, ...PLAIN, passWhen: "it writes variance-report.md" });
+  }
+
+  function gradersOf(built: BuiltCase) {
+    const suite = readEvalFolder(inMemoryPluginFiles(new Map(built.files.map((file) => [file.path, file.bytes]))));
+    expect(suite.findings).toEqual([]);
+    return suite.cases[0]?.graders ?? [];
+  }
+
+  /** The globs of the case's file checks, in the order the format reads them. */
+  const pathsOf = (built: BuiltCase): string[] => gradersOf(built).flatMap(({ check }) => (check.type === "file_exists" ? [check.path] : []));
+
+  /** Whether each file check of `built` passes a try that says `message` and whose file record holds `created`. */
+  async function fileChecks(built: BuiltCase, message: string, created: ReadonlyArray<string>): Promise<boolean[]> {
+    const changes = created.map((path) => create(CapturedFileChangeSchema, { id: path, pathAfter: path, kind: FileChangeKind.ADD }));
+    const run = create(RunSchema, { metadata: { id: "run_try", org: ORG }, status: { fileChanges: [capturedSet("run_try:0", changes)] } });
+    const trace = await evalTraceOf(
+      { run, events: new RunEventsBuilder("run_try").user("Write the variance report.").turnMessage(message).build() },
+      { pluginName: "", harness: Harness.STIGMER, wantedFiles: [], readArtifact: () => Promise.reject(new Error("no file is read")) },
+    );
+    expect(trace.lastMessage).toBe(message);
+    return gradersOf(built).flatMap(({ check }) => {
+      if (check.type !== "file_exists") return [];
+      const verdict = gradeFileExists(check, trace);
+      return ["passed" in verdict && verdict.passed];
+    });
+  }
+
+  it("passes a try that wrote the file without saying so", async () => {
+    const built = await caseOf([write("c1", "variance-report.md")]);
+    expect(await fileChecks(built, "Rent is 20% over budget.", ["variance-report.md"])).toEqual([true]);
+  });
+
+  it("fails a try that only says it wrote the file, or wrote another", async () => {
+    const built = await caseOf([write("c1", "variance-report.md")]);
+    expect(await fileChecks(built, "I wrote variance-report.md.", [])).toEqual([false]);
+    expect(await fileChecks(built, "I wrote variance-report.md.", ["old/variance-report.md", "variance-report.md.bak"])).toEqual([false]);
+  });
+
+  it("makes the same case as before for an answer that wrote no file", async () => {
+    const built = await caseOf([
+      { id: "c1", name: "read_file", input: { file_path: "ledger.csv" }, result: "rent,1200" },
+      { id: "c2", name: "edit_file", input: { file_path: "ledger.csv", old_string: "a", new_string: "b" }, result: "edited" },
+      { id: "c3", name: "write_file", mcpServer: "stigmer-drive", input: { file_path: "remote.md" }, result: "written" },
+      write("c4", "refused.md", { result: "permission denied", isError: true }),
+      write("c5", "full.md", { result: "Error writing file '/full.md': no space left on device" }),
+      write("c6", "linked.md", { result: "Cannot write to /linked.md because it is a symlink. Symlinks are not allowed." }),
+      write("c7", "denied.md", { denied: true, result: undefined }),
+      { id: "c8", name: "write_file", input: {}, result: "written" },
+    ]);
+    expect(built.files.map((file) => [file.path, decoder.decode(file.bytes)])).toEqual([
+      ["report/prompt.md", "---\nallowed_tools: [Read, Edit, Write]\n---\nWrite the variance report.\n"],
+      ["report/graders/criteria.md", "---\ntype: llm\n---\n\nPASS if the response does this: it writes variance-report.md.\n"],
+    ]);
+    expect(built.notes).toEqual(["stigmer-drive is the platform's own server; the case calls it for real"]);
+  });
+
+  it("adds one check per file beside the rubric, which still grades the response, a file written twice checked once", async () => {
+    const built = await caseOf([write("c1", "/variance-report.md"), write("c2", "./notes/../summary.md"), write("c3", "variance-report.md")], { skill: "acme:variance" });
+    expect(built.files.map((file) => file.path).filter((path) => path.includes("/graders/"))).toEqual([
+      "report/graders/criteria.md",
+      "report/graders/skill-fired.md",
+      "report/graders/file-written-1.md",
+      "report/graders/file-written-2.md",
+    ]);
+    expect(fileOf(built, "graders/criteria.md")).toBe("---\ntype: llm\n---\n\nPASS if the response does this: it writes variance-report.md.\n");
+    expect(fileOf(built, "graders/file-written-1.md")).toBe("---\ntype: file_exists\npath: 'variance-report.md'\n---\n");
+    expect(fileOf(built, "graders/file-written-2.md")).toBe("---\ntype: file_exists\npath: 'summary.md'\n---\n");
+    expect(built.notes).toEqual([]);
+    expect(await fileChecks(built, "Done.", ["summary.md"])).toEqual([false, true]);
+  });
+
+  it("matches a path holding glob or YAML characters as it is written, and no other", async () => {
+    const paths = ["app/[id]/page.tsx", "{a,b}*?.md", "it's: #1.md"];
+    const built = await caseOf(paths.map((path, index) => write(`c${index}`, path)));
+    expect(await fileChecks(built, "Done.", paths)).toEqual([true, true, true]);
+    expect(await fileChecks(built, "Done.", ["app/i/page.tsx", "a1.md", "bxy.md", "its: #1.md"])).toEqual([false, false, false]);
+  });
+
+  it("places a Claude answer's absolute path in the conversation's own workspace, and notes one it cannot place", async () => {
+    const claude = (id: string, path: string): FixtureCall => ({ id, name: "Write", input: { file_path: path, content: "x" }, result: "File created" });
+    const built = await caseOf(
+      [claude("c1", `/data/workspace/sessions/${SESSION}/out/variance-report.md`), claude("c2", "/home/dana/repo/summary.md"), claude("c3", `/home/dana/.stigmer/sessions/${SESSION}/platform/outputs/kept.md`)],
+      { harness: Harness.CLAUDE },
+    );
+    expect(pathsOf(built)).toEqual(["out/variance-report.md"]);
+    expect(built.notes).toEqual(["summary.md, kept.md were written at a path no try records a created file at, so the case does not check for them"]);
+  });
+
+  it("leaves out, with a note, a file no try's record could hold: in the outputs folder, above the workspace, or at a path no check can carry", async () => {
+    const built = await caseOf([write("c1", "/.stigmer/outputs/handover.md"), write("c2", "../up.md"), write("c3", "two\nlines.md"), write("c4", `${"d/".repeat(512)}deep.md`), write("c5", "./")]);
+    expect(pathsOf(built)).toEqual([]);
+    expect(built.notes).toEqual(["handover.md, up.md, two lines.md, deep.md, . were written at a path no try records a created file at, so the case does not check for them"]);
+    expectLoads(built);
+  });
+
+  it("leaves out, with a note, a file a later command moved or deleted, unless it was written again", async () => {
+    const built = await caseOf([
+      write("c1", "draft.md"),
+      write("c2", "build.py"),
+      write("c3", "variance-report.md"),
+      write("c4", "again.md"),
+      shell("c5", "python build.py; mv draft.md final.md && rm -f build.py again.md\ncat variance-report.md"),
+      write("c6", "again.md"),
+    ]);
+    expect(pathsOf(built)).toEqual(["variance-report.md", "again.md"]);
+    expect(built.notes).toEqual(["draft.md, build.py were moved or deleted later in the turn, so the case does not check for them"]);
+  });
+
+  it("checks as many files as a case may hold graders, and notes the rest", async () => {
+    const built = await caseOf(Array.from({ length: 33 }, (_, index) => write(`c${index}`, `page-${index}.md`)), { skill: "acme:variance" });
+    expect(gradersOf(built)).toHaveLength(32);
+    expect(new Set(pathsOf(built))).toEqual(new Set(Array.from({ length: 30 }, (_, index) => `page-${index}.md`)));
+    expect(built.notes).toEqual(["the answer wrote 33 files; the case checks the first 30, as many as a case may hold"]);
   });
 });
 

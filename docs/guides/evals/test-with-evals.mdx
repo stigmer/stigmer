@@ -691,7 +691,12 @@ The case holds:
   carried no comment), the rubric has no FAIL line, and the PASS line alone
   decides;
 - `graders/skill-fired.md` with `--skill`: a `tool_used: Skill` grader that
-  passes when the try used that Skill.
+  passes when the try used that Skill;
+- `graders/file-written-1.md` and so on, when the run wrote files with its file
+  tools: a `file_exists` grader for each, by its path in the Workspace, so a try
+  passes for writing the file, not for saying it did. A file the run moved or
+  deleted afterwards, or saved outside the Workspace, is named beside the case
+  instead.
 
 ```md
 ---
