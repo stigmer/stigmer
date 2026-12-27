@@ -7,9 +7,16 @@ import { freePort } from "../../../__test-utils__/ports.js";
 import { waitForTcp } from "../../net/tcp.js";
 import { temporalPidFile } from "../../paths.js";
 import { readPidFile, writePidFile } from "../../state/pidfile.js";
-import { isProcessAlive, processStartTime } from "../../state/proc.js";
+import { findProcessByPort, isProcessAlive, processStartTime } from "../../state/proc.js";
 import { DEFAULT_TEMPORAL_VERSION, installedTemporalVersion, type TarballInstall, type TemporalDownloadTarget } from "../download.js";
 import { TemporalManager } from "../manager.js";
+
+// The real port lookup needs lsof, which many Linux images lack. Keep the rest
+// of the module real and let tests stand in for the lookup.
+vi.mock("../../state/proc.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../state/proc.js")>();
+  return { ...actual, findProcessByPort: vi.fn(actual.findProcessByPort) };
+});
 
 function tempHome(): string {
   return mkdtempSync(join(tmpdir(), "stigmer-home-"));
@@ -166,6 +173,7 @@ describe("TemporalManager", () => {
         const port = await freePort();
         const binPath = fakeTemporal(home);
         const holder = spawn(binPath, ["server", "start-dev", "--port", String(port), ...dbFile(home)], { detached: true, stdio: "ignore" });
+        vi.mocked(findProcessByPort).mockImplementation((asked) => (asked === port ? holder.pid! : null));
         await waitForTcp({ port, timeoutMs: 5_000, label: "stand-in Temporal" });
         const manager = new TemporalManager({
           binPath,
