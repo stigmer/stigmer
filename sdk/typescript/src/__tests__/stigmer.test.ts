@@ -77,7 +77,7 @@ describe("Stigmer execution target defaults", () => {
 
     it("injects LOCAL into session.create when per-call input omits it", async () => {
       await stigmer.session.create({ name: "test", org: "test-org" });
-      const proto = captured[0].message as Session;
+      const proto = captured[0]!.message as Session;
       expect(proto.spec?.executionTarget).toBe(ExecutionTarget.LOCAL);
     });
 
@@ -87,13 +87,13 @@ describe("Stigmer execution target defaults", () => {
         org: "test-org",
         executionTarget: ExecutionTarget.CLOUD,
       });
-      const proto = captured[0].message as Session;
+      const proto = captured[0]!.message as Session;
       expect(proto.spec?.executionTarget).toBe(ExecutionTarget.CLOUD);
     });
 
     it("injects LOCAL into session.apply when per-call input omits it", async () => {
       await stigmer.session.apply({ name: "test", org: "test-org" });
-      const proto = captured[0].message as Session;
+      const proto = captured[0]!.message as Session;
       expect(proto.spec?.executionTarget).toBe(ExecutionTarget.LOCAL);
     });
 
@@ -104,7 +104,7 @@ describe("Stigmer execution target defaults", () => {
         message: "hi",
         sessionSpec: { agentRef: { org: "test-org", slug: "helper" } },
       });
-      const proto = captured[0].message as Run;
+      const proto = captured[0]!.message as Run;
       expect(sessionSpecOf(proto)?.executionTarget).toBe(ExecutionTarget.LOCAL);
     });
 
@@ -118,7 +118,7 @@ describe("Stigmer execution target defaults", () => {
           executionTarget: ExecutionTarget.CLOUD,
         },
       });
-      const proto = captured[0].message as Run;
+      const proto = captured[0]!.message as Run;
       expect(sessionSpecOf(proto)?.executionTarget).toBe(ExecutionTarget.CLOUD);
     });
 
@@ -129,7 +129,7 @@ describe("Stigmer execution target defaults", () => {
         message: "hi",
         sessionId: "ses_1",
       });
-      const proto = captured[0].message as Run;
+      const proto = captured[0]!.message as Run;
       expect(sessionSpecOf(proto)).toBeUndefined();
       expect(proto.spec?.target).toEqual({ case: "sessionId", value: "ses_1" });
     });
@@ -149,7 +149,7 @@ describe("Stigmer execution target defaults", () => {
 
     it("injects CLOUD into session.create", async () => {
       await stigmer.session.create({ name: "test", org: "test-org" });
-      const proto = captured[0].message as Session;
+      const proto = captured[0]!.message as Session;
       expect(proto.spec?.executionTarget).toBe(ExecutionTarget.CLOUD);
     });
   });
@@ -167,7 +167,7 @@ describe("Stigmer execution target defaults", () => {
 
     it("does not inject executionTarget on session.create", async () => {
       await stigmer.session.create({ name: "test", org: "test-org" });
-      const proto = captured[0].message as Session;
+      const proto = captured[0]!.message as Session;
       expect(proto.spec?.executionTarget).toBe(ExecutionTarget.UNSPECIFIED);
     });
 

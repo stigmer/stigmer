@@ -65,7 +65,7 @@ describe("SessionClient proto serialization", () => {
   it("sets apiVersion and kind on the proto", async () => {
     await client.create({ name: "test-session", org: "my-org" });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.apiVersion).toBe("agentic.stigmer.ai/v1");
     expect(proto.kind).toBe("Session");
   });
@@ -73,7 +73,7 @@ describe("SessionClient proto serialization", () => {
   it("sets required fields on metadata", async () => {
     await client.create({ name: "my-session", org: "acme" });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.metadata?.name).toBe("my-session");
     expect(proto.metadata?.org).toBe("acme");
   });
@@ -88,7 +88,7 @@ describe("SessionClient proto serialization", () => {
 
     await client.create(input);
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.spec?.agentRef?.org).toBe("o1");
     expect(proto.spec?.agentRef?.slug).toBe("deploy-helper");
     expect(proto.spec?.agentRef?.kind).toBe(ApiResourceKind.agent);
@@ -99,7 +99,7 @@ describe("SessionClient proto serialization", () => {
   it("does not overwrite protobuf defaults when optional fields are omitted", async () => {
     await client.create({ name: "minimal", org: "org" });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.spec?.agentRef).toBeUndefined();
     expect(proto.spec?.subject).toBe("");
   });
@@ -111,7 +111,7 @@ describe("SessionClient proto serialization", () => {
       executionTarget: ExecutionTarget.LOCAL,
     });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.spec?.executionTarget).toBe(ExecutionTarget.LOCAL);
   });
 
@@ -122,7 +122,7 @@ describe("SessionClient proto serialization", () => {
       metadata: { env: "production", region: "us-east-1" },
     });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     expect(proto.spec?.metadata).toEqual({
       env: "production",
       region: "us-east-1",
@@ -144,12 +144,12 @@ describe("SessionClient proto serialization", () => {
       ],
     });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     const resources = proto.spec?.resources;
     expect(resources).toHaveLength(1);
-    expect(resources![0].name).toBe("my-repo");
+    expect(resources![0]!.name).toBe("my-repo");
 
-    const resource = resources![0].resource;
+    const resource = resources![0]!.resource;
     expect(resource.case).toBe("gitRepository");
     if (resource.case === "gitRepository") {
       expect(resource.value.url).toBe("https://github.com/example/repo.git");
@@ -164,11 +164,11 @@ describe("SessionClient proto serialization", () => {
       resources: [{ name: "local", localPath: { path: "/home/user/project" } }],
     });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     const resources = proto.spec?.resources;
     expect(resources).toHaveLength(1);
 
-    const resource = resources![0].resource;
+    const resource = resources![0]!.resource;
     expect(resource.case).toBe("localPath");
     if (resource.case === "localPath") {
       expect(resource.value.path).toBe("/home/user/project");
@@ -182,12 +182,12 @@ describe("SessionClient proto serialization", () => {
       resources: [{ file: { fileId: "file_01", mountPath: "q3/ledger.xlsx" } }],
     });
 
-    const proto = captured[0].message as Session;
+    const proto = captured[0]!.message as Session;
     const resources = proto.spec?.resources;
     expect(resources).toHaveLength(1);
-    expect(resources![0].name).toBe("");
+    expect(resources![0]!.name).toBe("");
 
-    const resource = resources![0].resource;
+    const resource = resources![0]!.resource;
     expect(resource.case).toBe("file");
     if (resource.case === "file") {
       expect(resource.value.fileId).toBe("file_01");
@@ -197,25 +197,25 @@ describe("SessionClient proto serialization", () => {
 
   it("routes create through the command controller", async () => {
     await client.create({ name: "s1", org: "o1" });
-    expect(captured[0].methodName).toBe("create");
+    expect(captured[0]!.methodName).toBe("create");
   });
 
   it("routes apply through the command controller", async () => {
     await client.apply({ name: "s1", org: "o1" });
-    expect(captured[0].methodName).toBe("apply");
+    expect(captured[0]!.methodName).toBe("apply");
   });
 
   it("routes get through the query controller with SessionId", async () => {
     await client.get("session-id-123");
-    const message = captured[0].message as { value: string };
-    expect(captured[0].methodName).toBe("get");
+    const message = captured[0]!.message as { value: string };
+    expect(captured[0]!.methodName).toBe("get");
     expect(message.value).toBe("session-id-123");
   });
 
   it("routes delete through the command controller with SessionId", async () => {
     await client.delete("session-id-456");
-    const message = captured[0].message as { value: string };
-    expect(captured[0].methodName).toBe("delete");
+    const message = captured[0]!.message as { value: string };
+    expect(captured[0]!.methodName).toBe("delete");
     expect(message.value).toBe("session-id-456");
   });
 });

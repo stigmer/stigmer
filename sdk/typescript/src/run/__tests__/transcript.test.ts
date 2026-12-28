@@ -227,9 +227,9 @@ describe("assembleSessionTranscript", () => {
   it("reads the turns from the log, in log order, each with its own events", () => {
     const t = assembleAll();
     expect(t.turns.map((x) => x.runId)).toEqual(["run_01a", "run_01c", "run_01d"]);
-    expect(t.turns[0].events.every((e) => e.runId === "run_01a")).toBe(true);
-    expect(t.turns[0].events).toHaveLength(20);
-    expect(t.turns[0].turn.answer).toBe("Let me look.");
+    expect(t.turns[0]!.events.every((e) => e.runId === "run_01a")).toBe(true);
+    expect(t.turns[0]!.events).toHaveLength(20);
+    expect(t.turns[0]!.turn.answer).toBe("Let me look.");
   });
 
   it("excludes superseded turns by default, matching the conversation view", () => {
@@ -246,9 +246,9 @@ describe("assembleSessionTranscript", () => {
 
   it("takes the user prompt from the turn's message; a Build-from-plan label is no prompt", () => {
     const t = assembleAll();
-    expect(t.turns[0].userPrompt).toBe("Why is CI red?");
-    expect(t.turns[2].userPrompt).toBeNull();
-    expect(t.turns[2].isBuildFromPlan).toBe(true);
+    expect(t.turns[0]!.userPrompt).toBe("Why is CI red?");
+    expect(t.turns[2]!.userPrompt).toBeNull();
+    expect(t.turns[2]!.isBuildFromPlan).toBe(true);
   });
 
   it.each([
@@ -258,8 +258,8 @@ describe("assembleSessionTranscript", () => {
     const log = logBuilder();
     log.add("run_x", { case: "userMessage", value: { id: "run_x.user", content: text(message) } });
     const t = assembleSessionTranscript(session(), log.events, []);
-    expect(t.turns[0].userPrompt).toBeNull();
-    expect(t.turns[0].isBuildFromPlan).toBe(false);
+    expect(t.turns[0]!.userPrompt).toBeNull();
+    expect(t.turns[0]!.isBuildFromPlan).toBe(false);
   });
 
   it("marks a turn that had not ended in progress, and takes each turn's start from its run", () => {
@@ -271,7 +271,7 @@ describe("assembleSessionTranscript", () => {
       "2026-08-20T12:00:00Z",
     ]);
     // A turn whose run the list does not hold has no start.
-    expect(assembleSessionTranscript(session(), allEvents(), []).turns[0].startedAt).toBeUndefined();
+    expect(assembleSessionTranscript(session(), allEvents(), []).turns[0]!.startedAt).toBeUndefined();
   });
 });
 
@@ -321,7 +321,7 @@ describe("resolveOffloadedOutputs", () => {
     });
     const resolved = await resolveOffloadedOutputs(client, allTurns());
 
-    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"].content).toBe("full file");
+    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"]!.content).toBe("full file");
     // The subagent's call is its turn's: its output is read from run_01c.
     const subagentRequest = requests.find((r) => r.storageKey === "artifacts/run_01c/toolcalls/g1.txt");
     expect(subagentRequest?.runId).toBe("run_01c");
@@ -350,9 +350,9 @@ describe("resolveOffloadedOutputs", () => {
     });
     const resolved = await resolveOffloadedOutputs(client, allTurns());
 
-    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"].error).toBe("storage unavailable");
-    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"].content).toBeUndefined();
-    expect(resolved["artifacts/run_01c/toolcalls/g1.txt"].content).toBe("3 matches in test/");
+    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"]!.error).toBe("storage unavailable");
+    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"]!.content).toBeUndefined();
+    expect(resolved["artifacts/run_01c/toolcalls/g1.txt"]!.content).toBe("3 matches in test/");
   });
 
   it("records a failure that is not an Error by its text", async () => {
@@ -363,7 +363,7 @@ describe("resolveOffloadedOutputs", () => {
       },
     };
     const resolved = await resolveOffloadedOutputs(client, allTurns());
-    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"].error).toBe("gone");
+    expect(resolved["artifacts/run_01a/toolcalls/c2.txt"]!.error).toBe("gone");
   });
 
   it("carries the server's truncation flag and true size", async () => {
@@ -441,7 +441,7 @@ describe("resolveOffloadedOutputs", () => {
     // genuinely parallel, not a serial loop wearing a `concurrency` option).
     expect(maxInFlight).toBe(2);
     for (const key of keys) {
-      expect(resolved[key].content).toBe(key);
+      expect(resolved[key]!.content).toBe(key);
     }
   });
 });
@@ -498,7 +498,7 @@ describe("fetchSessionTranscript", () => {
       ["ses_01", "p2"],
     ]);
     expect(t.turns).toHaveLength(3);
-    expect(t.resolvedOutputs["artifacts/run_01a/toolcalls/c2.txt"].content).toBe("full file");
+    expect(t.resolvedOutputs["artifacts/run_01a/toolcalls/c2.txt"]!.content).toBe("full file");
   });
 
   it("keeps superseded turns when asked", async () => {

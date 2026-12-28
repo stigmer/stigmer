@@ -99,7 +99,7 @@ describe("parseManifest", () => {
     const docs = parseManifest(AGENT_YAML);
     expect(docs).toHaveLength(1);
 
-    const doc = docs[0];
+    const doc = docs[0]!;
     expect(doc.handler.yamlKind).toBe("Agent");
     expect(doc.name).toBe("clinic-patient-assistant");
     expect(doc.org).toBe("rakeshreddi098");
@@ -114,8 +114,8 @@ describe("parseManifest", () => {
   it("parses a Channel manifest with enum-valued resource refs", () => {
     const docs = parseManifest(CHANNEL_YAML);
     expect(docs).toHaveLength(1);
-    expect(docs[0].handler.yamlKind).toBe("Channel");
-    expect(docs[0].slug).toBe("clinic-patient-whatsapp");
+    expect(docs[0]!.handler.yamlKind).toBe("Channel");
+    expect(docs[0]!.slug).toBe("clinic-patient-whatsapp");
   });
 
   it("sorts multi-document manifests into dependency apply order", () => {
@@ -130,15 +130,15 @@ describe("parseManifest", () => {
   it("injects the target org when the document omits it", () => {
     const yaml = AGENT_YAML.replace("  org: rakeshreddi098\n", "");
     const docs = parseManifest(yaml, { org: "acme" });
-    expect(docs[0].org).toBe("acme");
-    expect(docs[0].warning).toBeUndefined();
+    expect(docs[0]!.org).toBe("acme");
+    expect(docs[0]!.warning).toBeUndefined();
   });
 
   it("honors the document org and warns when it differs from the target", () => {
     const docs = parseManifest(AGENT_YAML, { org: "acme" });
-    expect(docs[0].org).toBe("rakeshreddi098");
-    expect(docs[0].warning).toContain('"rakeshreddi098"');
-    expect(docs[0].warning).toContain('"acme"');
+    expect(docs[0]!.org).toBe("rakeshreddi098");
+    expect(docs[0]!.warning).toContain('"rakeshreddi098"');
+    expect(docs[0]!.warning).toContain('"acme"');
   });
 
   it("knows the target by every name it is given: one naming it either way applies quietly, another warns in either form", () => {
@@ -147,12 +147,12 @@ describe("parseManifest", () => {
     const naming = (org: string) => AGENT_YAML.replace("org: rakeshreddi098", `org: ${org}`);
     const target = { org: ACME_ID, orgNames: ["acme"] };
 
-    expect(parseManifest(naming("acme"), target)[0].warning).toBeUndefined();
-    expect(parseManifest(naming(ACME_ID), target)[0].warning).toBeUndefined();
-    expect(parseManifest(naming("globex"), target)[0].warning).toContain('target org "acme"');
-    expect(parseManifest(naming(GLOBEX_ID), target)[0].warning).toContain(`"${GLOBEX_ID}"`);
+    expect(parseManifest(naming("acme"), target)[0]!.warning).toBeUndefined();
+    expect(parseManifest(naming(ACME_ID), target)[0]!.warning).toBeUndefined();
+    expect(parseManifest(naming("globex"), target)[0]!.warning).toContain('target org "acme"');
+    expect(parseManifest(naming(GLOBEX_ID), target)[0]!.warning).toContain(`"${GLOBEX_ID}"`);
     // Known only by its id, the target cannot be compared with a slug.
-    expect(parseManifest(naming("globex"), { org: ACME_ID })[0].warning).toBeUndefined();
+    expect(parseManifest(naming("globex"), { org: ACME_ID })[0]!.warning).toBeUndefined();
   });
 
   it("rejects unknown fields loudly (strict schema contract)", () => {
@@ -255,7 +255,7 @@ describe("serializeManifest", () => {
       status: undefined,
       metadata: { ...agent.metadata!, version: undefined, etag: "" },
     });
-    expect(equals(AgentSchema, docs[0].message as Agent, expected)).toBe(true);
+    expect(equals(AgentSchema, docs[0]!.message as Agent, expected)).toBe(true);
   });
 
   it("round-trips redacted ChannelApp secret values byte-identically", () => {
@@ -275,7 +275,7 @@ describe("serializeManifest", () => {
     });
 
     const docs = parseManifest(serializeManifest(app));
-    const roundTripped = docs[0].message as ChannelApp;
+    const roundTripped = docs[0]!.message as ChannelApp;
     const config = roundTripped.spec?.providerConfig;
     expect(config?.case).toBe("whatsapp");
     expect(config?.case === "whatsapp" ? config.value.accessToken : "").toBe(
@@ -397,7 +397,7 @@ describe("manifest registry", () => {
   it("apply order is strictly increasing (no accidental ties)", () => {
     const orders = manifestKinds().map((h) => h.applyOrder);
     for (let i = 1; i < orders.length; i++) {
-      expect(orders[i]).toBeGreaterThan(orders[i - 1]);
+      expect(orders[i]).toBeGreaterThan(orders[i - 1]!);
     }
   });
 

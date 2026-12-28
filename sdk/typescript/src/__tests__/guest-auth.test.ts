@@ -82,7 +82,7 @@ describe("GuestAuth.getAccessToken", () => {
 
     expect(token).toBe("guest-jwt-1");
     expect(mintGuestToken).toHaveBeenCalledTimes(1);
-    expect(mintGuestToken.mock.calls[0][0]).toMatchObject({
+    expect(mintGuestToken.mock.calls[0]![0]).toMatchObject({
       channelId: "chn_support",
       guestCookieId: "",
       // No embedOrigin configured (the unframed hosted page): the field
@@ -136,7 +136,7 @@ describe("GuestAuth.getAccessToken", () => {
 
     await auth.getAccessToken();
 
-    expect(mintGuestToken.mock.calls[0][0]).toMatchObject({ linkToken: "" });
+    expect(mintGuestToken.mock.calls[0]![0]).toMatchObject({ linkToken: "" });
   });
 
   it("rejects with permission-denied when the embed origin is refused", async () => {
@@ -171,7 +171,7 @@ describe("GuestAuth.getAccessToken", () => {
     await auth.getAccessToken();
 
     expect(mintGuestToken).toHaveBeenCalledTimes(2);
-    expect(mintGuestToken.mock.calls[1][0]).toMatchObject({
+    expect(mintGuestToken.mock.calls[1]![0]).toMatchObject({
       guestCookieId: "cookie-abc",
     });
   });
@@ -184,7 +184,7 @@ describe("GuestAuth.getAccessToken", () => {
 
     await auth.getAccessToken();
 
-    expect(mintGuestToken.mock.calls[0][0]).toMatchObject({
+    expect(mintGuestToken.mock.calls[0]![0]).toMatchObject({
       guestCookieId: "cookie-from-last-visit",
     });
   });

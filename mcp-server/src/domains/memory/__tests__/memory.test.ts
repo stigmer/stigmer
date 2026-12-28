@@ -135,7 +135,7 @@ describe("memory roster", () => {
     // subject, and provenance derive from the credential and the
     // runner-threaded capture context, so no argument exists to forge
     // them (the channels no-org rule, applied to attribution).
-    const properties = (tools[0].inputSchema as { properties?: Record<string, unknown> })
+    const properties = (tools[0]!.inputSchema as { properties?: Record<string, unknown> })
       .properties;
     expect(Object.keys(properties ?? {})).toEqual(["fact"]);
   });

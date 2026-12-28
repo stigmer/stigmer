@@ -145,7 +145,7 @@ function server(opts: {
 
 function only(yaml: string) {
   const [doc] = parseManifest(yaml, { org: "acme" });
-  return doc;
+  return doc!;
 }
 
 function visibilityOf(message: unknown): ApiResourceVisibility | undefined {
