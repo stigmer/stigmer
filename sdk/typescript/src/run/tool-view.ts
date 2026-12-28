@@ -260,14 +260,7 @@ export function resolveToolKindByName(name: string, mcpServerSlug?: string): Too
   if (name === "remember" && mcpServerSlug === MEMORY_ATTACHMENT_SLUG) {
     return "memory";
   }
-  const builtin = NAME_TO_KIND.get(name);
-  if (builtin !== undefined) {
-    return builtin;
-  }
-  if (mcpServerSlug && mcpServerSlug.length > 0) {
-    return "mcp";
-  }
-  return "unknown";
+  return NAME_TO_KIND.get(name) ?? (mcpServerSlug ? "mcp" : "unknown");
 }
 
 // ---------------------------------------------------------------------------
@@ -339,11 +332,9 @@ export function shellIntentFromArgs(
   kind: ToolKind,
   args: Record<string, unknown> | undefined,
 ): string | null {
-  if (kind !== "shell" || !args) return null;
-  const value = args[SHELL_INTENT_ARG_FIELD];
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  const value = kind === "shell" ? args?.[SHELL_INTENT_ARG_FIELD] : undefined;
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed || null;
 }
 
 /**
@@ -362,26 +353,40 @@ export function extractShellIntent(
 // ---------------------------------------------------------------------------
 
 /**
- * Tool-argument keys whose top-level values are secrets (stigmer#1119),
- * matched case-insensitively. The runner redacts them on a row's `args`, in
- * its `args_preview` and in an approval message
+ * Tool-argument keys whose top-level values are secrets (stigmer#1119):
+ * `password`, `token`, `secret`, `api_key`, `apikey`, `credentials`,
+ * `auth`, `authorization`. A top-level key is secret when it is one of
+ * those names in any casing, or its normalised name (camelCase and `-`
+ * folded to `_`, lowercased) ends in a secret suffix (`_token`, `_secret`,
+ * `_key`, `_password`, `_credentials`), so compound names (`api_token`,
+ * `accessToken`, `client-secret`) are covered too (stigmer#3105), except
+ * identifier
+ * names that only name what a tool acts on (`primary_key`, `sort_key`,
+ * `page_token`, `next_page_token`, `idempotency_key`, `issue_key`,
+ * `project_key`, `object_key`, `public_key`), which stay visible. The
+ * runner redacts them on a row's `args`, in its `args_preview` and in an
+ * approval message
  * (`backend/services/runner/src/shared/args-preview.ts`,
  * `SENSITIVE_ARG_KEYS`); a surface applies them again because rows persisted
  * before the runner redacted `args` still carry the values. The shared,
  * machine-checked contract is `test/fixtures/tool-view/secret-args.json` —
  * keep the writer and this reader in lockstep.
  */
-const SECRET_ARG_KEYS: ReadonlySet<string> = new Set([
-  "password", "token", "secret", "api_key", "apikey",
-  "credentials", "auth", "authorization",
-]);
 
-/** The value a redacted argument shows; the runner writes the same marker. */
-const REDACTED_ARG_VALUE = "[REDACTED]";
-
-/** Whether a top-level tool-argument key names a secret. See {@link redactSecretArgs}. */
+/**
+ * Whether a top-level tool-argument key names a secret (above). One
+ * pattern, not tables, so this check stays small in a browser bundle.
+ * See {@link redactSecretArgs}.
+ */
 export function isSecretArgKey(key: string): boolean {
-  return SECRET_ARG_KEYS.has(key.toLowerCase());
+  const name = key.replace(/(?<=[\da-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|-/g, "_");
+  // The exact names in any casing first: folding alone would split
+  // `passWord`/`APIkey` into names that match nothing.
+  return (
+    /^(apikey|auth(orization)?|credentials|password|secret|token)$/i.test(key) ||
+    (!/^((idempotency|issue|object|primary|project|public|sort)_key|(next_)?page_token)$/i.test(name) &&
+      /_(credentials|key|password|secret|token)$/i.test(name))
+  );
 }
 
 /**
@@ -392,12 +397,12 @@ export function isSecretArgKey(key: string): boolean {
  * secret-keyed, so memoized consumers keep their reference.
  */
 export function redactSecretArgs(args: Record<string, unknown>): Record<string, unknown> {
-  if (!Object.keys(args).some(isSecretArgKey)) return args;
-  const redacted: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(args)) {
-    redacted[key] = isSecretArgKey(key) ? REDACTED_ARG_VALUE : value;
+  let redacted: Record<string, unknown> | undefined;
+  for (const key in args) {
+    // The marker the runner writes for a redacted value.
+    if (isSecretArgKey(key)) (redacted ??= { ...args })[key] = "[REDACTED]";
   }
-  return redacted;
+  return redacted ?? args;
 }
 
 // ---------------------------------------------------------------------------

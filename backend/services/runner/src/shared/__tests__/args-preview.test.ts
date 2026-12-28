@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
+import { isSecretArgKey } from "@stigmer/tool-vocabulary";
 import { buildElidedArgsPreview, redactSensitiveArgs, SALIENT_ARG_FIELDS, SENSITIVE_ARG_KEYS } from "../args-preview.js";
 import { EDIT_NEW_FIELDS, EDIT_OLD_FIELDS, WRITE_CONTENT_FIELDS, extractFilePath } from "../file-tools.js";
 
@@ -64,7 +65,7 @@ describe("secret keys never overlap the fields a row's args are acted on by", ()
   const actedOn = [...SALIENT_ARG_FIELDS, ...WRITE_CONTENT_FIELDS, ...EDIT_OLD_FIELDS, ...EDIT_NEW_FIELDS];
 
   it("no salient, write-content or edit field is a secret key", () => {
-    const overlap = actedOn.filter((field) => SENSITIVE_ARG_KEYS.has(field.toLowerCase()));
+    const overlap = actedOn.filter((field) => isSecretArgKey(field));
     expect(overlap).toEqual([]);
   });
 
