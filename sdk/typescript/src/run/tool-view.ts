@@ -260,14 +260,7 @@ export function resolveToolKindByName(name: string, mcpServerSlug?: string): Too
   if (name === "remember" && mcpServerSlug === MEMORY_ATTACHMENT_SLUG) {
     return "memory";
   }
-  const builtin = NAME_TO_KIND.get(name);
-  if (builtin !== undefined) {
-    return builtin;
-  }
-  if (mcpServerSlug && mcpServerSlug.length > 0) {
-    return "mcp";
-  }
-  return "unknown";
+  return NAME_TO_KIND.get(name) ?? (mcpServerSlug ? "mcp" : "unknown");
 }
 
 // ---------------------------------------------------------------------------
