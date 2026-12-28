@@ -36,7 +36,7 @@ import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks
 
 import type { ResolvedMcpServer } from "../mcp-resolver.js";
 import type { MountedPlugin } from "../plugin-mount.js";
-import { buildShellEnv, shellRunValues } from "../shell-env.js";
+import { buildShellEnv, shellRunValues, withSessionId } from "../shell-env.js";
 import { toolValuesKey, type RunValues } from "../run-values.js";
 import { HookEvaluator, type HookPermissionMode } from "./evaluate.js";
 import { HookSet, isRunEvent, userConfigKeys, type HookFormatName, type HookSourceGroups } from "./hook-set.js";
@@ -84,7 +84,7 @@ export interface HookSetupInput {
 /** The turn's hook evaluator, or `null` when the agent has no hook this runner runs. Throws {@link HookSetupError}. */
 export async function buildHookEvaluator(input: HookSetupInput): Promise<HookEvaluator | null> {
   if (input.sources.length === 0) return null;
-  const values = shellRunValues(input.runValues);
+  const values = shellRunValues(input.runValues, input.sessionId);
 
   const sources: HookSourceGroups[] = input.sources.map(({ plugin, format, groups, shellValues, subagent }) => {
     const owner = subagent === undefined ? "the agent" : `the subagent '${subagent}'`;
@@ -119,7 +119,7 @@ export async function buildHookEvaluator(input: HookSetupInput): Promise<HookEva
       }
       options.set(key, value);
     }
-    const env = shellValues === undefined ? {} : { env: buildShellEnv(shellValues) };
+    const env = shellValues === undefined ? {} : { env: buildShellEnv(withSessionId(shellValues, input.sessionId)) };
     return {
       source: plugin === null
         ? { plugin: "", root: "", data: "", options, ...env }

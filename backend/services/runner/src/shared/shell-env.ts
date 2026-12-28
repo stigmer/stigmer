@@ -22,6 +22,7 @@
  * now, not at process start.
  */
 
+import { SESSION_ID_ENV_KEY } from "./caller-identity.js";
 import { RUNNER_SECRET_ENV_KEYS } from "./runner-credential-keys.js";
 import type { RunValues } from "./run-values.js";
 
@@ -39,18 +40,39 @@ export const SHELL_ENV_DENYLIST: readonly string[] = RUNNER_SECRET_ENV_KEYS;
  * the Claude Agent SDK when it is imported (0.3.310), which every runner's
  * boot does; an engine's library version is no agent's business either.
  */
-const HOST_ONLY_ENV_KEYS: readonly string[] = ["CLAUDE_AGENT_SDK_VERSION"];
+const HOST_ONLY_ENV_KEYS: readonly string[] = ["CLAUDE_AGENT_SDK_VERSION", SESSION_ID_ENV_KEY];
 
-/** The run values the agent's shell and hooks hold: the agent's own group, as delivered. */
-export function shellRunValues(runValues: Pick<RunValues, "agent">): Record<string, string> {
-  return { ...runValues.agent };
+/**
+ * `values` with the turn's Session id under {@link SESSION_ID_ENV_KEY},
+ * after them so Stigmer's value wins over an agent's `env` or a vault
+ * value of the same name (issue #4223); no Session id leaves it unset
+ * rather than empty. A copy: the caller's values are untouched.
+ */
+export function withSessionId(
+  values: Readonly<Record<string, string>>,
+  sessionId: string | undefined,
+): Record<string, string> {
+  const result = { ...values };
+  if (sessionId) result[SESSION_ID_ENV_KEY] = sessionId;
+  else delete result[SESSION_ID_ENV_KEY];
+  return result;
+}
+
+/** The run values the agent's shell and hooks hold: the agent's own group, as delivered, plus the turn's Session id ({@link withSessionId}). */
+export function shellRunValues(
+  runValues: Pick<RunValues, "agent">,
+  sessionId?: string,
+): Record<string, string> {
+  return withSessionId(runValues.agent, sessionId);
 }
 
 /**
  * Build the environment map passed to deepagents' LocalShellBackend.
  *
  * Base: runner process env minus {@link SHELL_ENV_DENYLIST} and the host's
- * own settings ({@link HOST_ONLY_ENV_KEYS}), then overlay
+ * own settings ({@link HOST_ONLY_ENV_KEYS} — a Session id planted in the
+ * runner's own environment is not the turn's, so only the overlay's,
+ * {@link withSessionId}, reaches a command), then overlay
  * {@link shellValues}, the run values the shell may hold
  * ({@link shellRunValues}); the overlay wins on conflict.
  */

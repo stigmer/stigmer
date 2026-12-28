@@ -77,12 +77,12 @@ function subagent(hooks: TurnHookSource[], values: Record<string, string>): Turn
 
 /** A shell-form PreToolUse hook on Read that reports two variables of its environment as additional context. */
 function reportsEnv(label: string): HookGroup[] {
-  const json = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"${label} agent=%s sub=%s"}}`;
+  const json = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"${label} agent=%s sub=%s session=%s"}}`;
   return [
     create(HookGroupSchema, {
       event: "PreToolUse",
       matcher: "Read",
-      handlers: [create(HookHandlerSchema, { command: `printf '${json}' "$AGENT_KEY" "$NOTES_KEY"` })],
+      handlers: [create(HookHandlerSchema, { command: `printf '${json}' "$AGENT_KEY" "$NOTES_KEY" "$STIGMER_SESSION_ID"` })],
     }),
   ];
 }
@@ -278,9 +278,9 @@ describe("buildHookEvaluator", () => {
   it("runs the conversation's hooks first on a subagent's call, in the agent's environment, then the subagent's own in its own", async () => {
     const workspace = mkdtempSync(join(tmpdir(), "hooks-subagent-"));
     try {
-      const own = subagent([{ plugin: null, format: "claude-code", groups: reportsEnv("subagent") }], { NOTES_KEY: "notes-secret" });
+      const own = subagent([{ plugin: null, format: "claude-code", groups: reportsEnv("subagent") }], { NOTES_KEY: "notes-secret", STIGMER_SESSION_ID: "ses_spoofed" });
       const turn = input([{ plugin: null, format: "claude-code", groups: reportsEnv("conversation") }], {
-        agent: { AGENT_KEY: "agent-secret" },
+        agent: { AGENT_KEY: "agent-secret", STIGMER_SESSION_ID: "ses_spoofed" },
         workspaceDir: workspace,
         subagents: [own],
       });
@@ -288,13 +288,13 @@ describe("buildHookEvaluator", () => {
 
       const main = await buildHookEvaluator(turn, sink, 180_000);
       expect((await main!.preToolUse(call, {})).additionalContext, "the main agent's graph runs only the conversation's").toEqual([
-        "conversation agent=agent-secret sub=",
+        "conversation agent=agent-secret sub= session=ses_fixture_0001",
       ]);
 
       const delegated = await buildHookEvaluator(turn, sink, 180_000, own);
       expect((await delegated!.preToolUse(call, {})).additionalContext).toEqual([
-        "conversation agent=agent-secret sub=",
-        "subagent agent= sub=notes-secret",
+        "conversation agent=agent-secret sub= session=ses_fixture_0001",
+        "subagent agent= sub=notes-secret session=ses_fixture_0001",
       ]);
     } finally {
       rmSync(workspace, { recursive: true, force: true });

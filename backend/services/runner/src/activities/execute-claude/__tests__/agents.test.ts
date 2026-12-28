@@ -47,7 +47,7 @@ function saved(overrides: Partial<TurnSubagent> = {}): TurnSubagent {
     servers: [server("ci")],
     skills: [{ name: "ci-checklist", description: "CI checks.", path: ".stigmer/skills/ci-checklist/SKILL.md" }],
     hooks: [],
-    values: { RUNNER_ONLY: "1" },
+    values: { RUNNER_ONLY: "1", STIGMER_SESSION_ID: "ses_spoofed" },
     bringsOwn: { plugins: false, hooks: false, lists: false, mcpServers: true },
     ...overrides,
   };
@@ -57,7 +57,7 @@ const PLUGIN_AGENT: PluginSubagent = { name: "acme:helper", description: "", ins
 
 /** A turn: the main agent with the docs server, the platform's channel server and a skill, one saved and one plugin sub-agent. */
 function input(overrides: { toolScope?: ToolScope; subagents?: TurnSubagent[]; pluginAgents?: PluginSubagent[]; planMode?: boolean } = {}): ComputerTurnInput {
-  const base = turnInputFixture({ workspaceDir: WORKSPACE, values: { ...NO_RUN_VALUES, agent: { MAIN_ONLY: "1" } } });
+  const base = turnInputFixture({ workspaceDir: WORKSPACE, values: { ...NO_RUN_VALUES, agent: { MAIN_ONLY: "1", STIGMER_SESSION_ID: "ses_spoofed" } } });
   return {
     ...base,
     mcp: { ...base.mcp, servers: [server("docs"), server("chan")], platformServerSlugs: new Set(["chan"]), toolScope: overrides.toolScope ?? ToolScope.unrestricted() },
@@ -91,11 +91,11 @@ describe("subagentSpecsOf", () => {
     const [helper, runner] = specs as [SubagentSpec, SubagentSpec];
     expect(helper.description, "the Stigmer harness's fallback for an empty description").toBe("Sub-agent: acme:helper");
     expect(helper.servers.map((s) => s.slug), "a plugin agent has the main agent's servers").toEqual(["docs", "chan"]);
-    expect(helper.shellValues).toEqual({ MAIN_ONLY: "1" });
+    expect(helper.shellValues).toEqual({ MAIN_ONLY: "1", STIGMER_SESSION_ID: "ses_fixture_0001" });
     expect(helper.scope.allowsClaudeTool("Write"), "its plugin's lists narrow the main agent's").toBe(false);
     expect(helper.scope.allowsClaudeTool("Agent")).toBe(false);
     expect(runner.servers.map((s) => s.slug), "a saved sub-agent has its own servers alone").toEqual(["ci"]);
-    expect(runner.shellValues).toEqual({ RUNNER_ONLY: "1" });
+    expect(runner.shellValues).toEqual({ RUNNER_ONLY: "1", STIGMER_SESSION_ID: "ses_fixture_0001" });
     expect(runner.model).toBeUndefined();
   });
 
@@ -128,8 +128,8 @@ describe("turnAgentsOf", () => {
     const base = input({ subagents: [], pluginAgents: [] });
     const caseTurn: ComputerTurnInput = { ...base, values: { ...base.values, agent: { ...base.values.agent, EVAL_LEVEL: "2" } } };
     const agents = turnAgentsOf(caseTurn, [], BRIDGE, { planMode: false, structuredOutput: false });
-    const printed = execFileSync("bash", ["-c", 'printf "%s|%s" "$EVAL_LEVEL" "$MAIN_ONLY"'], { env: buildShellEnv(agents.root.shellValues), encoding: "utf8" });
-    expect(printed).toBe("2|1");
+    const printed = execFileSync("bash", ["-c", 'printf "%s|%s|%s" "$EVAL_LEVEL" "$MAIN_ONLY" "$STIGMER_SESSION_ID"'], { env: buildShellEnv(agents.root.shellValues), encoding: "utf8" });
+    expect(printed).toBe("2|1|ses_fixture_0001");
   });
 
   it("gives the main agent its own tools, skills and helpers, and each sub-agent its own", async () => {
@@ -147,7 +147,7 @@ describe("turnAgentsOf", () => {
     expect(runner.reach.tools.has("mcp__chan__send"), "a saved sub-agent never gets the platform's servers").toBe(false);
     expect([...runner.reach.skills]).toEqual(["agent:ci-checklist"]);
     expect(runner.reach.agentTypes.size).toBe(0);
-    expect(runner.shellValues).toEqual({ RUNNER_ONLY: "1" });
+    expect(runner.shellValues).toEqual({ RUNNER_ONLY: "1", STIGMER_SESSION_ID: "ses_fixture_0001" });
 
     const helper = agents.subagents.get("acme:helper")!;
     expect(helper.reach.tools.has("Write")).toBe(false);

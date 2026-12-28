@@ -35,6 +35,7 @@ import { registerStigmerDeepagentsProfiles, resetStigmerDeepagentsProfilesForTes
 import { createShellTool } from "../shell-tool.js";
 import { compileSubagents } from "../subagent-transformer.js";
 import { ToolScope } from "../../../shared/tool-lists.js";
+import { buildShellEnv, shellRunValues } from "../../../shared/shell-env.js";
 import { DeepAgentTranslator } from "../translator.js";
 import { ScriptedModel, readPendingInterrupts, type ScriptSelector } from "../__test-utils__/scripted-model.js";
 import type { TranscriptEvent } from "../../../harness/transcript/events.js";
@@ -53,11 +54,11 @@ function callsExecute(command: string, timeout: number): ScriptSelector {
   return () => ({ toolCalls: [{ name: "execute", args: { command, timeout }, id: "exec_1" }], done: "ran" });
 }
 
-async function shellBackend(root: string): Promise<CasCaptureShellBackend> {
+async function shellBackend(root: string, shellEnv: Record<string, string> = { PATH: process.env.PATH ?? "/usr/bin:/bin" }): Promise<CasCaptureShellBackend> {
   const backend = await createCasCaptureBackend({
     rootDir: root,
     observer: new CasCaptureObserver({ rootDir: root, isIgnored: async () => true }),
-    shellEnv: { PATH: process.env.PATH ?? "/usr/bin:/bin" },
+    shellEnv,
   });
   if (!(backend instanceof CasCaptureShellBackend)) throw new Error("expected a shell backend");
   return backend;
@@ -110,6 +111,19 @@ describe("the runner's shell on a real graph", () => {
     expect(result).toContain("hello");
     expect(result).toContain("[Command succeeded with exit code 0]");
     expect(result, "only the runner's tool writes the clamp note").toContain(`the command ran with ${MAX_TIMEOUT_SECONDS}`);
+  });
+
+  it("runs a command with the turn Session id in its environment, over a spoofed agent value (issue #4223)", async () => {
+    const backend = await shellBackend(root, buildShellEnv(shellRunValues({ agent: { STIGMER_SESSION_ID: "ses_spoofed" } }, "ses_turn")));
+    const graph = await createDeepAgent({
+      model: new ScriptedAnthropicModel(callsExecute("printf %s \"$STIGMER_SESSION_ID\"", 30)),
+      systemPrompt: "work",
+      backend,
+      middleware: shellStack(backend),
+    } as Parameters<typeof createDeepAgent>[0]);
+    const state = await graph.invoke({ messages: [new HumanMessage({ content: "go" })] }, { configurable: { thread_id: "t-session" }, recursionLimit: 20 });
+    expect(toolResults(state.messages as BaseMessage[])[0]).toContain("ses_turn");
+    expect(toolResults(state.messages as BaseMessage[])[0]).not.toContain("ses_spoofed");
   });
 
   it("is still held by the approval gate, and runs the runner's tool once approved", async () => {

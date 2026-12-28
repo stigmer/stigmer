@@ -42,7 +42,7 @@ import type { ComputerTurnInput } from "../../harness/types.js";
 import type { ResolvedMcpServer } from "../../shared/mcp-resolver.js";
 import type { TurnPricing } from "../../shared/model-pricing.js";
 import { resolveToApiModelId } from "../../shared/model-registry.js";
-import { shellRunValues } from "../../shared/shell-env.js";
+import { shellRunValues, withSessionId } from "../../shared/shell-env.js";
 import type { SkillMetadata } from "../../shared/skill-resolver.js";
 import { pluginSubagentScope, subagentModel } from "../../shared/subagents.js";
 import { checkMainToolListResolution, checkToolListResolution, claudeToolsOf, ToolScope, type TurnToolInventory } from "../../shared/tool-lists.js";
@@ -88,7 +88,7 @@ export async function subagentSpecsOf(input: ComputerTurnInput): Promise<Subagen
       skills: input.skills.bySubAgent.get(agent.name) ?? [],
       servers: input.mcp.servers,
       model,
-      shellValues: shellRunValues(input.values),
+      shellValues: shellRunValues(input.values, input.sessionId),
     });
   }
   for (const subagent of input.subagents) {
@@ -101,7 +101,7 @@ export async function subagentSpecsOf(input: ComputerTurnInput): Promise<Subagen
       skills: subagent.skills,
       servers: subagent.servers,
       model: subagent.model,
-      shellValues: subagent.values,
+      shellValues: withSessionId(subagent.values, input.sessionId),
     });
   }
   return specs.filter((spec) => {
@@ -221,7 +221,7 @@ export function turnAgentsOf(
   }
   const rootScope = input.mcp.toolScope;
   const rootExtra = [...engineAddedTools(opts.structuredOutput), ...(specs.length > 0 ? [AGENT_TOOL] : [])];
-  const rootWorld = worldOf(rootScope, input.mcp.servers, input.skills.root, shellRunValues(input.values), rootExtra);
+  const rootWorld = worldOf(rootScope, input.mcp.servers, input.skills.root, shellRunValues(input.values, input.sessionId), rootExtra);
   const root: AgentWorld = {
     reach: {
       tools: rootWorld.tools,

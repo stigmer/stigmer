@@ -151,6 +151,8 @@ calling without a vault: `STIGMER_CALLER_IDENTITY_KIND`,
 `STIGMER_CALLER_IDENTITY_VALUE`, `STIGMER_SESSION_ID` and
 `STIGMER_SERVER_ADDRESS`. A server reads them in its headers
 ([Caller identity for MCP servers](/docs/guides/integrations/caller-identity-for-mcp-servers)).
+Commands in the Agent's shell and its hooks get `STIGMER_SESSION_ID` too, set to
+the Session the command belongs to.
 
 The plugin stays portable: the same plugin works for every person and team that
 uses it, and only the vault values change.
