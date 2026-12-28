@@ -74,7 +74,7 @@ import {
   type VersionDef,
   type VersionMeta,
 } from "./record/agents.js";
-import type { RecordCase, RecordEvalRun } from "./record/quality.js";
+import type { RecordCase } from "./record/quality.js";
 import { SAMPLE_LABEL } from "./store.js";
 import type { Signers } from "./people.js";
 
@@ -931,7 +931,6 @@ export async function ensureEval(
   slug: string,
   cases: readonly string[],
   tests: Readonly<Record<string, RecordCase>>,
-  ran: readonly RecordEvalRun[],
   say: Say,
 ): Promise<void> {
   const agent = ref(orgId, ApiResourceKind.agent, slug);
@@ -939,7 +938,7 @@ export async function ensureEval(
     api.as(who, EvalQueryController).getByAgent({ agent, version: "" }),
   );
   // An eval's version is its archive's SHA-256, and the archive is written byte for byte alike for one record.
-  const artifact = evalArchive(cases, tests, ran);
+  const artifact = evalArchive(cases, tests);
   if (
     existing?.status?.digest ===
     createHash("sha256").update(artifact).digest("hex")

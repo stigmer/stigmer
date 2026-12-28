@@ -21,7 +21,7 @@ import { readPeopleFile, Signers } from "./people.js";
 import { world } from "./record/quality.js";
 import { SCENES } from "./scenes.js";
 import { COMPARED_PLUGIN, seedStructure } from "./structure.js";
-import { ensurePlugin } from "./api.js";
+import { ensureEval, ensurePlugin } from "./api.js";
 import { seedEvalRuns } from "./evals.js";
 import {
   seedStore,
@@ -124,6 +124,16 @@ async function main(argv: readonly string[]): Promise<number> {
           tag: `${scene.org}-${scene.slug}`,
           tests: w.tests,
           own: w.own,
+          pushCases: (names) =>
+            ensureEval(
+              api,
+              "ada",
+              made.orgs[scene.org] ?? "",
+              scene.slug,
+              names,
+              w.tests,
+              say,
+            ),
           pluginId: "",
           comparedPluginId: compared,
         },

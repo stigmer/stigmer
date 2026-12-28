@@ -1,8 +1,12 @@
 // The sample organization's eval runs, run for real through the API (an
 // eval run carries its own permission record, so the store cannot make
-// one the cloud would show). Each run of the record runs the cases it held
-// (selected by a tag named after the run), on the version it ran on, on the
-// model it names, and every try's result comes out as the record says.
+// one the cloud would show). Each run of the record runs the cases it held,
+// picked as a person picks them so the run reads as the record names it
+// (`runFilterOf`): every case with no filter ("All 5 of its own cases"),
+// the cases the agent had then by pushing only those for the run ("All 3
+// cases it had then"), or a pick by name ("Late invoice only"); on the
+// version it ran on, on the model it names, and every try's result comes
+// out as the record says.
 //
 // On a stack with the scripted model, each try is scripted from its case's
 // checks before the run starts: ToolSearch, then each stand-in tool a check
@@ -231,6 +235,8 @@ export interface EvalScene {
   readonly tests: Readonly<Record<string, RecordCase>>;
   /** The agent's own cases, by record key: what a run with no filter holds. */
   readonly own: readonly string[];
+  /** Pushes the agent's own cases as exactly these, by record key: before a run of the cases it had then, and after it every case again. */
+  readonly pushCases: (names: readonly string[]) => Promise<void>;
   readonly pluginId: string;
   readonly comparedPluginId: string;
 }
@@ -249,6 +255,45 @@ function casesOf(
     names,
     plugin:
       names.length > 0 && names.every((n) => tests[n]?.set === "ledger-tools"),
+  };
+}
+
+/** How a record eval run picks its cases: no filter, the cases the agent had then (pushed for the run), or a pick by name. */
+export type RunFilter =
+  | { readonly kind: "every" }
+  | { readonly kind: "had-then"; readonly names: readonly string[] }
+  | { readonly kind: "picked"; readonly glob: string };
+
+/** A case's name as the server reads it: its folder's name. */
+function serverCaseName(key: string, record: RecordCase | undefined): string {
+  return record?.name ?? key.split("/").pop() ?? key;
+}
+
+/**
+ * The filter a record eval run needs to read as the record names it. A run
+ * that ended early holds every own case; a run of a source's every case
+ * needs none; a run whose name says "all" of fewer cases than the agent has
+ * ran when it had only those; any other is a pick, by a glob of the names.
+ */
+export function runFilterOf(
+  run: RecordEvalRun,
+  scene: Pick<EvalScene, "own" | "tests">,
+): RunFilter {
+  if (run.ended === "cost" || run.ended === "cancel") return { kind: "every" };
+  const { names, plugin } = casesOf(run, scene.tests);
+  const every = plugin
+    ? Object.keys(scene.tests).filter(
+        (n) => scene.tests[n]?.set === "ledger-tools",
+      )
+    : scene.own;
+  const same =
+    names.length === every.length && every.every((n) => names.includes(n));
+  if (same) return { kind: "every" };
+  if (!plugin && /^all \d/.test(run.what)) return { kind: "had-then", names };
+  const picked = names.map((n) => serverCaseName(n, scene.tests[n]));
+  return {
+    kind: "picked",
+    glob: picked.length === 1 ? (picked[0] ?? "") : `{${picked.join(",")}}`,
   };
 }
 
@@ -296,6 +341,8 @@ export async function seedEvalRuns(
           await queueCase(model, name, record, `${label}-without`, without);
       }
     }
+    const filter = runFilterOf(run, scene);
+    if (filter.kind === "had-then") await scene.pushCases(filter.names);
     const model_ = run.other === undefined ? undefined : MODEL_IDS[run.other];
     const created = await api.as("ada", EvalRunCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",
@@ -325,8 +372,7 @@ export async function seedEvalRuns(
               }
             : { source: { case: "agentEvals", value: {} } },
         ],
-        // A run that ended early holds every own case; any other holds the cases tagged with its id.
-        ...(early ? {} : { caseTags: [run.id] }),
+        ...(filter.kind === "picked" ? { caseGlob: filter.glob } : {}),
         ...(model_ === undefined
           ? {}
           : { targets: [{ harness: Harness.CLAUDE, modelName: model_ }] }),
@@ -350,6 +396,7 @@ export async function seedEvalRuns(
     });
     const id = created.metadata?.id ?? "";
     await awaitEvalRun(api, id, run);
+    if (filter.kind === "had-then") await scene.pushCases(scene.own);
     say(`ran "${run.what}" (${run.id}) on version ${run.v}`);
     made.push({ id, at: run.at });
   }
