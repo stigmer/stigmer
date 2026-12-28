@@ -12,11 +12,12 @@
  *
  * And its half for the images tools return: each pointer in a tool's message
  * becomes the image it names or the line that says why not (gone, not the
- * one named, over a limit, an older one, a model that cannot see), read once
- * for as long as it is shown; one over a limit takes no place of another; the
- * request's other images leave them less room; and where the provider takes
- * no image in a result, a round's go in one user message after it. The
- * end-to-end proof is hermetic/tool-images.test.ts.
+ * one named, over a limit, of no size that can be read, an older one, a model
+ * that cannot see), read once for as long as it is shown; one over a limit or
+ * of unknown size takes no place of another; the request's other images leave
+ * them less room; and where the provider takes no image in a result, a
+ * round's go in one user message after it. The end-to-end proof is
+ * hermetic/tool-images.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -234,12 +235,23 @@ describe("createImageRefMiddleware, for the images tools return", () => {
     expect(sent[1]!.content).toEqual([inline(SHOT)]);
   });
 
+  it("shows none whose size cannot be read, for it could be over the limit, and gives it no place either", async () => {
+    const { backend, downloadFiles } = keeping(SHOT, PNG);
+    const cutShort = Array.from({ length: 10 }, (_, i) => round(`c${i}`, pointerTo(PNG)));
+    const sent = await wrapperOf({ backend })([...round("first", pointerTo(SHOT)), ...cutShort.flat()]);
+    expect(sent.filter((message) => ToolMessage.isInstance(message)).map((message) => message.content)).toEqual([
+      [inline(SHOT)],
+      ...cutShort.map(() => [text(TOOL_IMAGE_LINE.noSize)]),
+    ]);
+    expect(downloadFiles.mock.calls.flat(2)).toEqual([pathOf(SHOT)]);
+  });
+
   it("sends no image for a pointer that states another size, though the image is held", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const send = wrapperOf({ backend: keeping(SHOT).backend });
     for (const call of ["read", "held"]) {
       const [sent] = await send([result("c1", pointerTo(SHOT), pointerTo(SHOT, { byteSize: 1 }), pointerTo(SHOT, { size: { width: 1, height: 1 } }), pointerTo(SHOT, { size: undefined }))]);
-      expect(sent!.content, call).toEqual([inline(SHOT), ...Array(3).fill(text(TOOL_IMAGE_LINE.unread))]);
+      expect(sent!.content, call).toEqual([inline(SHOT), text(TOOL_IMAGE_LINE.unread), text(TOOL_IMAGE_LINE.unread), text(TOOL_IMAGE_LINE.noSize)]);
     }
   });
 

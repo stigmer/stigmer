@@ -94,7 +94,7 @@ describe("sniffImageMime", () => {
 });
 
 describe("imageSize", () => {
-  /** Real images of 8001 by 2 pixels, as Pillow writes each kind, cut right after the size. */
+  /** Real images of 8001 by 2 pixels, as Pillow writes each kind, cut right after the size. The last has three fill bytes put before its frame's marker. */
   const WIDE: readonly (readonly [string, VisionMimeType, string])[] = [
     ["PNG", "image/png", "iVBORw0KGgoAAAANSUhEUgAAH0EAAAAC"],
     ["GIF", "image/gif", "R0lGODdhQR8CAA=="],
@@ -103,6 +103,7 @@ describe("imageSize", () => {
     ["WebP with alpha", "image/webp", "UklGRjoBAABXRUJQVlA4WAoAAAAQAAAAQB8AAQAA"],
     ["baseline JPEG", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(86)}wAALCAACH0E=`],
     ["progressive JPEG", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(86)}wgALCAACH0E=`],
+    ["JPEG with fill bytes", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(90)}wAALCAACH0E=`],
   ];
 
   it("reads the size each kind of image states, and none from a header cut short", () => {
@@ -116,6 +117,13 @@ describe("imageSize", () => {
 
   it("reads none from a JPEG whose segments lead to no frame", () => {
     expect(imageSize(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 2, 0]), "image/jpeg")).toBeUndefined();
+  });
+
+  it("reads none where a side is 0, as the height of a JPEG that states it after its first scan", () => {
+    const frame = (height: number, width: number) => Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, height, 0, width]);
+    expect(imageSize(frame(2, 3), "image/jpeg")).toEqual({ width: 3, height: 2 });
+    expect(imageSize(frame(0, 3), "image/jpeg")).toBeUndefined();
+    expect(imageSize(frame(2, 0), "image/jpeg")).toBeUndefined();
   });
 });
 

@@ -224,10 +224,15 @@ const SIZE_READERS: Readonly<Record<VisionMimeType, (bytes: Buffer) => ImageSize
   "image/jpeg": jpegSize,
 };
 
-/** The size an image's header states, or `undefined` when it is cut short or states none. Nothing is decoded. */
+/**
+ * The size an image's header states, or `undefined` when it is cut short or
+ * states none: a side of 0 is none, as a JPEG writes a height it states only
+ * after its first scan. Nothing is decoded.
+ */
 export function imageSize(bytes: Buffer, mimeType: VisionMimeType): ImageSize | undefined {
   try {
-    return SIZE_READERS[mimeType](bytes);
+    const size = SIZE_READERS[mimeType](bytes);
+    return size !== undefined && size.width > 0 && size.height > 0 ? size : undefined;
   } catch {
     return undefined; // A read past the end.
   }
@@ -250,6 +255,7 @@ function webpSize(bytes: Buffer): ImageSize {
 /** A JPEG's size, in its frame header: every segment before it is skipped by its length. */
 function jpegSize(bytes: Buffer): ImageSize | undefined {
   for (let at = 2; bytes.readUInt8(at) === 0xff; at += 2 + bytes.readUInt16BE(at + 2)) {
+    while (bytes.readUInt8(at + 1) === 0xff) at += 1; // Any number of fill bytes may come before a marker.
     const marker = bytes.readUInt8(at + 1);
     // SOF0 to SOF15, but for the three other segments in that range.
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
@@ -423,7 +429,8 @@ export function roomForToolImages(others: number): { readonly count: number; rea
  * newest, no more than `count` ({@link roomForToolImages}) and within the
  * bytes a turn's attachments have. `rounds` are the images of each round of
  * tool results, in the thread's order, without those past a limit of their
- * own: one of them here would take the place of an image the model can see.
+ * own or of no known size: one of them here would take the place of an image
+ * the model can see.
  *
  * Older images leave in one go, never one per round: a round that takes them
  * over a limit keeps only what brings them back to half of each. Each time
