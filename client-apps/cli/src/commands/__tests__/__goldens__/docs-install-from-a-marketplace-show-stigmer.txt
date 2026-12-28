@@ -1,4 +1,4 @@
-✓ Marketplace 'stigmer' offers 523 plugins
+✓ Marketplace 'stigmer' offers 525 plugins
 
 Marketplace:
   Name           stigmer
@@ -201,6 +201,7 @@ Sign in with your Connecteam account and approve access. You can disconnect at a
   - glassnode@1.0.0  Look up the crypto assets and metrics Glassnode covers, read metric metadata, and fetch on-chain and market metrics for one or many assets.
   - gleap@1.0.0  Triage tickets and reply to customers, manage contacts and CRM pipelines, write help center articles, and run surveys, emails, and outbound messages in Gleap.
   - gloriads@1.0.0  Ask Grok about your Amazon Ads: spend, sales, ACOS, campaigns, keywords, search terms and rules across every marketplace.
+  - godaddy@1.0.0  Brainstorm domain names and check availability.
   - gong@1.0.0  Gong's hosted MCP server: account summaries, deal insights and call briefs from your Gong workspace. Sign in with your Gong account.
   - goodspace@1.0.0  Find people to hire or sell to: candidates and people at companies in one search, mainly in India. Results never include contact details; an email, mobile or resume is revealed only after you agree to the credit price, using your company's GoodSpace credits. Hiring teams can also see their own job mandates and applicants.
   - goony@1.0.0  Goony schedules tasks around your calendar. Ask Grok Bot to find free time, plan work before a deadline, or move a session when your plans change.
@@ -404,6 +405,7 @@ Sign in with your Connecteam account and approve access. You can disconnect at a
   - redocly@1.0.0  Write, lint, and document APIs with Redocly. Skills for Redocly CLI, lint rules, and Redocly docs projects, plus live search across the Redocly docs.
   - reelsbuilder@1.0.0  Plan, make, schedule and measure short-form video from a chat. Check campaign pacing and winning topics, find posts worth boosting, turn long videos into clips, add captions, and publish to your connected social accounts. Anything that publishes or spends tokens shows a preview first.
   - reland@1.0.0  Search rural properties for sale or lease in Brazil: farms, small farms and rural land. Compare two to four listings side by side, check the average asking price per hectare in a city or region, and get a link to list your own property. Results come from published Reland listings, with photo, price, area, city and a link to the full listing.
+  - releve-de-compte@1.0.0  Compare les produits bancaires proposés en France avec des chiffres à jour, en euros pour votre cas : livrets d'épargne, crédits immobiliers et à la consommation, assurance de prêt, frais d'assurance-vie et de PER, cartes bancaires. Les pages officielles des établissements sont relues en continu ; chaque offre porte la date de son relevé et le lien de sa source. Lecture seule, sans compte ni connexion, aucune donnée personnelle demandée. Indique aussi l'offre en tête d'un comparatif et le lien pour être prévenu gratuitement quand elle change.
   - repslog@1.0.0  Log and review work hours for Real Estate Professional Status (REPS) and short-term rental material participation.
   - revensi@1.0.0  Build your next AI agent from a blueprint.
   - ringcentral-chat@1.0.0  Read team chats and posts, send messages, and manage teams, tasks, and notes.

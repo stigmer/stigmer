@@ -1264,6 +1264,13 @@
       "digest": "b0ad24088e06a08af2a691080bd154288471189967c6ade45de95568ff7bea56"
     },
     {
+      "name": "godaddy",
+      "source": "cursor-plugins",
+      "path": "third_party/godaddy",
+      "licence": "LICENSE",
+      "digest": "92e6fe2e78844871b515b5f02168711e6317b1935290236d6c6a89576fc461a8"
+    },
+    {
       "name": "goodspace",
       "source": "cursor-plugins",
       "path": "third_party/goodspace",
@@ -2634,6 +2641,13 @@
       "path": "third_party/reland",
       "licence": "LICENSE",
       "digest": "6d671f50112c8cab0381d290c6aaf2bbc6e77a99188d583387d21704df6202cf"
+    },
+    {
+      "name": "releve-de-compte",
+      "source": "cursor-plugins",
+      "path": "third_party/releve-de-compte",
+      "licence": "LICENSE",
+      "digest": "474c1e1715d2f92a590425b64e7905fa56518d29cb684614ac82250f22978f4a"
     },
     {
       "name": "repslog",
