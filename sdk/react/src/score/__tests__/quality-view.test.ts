@@ -205,6 +205,16 @@ describe("evals by version", () => {
     expect(failedRunIdsOf(latestFinishedEvalByVersion([whole]))).toEqual([]);
   });
 
+  it("takes a plugin's failed case's reason from that plugin's cases in the run read whole", () => {
+    const whole = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "a", score: 0 }] }], { id: "plugged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 1 }] }] });
+    whole.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!.tries[0]!.failure = "looked up the wrong vendor";
+    const results = withReasonsFrom(latestFinishedEvalByVersion([asListed(whole)]), new Map([["plugged", whole]]));
+    expect(results.get("v")?.cases.map((result) => [result.set, result.caseName, result.why])).toEqual([
+      ["agent", "a", ""],
+      ["plugin", "a", "looked up the wrong vendor"],
+    ]);
+  });
+
   it("keeps the previous grade when a retry has no graded attempts", () => {
     const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
     const retry = agentEvalRunWith(cases, { id: "retry", version: "v" });
