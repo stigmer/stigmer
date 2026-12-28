@@ -176,6 +176,7 @@ import { openedCallResults } from "../support/src/chat-timeline.ts";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
 import {
   DOOR_APP_FOLDERS,
+  watchReactErrors,
   DOOR_REPLY,
   DOOR_TOOLS,
   NPM_REGISTRY,
@@ -834,6 +835,7 @@ async function main() {
     const videoDir = join(scratch, "video");
     const dana = await browser.newContext(args.keepFinished === "" ? {} : { viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } } });
     const page = await dana.newPage();
+    const checkReact = watchReactErrors(page);
     let videoPath;
     try {
       await page.goto(`${appUrl}${repo.signIn}`);
@@ -858,12 +860,14 @@ async function main() {
       }
       // Seen whole in the video before it ends.
       if (args.keepFinished !== "") await page.waitForTimeout(3_000);
+      checkReact();
     } catch (error) {
       // What the browser saw, for the reader of a red walk: the page's address, its words and a picture.
       const shot = join(scratch, "browser-failure.png");
       await page.screenshot({ path: shot, fullPage: true }).catch(() => undefined);
       const words = await page.locator("body").innerText().catch(() => "");
       log(`the browser was at ${page.url()} (picture: ${shot}; the app's output: ${join(scratch, "app.log")}); it read: ${words.replace(/\s+/g, " ").slice(0, 400)}`);
+      checkReact();
       throw error;
     } finally {
       const video = page.video();

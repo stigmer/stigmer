@@ -1026,3 +1026,20 @@ export function freePort() {
     });
   });
 }
+
+/** Keep the first React failure, even if a later chat assertion times out. */
+export function watchReactErrors(page) {
+  let first;
+  function record(text) {
+    if (/\breact(?:dom)?\b|hydrat(?:e|ion|ing)|cannot be a descendant of|validateDOMNesting/i.test(text)) {
+      first ??= text;
+    }
+  }
+  page.on("console", (message) => {
+    if (message.type() === "error") record(message.text());
+  });
+  page.on("pageerror", (error) => record(error.message));
+  return () => {
+    if (first !== undefined) throw new Error(`React error in the app: ${first}`);
+  };
+}
