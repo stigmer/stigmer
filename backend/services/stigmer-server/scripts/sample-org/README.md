@@ -1,29 +1,63 @@
 # The sample organization
 
-A development tool. It fills a running Stigmer with a fictional company, Acme, as the agent screens' design tells it, so every drawn state can be opened on a real server beside its drawing: the ledger reviewer with its eight versions saved by different people, its eval cases and test runs, the answers that need a look, a month of graded conversations, its chat link, Slack and routines. Then it prints a checklist: for every state, where to open it, as whom, and the numbers it must show, each read back from the server.
+A development tool. It fills a running Stigmer with a fictional company, Acme,
+as the agent screens' design tells it, so every drawn state can be opened on a
+real server beside its drawing: the ledger reviewer with its eight versions
+saved by different people, its eval cases and test runs, the answers that need a
+look, a month of graded conversations, its chat link, Slack and routines. Then
+it prints a checklist: for every state, where to open it, as whom, and the
+numbers it must show, each read back from the server.
 
-It needs a Stigmer that signs people in and holds several organizations. The whole story needs the cloud edition: invitations, organization provider keys and per-resource grants (Grace saving a version of the agent Ada made) are the cloud's. This library composed with no edition unit and a sign-in issuer holds the structure too, where the seeder gives roles directly and leaves the keys out, but there only an agent's maker or an admin may save its versions, which is how its own test arranges the people (`__tests__/structure.composed.test.ts`). The shipped open-source server holds one organization and refuses the second.
+It needs a Stigmer that signs people in and holds several organizations. The
+whole story needs the cloud edition: invitations, organization provider keys and
+per-resource grants (Grace saving a version of the agent Ada made) are the
+cloud's. This library composed with no edition unit and a sign-in issuer holds
+the structure too, where the seeder gives roles directly and leaves the keys
+out, but there only an agent's maker or an admin may save its versions, which is
+how its own test arranges the people (`__tests__/structure.composed.test.ts`).
+The shipped open-source server holds one organization and refuses the second.
 
 ## The four organizations
 
-| Slug | What it shows |
-| --- | --- |
-| `acme` | The story as drawn: the agents list, the ledger reviewer (Versions, Where it runs, and Quality's "a version went worse"), the variance reporter, the library. |
+| Slug       | What it shows                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `acme`     | The story as drawn: the agents list, the ledger reviewer (Versions, Where it runs, and Quality's "a version went worse"), the variance reporter, the library.      |
 | `acme-lab` | One agent per other Quality state that needs its own history, named for the state ("Ledger reviewer, judge has no key"), so its list reads as a table of contents. |
-| `globex` | Acme's child organization, which the ledger reviewer is shared with, and its own agent that uses it. |
-| `acme-new` | No agents: the empty list, and the first agent made live. |
+| `globex`   | Acme's child organization, which the ledger reviewer is shared with, and its own agent that uses it.                                                               |
+| `acme-new` | No agents: the empty list, and the first agent made live.                                                                                                          |
 
-Every organization is made with the label `sample-org: "true"`; the store phase refuses any organization without it, or with another slug.
+Every organization is made with the label `sample-org: "true"`; the store phase
+refuses any organization without it, or with another slug.
 
 ## What it writes, and through what
 
-1. **The API** (`structure.ts`, `api.ts`): the organizations, members and roles, provider keys, the library (skills, plugins, environments, a vault), every agent and each of its versions applied by the person who saved it, tags, visibility, channels and routines, each agent's judge settings and eval cases. Each person signs in with their own token, so every row is made by the person the record says made it.
-2. **Live acts** (`looks.ts`, `evals.ts`): every answer that needs a look is a real conversation, and every eval run is run for real, because each of those rows carries its own permission record on the cloud. With `--fixtures`, every model call is scripted first (`fixtures.ts`), each answer queued with the request it answers, so tool calls, checks, judge verdicts and eval results come out as the record says. Without it, whatever model the stack has answers, and the checklist shows what really happened.
-3. **The store** (`store.ts`, `history.ts`), with `--database`: refuses unless the database's schema version is this source's chain head. It moves every agent's versions, place, conversation and eval run to its record day; writes the history that is only counted (past weeks of runs and grades, "thousands", "too many to count"), each with no session, so no permission-checked list offers it and the quality report counts it; and sets each judge's stored month.
+1. **The API** (`structure.ts`, `api.ts`): the organizations, members and roles,
+   provider keys, the library (skills, plugins, environments, a vault), every
+   agent and each of its versions applied by the person who saved it, tags,
+   visibility, channels and routines, each agent's judge settings and eval
+   cases. Each person signs in with their own token, so every row is made by the
+   person the record says made it.
+2. **Live acts** (`looks.ts`, `evals.ts`): every answer that needs a look is a
+   real conversation, and every eval run is run for real, because each of those
+   rows carries its own permission record on the cloud. With `--fixtures`, every
+   model call is scripted first (`fixtures.ts`), each answer queued with the
+   request it answers, so tool calls, checks, judge verdicts and eval results
+   come out as the record says. Without it, whatever model the stack has
+   answers, and the checklist shows what really happened.
+3. **The store** (`store.ts`, `history.ts`), with `--database`: refuses unless
+   the database's schema version is this source's chain head. It moves every
+   agent's versions, place, conversation and eval run to its record day; writes
+   the history that is only counted (past weeks of runs and grades, "thousands",
+   "too many to count"), each with no session, so no permission-checked list
+   offers it and the quality report counts it; and sets each judge's stored
+   month.
 
-The record's clock (2026-07-20 11:00 UTC) lands on `--now` (default: now), shifted in whole days, so "3 days ago" and the 30-day window read as drawn. Weekdays move with the shift.
+The record's clock (2026-07-20 11:00 UTC) lands on `--now` (default: now),
+shifted in whole days, so "3 days ago" and the 30-day window read as drawn.
+Weekdays move with the shift.
 
-Every step finds what an earlier run made: a second `seed` adds nothing, and `redate` is a seed that only moves the dates.
+Every step finds what an earlier run made: a second `seed` adds nothing, and
+`redate` is a seed that only moves the dates.
 
 ## Running it
 
@@ -33,25 +67,42 @@ make sample-org SAMPLE_ORG_ARGS="redate --people <file> --database <url> [--now 
 make sample-org SAMPLE_ORG_ARGS="check --people <file>"
 ```
 
-`--api <url>` overrides the people file's API address; `--scene <agent slug>` limits the live acts to one scene's agent, for a retake.
+`--api <url>` overrides the people file's API address; `--scene <agent slug>`
+makes only that scene's missing conversations and eval runs, for a retake; every
+other scene's are still found, so the store phase dates them all.
 
-The people file is JSON, readable by its owner only (the seeder refuses it otherwise), and never committed:
+The people file is JSON, readable by its owner only (the seeder refuses it
+otherwise), and never committed:
 
 ```json
 {
   "api": "http://127.0.0.1:21020",
   "fixtures": "http://127.0.0.1:51297",
   "providerKeys": { "anthropic": "…", "openai": "…" },
-  "people": { "ada": { "email": "…", "token": "…" }, "grace": { "email": "…", "token": "…" } }
+  "people": {
+    "ada": { "email": "…", "token": "…" },
+    "grace": { "email": "…", "token": "…" }
+  }
 }
 ```
 
-It holds a token for every person in `record/agents.ts` `PEOPLE`. A stack that makes this file for its own people does so outside this repository.
+It holds a token for every person in `record/agents.ts` `PEOPLE`. A stack that
+makes this file for its own people does so outside this repository.
 
 ## The checklist
 
-`check` prints, per scene: its versions, its quality report for the drawn window (runs, runs with a problem, runs with no answer, each check, the judge, thumbs), the answers that need a look, its eval runs and where it runs, each as `ok` or `DIFF` with both numbers; then each organization's agent count, the states walked live from a state at rest or as their gallery picture, and every way the stack differs from the drawing (`scenes.ts`, `STACK_DIFFERENCES` and each scene's `differs`). It exits non-zero when any line differs.
+`check` prints, per scene: its versions, its quality report for the drawn window
+(runs, runs with a problem, runs with no answer, each check, the judge, thumbs),
+the answers that need a look, its eval runs and where it runs, each as `ok` or
+`DIFF` with both numbers; then each organization's agent count, the states
+walked live from a state at rest or as their gallery picture, and every way the
+stack differs from the drawing (`scenes.ts`, `STACK_DIFFERENCES` and each
+scene's `differs`). It exits non-zero when any line differs.
 
 ## Tests
 
-`__tests__/` holds the record's sums against the design's own (`__fixtures__/page-sums.json`, read once from the approved design), the expected report for every Quality state, the archives as the server's readers read them, the scripted eval tries, and the store phase against Postgres (`TEST_DATABASE_URL`). They run in the package's suite.
+`__tests__/` holds the record's sums against the design's own
+(`__fixtures__/page-sums.json`, read once from the approved design), the
+expected report for every Quality state, the archives as the server's readers
+read them, the scripted eval tries, and the store phase against Postgres
+(`TEST_DATABASE_URL`). They run in the package's suite.

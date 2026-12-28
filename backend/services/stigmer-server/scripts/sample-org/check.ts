@@ -25,35 +25,78 @@ import { tooManyBulk } from "./history.js";
 import type { Signers } from "./people.js";
 import { manyPlaces, WPLACES, type RecordPlace } from "./record/places.js";
 import { world } from "./record/quality.js";
-import { GALLERY_ONLY, SCENES, STACK_DIFFERENCES, WALKED_LIVE, type Scene } from "./scenes.js";
+import {
+  GALLERY_ONLY,
+  SCENES,
+  STACK_DIFFERENCES,
+  WALKED_LIVE,
+  type Scene,
+} from "./scenes.js";
 import type { Structure } from "./structure.js";
 
 type Say = (line: string) => void;
 
 /** Each version story's number of versions. */
-export const VERSIONS: Readonly<Record<Scene["versions"], number>> = { eight: 8, seven: 7, twelve: 12, one: 1, sixty: 60, variance: 1 };
+export const VERSIONS: Readonly<Record<Scene["versions"], number>> = {
+  eight: 8,
+  seven: 7,
+  twelve: 12,
+  one: 1,
+  sixty: 60,
+  variance: 1,
+};
 
 /** The report's summary flattened to the expectation's shape, metrics of several evaluator versions added together. */
 function summaryOf(total: QualitySummary | undefined): ReportExpectation {
-  const metrics: Record<string, { passed: number; failed: number; notGraded: number; pending: number; criteria: Record<string, { passed: number; failed: number; notApplicable: number }> }> = {};
+  const metrics: Record<
+    string,
+    {
+      passed: number;
+      failed: number;
+      notGraded: number;
+      pending: number;
+      criteria: Record<
+        string,
+        { passed: number; failed: number; notApplicable: number }
+      >;
+    }
+  > = {};
   for (const m of total?.metrics ?? []) {
-    const into = (metrics[m.metric] ??= { passed: 0, failed: 0, notGraded: 0, pending: 0, criteria: {} });
+    const into = (metrics[m.metric] ??= {
+      passed: 0,
+      failed: 0,
+      notGraded: 0,
+      pending: 0,
+      criteria: {},
+    });
     into.passed += m.passed;
     into.failed += m.failed;
     into.notGraded += m.notGraded;
     into.pending += m.pending;
     for (const c of m.criteria) {
-      const cc = (into.criteria[c.name] ??= { passed: 0, failed: 0, notApplicable: 0 });
+      const cc = (into.criteria[c.name] ??= {
+        passed: 0,
+        failed: 0,
+        notApplicable: 0,
+      });
       cc.passed += c.passed;
       cc.failed += c.failed;
       cc.notApplicable += c.notApplicable;
     }
   }
-  return { runs: total?.runs ?? 0, flaggedRuns: total?.flaggedRuns ?? 0, failedRuns: total?.failedRuns ?? 0, metrics };
+  return {
+    runs: total?.runs ?? 0,
+    flaggedRuns: total?.flaggedRuns ?? 0,
+    failedRuns: total?.failedRuns ?? 0,
+    metrics,
+  };
 }
 
 /** Every number where the server and the record differ, as "name: server ≠ record". */
-export function differences(server: ReportExpectation, record: ReportExpectation): string[] {
+export function differences(
+  server: ReportExpectation,
+  record: ReportExpectation,
+): string[] {
   const out: string[] = [];
   const cmp = (name: string, a: number, b: number): void => {
     if (a !== b) out.push(`${name}: server ${a}, record ${b}`);
@@ -61,12 +104,24 @@ export function differences(server: ReportExpectation, record: ReportExpectation
   cmp("runs", server.runs, record.runs);
   cmp("runs with a problem", server.flaggedRuns, record.flaggedRuns);
   cmp("runs with no answer", server.failedRuns, record.failedRuns);
-  for (const name of new Set([...Object.keys(server.metrics), ...Object.keys(record.metrics)])) {
+  for (const name of new Set([
+    ...Object.keys(server.metrics),
+    ...Object.keys(record.metrics),
+  ])) {
     const s = server.metrics[name];
     const r = record.metrics[name];
-    for (const key of ["passed", "failed", "notGraded", "pending"] as const) cmp(`${name} ${key}`, s?.[key] ?? 0, r?.[key] ?? 0);
-    for (const c of new Set([...Object.keys(s?.criteria ?? {}), ...Object.keys(r?.criteria ?? {})])) {
-      for (const key of ["passed", "failed", "notApplicable"] as const) cmp(`${name} ${c} ${key}`, s?.criteria[c]?.[key] ?? 0, r?.criteria[c]?.[key] ?? 0);
+    for (const key of ["passed", "failed", "notGraded", "pending"] as const)
+      cmp(`${name} ${key}`, s?.[key] ?? 0, r?.[key] ?? 0);
+    for (const c of new Set([
+      ...Object.keys(s?.criteria ?? {}),
+      ...Object.keys(r?.criteria ?? {}),
+    ])) {
+      for (const key of ["passed", "failed", "notApplicable"] as const)
+        cmp(
+          `${name} ${c} ${key}`,
+          s?.criteria[c]?.[key] ?? 0,
+          r?.criteria[c]?.[key] ?? 0,
+        );
     }
   }
   return out;
@@ -76,18 +131,31 @@ export function differences(server: ReportExpectation, record: ReportExpectation
 function reads(r: ReportExpectation): string {
   const m = (name: string): string => {
     const x = r.metrics[name];
-    return x === undefined ? "none" : `${x.passed} passed, ${x.failed} failed${x.notGraded > 0 ? `, ${x.notGraded} not graded` : ""}${x.pending > 0 ? `, ${x.pending} waiting` : ""}`;
+    return x === undefined
+      ? "none"
+      : `${x.passed} passed, ${x.failed} failed${x.notGraded > 0 ? `, ${x.notGraded} not graded` : ""}${x.pending > 0 ? `, ${x.pending} waiting` : ""}`;
   };
   return `${r.runs} runs (${r.flaggedRuns} with a problem, ${r.failedRuns} with no answer); checks ${m("run-health")}; judge ${m("judge")}; thumbs ${r.metrics.feedback?.passed ?? 0} up, ${r.metrics.feedback?.failed ?? 0} down`;
 }
 
 /** The places an agent runs that the stack can make: chat links, Slack and routines (scenes.ts says why the others are left out). */
-function madePlaces(places: readonly RecordPlace[]): { channels: number; routines: number } {
-  return { channels: places.filter((p) => p.kind === "chat" || p.kind === "slack").length, routines: places.filter((p) => p.kind === "routine").length };
+function madePlaces(places: readonly RecordPlace[]): {
+  channels: number;
+  routines: number;
+} {
+  return {
+    channels: places.filter((p) => p.kind === "chat" || p.kind === "slack")
+      .length,
+    routines: places.filter((p) => p.kind === "routine").length,
+  };
 }
 
 /** Reads every scene back and prints the checklist; returns how many lines differ. */
-export async function checkSample(api: Signers, structure: Structure, say: Say): Promise<number> {
+export async function checkSample(
+  api: Signers,
+  structure: Structure,
+  say: Say,
+): Promise<number> {
   let bad = 0;
   const line = (ok: boolean, text: string): void => {
     if (!ok) bad++;
@@ -97,18 +165,25 @@ export async function checkSample(api: Signers, structure: Structure, say: Say):
     const key = `${scene.org}/${scene.slug}`;
     const orgId = structure.orgs[scene.org] ?? "";
     const agentId = structure.agents[key] ?? "";
-    say(`\n${scene.name}  (${scene.org}, /${scene.slug})  states: ${scene.states.join(", ")}`);
+    say(
+      `\n${scene.name}  (${scene.org}, /${scene.slug})  states: ${scene.states.join(", ")}`,
+    );
     for (const d of scene.differs) say(`  note ${d}`);
 
     const versions = await versionsOf(api, "ada", orgId, scene.slug);
-    line(versions.length === VERSIONS[scene.versions], `versions: ${versions.length} (record ${VERSIONS[scene.versions]})`);
+    line(
+      versions.length === VERSIONS[scene.versions],
+      `versions: ${versions.length} (record ${VERSIONS[scene.versions]})`,
+    );
 
     if (scene.world !== null) {
       const w = world(scene.world);
       const bulk = scene.world === "toomany" ? tooManyBulk() : [];
       const ask = async (days: number): Promise<ReportExpectation | string> => {
         try {
-          const report = await api.as("ada", ScoreQueryController).getAgentQualityReport({ org: orgId, agentId, days });
+          const report = await api
+            .as("ada", ScoreQueryController)
+            .getAgentQualityReport({ org: orgId, agentId, days });
           return summaryOf(report.total);
         } catch (error) {
           return `${Code[ConnectError.from(error).code]}: ${ConnectError.from(error).rawMessage}`;
@@ -116,71 +191,140 @@ export async function checkSample(api: Signers, structure: Structure, say: Say):
       };
       if (scene.world === "toomany") {
         const month = await ask(w.days);
-        line(typeof month === "string", `${w.days} days: refused as too many to count${typeof month === "string" ? ` (${month})` : ", but the server counted them"}`);
+        line(
+          typeof month === "string",
+          `${w.days} days: refused as too many to count${typeof month === "string" ? ` (${month})` : ", but the server counted them"}`,
+        );
         const week = await ask(7);
         const want = expectedReport(w, bulk, 7);
-        const diff = typeof week === "string" ? [week] : differences(week, want);
-        line(diff.length === 0, `7 days: ${reads(want)}${diff.length === 0 ? "" : ` | ${diff.join("; ")}`}`);
+        const diff =
+          typeof week === "string" ? [week] : differences(week, want);
+        line(
+          diff.length === 0,
+          `7 days: ${reads(want)}${diff.length === 0 ? "" : ` | ${diff.join("; ")}`}`,
+        );
       } else {
         const got = await ask(w.days);
         const want = expectedReport(w, bulk);
         const diff = typeof got === "string" ? [got] : differences(got, want);
-        line(diff.length === 0, `${w.days} days: ${reads(want)}${diff.length === 0 ? "" : ` | ${diff.join("; ")}`}`);
+        line(
+          diff.length === 0,
+          `${w.days} days: ${reads(want)}${diff.length === 0 ? "" : ` | ${diff.join("; ")}`}`,
+        );
       }
       if (scene.liveLooks) {
         // A conversation is its asker's own: each asker sees the answers they asked.
         const runs = new Set<string>();
         for (const asker of new Set(w.looks.map(askerOf))) {
-          const flaggedList = await api.as(asker, ScoreQueryController).listFlaggedByAgent({ org: orgId, agentId, days: w.days });
+          const flaggedList = await api
+            .as(asker, ScoreQueryController)
+            .listFlaggedByAgent({ org: orgId, agentId, days: w.days });
           for (const e of flaggedList.entries) runs.add(e.spec?.runId ?? "");
         }
-        line(runs.size === w.looks.length, `needs a look: ${runs.size} answers (record ${w.looks.length}: ${w.looks.map((l) => l.title).join("; ")})`);
+        line(
+          runs.size === w.looks.length,
+          `needs a look: ${runs.size} answers (record ${w.looks.length}: ${w.looks.map((l) => l.title).join("; ")})`,
+        );
       }
       if (scene.liveEvals) {
-        const runs = await api.as("ada", EvalRunQueryController).listByAgent({ agentId, pageSize: 100 });
+        const runs = await api
+          .as("ada", EvalRunQueryController)
+          .listByAgent({ agentId, pageSize: 100 });
         const want = w.ran.filter((r) => r.ended !== "failed").length;
-        line(runs.entries.length === want, `eval runs: ${runs.entries.length} (record ${want}, of which ${w.ran.length - want} could not start and are walked as pictures)`);
+        line(
+          runs.entries.length === want,
+          `eval runs: ${runs.entries.length} (record ${want}, of which ${w.ran.length - want} could not start and are walked as pictures)`,
+        );
         for (const run of w.ran.filter((r) => r.ended !== "failed")) {
-          const listed = runs.entries.find((e) => e.metadata?.labels[EVAL_RUN_LABEL] === `${scene.org}-${scene.slug}-${run.id}`);
+          const listed = runs.entries.find(
+            (e) =>
+              e.metadata?.labels[EVAL_RUN_LABEL] ===
+              `${scene.org}-${scene.slug}-${run.id}`,
+          );
           if (listed === undefined) {
             line(false, `  ${run.id} "${run.what}": not made`);
             continue;
           }
-          const got = await api.as("ada", EvalRunQueryController).get({ value: listed.metadata?.id ?? "" });
-          const cases = [...(got.status?.evals ?? []), ...(got.status?.plugins ?? [])].flatMap((e) => e.cases);
-          const plan = run.ended === "cost" || run.ended === "cancel" ? earlyPlan(run, w) : Object.entries(run.r).map(([name, result]) => ({ name, result }));
+          const got = await api
+            .as("ada", EvalRunQueryController)
+            .get({ value: listed.metadata?.id ?? "" });
+          const cases = [
+            ...(got.status?.evals ?? []),
+            ...(got.status?.plugins ?? []),
+          ].flatMap((e) => e.cases);
+          const plan =
+            run.ended === "cost" || run.ended === "cancel"
+              ? earlyPlan(run, w)
+              : Object.entries(run.r).map(([name, result]) => ({
+                  name,
+                  result,
+                }));
           const diffs: string[] = [];
           for (const { name, result } of plan) {
             const shown = w.tests[name]?.name ?? name;
-            const target = cases.find((c) => c.caseName === shown || c.path === shown)?.targets[0];
-            const passes = (target?.withPlugin?.tries ?? []).filter((t) => t.score === 1).length;
-            if (passes !== result[0]) diffs.push(`${shown} ${passes}/${result[1]} (record ${result[0]})`);
+            const target = cases.find(
+              (c) => c.caseName === shown || c.path === shown,
+            )?.targets[0];
+            const passes = (target?.withPlugin?.tries ?? []).filter(
+              (t) => t.score === 1,
+            ).length;
+            if (passes !== result[0])
+              diffs.push(
+                `${shown} ${passes}/${result[1]} (record ${result[0]})`,
+              );
             const without = run.without?.[name];
-            const passesWithout = (target?.withoutPlugin?.tries ?? []).filter((t) => t.score === 1).length;
-            if (without !== undefined && passesWithout !== without[0]) diffs.push(`${shown} without ${passesWithout} (record ${without[0]})`);
+            const passesWithout = (target?.withoutPlugin?.tries ?? []).filter(
+              (t) => t.score === 1,
+            ).length;
+            if (without !== undefined && passesWithout !== without[0])
+              diffs.push(
+                `${shown} without ${passesWithout} (record ${without[0]})`,
+              );
           }
-          line(diffs.length === 0, `  ${run.id} "${run.what}" on version ${run.v}: ${plan.map(({ name, result }) => `${w.tests[name]?.name ?? name} ${result[0]}/${result[1]}`).join(", ")}${diffs.length === 0 ? "" : ` | ${diffs.join("; ")}`}`);
+          line(
+            diffs.length === 0,
+            `  ${run.id} "${run.what}" on version ${run.v}: ${plan.map(({ name, result }) => `${w.tests[name]?.name ?? name} ${result[0]}/${result[1]}`).join(", ")}${diffs.length === 0 ? "" : ` | ${diffs.join("; ")}`}`,
+          );
         }
       }
     }
 
-    const drawn = scene.slug === "ledger-reviewer" ? Object.values(WPLACES) : scene.slug === "ledger-reviewer-many" ? Object.values(manyPlaces()) : [];
+    const drawn =
+      scene.slug === "ledger-reviewer"
+        ? Object.values(WPLACES)
+        : scene.slug === "ledger-reviewer-many"
+          ? Object.values(manyPlaces())
+          : [];
     if (drawn.length > 0) {
       const want = madePlaces(drawn);
-      const channels = await api.as("ada", ChannelQueryController).listByAgent({ agentId });
-      const routines = await api.as("ada", RoutineQueryController).listByAgent({ agentId });
-      line(channels.entries.length === want.channels && routines.entries.length === want.routines, `where it runs: ${channels.entries.length} channels, ${routines.entries.length} routines (record ${want.channels} and ${want.routines})`);
+      const channels = await api
+        .as("ada", ChannelQueryController)
+        .listByAgent({ agentId });
+      const routines = await api
+        .as("ada", RoutineQueryController)
+        .listByAgent({ agentId });
+      line(
+        channels.entries.length === want.channels &&
+          routines.entries.length === want.routines,
+        `where it runs: ${channels.entries.length} channels, ${routines.entries.length} routines (record ${want.channels} and ${want.routines})`,
+      );
     }
   }
 
   say("\nLists");
   const byOrg = new Map<string, number>();
-  for (const a of structure.applied) byOrg.set(a.key.split("/")[0] ?? "", (byOrg.get(a.key.split("/")[0] ?? "") ?? 0) + 1);
+  for (const a of structure.applied)
+    byOrg.set(
+      a.key.split("/")[0] ?? "",
+      (byOrg.get(a.key.split("/")[0] ?? "") ?? 0) + 1,
+    );
   for (const [orgSlug, orgId] of Object.entries(structure.orgs)) {
     let n = 0;
     let pageToken = "";
     do {
-      const page = await api.as("ada", AgentQueryController).list({ org: orgId, pageSize: 100, pageToken });
+      const page = await api
+        .as("ada", AgentQueryController)
+        .list({ org: orgId, pageSize: 100, pageToken });
       n += page.entries.length;
       pageToken = page.nextPageToken;
     } while (pageToken !== "");
@@ -196,6 +340,8 @@ export async function checkSample(api: Signers, structure: Structure, say: Say):
   say(`  ${GALLERY_ONLY.join(", ")}`);
   say("\nHow this stack differs from the drawing");
   for (const d of STACK_DIFFERENCES) say(`  note ${d}`);
-  say(`\n${bad === 0 ? "every line matches the record" : `${bad} lines differ from the record`}`);
+  say(
+    `\n${bad === 0 ? "every line matches the record" : `${bad} lines differ from the record`}`,
+  );
   return bad;
 }

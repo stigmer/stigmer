@@ -34,13 +34,27 @@ export class PeopleFileRefusal extends Error {}
 /** Reads and checks the people file: every record person present, and the file readable by its owner only. */
 export function readPeopleFile(path: string): PeopleFile {
   const mode = statSync(path).mode & 0o077;
-  if (mode !== 0) throw new PeopleFileRefusal(`${path} holds tokens and is readable by others (mode ${(statSync(path).mode & 0o777).toString(8)}); chmod 600 it`);
+  if (mode !== 0)
+    throw new PeopleFileRefusal(
+      `${path} holds tokens and is readable by others (mode ${(statSync(path).mode & 0o777).toString(8)}); chmod 600 it`,
+    );
   const raw = JSON.parse(readFileSync(path, "utf8")) as Partial<PeopleFile>;
   const people = raw.people ?? {};
-  const missing = Object.keys(PEOPLE).filter((key) => (people[key]?.token ?? "") === "");
-  if (missing.length > 0) throw new PeopleFileRefusal(`${path} has no token for ${missing.join(", ")}`);
-  if ((raw.api ?? "") === "") throw new PeopleFileRefusal(`${path} names no API address`);
-  return { api: raw.api ?? "", fixtures: raw.fixtures ?? "", providerKeys: raw.providerKeys ?? {}, people };
+  const missing = Object.keys(PEOPLE).filter(
+    (key) => (people[key]?.token ?? "") === "",
+  );
+  if (missing.length > 0)
+    throw new PeopleFileRefusal(
+      `${path} has no token for ${missing.join(", ")}`,
+    );
+  if ((raw.api ?? "") === "")
+    throw new PeopleFileRefusal(`${path} names no API address`);
+  return {
+    api: raw.api ?? "",
+    fixtures: raw.fixtures ?? "",
+    providerKeys: raw.providerKeys ?? {},
+    people,
+  };
 }
 
 /** A transport that signs every call as one person. */
@@ -67,7 +81,8 @@ export class Signers {
     let transport = this.transports.get(who);
     if (transport === undefined) {
       const person = this.file.people[who];
-      if (person === undefined) throw new PeopleFileRefusal(`the people file has no ${who}`);
+      if (person === undefined)
+        throw new PeopleFileRefusal(`the people file has no ${who}`);
       transport = personTransport(this.file.api, person.token);
       this.transports.set(who, transport);
     }

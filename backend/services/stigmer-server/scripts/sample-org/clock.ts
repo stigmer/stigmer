@@ -34,7 +34,9 @@ export interface SampleClock {
  * few hours ahead of it; the day, which every screen reads, is right.
  */
 export function sampleClock(now: Date): SampleClock {
-  const shiftDays = Math.round((midnight(now.getTime()) - midnight(RECORD_NOW)) / DAY);
+  const shiftDays = Math.round(
+    (midnight(now.getTime()) - midnight(RECORD_NOW)) / DAY,
+  );
   const shift = shiftDays * DAY;
   const at = (recordDay: string, time = "12:00"): Date => {
     const [h = 0, m = 0] = time.split(":").map(Number);

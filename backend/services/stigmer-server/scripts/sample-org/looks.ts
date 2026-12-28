@@ -1,7 +1,7 @@
 // The answers that need a look and can be opened: real conversations,
 // started through the API by the person who asked, on the version the
 // record says, so the cloud writes their permission records and the walk
-// can open them (G1). Each replaces one run of the record (the run with the
+// can open them. Each replaces one run of the record (the run with the
 // same version, checks, judge letters and thumbs), and the counted-only
 // history leaves that run out.
 //
@@ -20,7 +20,10 @@ import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/co
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
 import { ScoreCommandController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/command_pb";
-import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
+import {
+  ScoreSource,
+  ScoreState,
+} from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoringRuleCommandController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/command_pb";
 import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
@@ -28,15 +31,27 @@ import { SessionCommandController } from "@stigmer/apis/ai/stigmer/agentic/sessi
 import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
 
 import { FINANCE_VAULT, type Say } from "./api.js";
-import { anthropicAnswer, STRUCTURED_TOOL, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
+import {
+  anthropicAnswer,
+  STRUCTURED_TOOL,
+  type AnthropicBlock,
+  type ScriptedModel,
+} from "./fixtures.js";
 import type { Signers } from "./people.js";
-import { ASKS, RUNS, type RecordLook, type RecordRun } from "./record/quality.js";
+import {
+  ASKS,
+  RUNS,
+  type RecordLook,
+  type RecordRun,
+} from "./record/quality.js";
 
 /** The label a look's session carries, so a re-run finds it. */
 export const LOOK_LABEL = "sample-look";
 
 /** The record run each openable answer replaces: its version and its number among that version's runs. */
-export const LOOK_RUNS: Readonly<Record<string, readonly [version: number, index: number]>> = {
+export const LOOK_RUNS: Readonly<
+  Record<string, readonly [version: number, index: number]>
+> = {
   vendor: [7, 32],
   travel: [7, 22],
   june: [6, 16],
@@ -46,7 +61,8 @@ export const LOOK_RUNS: Readonly<Record<string, readonly [version: number, index
 export function lookRun(look: RecordLook): RecordRun {
   const [v, index] = LOOK_RUNS[look.id] ?? [0, -1];
   const run = RUNS.filter((r) => r.v === v)[index];
-  if (run === undefined) throw new Error(`the record has no run for the look ${look.id}`);
+  if (run === undefined)
+    throw new Error(`the record has no run for the look ${look.id}`);
   return run;
 }
 
@@ -57,41 +73,81 @@ export function askerOf(look: RecordLook): string {
 }
 
 /** The servers every sample conversation leaves out: the record's addresses answer nowhere. */
-export const UNREACHABLE_SERVERS = ["mcp__ledger", "mcp__banking", "mcp__plugin_ledger-tools_erp"] as const;
+export const UNREACHABLE_SERVERS = [
+  "mcp__ledger",
+  "mcp__banking",
+  "mcp__plugin_ledger-tools_erp",
+] as const;
 
 /** A step that works in the agent's own computer and finds nothing: a Glob. */
-const glob = (id: string, pattern: string): AnthropicBlock => ({ type: "tool_use", id, name: "Glob", input: { pattern } });
+const glob = (id: string, pattern: string): AnthropicBlock => ({
+  type: "tool_use",
+  id,
+  name: "Glob",
+  input: { pattern },
+});
 
 /** Each look's rounds: the tool calls before its closing text, and the closing text. */
-function roundsOf(look: RecordLook, tag: string, run: RecordRun): { readonly calls: AnthropicBlock[]; readonly close: string } {
+function roundsOf(
+  look: RecordLook,
+  tag: string,
+  run: RecordRun,
+): { readonly calls: AnthropicBlock[]; readonly close: string } {
   const id = (k: number): string => `toolu_${tag}_${k}`;
   if (look.id === "vendor") {
     return {
       calls: [glob(id(1), "ledger/2026-07/*.csv")],
-      close: "July's vendor credits:\n\n| Vendor | Credit | Month |\n|---|---|---|\n| Meridian Supplies | $1,240.00 | July (invoice dated July 3) |\n| Northwind Freight | $310.50 | July |\n\nBoth belong in July.",
+      close:
+        "July's vendor credits:\n\n| Vendor | Credit | Month |\n|---|---|---|\n| Meridian Supplies | $1,240.00 | July (invoice dated July 3) |\n| Northwind Freight | $310.50 | July |\n\nBoth belong in July.",
     };
   }
   if (look.id === "travel") {
     // Six steps that work, then the record's failed one: the ERP lookup, whose server this conversation leaves out.
-    const calls = ["travel/2026-07/*.csv", "receipts/hotel/*", "receipts/air/*", "cards/2026-07/*", "policy/travel*", "notes/*"].map((p, k) => glob(id(k + 1), p));
-    calls.push({ type: "tool_use", id: id(7), name: "mcp__plugin_ledger-tools_erp__lookup_vendor", input: { vendor: "Hotel Lumen" } });
-    return { calls, close: "Two things stand out: Hotel Lumen shows twice for the same night ($412 each), and one taxi fare has no receipt. I couldn't look the hotel up in the ERP." };
+    const calls = [
+      "travel/2026-07/*.csv",
+      "receipts/hotel/*",
+      "receipts/air/*",
+      "cards/2026-07/*",
+      "policy/travel*",
+      "notes/*",
+    ].map((p, k) => glob(id(k + 1), p));
+    calls.push({
+      type: "tool_use",
+      id: id(7),
+      name: "mcp__plugin_ledger-tools_erp__lookup_vendor",
+      input: { vendor: "Hotel Lumen" },
+    });
+    return {
+      calls,
+      close:
+        "Two things stand out: Hotel Lumen shows twice for the same night ($412 each), and one taxi fare has no receipt. I couldn't look the hotel up in the ERP.",
+    };
   }
   void run;
   return {
     calls: [glob(id(1), "ledger/2026-06/*.csv")],
-    close: "Before I write it up: would you like the report laid out by account, or by vendor?",
+    close:
+      "Before I write it up: would you like the report laid out by account, or by vendor?",
   };
 }
 
 /** The judge's verdict for a record run's four letters, with the look's own reason on the question it fails: the structured output the judge run must deliver. */
-function verdictOf(look: RecordLook, letters: string): Record<string, { readonly result: string; readonly reason: string }> {
-  const said = (name: string): string | undefined => look.why.find((w) => w[0] === "judge" && w[1] === name)?.[2];
-  const result = (c: string): string => (c === "f" ? "failed" : c === "n" ? "not_applicable" : "passed");
+function verdictOf(
+  look: RecordLook,
+  letters: string,
+): Record<string, { readonly result: string; readonly reason: string }> {
+  const said = (name: string): string | undefined =>
+    look.why.find((w) => w[0] === "judge" && w[1] === name)?.[2];
+  const result = (c: string): string =>
+    c === "f" ? "failed" : c === "n" ? "not_applicable" : "passed";
   return Object.fromEntries(
     ASKS.map(([name, , question], i) => {
       const c = letters[i] ?? "n";
-      const reason = said(name) ?? (c === "n" ? "The request gave this no occasion." : `Yes: ${question.toLowerCase()}`);
+      const reason =
+        said(name) ??
+        (c === "n"
+          ? "The request gave this no occasion."
+          : `Yes: ${question.toLowerCase()}`);
       return [name, { result: result(c), reason }];
     }),
   );
@@ -104,56 +160,119 @@ export interface SeededLook {
   readonly sessionId: string;
 }
 
-const TERMINAL = new Set([RunPhase.RUN_COMPLETED, RunPhase.RUN_FAILED, RunPhase.RUN_CANCELLED, RunPhase.RUN_TERMINATED]);
+const TERMINAL = new Set([
+  RunPhase.RUN_COMPLETED,
+  RunPhase.RUN_FAILED,
+  RunPhase.RUN_CANCELLED,
+  RunPhase.RUN_TERMINATED,
+]);
 
-async function awaitTerminal(api: Signers, who: string, runId: string): Promise<RunPhase> {
+async function awaitTerminal(
+  api: Signers,
+  who: string,
+  runId: string,
+): Promise<RunPhase> {
   const deadline = Date.now() + 240_000;
   for (;;) {
     const run = await api.as(who, RunQueryController).get({ value: runId });
     const phase = run.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
     if (TERMINAL.has(phase)) {
-      if (phase !== RunPhase.RUN_COMPLETED) throw new Error(`the run ${runId} ended ${RunPhase[phase]}: ${run.status?.error ?? ""}`);
+      if (phase !== RunPhase.RUN_COMPLETED)
+        throw new Error(
+          `the run ${runId} ended ${RunPhase[phase]}: ${run.status?.error ?? ""}`,
+        );
       return phase;
     }
-    if (Date.now() > deadline) throw new Error(`the run ${runId} did not end in four minutes (${RunPhase[phase]})`);
+    if (Date.now() > deadline)
+      throw new Error(
+        `the run ${runId} did not end in four minutes (${RunPhase[phase]})`,
+      );
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
 }
 
-async function awaitScore(api: Signers, who: string, runId: string, source: ScoreSource): Promise<void> {
+async function awaitScore(
+  api: Signers,
+  who: string,
+  runId: string,
+  source: ScoreSource,
+): Promise<void> {
   const deadline = Date.now() + 240_000;
   for (;;) {
-    const scores = await api.as(who, ScoreQueryController).listByRun({ runId, pageSize: 50 });
+    const scores = await api
+      .as(who, ScoreQueryController)
+      .listByRun({ runId, pageSize: 50 });
     // A judge first writes a pending score and replaces it with its verdict: only the verdict is waited for.
-    if (scores.entries.some((s) => s.spec?.source === source && s.status?.state !== ScoreState.pending)) return;
-    if (Date.now() > deadline) throw new Error(`the run ${runId} got no ${ScoreSource[source]} score in four minutes`);
+    if (
+      scores.entries.some(
+        (s) =>
+          s.spec?.source === source && s.status?.state !== ScoreState.pending,
+      )
+    )
+      return;
+    if (Date.now() > deadline)
+      throw new Error(
+        `the run ${runId} got no ${ScoreSource[source]} score in four minutes`,
+      );
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
 }
 
 /** Switches the agent's judge on for every run, or off. */
-async function judgeEvery(api: Signers, ruleId: string, on: boolean): Promise<void> {
-  const rule = await api.as("ada", ScoringRuleQueryController).get({ value: ruleId });
-  if (rule.spec === undefined) throw new Error(`the scoring rule ${ruleId} has no spec`);
+async function judgeEvery(
+  api: Signers,
+  ruleId: string,
+  on: boolean,
+): Promise<void> {
+  const rule = await api
+    .as("ada", ScoringRuleQueryController)
+    .get({ value: ruleId });
+  if (rule.spec === undefined)
+    throw new Error(`the scoring rule ${ruleId} has no spec`);
   rule.spec.enabled = on;
   rule.spec.sampleRate = 1;
-  await api.as("ada", ScoringRuleCommandController).update({ resource: rule, updateMask: { paths: ["spec.enabled", "spec.sample_rate"] } });
+  await api
+    .as("ada", ScoringRuleCommandController)
+    .update({
+      resource: rule,
+      updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
+    });
 }
 
 /** Puts the agent's judge back as the record draws it. */
-export async function restoreJudge(api: Signers, ruleId: string, on: boolean, rate: number): Promise<void> {
-  const rule = await api.as("ada", ScoringRuleQueryController).get({ value: ruleId });
-  if (rule.spec === undefined) throw new Error(`the scoring rule ${ruleId} has no spec`);
+export async function restoreJudge(
+  api: Signers,
+  ruleId: string,
+  on: boolean,
+  rate: number,
+): Promise<void> {
+  const rule = await api
+    .as("ada", ScoringRuleQueryController)
+    .get({ value: ruleId });
+  if (rule.spec === undefined)
+    throw new Error(`the scoring rule ${ruleId} has no spec`);
   rule.spec.enabled = on;
   rule.spec.sampleRate = 1 / rate;
-  await api.as("ada", ScoringRuleCommandController).update({ resource: rule, updateMask: { paths: ["spec.enabled", "spec.sample_rate"] } });
+  await api
+    .as("ada", ScoringRuleCommandController)
+    .update({
+      resource: rule,
+      updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
+    });
 }
 
 /** One scene's openable answers, each made unless its labelled session exists; with `make` false, only those found. */
 export async function seedLooks(
   api: Signers,
   model: ScriptedModel | null,
-  scene: { readonly orgId: string; readonly slug: string; readonly agentId: string; readonly hashes: readonly string[]; readonly ruleId: string; readonly tag: string },
+  scene: {
+    readonly orgId: string;
+    readonly slug: string;
+    readonly agentId: string;
+    readonly hashes: readonly string[];
+    readonly ruleId: string;
+    readonly tag: string;
+  },
   looks: readonly RecordLook[],
   say: Say,
   make = true,
@@ -163,10 +282,14 @@ export async function seedLooks(
     const label = `${scene.tag}-${look.id}`;
     const asker = askerOf(look);
     // A conversation is its asker's own: even an admin's list leaves it out, so the asker looks for it.
-    const existing = await api.as(asker, SessionQueryController).list({ org: scene.orgId, labels: { [LOOK_LABEL]: label }, pageSize: 5 });
+    const existing = await api
+      .as(asker, SessionQueryController)
+      .list({ org: scene.orgId, labels: { [LOOK_LABEL]: label }, pageSize: 5 });
     const prior = existing.entries[0];
     if (prior !== undefined) {
-      const runs = await api.as(asker, RunQueryController).listBySession({ sessionId: prior.metadata?.id ?? "", pageSize: 5 });
+      const runs = await api
+        .as(asker, RunQueryController)
+        .listBySession({ sessionId: prior.metadata?.id ?? "", pageSize: 5 });
       const runId = runs.entries[0]?.metadata?.id ?? "";
       if (runId !== "") {
         out.push({ look, runId, sessionId: prior.metadata?.id ?? "" });
@@ -180,29 +303,73 @@ export async function seedLooks(
     if (model !== null) {
       // An answer an earlier act left queued would be taken by this conversation's first request like it.
       await model.reset();
-      const { calls, close } = roundsOf(look, label.replace(/[^a-z0-9]/g, "_"), run);
+      const { calls, close } = roundsOf(
+        look,
+        label.replace(/[^a-z0-9]/g, "_"),
+        run,
+      );
       const ask = look.ask;
       for (let k = 0; k <= calls.length; k++) {
-        const after = k === 0 ? [] : [`toolu_${label.replace(/[^a-z0-9]/g, "_")}_${k}`];
-        const next = k < calls.length ? `toolu_${label.replace(/[^a-z0-9]/g, "_")}_${k + 1}` : "";
+        const after =
+          k === 0 ? [] : [`toolu_${label.replace(/[^a-z0-9]/g, "_")}_${k}`];
+        const next =
+          k < calls.length
+            ? `toolu_${label.replace(/[^a-z0-9]/g, "_")}_${k + 1}`
+            : "";
         const block = calls[k];
         await model.enqueue(
-          anthropicAnswer(`${label}_${k}`, block === undefined ? [{ type: "text", text: close }] : [block], {
-            contains: [ask, ...after],
-            excludes: [ASKS[3]?.[0] ?? "asked-when-unclear", ...(next === "" ? [] : [next])],
-          }),
+          anthropicAnswer(
+            `${label}_${k}`,
+            block === undefined ? [{ type: "text", text: close }] : [block],
+            {
+              contains: [ask, ...after],
+              excludes: [
+                ASKS[3]?.[0] ?? "asked-when-unclear",
+                ...(next === "" ? [] : [next]),
+              ],
+            },
+          ),
         );
       }
-      if (judged) await model.enqueue(anthropicAnswer(`${label}_judge`, [{ type: "tool_use", id: `toolu_${label}_judge`, name: STRUCTURED_TOOL, input: verdictOf(look, run.j ?? "") }], { contains: [ask, ASKS[3]?.[0] ?? "asked-when-unclear"] }));
+      if (judged)
+        await model.enqueue(
+          anthropicAnswer(
+            `${label}_judge`,
+            [
+              {
+                type: "tool_use",
+                id: `toolu_${label}_judge`,
+                name: STRUCTURED_TOOL,
+                input: verdictOf(look, run.j ?? ""),
+              },
+            ],
+            { contains: [ask, ASKS[3]?.[0] ?? "asked-when-unclear"] },
+          ),
+        );
     }
     const session = await api.as(asker, SessionCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "Session",
-      metadata: { org: scene.orgId, name: look.title, labels: { [LOOK_LABEL]: label } },
+      metadata: {
+        org: scene.orgId,
+        name: look.title,
+        labels: { [LOOK_LABEL]: label },
+      },
       spec: {
-        agentRef: { org: scene.orgId, kind: ApiResourceKind.agent, slug: scene.slug, version: scene.hashes[look.v - 1] ?? "" },
+        agentRef: {
+          org: scene.orgId,
+          kind: ApiResourceKind.agent,
+          slug: scene.slug,
+          version: scene.hashes[look.v - 1] ?? "",
+        },
         subject: look.title,
-        vaults: [{ org: scene.orgId, kind: ApiResourceKind.vault, slug: FINANCE_VAULT }],
+        vaults: [
+          {
+            org: scene.orgId,
+            kind: ApiResourceKind.vault,
+            slug: FINANCE_VAULT,
+          },
+        ],
       },
     });
     const sessionId = session.metadata?.id ?? "";
@@ -210,7 +377,11 @@ export async function seedLooks(
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "Run",
       metadata: { org: scene.orgId, name: look.title },
-      spec: { message: look.ask, disallowedTools: [...UNREACHABLE_SERVERS], target: { case: "sessionId", value: sessionId } },
+      spec: {
+        message: look.ask,
+        disallowedTools: [...UNREACHABLE_SERVERS],
+        target: { case: "sessionId", value: sessionId },
+      },
     });
     const runId = made.metadata?.id ?? "";
     await awaitTerminal(api, asker, runId);
@@ -224,13 +395,21 @@ export async function seedLooks(
           apiVersion: "agentic.stigmer.ai/v1",
           kind: "Score",
           metadata: { org: scene.orgId },
-          spec: { runId, metric: "feedback", source: ScoreSource.human, value: { case: "passed", value: false }, comment: said },
+          spec: {
+            runId,
+            metric: "feedback",
+            source: ScoreSource.human,
+            value: { case: "passed", value: false },
+            comment: said,
+          },
         });
       } catch (error) {
         if (ConnectError.from(error).code !== Code.AlreadyExists) throw error;
       }
     }
-    say(`made the conversation "${look.title}" on ${scene.slug} version ${look.v}`);
+    say(
+      `made the conversation "${look.title}" on ${scene.slug} version ${look.v}`,
+    );
     out.push({ look, runId, sessionId });
   }
   return out;

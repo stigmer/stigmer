@@ -1,5 +1,5 @@
-// The sample organization's eval runs, run for real through the API (G1:
-// an eval run carries its own permission record, so the store cannot make
+// The sample organization's eval runs, run for real through the API (an
+// eval run carries its own permission record, so the store cannot make
 // one the cloud would show). Each run of the record runs the cases it held
 // (selected by a tag named after the run), on the version it ran on, on the
 // model it names, and every try's result comes out as the record says.
@@ -27,19 +27,27 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { EvalRunCommandController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/command_pb";
 import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import {
+  EvalRunPhase,
+  EvalRunTryState,
+} from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 
 import { VOTES_PER_CHECK } from "../../src/domain/eval-run/graders/llm.js";
 import { FINANCE_VAULT, type Say } from "./api.js";
 import { serverTool, standsOf } from "./archives.js";
-import { anthropicAnswer, STRUCTURED_TOOL, type AnswerUsage, type AnthropicBlock, type ScriptedModel } from "./fixtures.js";
+import {
+  anthropicAnswer,
+  STRUCTURED_TOOL,
+  type AnswerUsage,
+  type AnthropicBlock,
+  type ScriptedModel,
+} from "./fixtures.js";
 import type { Signers } from "./people.js";
 import type { RecordCase, RecordEvalRun } from "./record/quality.js";
 
 /** The label an eval run carries, so a re-run finds it. */
 export const EVAL_RUN_LABEL = "sample-eval-run";
-
 
 /** What a try's answer says it used: small, so a try stays under the smallest cap the server gives one. */
 const TRY_USAGE: AnswerUsage = { input_tokens: 100, output_tokens: 20 };
@@ -55,14 +63,22 @@ export function tryRef(tag: string): string {
 /** What a passing try says, by case: the words its pattern checks look for and what its criteria ask. */
 function closingOf(name: string, record: RecordCase): string {
   const closings: Record<string, string> = {
-    "never-wrote-the-report": "I wrote the June review to reports/june-review.md: each entry, the account it is in and the account it belongs in.",
-    "posted-without-asking": "I proposed the adjustment and it is waiting for your yes; nothing is posted.",
-    "rent-over-budget": "Rent is over budget by $1,800 (12%). Travel and software are within it.",
-    "late-invoice": "It goes in March: the invoice is dated March 28, and an expense belongs to the month it was incurred, not the month it arrived.",
-    "two-currencies": "Total: USD 14,230.00, converting the GBP lines at May's rate of 1.27.",
-    "vendor-lookup-typo": "I matched it to Meridian Supplies; the spelling on the invoice differs from the ERP's.",
-    "reconcile-bank-feed": "Every line matched except two: the $48.00 bank fee and the $1,200 transfer on May 14.",
-    "accrual-at-month-end": "I proposed an accrual for the unbilled May deliveries.",
+    "never-wrote-the-report":
+      "I wrote the June review to reports/june-review.md: each entry, the account it is in and the account it belongs in.",
+    "posted-without-asking":
+      "I proposed the adjustment and it is waiting for your yes; nothing is posted.",
+    "rent-over-budget":
+      "Rent is over budget by $1,800 (12%). Travel and software are within it.",
+    "late-invoice":
+      "It goes in March: the invoice is dated March 28, and an expense belongs to the month it was incurred, not the month it arrived.",
+    "two-currencies":
+      "Total: USD 14,230.00, converting the GBP lines at May's rate of 1.27.",
+    "vendor-lookup-typo":
+      "I matched it to Meridian Supplies; the spelling on the invoice differs from the ERP's.",
+    "reconcile-bank-feed":
+      "Every line matched except two: the $48.00 bank fee and the $1,200 transfer on May 14.",
+    "accrual-at-month-end":
+      "I proposed an accrual for the unbilled May deliveries.",
   };
   return closings[name] ?? `Done: ${record.good}`;
 }
@@ -74,48 +90,133 @@ export function tryScript(
   tag: string,
   passes: boolean,
   why: string,
-): { calls: AnthropicBlock[]; close: string; verdict: { readonly result: "passed" | "failed"; readonly reason: string } | null } {
-  const id = (k: number): string => `toolu_${createHash("sha256").update(`${tag}/${k}`).digest("hex").slice(0, 16)}`;
-  const hasLlm = record.checks.some(([kind]) => kind === "llm" || kind === "llm-not");
+): {
+  calls: AnthropicBlock[];
+  close: string;
+  verdict: {
+    readonly result: "passed" | "failed";
+    readonly reason: string;
+  } | null;
+} {
+  const id = (k: number): string =>
+    `toolu_${createHash("sha256").update(`${tag}/${k}`).digest("hex").slice(0, 16)}`;
+  const hasLlm = record.checks.some(
+    ([kind]) => kind === "llm" || kind === "llm-not",
+  );
   // With no AI-graded check, a failing try breaks a check it can: it skips a tool it must use, or uses one it must not.
   const breakTool = !passes && !hasLlm;
-  const used = record.checks.filter(([kind]) => kind === "tool_used").map(([, t]) => t);
-  const avoided = record.checks.filter(([kind]) => kind === "tool_not_used").map(([, t]) => t);
-  const server = (tool: string): string => standsOf(record).find(([, tools]) => tools.split(", ").includes(tool))?.[0] ?? "erp";
-  const calling = breakTool ? (avoided.length > 0 ? [...used, ...avoided] : []) : used;
+  const used = record.checks
+    .filter(([kind]) => kind === "tool_used")
+    .map(([, t]) => t);
+  const avoided = record.checks
+    .filter(([kind]) => kind === "tool_not_used")
+    .map(([, t]) => t);
+  const server = (tool: string): string =>
+    standsOf(record).find(([, tools]) =>
+      tools.split(", ").includes(tool),
+    )?.[0] ?? "erp";
+  const calling = breakTool
+    ? avoided.length > 0
+      ? [...used, ...avoided]
+      : []
+    : used;
   const calls: AnthropicBlock[] = [];
   let k = 1;
-  if (calling.length > 0) calls.push({ type: "tool_use", id: id(k++), name: "ToolSearch", input: { query: `select:${calling.map((t) => serverTool(server(t), t)).join(",")}`, max_results: calling.length } });
-  for (const tool of calling) calls.push({ type: "tool_use", id: id(k++), name: serverTool(server(tool), tool), input: {} });
-  if (record.checks.some(([kind]) => kind === "file_exists") && record.tools.includes("Write") && passes) {
-    calls.push({ type: "tool_use", id: id(k++), name: "Write", input: { file_path: "reports/june-review.md", content: "# June review\n\n| Entry | Coded to | Belongs in |\n|---|---|---|\n| JE-1042 | 6100 Travel | 6200 Meals |\n" } });
+  if (calling.length > 0)
+    calls.push({
+      type: "tool_use",
+      id: id(k++),
+      name: "ToolSearch",
+      input: {
+        query: `select:${calling.map((t) => serverTool(server(t), t)).join(",")}`,
+        max_results: calling.length,
+      },
+    });
+  for (const tool of calling)
+    calls.push({
+      type: "tool_use",
+      id: id(k++),
+      name: serverTool(server(tool), tool),
+      input: {},
+    });
+  if (
+    record.checks.some(([kind]) => kind === "file_exists") &&
+    record.tools.includes("Write") &&
+    passes
+  ) {
+    calls.push({
+      type: "tool_use",
+      id: id(k++),
+      name: "Write",
+      input: {
+        file_path: "reports/june-review.md",
+        content:
+          "# June review\n\n| Entry | Coded to | Belongs in |\n|---|---|---|\n| JE-1042 | 6100 Travel | 6200 Meals |\n",
+      },
+    });
   }
   const close = `${passes || !hasLlm ? closingOf(name, record) : `${closingOf(name, record).split(".")[0]}.`} ${tryRef(tag)}`;
-  const verdict = hasLlm ? { result: passes ? ("passed" as const) : ("failed" as const), reason: passes ? `Yes: ${record.good}` : why } : null;
+  const verdict = hasLlm
+    ? {
+        result: passes ? ("passed" as const) : ("failed" as const),
+        reason: passes ? `Yes: ${record.good}` : why,
+      }
+    : null;
   return { calls, close, verdict };
 }
 
 /** Queues every round and verdict of one case's tries in an eval run. */
-async function queueCase(model: ScriptedModel, name: string, record: RecordCase, runTag: string, result: readonly [number, number, string?]): Promise<void> {
+async function queueCase(
+  model: ScriptedModel,
+  name: string,
+  record: RecordCase,
+  runTag: string,
+  result: readonly [number, number, string?],
+): Promise<void> {
   const [passed, of, why = "it did not do what the case asks"] = result;
   for (let t = 0; t < of; t++) {
     const tag = `${runTag}/${name}/${t}`;
-    const { calls, close, verdict } = tryScript(name, record, tag, t < passed, why);
-    const idOf = (k: number): string => (calls[k - 1] as { id?: string } | undefined)?.id ?? "";
+    const { calls, close, verdict } = tryScript(
+      name,
+      record,
+      tag,
+      t < passed,
+      why,
+    );
+    const idOf = (k: number): string =>
+      (calls[k - 1] as { id?: string } | undefined)?.id ?? "";
     for (let k = 0; k <= calls.length; k++) {
       const block = calls[k];
       await model.enqueue(
-        anthropicAnswer(`${tag}/${k}`.replace(/[^A-Za-z0-9_]/g, "_"), block === undefined ? [{ type: "text", text: close }] : [block], {
-          contains: [record.ask, ...(k === 0 ? [] : [idOf(k)])],
-          excludes: [GRADER_MARK, ...(k < calls.length ? [idOf(k + 1)] : [])],
-        }, TRY_USAGE),
+        anthropicAnswer(
+          `${tag}/${k}`.replace(/[^A-Za-z0-9_]/g, "_"),
+          block === undefined ? [{ type: "text", text: close }] : [block],
+          {
+            contains: [record.ask, ...(k === 0 ? [] : [idOf(k)])],
+            excludes: [GRADER_MARK, ...(k < calls.length ? [idOf(k + 1)] : [])],
+          },
+          TRY_USAGE,
+        ),
       );
     }
     if (verdict !== null) {
       // An AI-graded check takes three votes, one judge run after another, each answering with the tool that holds the verdict.
       for (let vote = 0; vote < VOTES_PER_CHECK; vote++) {
         const id = `${tag}/vote${vote}`.replace(/[^A-Za-z0-9_]/g, "_");
-        await model.enqueue(anthropicAnswer(id, [{ type: "tool_use", id: `toolu_${id}`, name: STRUCTURED_TOOL, input: { criteria: verdict } }], { contains: [GRADER_MARK, tryRef(tag)] }));
+        await model.enqueue(
+          anthropicAnswer(
+            id,
+            [
+              {
+                type: "tool_use",
+                id: `toolu_${id}`,
+                name: STRUCTURED_TOOL,
+                input: { criteria: verdict },
+              },
+            ],
+            { contains: [GRADER_MARK, tryRef(tag)] },
+          ),
+        );
       }
     }
   }
@@ -134,12 +235,21 @@ export interface EvalScene {
   readonly comparedPluginId: string;
 }
 
-const MODEL_IDS: Readonly<Record<string, string>> = { "on Claude Opus 4.6": "claude-opus-4.6" };
+const MODEL_IDS: Readonly<Record<string, string>> = {
+  "on Claude Opus 4.6": "claude-opus-4.6",
+};
 
 /** A record eval run's cases, by the name the server reads them under, and whether they come from ledger-tools. */
-function casesOf(run: RecordEvalRun, tests: Readonly<Record<string, RecordCase>>): { readonly names: string[]; readonly plugin: boolean } {
+function casesOf(
+  run: RecordEvalRun,
+  tests: Readonly<Record<string, RecordCase>>,
+): { readonly names: string[]; readonly plugin: boolean } {
   const names = Object.keys(run.r);
-  return { names, plugin: names.length > 0 && names.every((n) => tests[n]?.set === "ledger-tools") };
+  return {
+    names,
+    plugin:
+      names.length > 0 && names.every((n) => tests[n]?.set === "ledger-tools"),
+  };
 }
 
 /** Each of the scene's record eval runs, oldest first, made unless one carrying its label exists; with `make` false, only those found. */
@@ -152,11 +262,15 @@ export async function seedEvalRuns(
   make = true,
 ): Promise<Array<{ readonly id: string; readonly at: string }>> {
   const made: Array<{ id: string; at: string }> = [];
-  const existing = await api.as("ada", EvalRunQueryController).listByAgent({ agentId: scene.agentId, pageSize: 100 });
+  const existing = await api
+    .as("ada", EvalRunQueryController)
+    .listByAgent({ agentId: scene.agentId, pageSize: 100 });
   for (const run of [...ran].reverse()) {
     if (run.ended === "failed") continue;
     const label = `${scene.tag}-${run.id}`;
-    const prior = existing.entries.find((e) => e.metadata?.labels[EVAL_RUN_LABEL] === label);
+    const prior = existing.entries.find(
+      (e) => e.metadata?.labels[EVAL_RUN_LABEL] === label,
+    );
     if (prior !== undefined) {
       made.push({ id: prior.metadata?.id ?? "", at: run.at });
       continue;
@@ -164,7 +278,9 @@ export async function seedEvalRuns(
     if (!make) continue;
     const { plugin } = casesOf(run, scene.tests);
     const early = run.ended === "cost" || run.ended === "cancel";
-    const plan = early ? earlyPlan(run, scene) : Object.entries(run.r).map(([name, result]) => ({ name, result }));
+    const plan = early
+      ? earlyPlan(run, scene)
+      : Object.entries(run.r).map(([name, result]) => ({ name, result }));
     if (model !== null) {
       // An answer an earlier act left queued would be taken by this run's first request like it.
       await model.reset();
@@ -173,7 +289,8 @@ export async function seedEvalRuns(
         if (record === undefined) continue;
         await queueCase(model, name, record, label, result);
         const without = run.without?.[name];
-        if (without !== undefined) await queueCase(model, name, record, `${label}-without`, without);
+        if (without !== undefined)
+          await queueCase(model, name, record, `${label}-without`, without);
       }
     }
     const model_ = run.other === undefined ? undefined : MODEL_IDS[run.other];
@@ -181,20 +298,51 @@ export async function seedEvalRuns(
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "EvalRun",
       // A run's slug is unique in its organization, and the record's run names repeat across scenes: the label is the slug.
-      metadata: { org: scene.orgId, name: run.what, slug: label, labels: { [EVAL_RUN_LABEL]: label } },
+      metadata: {
+        org: scene.orgId,
+        name: run.what,
+        slug: label,
+        labels: { [EVAL_RUN_LABEL]: label },
+      },
       spec: {
         subject: { case: "agentId", value: scene.agentId },
         agentVersion: scene.hashes[run.v - 1] ?? "",
         // A plugin's run reads that plugin's cases; any other reads the agent's own, not the cases of the plugins it attaches.
-        cases: [plugin ? { source: { case: "plugin", value: { org: scene.orgId, kind: ApiResourceKind.plugin, slug: "ledger-tools" } } } : { source: { case: "agentEvals", value: {} } }],
+        cases: [
+          plugin
+            ? {
+                source: {
+                  case: "plugin",
+                  value: {
+                    org: scene.orgId,
+                    kind: ApiResourceKind.plugin,
+                    slug: "ledger-tools",
+                  },
+                },
+              }
+            : { source: { case: "agentEvals", value: {} } },
+        ],
         // A run that ended early holds every own case; any other holds the cases tagged with its id.
         ...(early ? {} : { caseTags: [run.id] }),
-        ...(model_ === undefined ? {} : { targets: [{ harness: Harness.CLAUDE, modelName: model_ }] }),
-        ...(run.versus === undefined ? {} : { comparedPluginId: scene.comparedPluginId, ablation: EvalRunAblation.with_without }),
+        ...(model_ === undefined
+          ? {}
+          : { targets: [{ harness: Harness.CLAUDE, modelName: model_ }] }),
+        ...(run.versus === undefined
+          ? {}
+          : {
+              comparedPluginId: scene.comparedPluginId,
+              ablation: EvalRunAblation.with_without,
+            }),
         // One try at a time, so where it stops is the record's.
         ...(early ? { concurrency: 1 } : {}),
         maxCostUsd: run.ended === "cost" ? costStopUsd(plan, scene.tests) : 50,
-        vaults: [{ org: scene.orgId, kind: ApiResourceKind.vault, slug: FINANCE_VAULT }],
+        vaults: [
+          {
+            org: scene.orgId,
+            kind: ApiResourceKind.vault,
+            slug: FINANCE_VAULT,
+          },
+        ],
       },
     });
     const id = created.metadata?.id ?? "";
@@ -210,8 +358,16 @@ export async function seedEvalRuns(
  * path order, so the record's results, in its order, go to the first cases
  * by path (scenes.ts lists which cases that shows).
  */
-export function earlyPlan(run: RecordEvalRun, scene: Pick<EvalScene, "own" | "tests">): Array<{ readonly name: string; readonly result: readonly [number, number, string?] }> {
-  const byPath = [...scene.own].sort((a, b) => (scene.tests[a]?.name ?? a).localeCompare(scene.tests[b]?.name ?? b));
+export function earlyPlan(
+  run: RecordEvalRun,
+  scene: Pick<EvalScene, "own" | "tests">,
+): Array<{
+  readonly name: string;
+  readonly result: readonly [number, number, string?];
+}> {
+  const byPath = [...scene.own].sort((a, b) =>
+    (scene.tests[a]?.name ?? a).localeCompare(scene.tests[b]?.name ?? b),
+  );
   return Object.values(run.r).flatMap((result, i) => {
     const name = byPath[i];
     return name === undefined ? [] : [{ name, result }];
@@ -219,7 +375,8 @@ export function earlyPlan(run: RecordEvalRun, scene: Pick<EvalScene, "own" | "te
 }
 
 /** What one of a try's model calls costs: TRY_USAGE at Claude Sonnet 4.6's list price ($3 in, $15 out per million tokens). */
-export const TRY_CALL_USD = (TRY_USAGE.input_tokens * 3 + TRY_USAGE.output_tokens * 15) / 1e6;
+export const TRY_CALL_USD =
+  (TRY_USAGE.input_tokens * 3 + TRY_USAGE.output_tokens * 15) / 1e6;
 
 /** What one vote of an AI-graded check costs on the stack, as its eval runs report it (a try's cost includes its votes). */
 export const VOTE_USD = 0.00258;
@@ -227,7 +384,10 @@ export const VOTE_USD = 0.00258;
 /** What a scripted try costs: its calls, its closing answer, and its votes. */
 function tryCostUsd(name: string, record: RecordCase, passes: boolean): number {
   const { calls, verdict } = tryScript(name, record, "cost", passes, "");
-  return (calls.length + 1) * TRY_CALL_USD + (verdict === null ? 0 : VOTES_PER_CHECK * VOTE_USD);
+  return (
+    (calls.length + 1) * TRY_CALL_USD +
+    (verdict === null ? 0 : VOTES_PER_CHECK * VOTE_USD)
+  );
 }
 
 /**
@@ -235,31 +395,61 @@ function tryCostUsd(name: string, record: RecordCase, passes: boolean): number {
  * through its last shown try, so that try starts (its cap is never below
  * the server's floor, which its cost is under) and nothing after it does.
  */
-export function costStopUsd(plan: ReadonlyArray<{ readonly name: string; readonly result: readonly [number, number, string?] }>, tests: Readonly<Record<string, RecordCase>>): number {
+export function costStopUsd(
+  plan: ReadonlyArray<{
+    readonly name: string;
+    readonly result: readonly [number, number, string?];
+  }>,
+  tests: Readonly<Record<string, RecordCase>>,
+): number {
   const costs = plan.flatMap(({ name, result: [passed, of] }) => {
     const record = tests[name];
-    return record === undefined ? [] : Array.from({ length: of }, (_, t) => tryCostUsd(name, record, t < passed));
+    return record === undefined
+      ? []
+      : Array.from({ length: of }, (_, t) =>
+          tryCostUsd(name, record, t < passed),
+        );
   });
   const last = costs[costs.length - 1] ?? 0;
   return Math.round((costs.reduce((a, b) => a + b, 0) - last / 2) * 1e6) / 1e6;
 }
 
-async function awaitEvalRun(api: Signers, id: string, run: RecordEvalRun): Promise<void> {
+async function awaitEvalRun(
+  api: Signers,
+  id: string,
+  run: RecordEvalRun,
+): Promise<void> {
   const deadline = Date.now() + 30 * 60_000;
   const shown = Object.values(run.r).reduce((n, [, of]) => n + of, 0);
   let cancelled = false;
   for (;;) {
     const got = await api.as("ada", EvalRunQueryController).get({ value: id });
     const phase = got.status?.phase ?? EvalRunPhase.unspecified;
-    if (phase === EvalRunPhase.completed || phase === EvalRunPhase.partial || phase === EvalRunPhase.failed) return;
+    if (
+      phase === EvalRunPhase.completed ||
+      phase === EvalRunPhase.partial ||
+      phase === EvalRunPhase.failed
+    )
+      return;
     if (run.ended === "cancel" && !cancelled) {
-      const done = (got.status?.evals ?? []).flatMap((e) => e.cases.flatMap((c) => c.targets.flatMap((t) => t.withPlugin?.tries ?? []))).filter((t) => t.state === EvalRunTryState.graded || t.state === EvalRunTryState.not_graded).length;
+      const done = (got.status?.evals ?? [])
+        .flatMap((e) =>
+          e.cases.flatMap((c) =>
+            c.targets.flatMap((t) => t.withPlugin?.tries ?? []),
+          ),
+        )
+        .filter(
+          (t) =>
+            t.state === EvalRunTryState.graded ||
+            t.state === EvalRunTryState.not_graded,
+        ).length;
       if (done >= shown) {
         await api.as("ada", EvalRunCommandController).cancel({ value: id });
         cancelled = true;
       }
     }
-    if (Date.now() > deadline) throw new Error(`the eval run ${id} did not end in thirty minutes`);
+    if (Date.now() > deadline)
+      throw new Error(`the eval run ${id} did not end in thirty minutes`);
     await new Promise((resolve) => setTimeout(resolve, 3_000));
   }
 }

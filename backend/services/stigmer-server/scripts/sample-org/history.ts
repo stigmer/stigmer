@@ -22,7 +22,13 @@ import { periodOf } from "../../src/domain/scoring-rule/budget.js";
 import type { SampleClock } from "./clock.js";
 import { failedDays, RECORD_TODAY } from "./expected.js";
 import { LOOK_RUNS } from "./looks.js";
-import { runsOf, isoDay, RECORD_NOW, type QualityWorld, type RecordRun } from "./record/quality.js";
+import {
+  runsOf,
+  isoDay,
+  RECORD_NOW,
+  type QualityWorld,
+  type RecordRun,
+} from "./record/quality.js";
 import {
   JUDGE_LIMIT_REACHED_REASON,
   JUDGE_NO_KEY_REASON,
@@ -38,7 +44,6 @@ import {
 import type { Structure } from "./structure.js";
 
 type Say = (line: string) => void;
-
 
 /** One scene the store phase writes history for. */
 export interface HistoryScene {
@@ -70,8 +75,13 @@ export interface DatedEvalRun {
  * runs on version 6, one check grade each.
  */
 export function tooManyBulk(): RecordRun[] {
-  const days = Array.from({ length: 10 }, (_, i) => isoDay(RECORD_NOW - (17 - i) * 864e5));
-  return runsOf(6, days.map((d) => [d, 5_001] as const));
+  const days = Array.from({ length: 10 }, (_, i) =>
+    isoDay(RECORD_NOW - (17 - i) * 864e5),
+  );
+  return runsOf(
+    6,
+    days.map((d) => [d, 5_001] as const),
+  );
 }
 
 /**
@@ -79,19 +89,33 @@ export function tooManyBulk(): RecordRun[] {
  * and on the record's own day before the seeding moment's time of day, so
  * no grade is dated after now.
  */
-function instantOf(clock: SampleClock, day: string, i: number, n: number): Date {
+function instantOf(
+  clock: SampleClock,
+  day: string,
+  i: number,
+  n: number,
+): Date {
   const midnight = clock.at(day, "00:00").getTime();
   let end = 630;
   if (day === RECORD_TODAY) {
-    const nowMinutes = (clock.now.getTime() - clock.at(RECORD_TODAY, "00:00").getTime()) / 60_000;
+    const nowMinutes =
+      (clock.now.getTime() - clock.at(RECORD_TODAY, "00:00").getTime()) /
+      60_000;
     end = Math.max(1, Math.min(630, nowMinutes - 5));
   }
   const start = Math.min(60, end / 2);
-  return new Date(midnight + (start + ((end - start) * i) / Math.max(1, n)) * 60_000);
+  return new Date(
+    midnight + (start + ((end - start) * i) / Math.max(1, n)) * 60_000,
+  );
 }
 
 /** A scene's record runs as counted rows: each on its day, at its place in the day, on its version's hash. */
-function countedRuns(clock: SampleClock, runs: readonly RecordRun[], hashes: readonly string[], skip: ReadonlySet<string>): CountedRun[] {
+function countedRuns(
+  clock: SampleClock,
+  runs: readonly RecordRun[],
+  hashes: readonly string[],
+  skip: ReadonlySet<string>,
+): CountedRun[] {
   const perDay = new Map<string, number>();
   for (const r of runs) perDay.set(r.d, (perDay.get(r.d) ?? 0) + 1);
   const seenDay = new Map<string, number>();
@@ -103,47 +127,95 @@ function countedRuns(clock: SampleClock, runs: readonly RecordRun[], hashes: rea
     const n = seenVersion.get(run.v) ?? 0;
     seenVersion.set(run.v, n + 1);
     if (skip.has(`${run.v}/${n}`)) continue;
-    out.push({ run, versionHash: hashes[run.v - 1] ?? "", at: instantOf(clock, run.d, i, perDay.get(run.d) ?? 1) });
+    out.push({
+      run,
+      versionHash: hashes[run.v - 1] ?? "",
+      at: instantOf(clock, run.d, i, perDay.get(run.d) ?? 1),
+    });
   }
   return out;
 }
 
 /** The runs that ended with no answer, on the days expected.ts places them. */
-function failedRuns(clock: SampleClock, w: QualityWorld, hashes: readonly string[]): Array<{ versionHash: string; at: Date }> {
-  return failedDays(w).map(({ v, d }) => ({ versionHash: hashes[v - 1] ?? "", at: instantOf(clock, d, 1, 2) }));
+function failedRuns(
+  clock: SampleClock,
+  w: QualityWorld,
+  hashes: readonly string[],
+): Array<{ versionHash: string; at: Date }> {
+  return failedDays(w).map(({ v, d }) => ({
+    versionHash: hashes[v - 1] ?? "",
+    at: instantOf(clock, d, 1, 2),
+  }));
 }
 
 /** The reason a scene's judge wrote on a run it could not grade. */
 function notGradedReason(w: QualityWorld): string {
-  return w.judge.reason === "limit" ? JUDGE_LIMIT_REACHED_REASON : JUDGE_NO_KEY_REASON;
+  return w.judge.reason === "limit"
+    ? JUDGE_LIMIT_REACHED_REASON
+    : JUDGE_NO_KEY_REASON;
 }
 
 /** Every version's instant: its record day and time, a minute after the one before when two share a day. */
-function versionDates(clock: SampleClock, meta: Structure["applied"][number]["meta"]): Date[] {
+function versionDates(
+  clock: SampleClock,
+  meta: Structure["applied"][number]["meta"],
+): Date[] {
   const out: Date[] = [];
   for (const m of meta) {
     let at = clock.at(m.d, m.at ?? "09:00");
     const before = out[out.length - 1];
-    if (before !== undefined && at.getTime() <= before.getTime()) at = new Date(before.getTime() + 60_000);
+    if (before !== undefined && at.getTime() <= before.getTime())
+      at = new Date(before.getTime() + 60_000);
     out.push(at);
   }
   return out;
 }
 
 /** Moves an eval run to its record instant, its start and end with it. */
-async function redateEvalRun(sample: SampleStore, orgs: ReadonlySet<string>, id: string, at: Date): Promise<void> {
-  const row = await sample.store.getResource(ApiResourceKind.eval_run, id, EvalRunSchema);
-  if (!orgs.has(row.metadata?.org ?? "")) throw new Error(`eval run ${id} is not in a sample organization`);
-  const started = row.status?.startedAt === undefined ? at.getTime() : timestampMs(row.status.startedAt);
+async function redateEvalRun(
+  sample: SampleStore,
+  orgs: ReadonlySet<string>,
+  id: string,
+  at: Date,
+): Promise<void> {
+  const row = await sample.store.getResource(
+    ApiResourceKind.eval_run,
+    id,
+    EvalRunSchema,
+  );
+  if (!orgs.has(row.metadata?.org ?? ""))
+    throw new Error(`eval run ${id} is not in a sample organization`);
+  const started =
+    row.status?.startedAt === undefined
+      ? at.getTime()
+      : timestampMs(row.status.startedAt);
   const created = row.status?.audit?.specAudit?.createdAt;
-  const shift = at.getTime() - (created === undefined ? started : timestampMs(created));
-  const move = (t: { seconds: bigint; nanos: number } | undefined) => (t === undefined ? undefined : timestampFromMs(timestampMs(t as Parameters<typeof timestampMs>[0]) + shift));
+  const shift =
+    at.getTime() - (created === undefined ? started : timestampMs(created));
+  const move = (t: { seconds: bigint; nanos: number } | undefined) =>
+    t === undefined
+      ? undefined
+      : timestampFromMs(
+          timestampMs(t as Parameters<typeof timestampMs>[0]) + shift,
+        );
   if (row.status !== undefined) {
     row.status.startedAt = move(row.status.startedAt);
     row.status.finishedAt = move(row.status.finishedAt);
   }
-  await sample.store.saveResource(ApiResourceKind.eval_run, id, EvalRunSchema, row);
-  await redateResource(sample.store, orgs, ApiResourceKind.eval_run, id, EvalRunSchema, at);
+  await sample.store.saveResource(
+    ApiResourceKind.eval_run,
+    id,
+    EvalRunSchema,
+    row,
+  );
+  await redateResource(
+    sample.store,
+    orgs,
+    ApiResourceKind.eval_run,
+    id,
+    EvalRunSchema,
+    at,
+  );
 }
 
 /** The store phase: dates, history and judges, for everything the API phase made. */
@@ -167,15 +239,45 @@ export async function seedStore(
     const first = dates[0];
     const last = dates[dates.length - 1];
     if (first === undefined || last === undefined) continue;
-    await redateArchive(sample.pool, ApiResourceKind.agent, agent.id, AgentSchema, dates);
-    await redateResource(sample.store, orgs, ApiResourceKind.agent, agent.id, AgentSchema, first, last);
+    await redateArchive(
+      sample.pool,
+      ApiResourceKind.agent,
+      agent.id,
+      AgentSchema,
+      dates,
+    );
+    await redateResource(
+      sample.store,
+      orgs,
+      ApiResourceKind.agent,
+      agent.id,
+      AgentSchema,
+      first,
+      last,
+    );
   }
   say(`dated ${structure.applied.length} agents' versions`);
 
   for (const place of structure.places) {
     const at = clock.at(place.d, "09:00");
-    if (place.kind === ApiResourceKind.routine) await redateResource(sample.store, orgs, place.kind, place.id, RoutineSchema, at);
-    else await redateResource(sample.store, orgs, place.kind, place.id, ChannelSchema, at);
+    if (place.kind === ApiResourceKind.routine)
+      await redateResource(
+        sample.store,
+        orgs,
+        place.kind,
+        place.id,
+        RoutineSchema,
+        at,
+      );
+    else
+      await redateResource(
+        sample.store,
+        orgs,
+        place.kind,
+        place.id,
+        ChannelSchema,
+        at,
+      );
   }
   say(`dated ${structure.places.length} places`);
 
@@ -185,14 +287,33 @@ export async function seedStore(
     const agentId = structure.agents[scene.key] ?? "";
     const hashes = structure.hashes[scene.key] ?? [];
     const w = scene.world;
-    const skip = new Set(scene.liveLooks ? w.looks.map((l) => (LOOK_RUNS[l.id] ?? [0, -1]).join("/")) : []);
+    const skip = new Set(
+      scene.liveLooks
+        ? w.looks.map((l) => (LOOK_RUNS[l.id] ?? [0, -1]).join("/"))
+        : [],
+    );
     const org = structure.orgs[scene.key.split("/")[0] ?? ""] ?? "";
-    const target = { org, agentId, prefix: `sample-${scene.key.replace("/", "-")}` };
-    const wrote = await writeCountedHistory(sample.store, target, countedRuns(clock, w.runs, hashes, skip), failedRuns(clock, w, hashes), notGradedReason(w));
+    const target = {
+      org,
+      agentId,
+      prefix: `sample-${scene.key.replace("/", "-")}`,
+    };
+    const wrote = await writeCountedHistory(
+      sample.store,
+      target,
+      countedRuns(clock, w.runs, hashes, skip),
+      failedRuns(clock, w, hashes),
+      notGradedReason(w),
+    );
     scores += wrote.scores;
     failed += wrote.failedRuns;
     if (scene.bulk !== undefined) {
-      const bulk = await writeCountedHistory(sample.store, { ...target, prefix: `${target.prefix}-bulk` }, countedRuns(clock, scene.bulk, hashes, new Set()), []);
+      const bulk = await writeCountedHistory(
+        sample.store,
+        { ...target, prefix: `${target.prefix}-bulk` },
+        countedRuns(clock, scene.bulk, hashes, new Set()),
+        [],
+      );
       scores += bulk.scores;
     }
     const ruleId = structure.judges[scene.key];
@@ -202,7 +323,8 @@ export async function seedStore(
         spentUsd: w.judge.spent,
         graded: w.judge.graded,
         notGraded: w.judge.notGraded,
-        lastNotGradedReason: w.judge.reason === undefined ? "" : notGradedReason(w),
+        lastNotGradedReason:
+          w.judge.reason === undefined ? "" : notGradedReason(w),
       });
     }
   }
@@ -210,11 +332,34 @@ export async function seedStore(
 
   for (const look of looks) {
     const at = clock.at(look.d, "10:00");
-    await redateResource(sample.store, orgs, ApiResourceKind.session, look.sessionId, SessionSchema, at);
-    await redateResource(sample.store, orgs, ApiResourceKind.run, look.runId, RunSchema, at);
-    for (const id of look.scoreIds) await redateResource(sample.store, orgs, ApiResourceKind.score, id, ScoreSchema, new Date(at.getTime() + 60_000));
+    await redateResource(
+      sample.store,
+      orgs,
+      ApiResourceKind.session,
+      look.sessionId,
+      SessionSchema,
+      at,
+    );
+    await redateResource(
+      sample.store,
+      orgs,
+      ApiResourceKind.run,
+      look.runId,
+      RunSchema,
+      at,
+    );
+    for (const id of look.scoreIds)
+      await redateResource(
+        sample.store,
+        orgs,
+        ApiResourceKind.score,
+        id,
+        ScoreSchema,
+        new Date(at.getTime() + 60_000),
+      );
     await redateSessionEvents(sample.pool, look.sessionId, at);
   }
-  for (const run of evalRuns) await redateEvalRun(sample, orgs, run.id, clock.instant(run.at));
+  for (const run of evalRuns)
+    await redateEvalRun(sample, orgs, run.id, clock.instant(run.at));
   say(`dated ${looks.length} conversations and ${evalRuns.length} eval runs`);
 }

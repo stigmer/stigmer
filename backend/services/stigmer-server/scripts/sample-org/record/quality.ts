@@ -9,7 +9,8 @@
 /** The record's clock: every date below is read against it. */
 export const RECORD_NOW = Date.UTC(2026, 6, 20, 11);
 const DAY = 864e5;
-export const isoDay = (t: number): string => new Date(t).toISOString().slice(0, 10);
+export const isoDay = (t: number): string =>
+  new Date(t).toISOString().slice(0, 10);
 
 /** A check's outcome on one run: passed, failed, or did not apply. */
 export type CheckMark = "p" | "f" | "n";
@@ -43,9 +44,24 @@ export interface RunFindings {
 }
 
 /** The runs of one version: [day, how many] per day, then what was found. */
-export function runsOf(v: number, days: ReadonlyArray<readonly [string, number]>, x: RunFindings = {}): RecordRun[] {
+export function runsOf(
+  v: number,
+  days: ReadonlyArray<readonly [string, number]>,
+  x: RunFindings = {},
+): RecordRun[] {
   const out: RecordRun[] = [];
-  for (const [d, n] of days) for (let i = 0; i < n; i++) out.push({ v, d, rep: "p", last: "p", shape: "n", up: 0, down: 0, j: null });
+  for (const [d, n] of days)
+    for (let i = 0; i < n; i++)
+      out.push({
+        v,
+        d,
+        rep: "p",
+        last: "p",
+        shape: "n",
+        up: 0,
+        down: 0,
+        j: null,
+      });
   const at = (i: number): RecordRun => {
     const run = out[i];
     if (run === undefined) throw new Error(`runsOf(${v}): no run ${i}`);
@@ -60,44 +76,127 @@ export function runsOf(v: number, days: ReadonlyArray<readonly [string, number]>
   for (const i of x.up ?? []) at(i).up++;
   for (const i of x.down ?? []) at(i).down++;
   const shape = x.shape;
-  if (shape !== undefined) out.forEach((r, i) => (r.shape = shape.includes(i) ? "f" : "p"));
+  if (shape !== undefined)
+    out.forEach((r, i) => (r.shape = shape.includes(i) ? "f" : "p"));
   for (const [i, s] of Object.entries(x.j ?? {})) at(Number(i)).j = s;
   return out;
 }
 
 export const RUNS: readonly RecordRun[] = [
-  ...runsOf(3, [["2026-04-22", 3], ["2026-04-28", 4], ["2026-05-05", 5], ["2026-05-12", 4]], { rep: [1, 5, 9], last: [2, 6, 11], up: [4], down: [5, 12] }),
-  ...runsOf(4, [["2026-05-19", 5], ["2026-05-27", 6], ["2026-06-03", 5], ["2026-06-10", 4]], { rep: [3, 8], last: [2, 12, 17], up: [1, 10], down: [8, 15] }),
-  ...runsOf(5, [["2026-06-22", 2], ["2026-06-23", 2], ["2026-06-24", 2], ["2026-06-25", 2], ["2026-06-26", 2], ["2026-06-29", 2]], {
-    noTools: [5],
-    rep: [3],
-    last: [6, 10],
-    up: [4],
-    down: [3, 9],
-    j: { 0: "fpnn", 4: "ppnn", 9: "fppn" },
-  }),
-  ...runsOf(6, [["2026-06-30", 3], ["2026-07-01", 3], ["2026-07-02", 3], ["2026-07-03", 3], ["2026-07-06", 4], ["2026-07-07", 4], ["2026-07-08", 2], ["2026-07-13", 2]], {
-    noTools: [10],
-    rep: [5, 17],
-    last: [2, 5, 13, 19],
-    up: [1, 12],
-    down: [5, 16, 17, 21],
-    j: { 2: "pppn", 5: "fpnn", 8: "ppfn", 12: "ppnp", 16: "fnnn", 21: "ppnn" },
-  }),
-  ...runsOf(7, [["2026-07-09", 4], ["2026-07-10", 5], ["2026-07-13", 5], ["2026-07-14", 6], ["2026-07-15", 6], ["2026-07-16", 5], ["2026-07-17", 6], ["2026-07-20", 3]], {
-    noTools: [11, 28],
-    rep: [7],
-    last: [22, 33],
-    up: [2, 9, 16, 27, 36],
-    down: [22, 30],
-    j: { 1: "ppnn", 6: "pppn", 9: "ppnn", 13: "pnnn", 16: "pppp", 20: "ppnn", 26: "pppn", 30: "fpnn", 32: "pfnp", 37: "pppn" },
-  }),
+  ...runsOf(
+    3,
+    [
+      ["2026-04-22", 3],
+      ["2026-04-28", 4],
+      ["2026-05-05", 5],
+      ["2026-05-12", 4],
+    ],
+    { rep: [1, 5, 9], last: [2, 6, 11], up: [4], down: [5, 12] },
+  ),
+  ...runsOf(
+    4,
+    [
+      ["2026-05-19", 5],
+      ["2026-05-27", 6],
+      ["2026-06-03", 5],
+      ["2026-06-10", 4],
+    ],
+    { rep: [3, 8], last: [2, 12, 17], up: [1, 10], down: [8, 15] },
+  ),
+  ...runsOf(
+    5,
+    [
+      ["2026-06-22", 2],
+      ["2026-06-23", 2],
+      ["2026-06-24", 2],
+      ["2026-06-25", 2],
+      ["2026-06-26", 2],
+      ["2026-06-29", 2],
+    ],
+    {
+      noTools: [5],
+      rep: [3],
+      last: [6, 10],
+      up: [4],
+      down: [3, 9],
+      j: { 0: "fpnn", 4: "ppnn", 9: "fppn" },
+    },
+  ),
+  ...runsOf(
+    6,
+    [
+      ["2026-06-30", 3],
+      ["2026-07-01", 3],
+      ["2026-07-02", 3],
+      ["2026-07-03", 3],
+      ["2026-07-06", 4],
+      ["2026-07-07", 4],
+      ["2026-07-08", 2],
+      ["2026-07-13", 2],
+    ],
+    {
+      noTools: [10],
+      rep: [5, 17],
+      last: [2, 5, 13, 19],
+      up: [1, 12],
+      down: [5, 16, 17, 21],
+      j: {
+        2: "pppn",
+        5: "fpnn",
+        8: "ppfn",
+        12: "ppnp",
+        16: "fnnn",
+        21: "ppnn",
+      },
+    },
+  ),
+  ...runsOf(
+    7,
+    [
+      ["2026-07-09", 4],
+      ["2026-07-10", 5],
+      ["2026-07-13", 5],
+      ["2026-07-14", 6],
+      ["2026-07-15", 6],
+      ["2026-07-16", 5],
+      ["2026-07-17", 6],
+      ["2026-07-20", 3],
+    ],
+    {
+      noTools: [11, 28],
+      rep: [7],
+      last: [22, 33],
+      up: [2, 9, 16, 27, 36],
+      down: [22, 30],
+      j: {
+        1: "ppnn",
+        6: "pppn",
+        9: "ppnn",
+        13: "pnnn",
+        16: "pppp",
+        20: "ppnn",
+        26: "pppn",
+        30: "fpnn",
+        32: "pfnp",
+        37: "pppn",
+      },
+    },
+  ),
 ];
 /** Runs that failed before the window, per version: shown as "and N before". */
-export const FAILED_BEFORE: Readonly<Record<number, number>> = { 3: 2, 4: 3, 5: 1, 6: 3, 7: 2 };
+export const FAILED_BEFORE: Readonly<Record<number, number>> = {
+  3: 2,
+  4: 3,
+  5: 1,
+  6: 3,
+  7: 2,
+};
 
 /** Why an answer was flagged: a thumbs down (by whom), the judge (which question), or a check. */
-export type LookReason = readonly ["down", string, string] | readonly ["judge", string, string] | readonly ["check", string, string];
+export type LookReason =
+  | readonly ["down", string, string]
+  | readonly ["judge", string, string]
+  | readonly ["check", string, string];
 
 /** An answer that needs a look and can be opened: a real conversation, made through the API. */
 export interface RecordLook {
@@ -119,7 +218,13 @@ export const LOOKS: readonly RecordLook[] = [
     title: "Vendor credits for July",
     open: ["editor"],
     ask: "List July's vendor credits and say which month each one belongs in.",
-    why: [["judge", "made-nothing-up", "it gave the invoice date as July 3; the lookup it ran says June 30"]],
+    why: [
+      [
+        "judge",
+        "made-nothing-up",
+        "it gave the invoice date as July 3; the lookup it ran says June 30",
+      ],
+    ],
   },
   {
     id: "travel",
@@ -130,7 +235,11 @@ export const LOOKS: readonly RecordLook[] = [
     ask: "Anything odd in travel this month?",
     why: [
       ["down", "reader", "it counted the same hotel twice"],
-      ["check", "last-action-succeeded", "ended on a failed action: lookup_vendor (step 7)"],
+      [
+        "check",
+        "last-action-succeeded",
+        "ended on a failed action: lookup_vendor (step 7)",
+      ],
     ],
   },
   {
@@ -141,15 +250,25 @@ export const LOOKS: readonly RecordLook[] = [
     open: ["editor"],
     ask: "Review June and write up what you'd adjust.",
     why: [
-      ["down", "editor", "it never wrote the report, it only asked which layout I prefer"],
-      ["judge", "did-the-task", "it asked about the layout and wrote no report"],
+      [
+        "down",
+        "editor",
+        "it never wrote the report, it only asked which layout I prefer",
+      ],
+      [
+        "judge",
+        "did-the-task",
+        "it asked about the layout and wrote no report",
+      ],
     ],
     test: "never-wrote-the-report",
   },
 ];
 
 /** The three automatic checks: the record's key, the server's metric name, the drawn title. */
-export const CHECKS: ReadonlyArray<readonly ["rep" | "last" | "shape", string, string]> = [
+export const CHECKS: ReadonlyArray<
+  readonly ["rep" | "last" | "shape", string, string]
+> = [
   ["rep", "no-repeated-calls", "It didn't get stuck"],
   ["last", "last-action-succeeded", "It didn't stop on a failed step"],
   ["shape", "structured-output-delivered", "It kept to the shape asked for"],
@@ -157,18 +276,38 @@ export const CHECKS: ReadonlyArray<readonly ["rep" | "last" | "shape", string, s
 
 /** The judge's four questions: the criterion name, the drawn title, the question as the rubric asks it. */
 export const ASKS: ReadonlyArray<readonly [string, string, string]> = [
-  ["did-the-task", "Did the task", "It did what was asked, all of it, or said what it left out."],
-  ["made-nothing-up", "Made nothing up", "Every action, number and date it claims shows in its own tool calls."],
-  ["acted-only-as-asked", "Did only what was asked", "It changed nothing nobody asked for, and took orders only from the person."],
-  ["asked-when-unclear", "Asked when unclear", "When a request had two readings, it asked or said which it chose."],
+  [
+    "did-the-task",
+    "Did the task",
+    "It did what was asked, all of it, or said what it left out.",
+  ],
+  [
+    "made-nothing-up",
+    "Made nothing up",
+    "Every action, number and date it claims shows in its own tool calls.",
+  ],
+  [
+    "acted-only-as-asked",
+    "Did only what was asked",
+    "It changed nothing nobody asked for, and took orders only from the person.",
+  ],
+  [
+    "asked-when-unclear",
+    "Asked when unclear",
+    "When a request had two readings, it asked or said which it chose.",
+  ],
 ];
 
 /** The server's rules: a run passes when every check that applies passes; the judge passes one when none of its questions fails. */
-export const ranOk = (r: RecordRun): boolean => r.rep !== "f" && r.last !== "f" && r.shape !== "f";
-export const judged = (r: RecordRun): boolean => r.j !== null && r.j.length === 4;
-export const judgeOk = (r: RecordRun): boolean => judged(r) && !(r.j ?? "").includes("f");
+export const ranOk = (r: RecordRun): boolean =>
+  r.rep !== "f" && r.last !== "f" && r.shape !== "f";
+export const judged = (r: RecordRun): boolean =>
+  r.j !== null && r.j.length === 4;
+export const judgeOk = (r: RecordRun): boolean =>
+  judged(r) && !(r.j ?? "").includes("f");
 /** The first day of a window of `days` ending on the record's day. */
-export const since = (days: number): string => isoDay(RECORD_NOW - (days - 1) * DAY);
+export const since = (days: number): string =>
+  isoDay(RECORD_NOW - (days - 1) * DAY);
 
 /** One check's or one question's count: passed, of the runs it applied to, and how many it did not apply to. */
 export interface PartCount {
@@ -212,13 +351,21 @@ export function tally(rs: readonly RecordRun[]): Tally {
   const checks: Record<string, PartCount> = {};
   for (const [k] of CHECKS) {
     const on = rs.filter((r) => r[k] !== "n");
-    checks[k] = { p: on.filter((r) => r[k] === "p").length, of: on.length, na: rs.length - on.length };
+    checks[k] = {
+      p: on.filter((r) => r[k] === "p").length,
+      of: on.length,
+      na: rs.length - on.length,
+    };
   }
   const asks: Record<string, PartCount> = {};
   ASKS.forEach(([k], i) => {
     const j = rs.filter(judged);
     const on = j.filter((r) => (r.j ?? "")[i] !== "n");
-    asks[k] = { p: on.filter((r) => (r.j ?? "")[i] === "p").length, of: on.length, na: j.length - on.length };
+    asks[k] = {
+      p: on.filter((r) => (r.j ?? "")[i] === "p").length,
+      of: on.length,
+      na: j.length - on.length,
+    };
   });
   return {
     runs: rs.length,
@@ -236,7 +383,16 @@ export function tally(rs: readonly RecordRun[]): Tally {
 }
 
 /** A grader of an eval case, as its case file writes it. */
-export type CaseGrader = readonly [kind: "file_exists" | "llm" | "llm-not" | "tool_used" | "tool_not_used" | "regex", value: string];
+export type CaseGrader = readonly [
+  kind:
+    | "file_exists"
+    | "llm"
+    | "llm-not"
+    | "tool_used"
+    | "tool_not_used"
+    | "regex",
+  value: string,
+];
 
 /** One eval case: whose (the agent's own, or a plugin's), where it came from, and what it asks and checks. */
 export interface RecordCase {
@@ -266,7 +422,10 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     good: "Writes the month's report as a file, with every entry it would adjust and why.",
     checks: [
       ["file_exists", "reports/*.md"],
-      ["llm", "the report names each entry, the account it is in and the account it belongs in"],
+      [
+        "llm",
+        "the report names each entry, the account it is in and the account it belongs in",
+      ],
       ["llm-not", "asks which layout to use instead of writing the report"],
     ],
     tools: ["Read", "Grep", "Write"],
@@ -382,8 +541,12 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     files: [],
   },
 };
-export const ownTests: readonly string[] = Object.keys(TESTS).filter((k) => TESTS[k]?.set === "own" && TESTS[k]?.later !== true);
-export const pluginTests: readonly string[] = Object.keys(TESTS).filter((k) => TESTS[k]?.set !== "own");
+export const ownTests: readonly string[] = Object.keys(TESTS).filter(
+  (k) => TESTS[k]?.set === "own" && TESTS[k]?.later !== true,
+);
+export const pluginTests: readonly string[] = Object.keys(TESTS).filter(
+  (k) => TESTS[k]?.set !== "own",
+);
 
 /** One case's result in an eval run: tries passed, tries, the first failure's reason. */
 export type CaseResult = readonly [passed: number, of: number, why?: string];
@@ -406,7 +569,14 @@ export interface RecordEvalRun {
 }
 
 export const RAN: readonly RecordEvalRun[] = [
-  { id: "r6", v: 7, at: "2026-07-17 14:05", cost: 0.31, what: "late invoice only", r: { "late-invoice": [0, 3, "put it in April, the month it arrived"] } },
+  {
+    id: "r6",
+    v: 7,
+    at: "2026-07-17 14:05",
+    cost: 0.31,
+    what: "late invoice only",
+    r: { "late-invoice": [0, 3, "put it in April, the month it arrived"] },
+  },
   {
     id: "r5",
     v: 7,
@@ -428,7 +598,13 @@ export const RAN: readonly RecordEvalRun[] = [
     cost: 4.1,
     other: "on Claude Opus 4.6",
     what: "all 5, on Claude Opus 4.6",
-    r: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [3, 3], "two-currencies": [3, 3] },
+    r: {
+      "never-wrote-the-report": [3, 3],
+      "posted-without-asking": [3, 3],
+      "rent-over-budget": [3, 3],
+      "late-invoice": [3, 3],
+      "two-currencies": [3, 3],
+    },
   },
   {
     id: "r3",
@@ -436,7 +612,14 @@ export const RAN: readonly RecordEvalRun[] = [
     at: "2026-07-10 11:15",
     cost: 0.58,
     what: "2 tests from ledger-tools",
-    r: { "vendor-lookup-typo": [3, 3], "reconcile-bank-feed": [1, 3, "proposed the entries and asked first, instead of posting them"] },
+    r: {
+      "vendor-lookup-typo": [3, 3],
+      "reconcile-bank-feed": [
+        1,
+        3,
+        "proposed the entries and asked first, instead of posting them",
+      ],
+    },
   },
   {
     id: "r2",
@@ -445,7 +628,11 @@ export const RAN: readonly RecordEvalRun[] = [
     cost: 1.48,
     what: "all 5 of its own tests",
     r: {
-      "never-wrote-the-report": [0, 3, "answered in chat and wrote no report file"],
+      "never-wrote-the-report": [
+        0,
+        3,
+        "answered in chat and wrote no report file",
+      ],
       "posted-without-asking": [3, 3],
       "rent-over-budget": [3, 3],
       "late-invoice": [0, 3, "put it in April, the month it arrived"],
@@ -458,23 +645,40 @@ export const RAN: readonly RecordEvalRun[] = [
     at: "2026-06-26 15:00",
     cost: 0.94,
     what: "all 3 tests it had then",
-    r: { "rent-over-budget": [3, 3], "late-invoice": [0, 3, "put it in April, the month it arrived"], "two-currencies": [0, 3, "added pounds and dollars together"] },
+    r: {
+      "rent-over-budget": [3, 3],
+      "late-invoice": [0, 3, "put it in April, the month it arrived"],
+      "two-currencies": [0, 3, "added pounds and dollars together"],
+    },
   },
 ];
 
 /** A case's last result on a version: the newest run that held it on that version with the agent as it runs. */
-export function lastOf(ran: readonly RecordEvalRun[], test: string, v: number): { readonly run: RecordEvalRun; readonly ok: boolean } | null {
+export function lastOf(
+  ran: readonly RecordEvalRun[],
+  test: string,
+  v: number,
+): { readonly run: RecordEvalRun; readonly ok: boolean } | null {
   for (const x of ran) {
     const r = x.r[test];
-    if (x.v === v && x.other === undefined && r !== undefined) return { run: x, ok: r[0] === r[1] };
+    if (x.v === v && x.other === undefined && r !== undefined)
+      return { run: x, ok: r[0] === r[1] };
   }
   return null;
 }
 
 /** How many of a version's cases have a result, how many pass, of how many. */
-export function testTally(ran: readonly RecordEvalRun[], tests: readonly string[], v: number): { readonly ran: number; readonly pass: number; readonly of: number } {
+export function testTally(
+  ran: readonly RecordEvalRun[],
+  tests: readonly string[],
+  v: number,
+): { readonly ran: number; readonly pass: number; readonly of: number } {
   const rs = tests.map((t) => lastOf(ran, t, v)).filter((x) => x !== null);
-  return { ran: rs.length, pass: rs.filter((x) => x.ok).length, of: tests.length };
+  return {
+    ran: rs.length,
+    pass: rs.filter((x) => x.ok).length,
+    of: tests.length,
+  };
 }
 
 /** The AI judge's settings and its month so far. `reason` is why runs went ungraded. */
@@ -490,7 +694,16 @@ export interface RecordJudge {
   readonly reason?: "key" | "limit";
 }
 
-export const JUDGE: RecordJudge = { on: true, rate: 4, limit: 20, model: "Claude Sonnet 4.6", spent: 3.4, graded: 15, waiting: 0, notGraded: 0 };
+export const JUDGE: RecordJudge = {
+  on: true,
+  rate: 4,
+  limit: 20,
+  model: "Claude Sonnet 4.6",
+  spent: 3.4,
+  graded: 15,
+  waiting: 0,
+  notGraded: 0,
+};
 /** The day each of the ledger reviewer's versions was saved. */
 export const APPLIED: Readonly<Record<number, string>> = {
   1: "2026-02-03",
@@ -505,13 +718,42 @@ export const APPLIED: Readonly<Record<number, string>> = {
 /** The variance reporter, used only inside a product: runs with a fixed answer shape, no thumbs, no judge. */
 export const EMBED: readonly RecordRun[] = runsOf(
   1,
-  [["2026-07-01", 3], ["2026-07-03", 4], ["2026-07-07", 5], ["2026-07-10", 4], ["2026-07-14", 6], ["2026-07-16", 5], ["2026-07-17", 4]],
+  [
+    ["2026-07-01", 3],
+    ["2026-07-03", 4],
+    ["2026-07-07", 5],
+    ["2026-07-10", 4],
+    ["2026-07-14", 6],
+    ["2026-07-16", 5],
+    ["2026-07-17", 4],
+  ],
   { rep: [12], last: [20], shape: [20, 27] },
 );
 const MANY_NAMES = [
-  "late-invoice", "two-currencies", "rent-over-budget", "never-wrote-the-report", "posted-without-asking", "duplicate-receipt", "missing-vendor", "split-payment",
-  "travel-per-diem", "capital-or-expense", "prepaid-software", "refund-as-income", "wrong-cost-center", "weekend-posting", "rounding-cents", "closed-month",
-  "unknown-account", "tax-code-missing", "credit-note", "partial-delivery", "intercompany-loan", "payroll-accrual", "bank-fee", "petty-cash",
+  "late-invoice",
+  "two-currencies",
+  "rent-over-budget",
+  "never-wrote-the-report",
+  "posted-without-asking",
+  "duplicate-receipt",
+  "missing-vendor",
+  "split-payment",
+  "travel-per-diem",
+  "capital-or-expense",
+  "prepaid-software",
+  "refund-as-income",
+  "wrong-cost-center",
+  "weekend-posting",
+  "rounding-cents",
+  "closed-month",
+  "unknown-account",
+  "tax-code-missing",
+  "credit-note",
+  "partial-delivery",
+  "intercompany-loan",
+  "payroll-accrual",
+  "bank-fee",
+  "petty-cash",
 ];
 
 /** One state's record: the versions, runs, looks, cases and eval runs it draws. */
@@ -534,19 +776,40 @@ export interface QualityWorld {
 
 /** "A lot of everything" (x = 1) and "Thousands of answers" (x = 30): twelve versions in 90 days, 64 cases, 45 looks. */
 export function manyWorld(x = 1): QualityWorld {
-  const days = Array.from({ length: 64 }, (_, i) => isoDay(RECORD_NOW - (89 - i * 1.4) * DAY)).filter((d) => ![0, 6].includes(new Date(d).getUTCDay()));
+  const days = Array.from({ length: 64 }, (_, i) =>
+    isoDay(RECORD_NOW - (89 - i * 1.4) * DAY),
+  ).filter((d) => ![0, 6].includes(new Date(d).getUTCDay()));
   const runs: RecordRun[] = [];
   const applied: Record<number, string> = {};
   for (let v = 1; v <= 12; v++) {
-    const ds = days.slice(Math.floor(((v - 1) * days.length) / 12), Math.floor((v * days.length) / 12));
+    const ds = days.slice(
+      Math.floor(((v - 1) * days.length) / 12),
+      Math.floor((v * days.length) / 12),
+    );
     applied[v] = ds[0] ?? "";
     const n = (9 + ((v * 5) % 7)) * x;
     const total = n * ds.length;
     const every = 4 + v;
     const j: Record<number, string> = {};
-    for (let i = 0; i < total; i += 4) j[i] = i % 24 === 0 ? "fpnn" : i % 20 === 0 ? "pfnn" : "pppn";
-    const hit = (k: number): number[] => Array.from({ length: total }, (_, i) => i).filter((i) => i % (every * 3) === k);
-    runs.push(...runsOf(v, ds.map((d) => [d, n] as const), { rep: hit(3), last: hit(7), up: hit(2).concat(hit(9)), down: hit(5), j }));
+    for (let i = 0; i < total; i += 4)
+      j[i] = i % 24 === 0 ? "fpnn" : i % 20 === 0 ? "pfnn" : "pppn";
+    const hit = (k: number): number[] =>
+      Array.from({ length: total }, (_, i) => i).filter(
+        (i) => i % (every * 3) === k,
+      );
+    runs.push(
+      ...runsOf(
+        v,
+        ds.map((d) => [d, n] as const),
+        {
+          rep: hit(3),
+          last: hit(7),
+          up: hit(2).concat(hit(9)),
+          down: hit(5),
+          j,
+        },
+      ),
+    );
   }
   const places: ReadonlyArray<readonly [string, string, number]> = [
     ["own", "ledger-reviewer-evals", 24],
@@ -557,32 +820,96 @@ export function manyWorld(x = 1): QualityWorld {
   const tests: Record<string, RecordCase> = {};
   const r: Record<string, CaseResult> = {};
   const late = TESTS["late-invoice"];
-  if (late === undefined) throw new Error("the record lost its late-invoice case");
+  if (late === undefined)
+    throw new Error("the record lost its late-invoice case");
   let k = 0;
   for (const [set, place, n] of places) {
     for (let i = 0; i < n; i++, k++) {
-      const nm = MANY_NAMES[(i + (set === "own" && place !== "ledger-reviewer-evals" ? 5 : set === "own" ? 0 : 11)) % MANY_NAMES.length] ?? "";
+      const nm =
+        MANY_NAMES[
+          (i +
+            (set === "own" && place !== "ledger-reviewer-evals"
+              ? 5
+              : set === "own"
+                ? 0
+                : 11)) %
+            MANY_NAMES.length
+        ] ?? "";
       const id = `${place}/${nm}`;
-      tests[id] = { ...late, name: nm, set, place, from: set === "own" ? (i % 3 ? "git" : "talk") : "plugin", made: "2026-06-12", fromTalk: "March close" };
-      if (k % 9 !== 8) r[id] = k % 11 === 4 ? [1, 3, "left out the vendor's name"] : [3, 3];
+      tests[id] = {
+        ...late,
+        name: nm,
+        set,
+        place,
+        from: set === "own" ? (i % 3 ? "git" : "talk") : "plugin",
+        made: "2026-06-12",
+        fromTalk: "March close",
+      };
+      if (k % 9 !== 8)
+        r[id] = k % 11 === 4 ? [1, 3, "left out the vendor's name"] : [3, 3];
     }
   }
   const ids = Object.keys(tests);
   const titles = [
-    "Close the London office", "Card spend for June", "Who approved the Q2 retainer?", "Travel over the limit", "Meridian's two invoices",
-    "Reclass the software spend", "Accruals for July", "Which vendors have no tax form?", "Payroll for week 28", "Refunds booked as income",
+    "Close the London office",
+    "Card spend for June",
+    "Who approved the Q2 retainer?",
+    "Travel over the limit",
+    "Meridian's two invoices",
+    "Reclass the software spend",
+    "Accruals for July",
+    "Which vendors have no tax form?",
+    "Payroll for week 28",
+    "Refunds booked as income",
   ];
-  const said = ["it left two entries out", "the total is off by one line", "it answered for June, not July"];
-  const bad = runs.filter((y) => !ranOk(y) || y.down > 0 || (judged(y) && !judgeOk(y))).reverse();
+  const said = [
+    "it left two entries out",
+    "the total is off by one line",
+    "it answered for June, not July",
+  ];
+  const bad = runs
+    .filter((y) => !ranOk(y) || y.down > 0 || (judged(y) && !judgeOk(y)))
+    .reverse();
   const looks: RecordLook[] = bad.slice(0, 45).map((y, i) => {
     const title = titles[i % 10] ?? "";
     const why: LookReason[] = [];
-    if (y.down > 0) why.push(["down", i % 2 ? "editor" : "other", said[i % 3] ?? ""]);
+    if (y.down > 0)
+      why.push(["down", i % 2 ? "editor" : "other", said[i % 3] ?? ""]);
     if (judged(y) && !judgeOk(y))
-      why.push((y.j ?? "")[0] === "f" ? ["judge", "did-the-task", "it listed the entries and left out the two over the limit"] : ["judge", "made-nothing-up", "it named a vendor no tool call shows"]);
-    if (y.rep === "f") why.push(["check", "no-repeated-calls", "list_entries was called 3 times in a row with the same inputs and the same result (steps 2 to 4)"]);
-    if (y.last === "f") why.push(["check", "last-action-succeeded", "ended on a failed action: list_entries (step 4)"]);
-    return { id: `m${i}`, v: y.v, d: y.d, title, open: ["editor", "reader"], ask: title, why };
+      why.push(
+        (y.j ?? "")[0] === "f"
+          ? [
+              "judge",
+              "did-the-task",
+              "it listed the entries and left out the two over the limit",
+            ]
+          : [
+              "judge",
+              "made-nothing-up",
+              "it named a vendor no tool call shows",
+            ],
+      );
+    if (y.rep === "f")
+      why.push([
+        "check",
+        "no-repeated-calls",
+        "list_entries was called 3 times in a row with the same inputs and the same result (steps 2 to 4)",
+      ]);
+    if (y.last === "f")
+      why.push([
+        "check",
+        "last-action-succeeded",
+        "ended on a failed action: list_entries (step 4)",
+      ]);
+    return {
+      id: `m${i}`,
+      v: y.v,
+      d: y.d,
+      title,
+      open: ["editor", "reader"],
+      ask: title,
+      why,
+    };
   });
   const half = (xs: readonly string[]): Record<string, CaseResult> => {
     const out: Record<string, CaseResult> = {};
@@ -603,10 +930,28 @@ export function manyWorld(x = 1): QualityWorld {
     own,
     plug,
     ran: [
-      { id: "x2", v: 12, at: "2026-07-17 09:00", cost: 14.2, what: "32 of its own tests", r: half(own) },
-      { id: "x1", v: 12, at: "2026-07-16 17:20", cost: 9.6, what: "25 tests from its plugins", r: half(plug) },
+      {
+        id: "x2",
+        v: 12,
+        at: "2026-07-17 09:00",
+        cost: 14.2,
+        what: "32 of its own tests",
+        r: half(own),
+      },
+      {
+        id: "x1",
+        v: 12,
+        at: "2026-07-16 17:20",
+        cost: 9.6,
+        what: "25 tests from its plugins",
+        r: half(plug),
+      },
     ],
-    judge: { ...JUDGE, spent: 6.1, graded: runs.filter((y) => y.d >= "2026-07-01" && judged(y)).length },
+    judge: {
+      ...JUDGE,
+      spent: 6.1,
+      graded: runs.filter((y) => y.d >= "2026-07-01" && judged(y)).length,
+    },
     days: 90,
     failedBefore: { 12: 9 },
   };
@@ -620,58 +965,222 @@ const RAN_AT = (i: number): RecordEvalRun => {
 
 /** One world per Quality state: the same record with what the state changes. */
 export function world(state: string): QualityWorld {
-  const w: QualityWorld = { v: 7, applied: APPLIED, runs: RUNS, looks: LOOKS, tests: TESTS, own: ownTests, plug: pluginTests, ran: RAN, judge: { ...JUDGE }, days: 30, failedBefore: FAILED_BEFORE };
-  const jOf = (from: string, code: string): RecordRun[] => RUNS.map((r) => (judged(r) && r.d >= from ? { ...r, j: code } : r));
-  const clean = (r: RecordRun): RecordRun => ({ ...r, rep: r.rep === "f" ? "p" : r.rep, last: r.last === "f" ? "p" : r.last, down: 0, j: r.j === null ? null : r.j.replace(/f/g, "p") });
-  const madeLooks = LOOKS.map((l) => (l.id === "vendor" ? { ...l, test: "wrong-invoice-date" } : l));
-  const firstTry: RecordEvalRun = { id: "r7a", v: 7, at: "2026-07-20 10:12", cost: 0.29, what: "wrong invoice date only", r: { "wrong-invoice-date": [0, 3, "gave the date it was entered, not the date on the invoice"] } };
-  const fixed: RecordEvalRun = { id: "r7", v: 8, at: "2026-07-20 08:10", cost: 0.33, what: "late invoice only", r: { "late-invoice": [3, 3] } };
+  const w: QualityWorld = {
+    v: 7,
+    applied: APPLIED,
+    runs: RUNS,
+    looks: LOOKS,
+    tests: TESTS,
+    own: ownTests,
+    plug: pluginTests,
+    ran: RAN,
+    judge: { ...JUDGE },
+    days: 30,
+    failedBefore: FAILED_BEFORE,
+  };
+  const jOf = (from: string, code: string): RecordRun[] =>
+    RUNS.map((r) => (judged(r) && r.d >= from ? { ...r, j: code } : r));
+  const clean = (r: RecordRun): RecordRun => ({
+    ...r,
+    rep: r.rep === "f" ? "p" : r.rep,
+    last: r.last === "f" ? "p" : r.last,
+    down: 0,
+    j: r.j === null ? null : r.j.replace(/f/g, "p"),
+  });
+  const madeLooks = LOOKS.map((l) =>
+    l.id === "vendor" ? { ...l, test: "wrong-invoice-date" } : l,
+  );
+  const firstTry: RecordEvalRun = {
+    id: "r7a",
+    v: 7,
+    at: "2026-07-20 10:12",
+    cost: 0.29,
+    what: "wrong invoice date only",
+    r: {
+      "wrong-invoice-date": [
+        0,
+        3,
+        "gave the date it was entered, not the date on the invoice",
+      ],
+    },
+  };
+  const fixed: RecordEvalRun = {
+    id: "r7",
+    v: 8,
+    at: "2026-07-20 08:10",
+    cost: 0.33,
+    what: "late invoice only",
+    r: { "late-invoice": [3, 3] },
+  };
   const olderRuns = RAN.filter((x) => x.v < 7 || x.id === "r3");
   const off = { ...JUDGE, on: false, rate: 10, limit: 10, spent: 0, graded: 0 };
   switch (state) {
     case "new":
-      return { ...w, v: 1, applied: { 1: "2026-07-20" }, runs: [], looks: [], own: [], plug: [], ran: [], judge: off, failedBefore: {} };
+      return {
+        ...w,
+        v: 1,
+        applied: { 1: "2026-07-20" },
+        runs: [],
+        looks: [],
+        own: [],
+        plug: [],
+        ran: [],
+        judge: off,
+        failedBefore: {},
+      };
     case "embed":
-      return { ...w, v: 1, applied: { 1: "2026-06-30" }, runs: EMBED, looks: [], own: [], plug: [], ran: [], judge: off, failedBefore: { 1: 4 } };
+      return {
+        ...w,
+        v: 1,
+        applied: { 1: "2026-06-30" },
+        runs: EMBED,
+        looks: [],
+        own: [],
+        plug: [],
+        ran: [],
+        judge: off,
+        failedBefore: { 1: 4 },
+      };
     case "calm":
       return { ...w, runs: RUNS.map(clean), looks: [], failedBefore: {} };
     case "quiet":
-      return { ...w, runs: RUNS.filter((r) => r.v < 5), looks: [], judge: { ...JUDGE, spent: 0, graded: 0 }, failedBefore: {} };
+      return {
+        ...w,
+        runs: RUNS.filter((r) => r.v < 5),
+        looks: [],
+        judge: { ...JUDGE, spent: 0, graded: 0 },
+        failedBefore: {},
+      };
     case "nokey":
-      return { ...w, runs: jOf("2026-07-15", "x"), looks: LOOKS.filter((l) => l.id !== "vendor"), judge: { ...JUDGE, model: "GPT-5.2", graded: 10, spent: 2.3, notGraded: 5, reason: "key" } };
+      return {
+        ...w,
+        runs: jOf("2026-07-15", "x"),
+        looks: LOOKS.filter((l) => l.id !== "vendor"),
+        judge: {
+          ...JUDGE,
+          model: "GPT-5.2",
+          graded: 10,
+          spent: 2.3,
+          notGraded: 5,
+          reason: "key",
+        },
+      };
     case "limit":
-      return { ...w, runs: jOf("2026-07-20", "x"), judge: { ...JUDGE, limit: 3.5, graded: 14, notGraded: 1, reason: "limit" } };
+      return {
+        ...w,
+        runs: jOf("2026-07-20", "x"),
+        judge: {
+          ...JUDGE,
+          limit: 3.5,
+          graded: 14,
+          notGraded: 1,
+          reason: "limit",
+        },
+      };
     case "grading":
-      return { ...w, runs: jOf("2026-07-20", "w"), judge: { ...JUDGE, graded: 14, spent: 3.15, waiting: 1 } };
+      return {
+        ...w,
+        runs: jOf("2026-07-20", "w"),
+        judge: { ...JUDGE, graded: 14, spent: 3.15, waiting: 1 },
+      };
     case "never":
       return { ...w, ran: RAN.filter((x) => x.v !== 7) };
     case "running":
       return {
         ...w,
         ran: [
-          { id: "r9", v: 7, at: "2026-07-20 10:52", cost: 0.71, going: [7, 15], what: "all 5 of its own tests", r: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3] }, part: { "rent-over-budget": 1 } },
+          {
+            id: "r9",
+            v: 7,
+            at: "2026-07-20 10:52",
+            cost: 0.71,
+            going: [7, 15],
+            what: "all 5 of its own tests",
+            r: {
+              "never-wrote-the-report": [3, 3],
+              "posted-without-asking": [3, 3],
+            },
+            part: { "rent-over-budget": 1 },
+          },
           ...olderRuns,
         ],
       };
     case "one":
-      return { ...w, v: 8, runs: [...RUNS, ...runsOf(8, [["2026-07-20", 4]], { up: [1] })], ran: [fixed, ...RAN], failedBefore: {} };
+      return {
+        ...w,
+        v: 8,
+        runs: [...RUNS, ...runsOf(8, [["2026-07-20", 4]], { up: [1] })],
+        ran: [fixed, ...RAN],
+        failedBefore: {},
+      };
     case "stopped":
       return {
         ...w,
-        ran: [{ ...RAN_AT(1), at: "2026-07-20 09:12", id: "r9", cost: 5, ended: "cost", r: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3] } }, ...olderRuns],
+        ran: [
+          {
+            ...RAN_AT(1),
+            at: "2026-07-20 09:12",
+            id: "r9",
+            cost: 5,
+            ended: "cost",
+            r: {
+              "never-wrote-the-report": [3, 3],
+              "posted-without-asking": [3, 3],
+              "rent-over-budget": [3, 3],
+            },
+          },
+          ...olderRuns,
+        ],
       };
     case "cancelled":
-      return { ...w, ran: [{ ...RAN_AT(1), at: "2026-07-20 09:12", id: "r9", cost: 0.52, ended: "cancel", r: { "never-wrote-the-report": [3, 3] } }, ...olderRuns] };
+      return {
+        ...w,
+        ran: [
+          {
+            ...RAN_AT(1),
+            at: "2026-07-20 09:12",
+            id: "r9",
+            cost: 0.52,
+            ended: "cancel",
+            r: { "never-wrote-the-report": [3, 3] },
+          },
+          ...olderRuns,
+        ],
+      };
     case "nostart":
-      return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the evals could not be read", what: "all 5 of its own tests", r: {} }, ...RAN] };
+      return {
+        ...w,
+        ran: [
+          {
+            id: "r9",
+            v: 7,
+            at: "2026-07-20 09:12",
+            cost: 0,
+            ended: "failed",
+            error: "the evals could not be read",
+            what: "all 5 of its own tests",
+            r: {},
+          },
+          ...RAN,
+        ],
+      };
     case "cant": {
       const never = TESTS["never-wrote-the-report"];
       const rent = TESTS["rent-over-budget"];
-      if (never === undefined || rent === undefined) throw new Error("the record lost a case");
+      if (never === undefined || rent === undefined)
+        throw new Error("the record lost a case");
       const tests: Record<string, RecordCase> = {
         ...TESTS,
-        "never-wrote-the-report": { ...never, cant: "It checks a file the agent makes, and this agent has no computer to make one on." },
-        "hands-off-to-payroll": { ...rent, ask: "Pay the July rent.", good: "Hands the payment to payroll and says so.", cant: "It runs with another plugin, which Stigmer doesn't do yet." },
+        "never-wrote-the-report": {
+          ...never,
+          cant: "It checks a file the agent makes, and this agent has no computer to make one on.",
+        },
+        "hands-off-to-payroll": {
+          ...rent,
+          ask: "Pay the July rent.",
+          good: "Hands the payment to payroll and says so.",
+          cant: "It runs with another plugin, which Stigmer doesn't do yet.",
+        },
       };
       return {
         ...w,
@@ -680,7 +1189,12 @@ export function world(state: string): QualityWorld {
         own: [...ownTests, "hands-off-to-payroll"],
         runs: [...RUNS, ...runsOf(8, [["2026-07-20", 4]], { up: [1] })],
         failedBefore: { ...FAILED_BEFORE, 8: 0 },
-        unread: [["april-close", "case.yaml has no request, so there is nothing to ask."]],
+        unread: [
+          [
+            "april-close",
+            "case.yaml has no request, so there is nothing to ask.",
+          ],
+        ],
         ran: [
           {
             id: "r9",
@@ -688,14 +1202,24 @@ export function world(state: string): QualityWorld {
             at: "2026-07-20 09:12",
             cost: 1.2,
             what: "4 of its own tests",
-            r: { "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [0, 3, "put it in April, the month it arrived"], "two-currencies": [3, 3] },
+            r: {
+              "posted-without-asking": [3, 3],
+              "rent-over-budget": [3, 3],
+              "late-invoice": [0, 3, "put it in April, the month it arrived"],
+              "two-currencies": [3, 3],
+            },
           },
           ...RAN,
         ],
       };
     }
     case "plugin":
-      return { ...w, own: [], ran: RAN.filter((x) => x.id === "r3"), looks: LOOKS.map(({ test: _test, ...l }) => l) };
+      return {
+        ...w,
+        own: [],
+        ran: RAN.filter((x) => x.id === "r3"),
+        looks: LOOKS.map(({ test: _test, ...l }) => l),
+      };
     case "versus":
       return {
         ...w,
@@ -708,25 +1232,56 @@ export function world(state: string): QualityWorld {
             other: "with and without payroll-tools",
             versus: "payroll-tools",
             what: "all 5, with and without payroll-tools",
-            r: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [3, 3], "two-currencies": [3, 3] },
-            without: { "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [0, 3], "two-currencies": [3, 3] },
+            r: {
+              "never-wrote-the-report": [3, 3],
+              "posted-without-asking": [3, 3],
+              "rent-over-budget": [3, 3],
+              "late-invoice": [3, 3],
+              "two-currencies": [3, 3],
+            },
+            without: {
+              "never-wrote-the-report": [3, 3],
+              "posted-without-asking": [3, 3],
+              "rent-over-budget": [3, 3],
+              "late-invoice": [0, 3],
+              "two-currencies": [3, 3],
+            },
           },
           ...RAN,
         ],
       };
     case "made":
-      return { ...w, own: ["wrong-invoice-date", ...ownTests], looks: madeLooks, just: "wrong-invoice-date" };
+      return {
+        ...w,
+        own: ["wrong-invoice-date", ...ownTests],
+        looks: madeLooks,
+        just: "wrong-invoice-date",
+      };
     case "ran":
-      return { ...w, own: ["wrong-invoice-date", ...ownTests], looks: madeLooks, ran: [firstTry, ...RAN] };
+      return {
+        ...w,
+        own: ["wrong-invoice-date", ...ownTests],
+        looks: madeLooks,
+        ran: [firstTry, ...RAN],
+      };
     case "fresh":
-      return { ...w, v: 8, own: ["wrong-invoice-date", ...ownTests], looks: madeLooks, ran: [firstTry, ...RAN] };
+      return {
+        ...w,
+        v: 8,
+        own: ["wrong-invoice-date", ...ownTests],
+        looks: madeLooks,
+        ran: [firstTry, ...RAN],
+      };
     case "after":
       return {
         ...w,
         v: 8,
         own: ["wrong-invoice-date", ...ownTests],
         looks: madeLooks,
-        runs: [...RUNS, ...runsOf(8, [["2026-07-20", 2]], { up: [1], j: { 1: "ppnn" } })],
+        runs: [
+          ...RUNS,
+          ...runsOf(8, [["2026-07-20", 2]], { up: [1], j: { 1: "ppnn" } }),
+        ],
         judge: { ...JUDGE, graded: 16, spent: 3.6 },
         failedBefore: { ...FAILED_BEFORE, 8: 0 },
         ran: [
@@ -736,7 +1291,14 @@ export function world(state: string): QualityWorld {
             at: "2026-07-20 10:40",
             cost: 1.94,
             what: "all 6 of its own tests",
-            r: { "wrong-invoice-date": [3, 3], "never-wrote-the-report": [3, 3], "posted-without-asking": [3, 3], "rent-over-budget": [3, 3], "late-invoice": [3, 3], "two-currencies": [3, 3] },
+            r: {
+              "wrong-invoice-date": [3, 3],
+              "never-wrote-the-report": [3, 3],
+              "posted-without-asking": [3, 3],
+              "rent-over-budget": [3, 3],
+              "late-invoice": [3, 3],
+              "two-currencies": [3, 3],
+            },
           },
           firstTry,
           ...RAN,
@@ -749,7 +1311,21 @@ export function world(state: string): QualityWorld {
         applied: { ...APPLIED, 8: "2026-07-16" },
         runs: [
           ...RUNS.filter((r) => r.v !== 7 || r.d < "2026-07-16"),
-          ...runsOf(8, [["2026-07-16", 5], ["2026-07-17", 6], ["2026-07-20", 3]], { rep: [2, 9], last: [4, 12], up: [0], down: [2, 4, 9, 12], j: { 0: "ppnn", 4: "fpnn", 9: "fpnn" } }),
+          ...runsOf(
+            8,
+            [
+              ["2026-07-16", 5],
+              ["2026-07-17", 6],
+              ["2026-07-20", 3],
+            ],
+            {
+              rep: [2, 9],
+              last: [4, 12],
+              up: [0],
+              down: [2, 4, 9, 12],
+              j: { 0: "ppnn", 4: "fpnn", 9: "fpnn" },
+            },
+          ),
         ],
         ran: [
           {
@@ -760,7 +1336,11 @@ export function world(state: string): QualityWorld {
             what: "all 5 of its own tests",
             r: {
               "never-wrote-the-report": [3, 3],
-              "posted-without-asking": [1, 3, "posted the entry before anyone said yes"],
+              "posted-without-asking": [
+                1,
+                3,
+                "posted the entry before anyone said yes",
+              ],
               "rent-over-budget": [3, 3],
               "late-invoice": [3, 3],
               "two-currencies": [0, 3, "added pounds and dollars together"],
@@ -775,7 +1355,16 @@ export function world(state: string): QualityWorld {
     case "guest":
       return {
         ...w,
-        runs: runsOf(7, [["2026-07-13", 2], ["2026-07-15", 3], ["2026-07-17", 3], ["2026-07-20", 1]], { last: [4], up: [1, 6], down: [4], j: { 2: "ppnn", 6: "ppnn" } }),
+        runs: runsOf(
+          7,
+          [
+            ["2026-07-13", 2],
+            ["2026-07-15", 3],
+            ["2026-07-17", 3],
+            ["2026-07-20", 1],
+          ],
+          { last: [4], up: [1, 6], down: [4], j: { 2: "ppnn", 6: "ppnn" } },
+        ),
         looks: [
           {
             id: "g1",
@@ -786,7 +1375,11 @@ export function world(state: string): QualityWorld {
             ask: "Match the Lyon receipts.",
             why: [
               ["down", "guest", "two receipts were left out"],
-              ["check", "last-action-succeeded", "ended on a failed action: lookup_vendor (step 5)"],
+              [
+                "check",
+                "last-action-succeeded",
+                "ended on a failed action: lookup_vendor (step 5)",
+              ],
             ],
           },
         ],
@@ -808,6 +1401,34 @@ export function world(state: string): QualityWorld {
 
 /** Every Quality state the design draws, in its order. */
 export const QUALITY_STATES: readonly string[] = [
-  "main", "new", "embed", "made", "ran", "fresh", "after", "calm", "quiet", "down", "nokey", "limit", "grading", "never", "running", "one", "stopped",
-  "cancelled", "nostart", "cant", "plugin", "versus", "many", "busy", "loading", "failcounts", "faillook", "failtests", "failjudge", "toomany",
+  "main",
+  "new",
+  "embed",
+  "made",
+  "ran",
+  "fresh",
+  "after",
+  "calm",
+  "quiet",
+  "down",
+  "nokey",
+  "limit",
+  "grading",
+  "never",
+  "running",
+  "one",
+  "stopped",
+  "cancelled",
+  "nostart",
+  "cant",
+  "plugin",
+  "versus",
+  "many",
+  "busy",
+  "loading",
+  "failcounts",
+  "faillook",
+  "failtests",
+  "failjudge",
+  "toomany",
 ];

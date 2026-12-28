@@ -18,14 +18,22 @@ import path from "node:path";
 
 import { createClient } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
-import { exportJWK, generateKeyPair, SignJWT, type GenerateKeyPairResult } from "jose";
+import {
+  exportJWK,
+  generateKeyPair,
+  SignJWT,
+  type GenerateKeyPairResult,
+} from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { GrantCommandController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/command_pb";
 import { IdentityAccountCommandController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/command_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 
-import { composeServer, type ComposedServer } from "../../../src/boot/compose.js";
+import {
+  composeServer,
+  type ComposedServer,
+} from "../../../src/boot/compose.js";
 import { loadConfig } from "../../../src/boot/config.js";
 import { createLogger } from "../../../src/boot/logger.js";
 import { ensureOrgs, versionsOf } from "../api.js";
@@ -43,7 +51,11 @@ let privateKey: GenerateKeyPairResult["privateKey"];
 let server: ComposedServer;
 let signers: Signers;
 
-async function tokenFor(sub: string, email: string, name: string): Promise<string> {
+async function tokenFor(
+  sub: string,
+  email: string,
+  name: string,
+): Promise<string> {
   return new SignJWT({ email, name })
     .setProtectedHeader({ alg: "RS256", kid: "sample" })
     .setIssuer(issuer)
@@ -57,17 +69,36 @@ async function tokenFor(sub: string, email: string, name: string): Promise<strin
 beforeAll(async () => {
   const keys = await generateKeyPair("RS256");
   privateKey = keys.privateKey;
-  const jwk = { ...(await exportJWK(keys.publicKey)), kid: "sample", alg: "RS256" };
+  const jwk = {
+    ...(await exportJWK(keys.publicKey)),
+    kid: "sample",
+    alg: "RS256",
+  };
   issuerServer = createServer((req, res) => {
     res.setHeader("content-type", "application/json");
     if (req.url === "/.well-known/openid-configuration") {
-      res.end(JSON.stringify({ issuer, jwks_uri: `${issuer}/jwks`, userinfo_endpoint: `${issuer}/userinfo` }));
+      res.end(
+        JSON.stringify({
+          issuer,
+          jwks_uri: `${issuer}/jwks`,
+          userinfo_endpoint: `${issuer}/userinfo`,
+        }),
+      );
     } else if (req.url === "/jwks") {
       res.end(JSON.stringify({ keys: [jwk] }));
     } else if (req.url === "/userinfo") {
       const payload = (req.headers.authorization ?? "").split(".")[1] ?? "";
-      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: string; email?: string; name?: string };
-      res.end(JSON.stringify({ sub: claims.sub, email: claims.email, email_verified: true, name: claims.name }));
+      const claims = JSON.parse(
+        Buffer.from(payload, "base64url").toString("utf8"),
+      ) as { sub?: string; email?: string; name?: string };
+      res.end(
+        JSON.stringify({
+          sub: claims.sub,
+          email: claims.email,
+          email_verified: true,
+          name: claims.name,
+        }),
+      );
     } else {
       res.statusCode = 404;
       res.end();
@@ -76,7 +107,8 @@ beforeAll(async () => {
   issuerServer.listen(0, "127.0.0.1");
   await once(issuerServer, "listening");
   const address = issuerServer.address();
-  if (address === null || typeof address === "string") throw new Error("the issuer bound no port");
+  if (address === null || typeof address === "string")
+    throw new Error("the issuer bound no port");
   issuer = `http://127.0.0.1:${address.port}`;
 
   dir = mkdtempSync(path.join(tmpdir(), "sample-org-"));
@@ -90,7 +122,11 @@ beforeAll(async () => {
       STIGMER_OIDC_ISSUER: issuer,
       STIGMER_OIDC_AUDIENCE: AUDIENCE,
     }),
-    logger: createLogger({ level: "error", pretty: false, write: () => undefined }),
+    logger: createLogger({
+      level: "error",
+      pretty: false,
+      write: () => undefined,
+    }),
     portOverride: 0,
     host: "127.0.0.1",
   });
@@ -103,12 +139,25 @@ beforeAll(async () => {
     const token = await tokenFor(`sample|${key}`, email, person.name || key);
     const transport = createGrpcTransport({
       baseUrl: api,
-      interceptors: [(next) => (request) => (request.header.set("authorization", `Bearer ${token}`), next(request))],
+      interceptors: [
+        (next) => (request) => (
+          request.header.set("authorization", `Bearer ${token}`),
+          next(request)
+        ),
+      ],
     });
-    await createClient(IdentityAccountCommandController, transport).provisionMyAccount({});
+    await createClient(
+      IdentityAccountCommandController,
+      transport,
+    ).provisionMyAccount({});
     people[key] = { email, token };
   }
-  signers = new Signers({ api, fixtures: "", providerKeys: { anthropic: "sk-ant-sample", openai: "sk-sample" }, people });
+  signers = new Signers({
+    api,
+    fixtures: "",
+    providerKeys: { anthropic: "sk-ant-sample", openai: "sk-sample" },
+    people,
+  });
 }, 120_000);
 
 afterAll(async () => {
@@ -123,7 +172,12 @@ describe("the sample organization's structure through the API", () => {
     for (const org of ["acme", "acme-lab"]) {
       for (const who of ["grace", "katherine", "build", "deploy"]) {
         await signers.as("ada", GrantCommandController).create({
-          principal: { kind: "identity_account", id: (await signers.as(who, IdentityAccountQueryController).whoAmI({})).metadata?.id ?? "" },
+          principal: {
+            kind: "identity_account",
+            id:
+              (await signers.as(who, IdentityAccountQueryController).whoAmI({}))
+                .metadata?.id ?? "",
+          },
           relation: "admin",
           resource: { kind: "organization", id: orgs[org] ?? "" },
         });
@@ -131,12 +185,23 @@ describe("the sample organization's structure through the API", () => {
     }
     const said: string[] = [];
     const made = await seedStructure(signers, (line) => said.push(line));
-    expect(Object.keys(made.orgs).sort()).toEqual(["acme", "acme-lab", "acme-new", "globex"]);
-    for (const scene of SCENES) expect(made.agents[`${scene.org}/${scene.slug}`]).toMatch(/.+/);
+    expect(Object.keys(made.orgs).sort()).toEqual([
+      "acme",
+      "acme-lab",
+      "acme-new",
+      "globex",
+    ]);
+    for (const scene of SCENES)
+      expect(made.agents[`${scene.org}/${scene.slug}`]).toMatch(/.+/);
     expect(made.hashes["acme/ledger-reviewer"]).toHaveLength(8);
     expect(made.hashes["acme-lab/invoice-matcher"]).toHaveLength(60);
 
-    const ledger = await versionsOf(signers, "ada", made.orgs.acme ?? "", "ledger-reviewer");
+    const ledger = await versionsOf(
+      signers,
+      "ada",
+      made.orgs.acme ?? "",
+      "ledger-reviewer",
+    );
     const makers = ledger.map((v) => v.appliedBy?.id ?? "");
     expect(new Set(makers).size).toBeGreaterThan(1);
 

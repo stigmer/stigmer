@@ -21,13 +21,19 @@ import { SCENES } from "./scenes.js";
 import { COMPARED_PLUGIN, seedStructure } from "./structure.js";
 import { ensurePlugin } from "./api.js";
 import { seedEvalRuns } from "./evals.js";
-import { seedStore, tooManyBulk, type DatedEvalRun, type DatedLook } from "./history.js";
+import {
+  seedStore,
+  tooManyBulk,
+  type DatedEvalRun,
+  type DatedLook,
+} from "./history.js";
 import { sampleClock } from "./clock.js";
 import { openSampleStore } from "./store.js";
 import { checkSample } from "./check.js";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 
-const USAGE = "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>] [--scene <agent slug>]";
+const USAGE =
+  "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>] [--scene <agent slug>]";
 
 async function main(argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseArgs({
@@ -43,23 +49,34 @@ async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const [command] = positionals;
-  if (command === undefined || !["seed", "redate", "check"].includes(command) || values.people === undefined) {
+  if (
+    command === undefined ||
+    !["seed", "redate", "check"].includes(command) ||
+    values.people === undefined
+  ) {
     console.error(USAGE);
     return 2;
   }
   const file = readPeopleFile(values.people);
-  const api = new Signers({ ...file, api: values.api ?? file.api, fixtures: values.fixtures ?? file.fixtures });
+  const api = new Signers({
+    ...file,
+    api: values.api ?? file.api,
+    fixtures: values.fixtures ?? file.fixtures,
+  });
   const say = (line: string): void => console.log(line);
   // A redate is a seed that finds everything made: only the dates move, to the new --now.
   if (command === "seed" || command === "redate") {
     const made = await seedStructure(api, say);
-    say(`structure: ${Object.keys(made.orgs).length} organizations, ${Object.keys(made.hashes).length} agents`);
+    say(
+      `structure: ${Object.keys(made.orgs).length} organizations, ${Object.keys(made.hashes).length} agents`,
+    );
     const fixtures = values.fixtures ?? file.fixtures;
     const model = fixtures === "" ? null : new ScriptedModel(fixtures);
     const looks: SeededLook[] = [];
     // Every scene's acts are found, for the store phase to date; only the --scene one's (or every one's) are made.
     const live = SCENES.filter((s) => s.world !== null);
-    const makes = (slug: string): boolean => values.scene === undefined || slug === values.scene;
+    const makes = (slug: string): boolean =>
+      values.scene === undefined || slug === values.scene;
     for (const scene of live.filter((s) => s.liveLooks)) {
       const key = `${scene.org}/${scene.slug}`;
       const w = world(scene.world ?? "");
@@ -68,7 +85,14 @@ async function main(argv: readonly string[]): Promise<number> {
         ...(await seedLooks(
           api,
           model,
-          { orgId: made.orgs[scene.org] ?? "", slug: scene.slug, agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], ruleId, tag: `${scene.org}-${scene.slug}` },
+          {
+            orgId: made.orgs[scene.org] ?? "",
+            slug: scene.slug,
+            agentId: made.agents[key] ?? "",
+            hashes: made.hashes[key] ?? [],
+            ruleId,
+            tag: `${scene.org}-${scene.slug}`,
+          },
           w.looks,
           say,
           makes(scene.slug),
@@ -77,7 +101,13 @@ async function main(argv: readonly string[]): Promise<number> {
       await restoreJudge(api, ruleId, w.judge.on, w.judge.rate);
     }
     say(`conversations: ${looks.length}`);
-    const compared = await ensurePlugin(api, made.orgs["acme-lab"] ?? "", "ada", COMPARED_PLUGIN, say);
+    const compared = await ensurePlugin(
+      api,
+      made.orgs["acme-lab"] ?? "",
+      "ada",
+      COMPARED_PLUGIN,
+      say,
+    );
     const evalRuns: DatedEvalRun[] = [];
     for (const scene of live.filter((s) => s.liveEvals)) {
       const key = `${scene.org}/${scene.slug}`;
@@ -85,7 +115,16 @@ async function main(argv: readonly string[]): Promise<number> {
       const runs = await seedEvalRuns(
         api,
         model,
-        { orgId: made.orgs[scene.org] ?? "", agentId: made.agents[key] ?? "", hashes: made.hashes[key] ?? [], tag: `${scene.org}-${scene.slug}`, tests: w.tests, own: w.own, pluginId: "", comparedPluginId: compared },
+        {
+          orgId: made.orgs[scene.org] ?? "",
+          agentId: made.agents[key] ?? "",
+          hashes: made.hashes[key] ?? [],
+          tag: `${scene.org}-${scene.slug}`,
+          tests: w.tests,
+          own: w.own,
+          pluginId: "",
+          comparedPluginId: compared,
+        },
         w.ran,
         say,
         makes(scene.slug),
@@ -94,15 +133,26 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     say(`eval runs: ${evalRuns.length}`);
     if (values.database === undefined) {
-      say("no --database: the store phase (dates, past weeks, judges' months) was skipped");
+      say(
+        "no --database: the store phase (dates, past weeks, judges' months) was skipped",
+      );
       return 0;
     }
     const dated: DatedLook[] = [];
     for (const { look, runId, sessionId } of looks) {
-      const scores = await api.as(askerOf(look), ScoreQueryController).listByRun({ runId, pageSize: 50 });
-      dated.push({ sessionId, runId, scoreIds: scores.entries.map((e) => e.metadata?.id ?? ""), d: look.d });
+      const scores = await api
+        .as(askerOf(look), ScoreQueryController)
+        .listByRun({ runId, pageSize: 50 });
+      dated.push({
+        sessionId,
+        runId,
+        scoreIds: scores.entries.map((e) => e.metadata?.id ?? ""),
+        d: look.d,
+      });
     }
-    const clock = sampleClock(values.now === undefined ? new Date() : new Date(values.now));
+    const clock = sampleClock(
+      values.now === undefined ? new Date() : new Date(values.now),
+    );
     const sample = await openSampleStore(values.database);
     try {
       await seedStore(
@@ -122,7 +172,9 @@ async function main(argv: readonly string[]): Promise<number> {
     } finally {
       await sample.close();
     }
-    say(`dated to ${clock.now.toISOString()} (the record moved ${clock.shiftDays} days)`);
+    say(
+      `dated to ${clock.now.toISOString()} (the record moved ${clock.shiftDays} days)`,
+    );
   }
   if (command === "check") {
     const made = await seedStructure(api, say);

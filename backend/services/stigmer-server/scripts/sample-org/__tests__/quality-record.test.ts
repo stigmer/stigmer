@@ -9,7 +9,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { QUALITY_STATES, since, tally, testTally, world, type RecordRun } from "../record/quality.js";
+import {
+  QUALITY_STATES,
+  since,
+  tally,
+  testTally,
+  world,
+  type RecordRun,
+} from "../record/quality.js";
 
 interface PageQuality {
   readonly v: number;
@@ -26,17 +33,25 @@ interface PageQuality {
   readonly totalRuns: number;
 }
 
-const page = JSON.parse(readFileSync(join(import.meta.dirname, "__fixtures__", "page-sums.json"), "utf8")) as { quality: Record<string, PageQuality> };
+const page = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, "__fixtures__", "page-sums.json"),
+    "utf8",
+  ),
+) as { quality: Record<string, PageQuality> };
 
 describe("the quality record, state by state, against the design's own sums", () => {
   it("draws the same thirty states", () => {
-    expect([...QUALITY_STATES].sort()).toEqual(Object.keys(page.quality).sort());
+    expect([...QUALITY_STATES].sort()).toEqual(
+      Object.keys(page.quality).sort(),
+    );
   });
 
   for (const state of QUALITY_STATES) {
     it(`adds up as drawn: ${state}`, () => {
       const drawn = page.quality[state];
-      if (drawn === undefined) throw new Error(`the page has no state ${state}`);
+      if (drawn === undefined)
+        throw new Error(`the page has no state ${state}`);
       const w = world(state);
       const inWindow = w.runs.filter((r) => r.d >= since(w.days));
       const byVersion: Record<string, RecordRun[]> = {};
@@ -45,7 +60,9 @@ describe("the quality record, state by state, against the design's own sums", ()
         v: w.v,
         days: w.days,
         window: tally(inWindow),
-        byVersion: Object.fromEntries(Object.entries(byVersion).map(([v, rs]) => [v, tally(rs)])),
+        byVersion: Object.fromEntries(
+          Object.entries(byVersion).map(([v, rs]) => [v, tally(rs)]),
+        ),
         looks: w.looks.length,
         own: w.own.length,
         plug: w.plug.length,

@@ -89,5 +89,11 @@ npm run build:slim && npm run verify:slim
 
 Or from the repo root: `make build-server`, `make test-server`.
 
+To fill a running Stigmer with the design's sample organization (people, agents
+and their versions, conversations, eval runs and weeks of graded history), and
+read every drawn number back, see
+[`scripts/sample-org/README.md`](scripts/sample-org/README.md)
+(`make sample-org`).
+
 The binding laws and read-order for this service are in [`AGENTS.md`](AGENTS.md)
 beside this file; repo-wide laws are in the root `AGENTS.md`.
