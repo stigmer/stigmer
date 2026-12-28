@@ -364,10 +364,11 @@ export function extractShellIntent(
 /**
  * Tool-argument keys whose top-level values are secrets (stigmer#1119):
  * `password`, `token`, `secret`, `api_key`, `apikey`, `credentials`,
- * `auth`, `authorization`. A top-level key is secret when its normalised
- * name (camelCase and `-` folded to `_`, lowercased) is one of those names
- * or ends in a secret suffix (`_token`, `_secret`, `_key`, `_password`,
- * `_credentials`), so compound names (`api_token`, `accessToken`,
+ * `auth`, `authorization`. A top-level key is secret when it is one of
+ * those names in any casing, or its normalised name (camelCase and `-`
+ * folded to `_`, lowercased) ends in a secret suffix (`_token`, `_secret`,
+ * `_key`, `_password`, `_credentials`), so compound names (`api_token`,
+ * `accessToken`,
  * `client-secret`) are covered too (stigmer#3105), except
  * `primary_key`/`sort_key`, which identify a row rather than carry a
  * secret and stay visible. The runner redacts them on a row's `args`, in
@@ -388,13 +389,18 @@ const REDACTED_ARG_VALUE = "[REDACTED]";
  * See {@link redactSecretArgs}.
  */
 export function isSecretArgKey(key: string): boolean {
+  // The exact names first, in any casing: folding alone would split
+  // `passWord`/`APIkey` into names that match nothing.
+  if (/^(password|token|secret|api_?key|credentials|auth(orization)?)$/.test(key.toLowerCase())) {
+    return true;
+  }
   const name = key
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/([A-Z]+)([A-Z][a-z])|-/g, "$1_$2")
+    .replace(/([A-Z])(?=[A-Z][a-z])|-/g, "$1_")
     .toLowerCase();
   return (
     !/^(primary|sort)_key$/.test(name) &&
-    /(^|_)(token|secret|password|credentials)$|^(apikey|auth(orization)?)$|_key$/.test(name)
+    /_(key|token|secret|password|credentials)$/.test(name)
   );
 }
 

@@ -33,7 +33,7 @@
 
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { ApprovalMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import { SENSITIVE_ARG_KEYS } from "./args-preview.js";
+import { isSecretArgKey } from "@stigmer/tool-vocabulary";
 import { toolApprovalCategory, type ToolApprovalCategory } from "./tool-kind.js";
 import { extractFilePath } from "./file-tools.js";
 import type { McpToolListing } from "./mcp-tool-listing.js";
@@ -390,7 +390,7 @@ export function resolveApprovalProvenance(
  * - {{args.field_name}} — replaced with the argument value
  * - {{tool_name}} — replaced with the tool name
  * - Missing fields are replaced with "<unknown>"
- * - A secret-keyed field ({@link SENSITIVE_ARG_KEYS}) is replaced with
+ * - A secret-keyed field ({@link isSecretArgKey}) is replaced with
  *   "[REDACTED]" (stigmer#1119): the message is stored on the row and shown on
  *   the approval card, which must carry no more than the redacted preview.
  *   Every approval message in the runner, Stigmer and Claude alike, resolves
@@ -404,7 +404,7 @@ export function resolveApprovalMessage(
   return template
     .replace(/\{\{tool_name\}\}/g, toolName)
     .replace(/\{\{args\.(\w+)\}\}/g, (_match, field: string) => {
-      if (SENSITIVE_ARG_KEYS.has(field.toLowerCase())) return "[REDACTED]";
+      if (isSecretArgKey(field)) return "[REDACTED]";
       const value = args[field];
       if (value === undefined || value === null) return "<unknown>";
       if (typeof value === "string") return value;

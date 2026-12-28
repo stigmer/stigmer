@@ -33,12 +33,13 @@
 import { SECRET_ARG_KEYS, isSecretArgKey } from "@stigmer/tool-vocabulary";
 
 /**
- * Argument keys whose values are secrets and must never appear in a preview,
- * on a row's `args`, or in an approval message (stigmer#1119). Matched
- * case-insensitively against the top-level key name. The table is
- * `@stigmer/tool-vocabulary`'s, which the custom-tool check also reads to
- * refuse a host tool whose input declares one of these names (its host
- * would read the marker where the agent wrote a value). Clients mirror it
+ * The exact argument names whose values are secrets and must never appear
+ * in a preview, on a row's `args`, or in an approval message
+ * (stigmer#1119); {@link isSecretArgKey} is the rule actually applied,
+ * which also matches compound secret names (`api_token`, `accessToken`).
+ * The table is `@stigmer/tool-vocabulary`'s, whose custom-tool check
+ * refuses a host tool whose input declares a secret name (its host would
+ * read the marker where the agent wrote a value). Clients mirror it
  * to hide the values on rows persisted before the runner redacted `args`
  * (`@stigmer/client`'s `isSecretArgKey`); the shared, machine-checked
  * contract is `test/fixtures/tool-view/secret-args.json`.

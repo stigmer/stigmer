@@ -27,6 +27,8 @@ describe("isSecretArgKey", () => {
     expect(isSecretArgKey("auth")).toBe(true);
     expect(isSecretArgKey("Api_Key")).toBe(true);
     expect(isSecretArgKey("AUTHORIZATION")).toBe(true);
+    expect(isSecretArgKey("passWord")).toBe(true);
+    expect(isSecretArgKey("APIkey")).toBe(true);
     expect(isSecretArgKey("auth_method")).toBe(false);
     expect(isSecretArgKey("token_count")).toBe(false);
   });
@@ -38,5 +40,11 @@ describe("isSecretArgKey", () => {
     expect(isSecretArgKey("private_key")).toBe(true);
     expect(isSecretArgKey("primary_key")).toBe(false);
     expect(isSecretArgKey("sortKey")).toBe(false);
+  });
+
+  it("returns quickly for a very long all-caps key", () => {
+    const started = performance.now();
+    expect(isSecretArgKey("A".repeat(1_000_000))).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });
