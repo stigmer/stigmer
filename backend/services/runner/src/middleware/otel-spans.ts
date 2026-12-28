@@ -82,6 +82,7 @@ import {
 } from "../gen-ai-conventions.js";
 import { telemetrySettings } from "../otel-export.js";
 import { chatModelFacts } from "../shared/model-facts.js";
+import { finishReasonOf, type FinishMetadata } from "../shared/reply-ending.js";
 import { chatContent, exportedResult, markFailed, toolCallContent } from "../shared/telemetry-content.js";
 import { McpToolIndex } from "../shared/mcp-tool-names.js";
 import type { StigmerMiddleware, OtelSpansConfig, ModelCallRequest } from "./types.js";
@@ -94,11 +95,9 @@ interface UsageMetadata {
 }
 
 /** The fields of a model's answer this middleware reads, structurally. */
-interface ModelAnswer {
+interface ModelAnswer extends FinishMetadata {
   readonly id?: unknown;
   readonly usage_metadata?: UsageMetadata;
-  readonly response_metadata?: Record<string, unknown>;
-  readonly additional_kwargs?: Record<string, unknown>;
 }
 
 /** The model name a model instance carries, for a model `buildChatModel` did not build. */
@@ -107,15 +106,6 @@ function modelNameOf(model: unknown): string {
   if (typeof named.model === "string") return named.model;
   if (typeof named.model_name === "string") return named.model_name;
   return "";
-}
-
-/** Why the model stopped, as its provider said it: Anthropic's `stop_reason`, OpenAI's `finish_reason`. */
-function finishReasonOf(answer: ModelAnswer): string | undefined {
-  for (const source of [answer.response_metadata, answer.additional_kwargs]) {
-    const reason = source?.stop_reason ?? source?.finish_reason;
-    if (typeof reason === "string" && reason !== "") return reason;
-  }
-  return undefined;
 }
 
 /** The system prompt a model call was given. */

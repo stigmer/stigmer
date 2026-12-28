@@ -6,7 +6,9 @@
  * answered on the bottom card, Allow routed with its id; and a finished
  * turn's working, its plan included, waits closed under one "How it got
  * there" line after the answer, opening to the plan and its rows, an item
- * the turn left in progress saying it is not finished.
+ * the turn left in progress saying it is not finished. The platform's note a
+ * finished turn closed on reads without opening that line, also where the
+ * host hides it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
@@ -14,7 +16,7 @@ import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Turn } from "@stigmer/client";
 import { conversationOf, scenarios, stepStories, type Scenario } from "../../test";
 import { MessageThread, type MessageThreadProps } from "../MessageThread";
-import { conversation, result, said, use } from "./__fixtures__/thread-events";
+import { conversation, note, result, said, use } from "./__fixtures__/thread-events";
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -112,5 +114,15 @@ describe("MessageThread steps", () => {
     expect(within(plan).getByText("0 of 1 done")).toBeTruthy();
     expect(within(plan).getAllByText("Stopped here")).toHaveLength(1);
     expect(itemToggle("Fix it")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it.each([true, false])("shows the note a finished turn closed on with its working closed (its line shown: %s)", (showWorkingSteps) => {
+    renderThread(
+      conversation({ id: "f", reply: "", extra: [use("f", "c1", "read_file", { path: "a.ts" }), result("f", "c1", "ok"), note("f", 1, "The model ended with an empty reply.")] }),
+      { showWorkingSteps },
+    );
+
+    expect(screen.queryAllByRole("button", { name: /^How it got there/ }).map((line) => line.getAttribute("aria-expanded"))).toEqual(showWorkingSteps ? ["false"] : []);
+    expect(screen.getByText("The model ended with an empty reply.")).toBeTruthy();
   });
 });

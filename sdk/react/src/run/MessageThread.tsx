@@ -626,8 +626,8 @@ export type ThreadItem =
   | {
       /**
        * A finished turn's working, folded under one "How it got there" line
-       * after its answer and what it produced: the items in time order, and
-       * the calls the line counts.
+       * after its answer, the note it closed on and what it produced: the
+       * items in time order, and the calls the line counts.
        */
       readonly kind: "how-it-got-there";
       readonly key: string;
@@ -854,6 +854,17 @@ function closingMessageId(items: ReadonlyArray<TurnItem>): string | undefined {
  */
 function finalAnswerId(turn: Turn, run: Run | undefined): string | undefined {
   return finishedTurn(turn) && !isCompletedPlanTurn(turn, run) ? closingMessageId(turn.items) : undefined;
+}
+
+/**
+ * The ids of the notes a turn closed on: the platform's words after
+ * everything the agent did, such as that the model's last reply was empty. A
+ * note the agent went on after is part of how the turn got there.
+ */
+function closingNoteIds(items: ReadonlyArray<TurnItem>): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (let i = items.length - 1; i >= 0 && items[i]!.kind === "note"; i--) ids.add(items[i]!.id);
+  return ids;
 }
 
 /**
@@ -1218,8 +1229,8 @@ export function buildThreadItems(
     // still surfaces — never silently dropped.
     emitTodos();
 
-    // A turn that finished leads with its answer: the answer, what it made
-    // and changed (its outcome), its plan document,
+    // A turn that finished leads with its answer: the answer, the note it
+    // closed on, what it made and changed (its outcome), its plan document,
     // then one line that opens to how it got there, in time order. A turn
     // at work keeps time order; one that stopped or failed keeps its steps
     // in view, because there the steps are the story, as they are when
@@ -1228,7 +1239,8 @@ export function buildThreadItems(
     if (finished) {
       const segment = items.splice(segmentStart);
       const answerKey = finalAnswer ?? (planMessageId !== undefined && !collapsePlanMessage ? planMessageId : undefined);
-      const lead = segment.filter((item) => item.key === answerKey);
+      const closingNotes = closingNoteIds(turn.items);
+      const lead = segment.filter((item) => item.key === answerKey || closingNotes.has(item.key));
       const kept = segment.filter((item) => item.kind === "plan-completion");
       const working = segment.filter((item) => !lead.includes(item) && item.kind !== "plan-completion");
       items.push(...lead);

@@ -185,6 +185,15 @@ describe("OtelSpansMiddleware", () => {
       expect(spanNamed("chat claude-sonnet-4-6").attributes["gen_ai.response.finish_reasons"]).toEqual(["tool_use"]);
     });
 
+    it("reads the reason a streamed answer keeps in LangChain's words alone, as Anthropic's and Gemini's do", async () => {
+      const mw = createOtelSpansMiddleware();
+      await mw.wrapModelCall!(makeModelRequest(), async () =>
+        answer({ content: "half of it", response_metadata: { normalized_finish_reason: "length" } }),
+      );
+
+      expect(spanNamed("chat claude-sonnet-4-6").attributes["gen_ai.response.finish_reasons"]).toEqual(["length"]);
+    });
+
     it("carries no text by default", async () => {
       const mw = createOtelSpansMiddleware();
       await mw.wrapModelCall!(

@@ -8,7 +8,9 @@
  * Why it matters: these facts decide whether an invocation hands the engine
  * the task again. Each unknown or missing field must read "not taken" and
  * "not finished", the safe direction, so a changed transcript format makes
- * the engine ask again rather than silently skip work.
+ * the engine ask again rather than silently skip work. A run whose last
+ * reply is thinking alone reads "not finished" too, so it is asked again
+ * rather than settled with no answer (stigmer/stigmer#4047).
  */
 
 import { describe, it, expect } from "vitest";
@@ -75,6 +77,17 @@ describe("transcriptFactsOf", () => {
 
   it("reads a run as finished when the main thread's last word is the model's with no tool call", () => {
     expect(transcriptFactsOf([user("u-1"), assistant("a-1", [{ type: "text", text: "done" }])]).finished).toBe(true);
+  });
+
+  it("reads a run whose last reply is thinking alone as not finished, its text read from every entry of that reply and of no other", () => {
+    const block = (uuid: string, id: string, content: object) => assistant(uuid, [], { message: { id, role: "assistant", content: [content] } });
+    const text = { type: "text", text: "done" };
+    const thinking = { type: "thinking", thinking: "The numbers do not add up." };
+    const finished = (...entries: SessionStoreEntry[]) => transcriptFactsOf([user("u-1"), ...entries]).finished;
+    expect(finished(block("a-1", "msg_1", thinking))).toBe(false);
+    expect(finished(block("a-1", "msg_1", thinking), block("a-2", "msg_1", { type: "text", text: "\n" }))).toBe(false);
+    expect(finished(block("a-1", "msg_1", text), user("u-2"), block("a-2", "msg_2", thinking))).toBe(false);
+    expect(finished(block("a-1", "msg_1", text), block("a-2", "msg_1", thinking))).toBe(true);
   });
 
   it("reads a run as unfinished when the model's last word calls a tool", () => {

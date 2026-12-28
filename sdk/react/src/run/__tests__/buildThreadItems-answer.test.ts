@@ -7,6 +7,10 @@
  * it got there", and the run's scores sit at the turn's foot. A turn that
  * wrote no message (it only ran steps) carries them at its foot too
  * (stigmer/stigmer#3299). A thread that shows no scores carries no such row.
+ *
+ * A note the turn closed on, such as that the model's last reply was empty
+ * (stigmer/stigmer#4047), stays in view after the answer, or leads where
+ * there is none, and never waits under "How it got there".
  */
 import { describe, it, expect } from "vitest";
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
@@ -18,6 +22,7 @@ const R = "run_a";
 type HowItem = Extract<ThreadItem, { kind: "how-it-got-there" }>;
 
 const m = (index: number) => `${R}.root.m${index}`;
+const n = (index: number) => `${R}.root.n${index}`;
 
 /** A call that returned. */
 function call(id: string, name: string): SessionEvent[] {
@@ -156,6 +161,28 @@ describe("buildThreadItems answer", () => {
     );
 
     expect(lead(items)[0]).toBe(m(0));
+    expect(scored(items)).toBe(m(0));
+  });
+
+  it("leads with the note the turn closed on when it has no answer, the work under How it got there", () => {
+    const items = finished(
+      said(R, 0, "Let me look."),
+      note(R, 1, "tools are off"),
+      call("c1", "read_file"),
+      thought(R, 2, "The numbers do not add up."),
+      note(R, 3, "The model ended with an empty reply."),
+    );
+
+    expect(lead(items)).toEqual([n(3)]);
+    expect(scored(items)).toBeUndefined();
+    expect(howKeys(items), "a note the agent went on after keeps its place among the work").toEqual([m(0), n(1), `${toolId(R, "c1")}-tc`, `${R}.root.t2`]);
+    expect(footScores(items)).toBe(R);
+  });
+
+  it("keeps the notes the turn closed on right after its answer, in their order", () => {
+    const items = finished(call("c1", "read_file"), said(R, 0, "Travel is over by"), note(R, 1, "This turn continues."), note(R, 2, "The model reached its output token limit."));
+
+    expect(lead(items)).toEqual([m(0), n(1), n(2)]);
     expect(scored(items)).toBe(m(0));
   });
 

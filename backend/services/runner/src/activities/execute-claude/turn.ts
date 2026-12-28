@@ -669,6 +669,9 @@ async function runEngine(input: ComputerTurnInput, sink: TurnSink, sdk: ClaudeSd
   let forceAbort: ReturnType<typeof setTimeout> | undefined;
   let result: SDKResultMessage | undefined;
   let assistantError: SDKAssistantMessageError | undefined;
+  /** The API message ids of the main thread's last reply, and of its last one that held text or a tool call. */
+  let lastReply: string | undefined;
+  let lastFilled: string | undefined;
   let mirrorError: string | undefined;
   let deferred: string | undefined;
   let events = 0;
@@ -719,12 +722,16 @@ async function runEngine(input: ComputerTurnInput, sink: TurnSink, sdk: ClaudeSd
         builder.apply(event);
         if (event.kind === "message_start" && event.subAgentId === undefined) {
           answering = true;
+          lastReply = event.runId;
+        } else if (event.kind === "text_delta" && event.subAgentId === undefined) {
+          if (event.text.trim() !== "") lastFilled = event.runId;
         } else if (event.kind === "message_finish" && event.subAgentId === undefined) {
           answering = false;
           if (openCalls.size > 0) void midTurn.whileWorking();
         } else if (event.kind === "tool_started") {
           openCalls.add(event.callId);
           detail = event.name;
+          if (event.subAgentId === undefined) lastFilled = lastReply;
         } else if (event.kind === "tool_finished" || event.kind === "tool_error") {
           openCalls.delete(event.callId);
           if (yielding && openCalls.size === 0) interrupt();
@@ -799,6 +806,7 @@ async function runEngine(input: ComputerTurnInput, sink: TurnSink, sdk: ClaudeSd
   return {
     stopped: stopped || yielding,
     result,
+    endedEmpty: lastReply !== lastFilled,
     ...(assistantError !== undefined ? { assistantError } : {}),
     mirrorError,
     unattendedSkips: run.unattendedSkips,

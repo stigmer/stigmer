@@ -117,6 +117,14 @@ export interface CostAdvisoryConfig {
   readonly warningPct: number;
 }
 
+export interface EmptyReplyConfig {
+  /** Whether the turn's message asks for structured output: its reply is the output format's to judge, so an empty one is not asked again. */
+  readonly structuredOutput?: boolean;
+  readonly scope: TurnBoundaryScope;
+  /** The turn's stop and yield, which refuse the second call as they refuse any other; absent, nothing is checked (unit tests). */
+  readonly signals?: TurnBoundarySignals;
+}
+
 export interface OtelSpansConfig {
   /** The server and bare tool each MCP engine name stands for: a span names the tool as it does everywhere outside the engine. */
   readonly mcpIndex: McpToolIndex;
@@ -135,7 +143,7 @@ export type { PathNormalizationConfig };
 
 // Same idiom: the tool-scope middleware consumes it.
 import type { ToolScopeConfig } from "./tool-scope.js";
-import type { TurnBoundarySignals } from "./turn-boundary.js";
+import type { TurnBoundaryScope, TurnBoundarySignals } from "./turn-boundary.js";
 export type { ToolScopeConfig };
 
 // Same idiom: the folder-instructions middleware consumes it.
@@ -156,6 +164,8 @@ export interface MiddlewareStackConfig {
   readonly toolTruncation?: Partial<ToolTruncationConfig>;
   readonly costAdvisory?: CostAdvisoryConfig | null;
   readonly otelSpans?: Partial<OtelSpansConfig>;
+  /** How a reply with nothing in it is answered (`empty-reply.ts`). */
+  readonly emptyReply?: Pick<EmptyReplyConfig, "structuredOutput">;
   readonly approvalGate?: ApprovalGateConfig | null;
   /**
    * The agent's tool lists (`tool-scope.ts`). Installed whenever the scope

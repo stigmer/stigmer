@@ -21,6 +21,9 @@
  *    and a continued turn opens with the messages its run took that the
  *    engine never read;
  *  - the engine's stderr reaches the runner's log, bounded;
+ *  - a turn ended empty when the main thread's last reply held neither text
+ *    nor a tool call, however the engine delivers it and whatever text its
+ *    result repeats, and never when the model gave no reply at all;
  *  - an agent's tool list naming an MCP tool no server offers is warned of;
  *  - an approved shell call the engine hands back under its own name
  *    (stigmer#2667) starts the engine again on the same paused call, never
@@ -38,6 +41,7 @@ import type { Config } from "../../../config.js";
 import type { ComputerTurnInput, ComputerWorkspace, TurnInput, TurnSubagent } from "../../../harness/types.js";
 import type { TurnInputChannel, TurnMessage } from "../../../harness/turn-input.js";
 import { runWithExecutionContext } from "../../../shared/execution-context.js";
+import { EMPTY_REPLY_NOTE } from "../../../shared/reply-ending.js";
 import { ToolScope } from "../../../shared/tool-lists.js";
 import { getClaudeEngineDir, getClaudeTranscriptDir } from "../../../shared/workspace/platform-dir.js";
 import { createHermeticEnvironment } from "../../../__test-utils__/hermetic-activity.js";
@@ -48,7 +52,7 @@ import { NO_TURN_INPUTS } from "../../../shared/inputs-reader.js";
 import { newOutputsBuffer } from "../../../shared/outputs-buffer.js";
 import { HttpMcpServer } from "../../../__test-utils__/http-mcp-server.js";
 import { runMessageIdOf, sentMessageIdOf } from "../engine-session-id.js";
-import { ApprovalAction, ApprovalPolicySource, ToolCallStatus } from "../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
+import { ApprovalAction, ApprovalPolicySource, MessageType, ToolCallStatus } from "../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
 import { MISNAMED_AT_PERMISSION_LOG, MISNAMED_SHELL_MESSAGE, ROOT_CALLER, type GateVerdict } from "../gate.js";
 import { MISNAMED_RESUMES, RESUMED_UNASKED_LOG, STOP_GRACE_MS, proposeDeferred, runClaudeTurn, type ClaudeAdapterConfig, type ClaudeSdk } from "../turn.js";
 
@@ -126,6 +130,17 @@ function result(): SDKMessage {
     permission_denials: [],
     session_id: "s",
     uuid: "00000000-0000-4000-8000-000000000002",
+  } as unknown as SDKMessage;
+}
+
+/** One block of a reply that did not stream, as the engine delivers it: a whole message under the reply's id, of the main thread or of the helper that `helperCall` started. */
+function said(replyId: string, block: object, helperCall: string | null = null): SDKMessage {
+  return {
+    type: "assistant",
+    parent_tool_use_id: helperCall,
+    message: { id: replyId, type: "message", role: "assistant", model: "claude-sonnet-4-6", content: [block], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } },
+    session_id: "s",
+    uuid: "00000000-0000-4000-8000-000000000004",
   } as unknown as SDKMessage;
 }
 
@@ -269,6 +284,29 @@ describe("runClaudeTurn", () => {
     const stderr = warn.mock.calls.map((args) => String(args[0])).find((line) => line.startsWith("[claude-engine]")) ?? "";
     expect(stderr.length).toBeLessThan(2_100);
     expect(log.mock.calls.some((args) => String(args[0]).includes("plugins=seen-plugin"))).toBe(true);
+  });
+
+  const TEXT = { type: "text", text: "Travel is over budget." };
+  const THINKING = { type: "thinking", thinking: "The numbers do not add up." };
+  const HELPER = { type: "tool_use", id: "toolu_helper", name: "Agent", input: { subagent_type: "analyst", description: "The variances", prompt: "Work out the variances." } };
+  const READ = { type: "tool_use", id: "toolu_helper_read", name: "Read", input: { file_path: "/a" } };
+  it.each<[string, readonly SDKMessage[], readonly string[]]>([
+    ["text, then more thinking: nothing", [said("msg_1", TEXT), said("msg_1", THINKING)], []],
+    ["a blank line beside its thinking: the note", [said("msg_1", THINKING), said("msg_1", { type: "text", text: "\n" })], [EMPTY_REPLY_NOTE]],
+    ["thinking alone, after a reply with text and a call: the note", [said("msg_1", TEXT), toolCall("read"), said("msg_2", THINKING)], [EMPTY_REPLY_NOTE]],
+    ["a tool call after its thinking: nothing", [said("msg_read", THINKING), toolCall("read")], []],
+    ["thinking alone, with its helper still at work: the note", [said("msg_1", HELPER), said("msg_2", THINKING), said("msg_3", TEXT, HELPER.id), said("msg_4", READ, HELPER.id)], [EMPTY_REPLY_NOTE]],
+    ["text, with its helper still at work: nothing", [said("msg_1", HELPER), said("msg_2", TEXT), said("msg_3", THINKING, HELPER.id), said("msg_3", TEXT, HELPER.id)], []],
+    ["none at all, as when the engine only ran an approved call: nothing", [], []],
+  ])("what the person is told when the last reply is %s, though the result has no text either way", async (_reply, messages, told) => {
+    const sink = new RecordingTurnSink();
+    const { sdk } = scriptedSdk(async function* () {
+      yield init();
+      yield* messages;
+      yield { ...result(), result: "" } as SDKMessage;
+    });
+    expect((await turn(input(), sink, sdk)).kind).toBe("completed");
+    expect(sink.rows.messages.filter((row) => row.type === MessageType.MESSAGE_SYSTEM).map((row) => row.content)).toEqual(told);
   });
 
   it("aborts a stopped engine that does not end within its grace, whatever its interrupt said", async () => {

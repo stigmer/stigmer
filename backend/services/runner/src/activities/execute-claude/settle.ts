@@ -10,6 +10,12 @@
  * when the engine stopped at a call the gate deferred, whose WAITING row the
  * turn already proposed (`turn.ts`).
  *
+ * A finished turn whose last reply held nothing, no text and no tool call,
+ * gets a note, so the person is told that an answer may be missing
+ * (`shared/reply-ending.ts`, stigmer/stigmer#4047). Measured on SDK 0.3.311:
+ * the engine itself has by then asked the model once more, and a reply cut at
+ * its output limit is a failure of the engine's own, never a finished turn.
+ *
  * Failures, by who can fix them: the engine's own failed result is the
  * `engine` surface, its words the result's, and its kind the SDK's typed
  * error read through `shared/stop-kind.ts` (the platform's own token refused
@@ -29,6 +35,7 @@ import type { JsonObject } from "@bufbuild/protobuf";
 import type { SDKAssistantMessageError, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import type { TurnOutcome, TurnSink } from "../../harness/types.js";
+import { EMPTY_REPLY_NOTE } from "../../shared/reply-ending.js";
 import { modelStopOfClaude, withModel } from "../../shared/stop-kind.js";
 import { cancelInProgressSubAgentProtos } from "../../shared/subagent-rows.js";
 import { reconcileUnattendedSkips } from "../../shared/unattended-skips.js";
@@ -39,6 +46,13 @@ export interface InvocationEnd {
   readonly stopped: boolean;
   /** The engine's last result; undefined when none arrived. */
   readonly result: SDKResultMessage | undefined;
+  /**
+   * Whether the main thread's last reply held neither text nor a tool call,
+   * by the events its rows are made of. The result's own text cannot tell: it
+   * is that reply's last block alone, empty when more thinking follows the
+   * answer.
+   */
+  readonly endedEmpty: boolean;
   /** The typed error of the main thread's last failed model call, when one carried it. */
   readonly assistantError?: SDKAssistantMessageError;
   /** The store's report of a batch it could not keep; undefined when none was lost. */
@@ -86,7 +100,14 @@ export function settleClaudeTurn(sink: TurnSink, end: InvocationEnd, call?: Clau
   if (result.is_error) return engineFailure(result.result || "The Claude Agent SDK failed.", end, call);
   if (end.awaitingApproval) return { kind: "awaiting_approval" };
   if (end.structuredOutput) foldStructuredOutput(sink, result);
+  else if (end.endedEmpty) noteEmptyReply(sink, result);
   return { kind: "completed" };
+}
+
+/** Tell the person that the model ended with nothing (the header), and leave why it stopped in the log. */
+function noteEmptyReply(sink: TurnSink, result: SDKResultMessage): void {
+  console.warn(`[claude-settle] the turn ended on an empty reply: stop_reason=${result.stop_reason ?? "none"}`);
+  sink.transcript.apply({ kind: "system_note", text: EMPTY_REPLY_NOTE });
 }
 
 /**
