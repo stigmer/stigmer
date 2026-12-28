@@ -28732,7 +28732,8 @@
         "word This agent's own 6": "The owner's accepted plan of 2026-12-25: a case whose files can't be read is listed with the agent's own cases and counted under Not run, so the counts hold it (7 of its own, All 10, Not run 6); the drawing lists it without counting it.",
         "word Passed on the one from Jul 9": "The owner's ruling of 2026-12-25: Cases names an older version by its number (Failed on version 6), as the picture, Versions and every other tab name one, not by its day.",
         "word Failed on the one from Jul 9": "The owner's ruling of 2026-12-25: Cases names an older version by its number (Failed on version 6), as the picture, Versions and every other tab name one, not by its day."
-      }
+      },
+      "pending": {}
     },
     {
       "caption": "An agent: Quality, Cases, only a plugin's",

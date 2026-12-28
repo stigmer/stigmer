@@ -1,7 +1,8 @@
 /**
- * The eval suite as a plugin stores it: what the plugin page and the CLI
- * list before anyone runs it, bounded so the plugin's row stays within one
- * API message.
+ * The bounded summary of a plugin's suite or an agent's pushed evals.
+ * Each listed case records whether a grader checks a file the agent makes
+ * (`checksFiles`). Quality uses this flag for the agent's own cases so
+ * it can explain why a case needs a computer before the first run.
  *
  * An archive may hold up to its entry limit of files with long names, and
  * every case and finding would otherwise ride on the plugin's status. So

@@ -31,9 +31,9 @@
  *     is stored with the rest as findings, as Claude Code runs what loads.
  *     A case removed in-process may leave none (ALLOW_NO_CASES_KEY, which
  *     no request can set);
- *   - the tag is the request's (the skill's discipline): a push naming a
- *     tag moves it, even onto a version already archived, and a re-push of
- *     the held folder with a new tag moves only the tag;
+ *   - a push can move a tag onto an archived version. Re-pushing the
+ *     current folder can also refresh stale file checks in the case
+ *     summaries without creating a version;
  *   - the status keeps which cases were made from a run's answer
  *     (case_sources): the stored entries whose case the folder still
  *     holds, and the one an add from a run hands in;
@@ -313,7 +313,11 @@ export function noCaseRefusal(suite: EvalSuite): string {
   );
 }
 
-/** The eval to the shared push steps: its schema, its level (the kind's default: the agent decides who reaches its evals), its digest, and the tag a push may ask for. */
+/**
+ * The shared push steps compare the digest and default visibility. A push
+ * of the same bytes is a no-op only when the requested tag, if any, already
+ * matches and each stored checksFiles flag agrees with the folder's graders.
+ */
 export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = {
   schema: EvalSchema,
   noun: EVAL_NOUN,
@@ -321,7 +325,6 @@ export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = 
   digestOf: (evalResource) => evalResource.status?.digest ?? "",
   alreadyAsRequested: (existing, ctx) => {
     if (ctx.input.tag !== "" && existing.spec?.tag !== ctx.input.tag) return false;
-    // A re-push of identical bytes can fill in file checks missing from an older summary.
     const summary = summariseEvalSuite(ctx.get(EVAL_SUITE_KEY) as EvalSuite);
     return summary.cases.every((c, index) => c.checksFiles === existing.status?.cases[index]?.checksFiles);
   },

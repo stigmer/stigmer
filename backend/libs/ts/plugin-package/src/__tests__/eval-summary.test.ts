@@ -6,7 +6,8 @@
  * name, directory and tags, a finding's path) cut to 200 characters and an
  * ellipsis, a finding's path also at the start of its message, and its
  * message to 1000; at most 32 tags per case, the suite's tags drawn from those;
- * short text left alone.
+ * short text left alone. The checksFiles flag is set when any grader
+ * checks file existence, file contents or the list of created files.
  */
 
 import { describe, expect, it } from "vitest";
@@ -35,19 +36,29 @@ function suiteOf(files: Readonly<Record<string, string>>): EvalSuite {
 }
 
 describe("summariseEvalSuite", () => {
-  it("distinguishes file targets and focuses from checks on the conversation", () => {
+  it("marks file checks even alongside a reply grader and leaves conversation checks unmarked", () => {
     const suite = suiteOf({
       "evals/content/prompt.md": "Write a report.",
       "evals/content/graders/check.md": "---\ntype: regex\ntarget: { source: file, path: report.md }\npattern: Total\n---\n",
+      "evals/exists/prompt.md": "Write and summarize a report.",
+      "evals/exists/graders/answer.md": LLM_GRADER,
+      "evals/exists/graders/output.md": "---\ntype: file_exists\npath: report.md\n---\n",
       "evals/paths/prompt.md": "Make the reports.",
       "evals/paths/graders/check.md": "---\ntype: llm\nfocus: files\n---\nPASS if both reports exist.",
       "evals/reply/prompt.md": "Explain the report.",
       "evals/reply/graders/check.md": LLM_GRADER,
+      "evals/tool/prompt.md": "Read the report.",
+      "evals/tool/graders/check.md": "---\ntype: tool_used\ntool: Read\n---\n",
+      "evals/trace/prompt.md": "Explain the report.",
+      "evals/trace/graders/check.md": "---\ntype: regex\ntarget: trace\npattern: Total\n---\n",
     });
     expect(summariseEvalSuite(suite).cases.map((c) => [c.name, c.checksFiles])).toEqual([
       ["content", true],
+      ["exists", true],
       ["paths", true],
       ["reply", false],
+      ["tool", false],
+      ["trace", false],
     ]);
   });
 
