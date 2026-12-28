@@ -28,7 +28,9 @@
 # this workflow on since it was enabled, and a dismissal, which no other
 # event reports. The script's --write also reruns the head's newest run once
 # it finishes, so a verdict is read even when GitHub is slow to start the
-# event's run.
+# event's run, and every older run of the head that did not pass: each run
+# reports its own `Review verdict` check, and one left red holds the merge
+# however green the newest is (#1666).
 #
 # The script a pull request is judged by is the base branch's as it is now:
 # the job checks out the base branch's tip and runs its copy, so a pull
