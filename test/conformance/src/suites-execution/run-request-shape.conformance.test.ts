@@ -101,8 +101,7 @@ import { requireStigmerRow, wireModelIdOf, type ModelRegistryDocument } from "..
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { anthropicText } from "@stigmer/test-support/mock-llm";
 import { type AgentRefInit, BARE_AGENT_INSTRUCTIONS, agentRefOf, makeAgent } from "../support/agents";
-import { ONE_PIXEL_PNG_BASE64 } from "../support/images";
-import { awaitTerminal, makeAgentExecution, requireLlmProxy, sessionIdOf } from "../support/runs";
+import { ONE_PIXEL_PNG_BASE64, awaitTerminal, makeAgentExecution, requireLlmProxy, sessionIdOf } from "../support/runs";
 import { uniqueName } from "../support/naming";
 import { renderSystemPrompt, renderToolSurface } from "../support/request-shape";
 import { makeSkillArtifact } from "../support/skills";

@@ -38,6 +38,13 @@ import { FIXTURE_SERVER, oneServerPlugin, pushPlugin } from "./plugins";
 export const AGENT_EXECUTION_API_VERSION = "agentic.stigmer.ai/v1";
 export const AGENT_EXECUTION_KIND = "Run";
 
+// A valid PNG of one pixel, for a message's File. A signature over arbitrary
+// bytes won't do: the runner reads an image's size from its header, and where
+// the model's provider refuses a long image, it holds back one that is too
+// long or whose size it can't read.
+export const ONE_PIXEL_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
 export interface AgentExecutionOptions {
   org: string;
   name: string;

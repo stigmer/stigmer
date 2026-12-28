@@ -84,10 +84,10 @@ import { FixtureTracker } from "../harness/fixtures";
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { anthropicText, anthropicToolUse } from "@stigmer/test-support/mock-llm";
 import { agentRefOf, makeAgent, makeAgentRef } from "../support/agents";
-import { ONE_PIXEL_PNG_BASE64 } from "../support/images";
 import {
   AGENT_EXECUTION_API_VERSION,
   AGENT_EXECUTION_KIND,
+  ONE_PIXEL_PNG_BASE64,
   awaitPhase,
   awaitTerminal,
   makeAgentExecution,

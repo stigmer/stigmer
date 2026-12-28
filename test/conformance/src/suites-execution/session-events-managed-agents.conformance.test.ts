@@ -58,7 +58,6 @@ import { GitWorkspace } from "../harness/git-workspace";
 import { DESTRUCTIVE_ECHO_TOOL_NAME, type McpToolFixture } from "../harness/mcp-server";
 import { agentRefOf, makeAgent } from "../support/agents";
 import { awaitIdleWith, awaitRequiresAction, confirmPerContract } from "../support/answers";
-import { ONE_PIXEL_PNG_BASE64 } from "../support/images";
 import {
   collectUntil,
   isIdleWith,
@@ -68,7 +67,7 @@ import {
   storedOf,
 } from "../support/managed-agents";
 import { uniqueName } from "../support/naming";
-import { awaitPhase, awaitTerminal, pushFixturePlugin, requireLlmProxy, requireMcpFixture } from "../support/runs";
+import { ONE_PIXEL_PNG_BASE64, awaitPhase, awaitTerminal, pushFixturePlugin, requireLlmProxy, requireMcpFixture } from "../support/runs";
 import { makeSession, type SessionSpecOptions } from "../support/sessions";
 import { createTarget, type TargetProfile } from "../targets";
 import { modelToolName } from "../support/plugins";
