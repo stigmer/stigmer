@@ -34,7 +34,7 @@ import { useOptionalOrg } from "./OrgProvider.js";
  *
  * @param resourceId  - The thing's id; empty while it loads.
  * @param resourceOrg - The id of the organization that owns it, as its
- *   `metadata.org` names it; empty while it loads.
+ * `metadata.org` names it; empty while it loads.
  */
 export function useFollowResourceOrganization(resourceId: string, resourceOrg: string): void {
   const context = useOptionalOrg();

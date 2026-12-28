@@ -499,9 +499,9 @@ plugin by its slug in the agent's organization, then this agent's cases
 at their current version when they run.
 
 ```tsx
-import type { EvalRunInput } from "@stigmer/client";
+import type { EvalRunInput, ResourceRef } from "@stigmer/client";
 // ---cut---
-function evalRunInputOf(subject: EvalSubjectRef, settings: EvalFormSettings, defaultCaseSources?: readonly string[], agentHasEvals?: boolean): EvalRunInput
+function evalRunInputOf(subject: EvalSubjectRef, settings: EvalFormSettings, defaultCaseSources?: readonly string[], agentHasEvals?: boolean, vaults?: readonly ResourceRef[]): EvalRunInput
 ```
 
 
@@ -606,6 +606,7 @@ The agent or plugin an eval run is started for.
     id: { type: "string", description: "", required: true },
     kind: { type: "EvalSubjectKind", description: "", required: true, typeDescriptionLink: "#evalsubjectkind" },
     org: { type: "string", description: "", required: true },
+    slug: { type: "string", description: "An agent's slug, for reading what its runs need; a plugin's run leaves it out." },
   }}
 />
 
