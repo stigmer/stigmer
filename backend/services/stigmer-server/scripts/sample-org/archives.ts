@@ -233,16 +233,17 @@ function mockAnswer(tool: string): string {
   return answers[tool] ?? "Done.";
 }
 
-/** One case's files under `<dir><name>/`: its prompt, its case.yaml and a fixed mock per stand-in tool. */
+/** One case's files under `<dir><folder>/`: its prompt, its case.yaml (named `name`) and a fixed mock per stand-in tool. */
 function caseFiles(
   dir: string,
+  folder: string,
   name: string,
   record: RecordCase,
   tags: readonly string[],
 ): Record<string, string> {
   const files: Record<string, string> = {
-    [`${dir}${name}/prompt.md`]: promptFile(record.ask, allowedTools(record)),
-    [`${dir}${name}/case.yaml`]: yaml.dump(
+    [`${dir}${folder}/prompt.md`]: promptFile(record.ask, allowedTools(record)),
+    [`${dir}${folder}/case.yaml`]: yaml.dump(
       {
         schema_version: "1.1",
         name,
@@ -256,7 +257,7 @@ function caseFiles(
   };
   for (const [server, tools] of standsOf(record)) {
     for (const tool of tools.split(", "))
-      files[`${dir}${name}/mocks/${server}/${tool}.md`] =
+      files[`${dir}${folder}/mocks/${server}/${tool}.md`] =
         `---\ntype: fixed\n---\n${mockAnswer(tool)}\n`;
   }
   return files;
@@ -273,12 +274,14 @@ function suiteFiles(
   for (const name of names) {
     const record = tests[name];
     if (record === undefined) throw new Error(`the record has no case ${name}`);
-    // A key that names its folder ("<folder>/<case>") keeps it, so two folders may hold cases of one name.
+    // A key that names its folder ("<place>/<case>") writes the case in that folder, still named by its own name, as the drawing reads it.
+    const own = record.name ?? name.slice(name.lastIndexOf("/") + 1);
     Object.assign(
       files,
       caseFiles(
         dir,
-        name.includes("/") ? name : (record.name ?? name),
+        name.includes("/") ? name : own,
+        own,
         record,
         tags[name] ?? [],
       ),

@@ -12,6 +12,7 @@ import type { DescService } from "@bufbuild/protobuf";
 import { createClient, type Client, type Transport } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
 
+import { RECORD_MODE, type SeedMode } from "./mode.js";
 import { PEOPLE } from "./record/agents.js";
 
 /** One person of the file: their address and a bearer token for them. */
@@ -31,13 +32,25 @@ export interface PeopleFile {
 /** A people file the seeder will not use, and why. */
 export class PeopleFileRefusal extends Error {}
 
+/** Refuses a file that holds a secret and that others may read. */
+function ownerOnly(path: string, holds: string): void {
+  if ((statSync(path).mode & 0o077) !== 0)
+    throw new PeopleFileRefusal(
+      `${path} holds ${holds} and is readable by others (mode ${(statSync(path).mode & 0o777).toString(8)}); chmod 600 it`,
+    );
+}
+
+/** One secret kept in a file readable by its owner only (a database URL), trimmed. */
+export function readSecretFile(path: string): string {
+  ownerOnly(path, "a secret");
+  const value = readFileSync(path, "utf8").trim();
+  if (value === "") throw new PeopleFileRefusal(`${path} is empty`);
+  return value;
+}
+
 /** Reads and checks the people file: every record person present, and the file readable by its owner only. */
 export function readPeopleFile(path: string): PeopleFile {
-  const mode = statSync(path).mode & 0o077;
-  if (mode !== 0)
-    throw new PeopleFileRefusal(
-      `${path} holds tokens and is readable by others (mode ${(statSync(path).mode & 0o777).toString(8)}); chmod 600 it`,
-    );
+  ownerOnly(path, "tokens");
   const raw = JSON.parse(readFileSync(path, "utf8")) as Partial<PeopleFile>;
   const people = raw.people ?? {};
   const missing = Object.keys(PEOPLE).filter(
@@ -70,11 +83,14 @@ export function personTransport(api: string, token: string): Transport {
   });
 }
 
-/** Clients per person, made once per service. */
+/** Clients per person, made once per service, and the seed's mode every step reads. */
 export class Signers {
   private readonly transports = new Map<string, Transport>();
 
-  constructor(readonly file: PeopleFile) {}
+  constructor(
+    readonly file: PeopleFile,
+    readonly mode: SeedMode = RECORD_MODE,
+  ) {}
 
   /** The client of `service` that calls as the record person `who`. */
   as<S extends DescService>(who: string, service: S): Client<S> {

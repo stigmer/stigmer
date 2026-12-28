@@ -5,11 +5,13 @@
 // its own verdict. And each record eval run picks its cases as a person
 // does, so the console names it as the record does: every case with no
 // filter, the cases it had then pushed for the run, or a pick by name.
+// A run the record stopped at its cost limit gets a limit priced as the
+// stack bills a scripted try, so it stops where the record does.
 // Domain: development tool (the sample organization).
 import { describe, expect, it } from "vitest";
 
 import { allowedTools } from "../archives.js";
-import { runFilterOf, tryRef, tryScript } from "../evals.js";
+import { costStopUsd, runFilterOf, tryRef, tryScript } from "../evals.js";
 import { TESTS, world } from "../record/quality.js";
 import { SCENES } from "../scenes.js";
 
@@ -140,5 +142,21 @@ describe("the cases a record eval run picks", () => {
           expect(filter.names.every((name) => w.own.includes(name))).toBe(true);
       }
     }
+  });
+});
+
+describe("the cost limit of a run the record stopped at it", () => {
+  it("prices a scripted try as the stack bills it: its calls and its votes at Claude Sonnet 4.6's rates", () => {
+    const late = TESTS["late-invoice"];
+    if (late === undefined) throw new Error("the record lost a case");
+    // Billed on a scripted stack since stigmer#4206: one closing answer of
+    // 100 in and 20 out, and three votes of 1200 in and 180 out, at $3 and
+    // $15 a million tokens. One try's limit is half of it.
+    const billed = (100 * 3 + 20 * 15 + 3 * (1200 * 3 + 180 * 15)) / 1e6;
+    expect(
+      costStopUsd([{ name: "late-invoice", result: [1, 1] }], {
+        "late-invoice": late,
+      }),
+    ).toBeCloseTo(billed / 2, 9);
   });
 });

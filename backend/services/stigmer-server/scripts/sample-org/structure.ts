@@ -25,6 +25,7 @@ import {
   ensureProviderKeys,
   ensureTag,
   ensureVisibility,
+  SAMPLE_ORGS,
   shareLibraryWithChildren,
   specOf,
   type AgentPlan,
@@ -371,6 +372,7 @@ export async function seedStructure(
           id(orgSlug),
           agents[key] ?? "",
           w.judge,
+          SAMPLE_ORGS.find((o) => o.slug === orgSlug)?.keys ?? [],
           say,
         );
         if (w.own.length > 0)

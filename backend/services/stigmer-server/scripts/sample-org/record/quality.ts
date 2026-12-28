@@ -837,10 +837,12 @@ export function manyWorld(x = 1): QualityWorld {
                 : 11)) %
             MANY_NAMES.length
         ] ?? "";
-      const id = `${place}/${nm}`;
+      // One agent keeps one set of cases, so the second place's names are its own (the gallery's many-cases world).
+      const own = place === "month-end-close" ? `${nm}-close` : nm;
+      const id = `${place}/${own}`;
       tests[id] = {
         ...late,
-        name: nm,
+        name: own,
         set,
         place,
         from: set === "own" ? (i % 3 ? "git" : "talk") : "plugin",

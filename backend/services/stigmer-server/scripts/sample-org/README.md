@@ -67,9 +67,39 @@ make sample-org SAMPLE_ORG_ARGS="redate --people <file> --database <url> [--now 
 make sample-org SAMPLE_ORG_ARGS="check --people <file>"
 ```
 
-`--api <url>` overrides the people file's API address; `--scene <agent slug>`
-makes only that scene's missing conversations and eval runs, for a retake; every
-other scene's are still found, so the store phase dates them all.
+`--database-file <file>` reads the database URL from a file readable by its
+owner only (the seeder refuses it otherwise), in place of `--database`, so a
+shared stack's password never sits in a process's arguments. `--api <url>`
+overrides the people file's API address; `--scene <agent slug>` makes only that
+scene's missing conversations and eval runs, for a retake; every other scene's
+are still found, so the store phase dates them all.
+
+### On a stack with a real model
+
+Without `--fixtures`, a real model answers every conversation, try and judge,
+and each costs money. Two flags bound that on a shared stack (`mode.ts`):
+
+- `--model <catalog id>` puts every version, eval run and judge on one catalog
+  model, `claude-haiku-4.5` for example, instead of the record's Claude Sonnet,
+  Claude Opus and GPT. A version drawn on another model than its agent's first
+  ends its instructions with that model's name, so it stays a version of its
+  own. The judge of "judge has no key" keeps its OpenAI model, since Acme Lab
+  holds no OpenAI key and that missing key is the state drawn; so an OpenAI key
+  is no longer needed, and the people file's `openai` may be left out. It is
+  refused with `--fixtures`: the scripted model answers as the record says,
+  whatever model a run names.
+- `--hold-routines` makes every routine held, the drawn ones that are on
+  included, so nothing fires on the sample's key after the seed.
+
+Without the scripted model the seeder waits longer for each act: fifteen minutes
+for a conversation and its grade, two hours for an eval run. Pass `check` the
+same flags: it lists what they change among the ways the stack differs from the
+drawing.
+
+```bash
+make sample-org SAMPLE_ORG_ARGS="seed --people <file> --database-file <file> --model claude-haiku-4.5 --hold-routines"
+make sample-org SAMPLE_ORG_ARGS="check --people <file> --model claude-haiku-4.5 --hold-routines"
+```
 
 The people file is JSON, readable by its owner only (the seeder refuses it
 otherwise), and never committed:
