@@ -30,8 +30,7 @@
  * (stigmer/stigmer#3102), made when the tool returns
  * (`middleware/tool-images.ts`) and shown by the same middleware. No message
  * a person sent bounds how many there are, so the limits below hold over the
- * whole thread instead of a turn ({@link shownToolImages}), and one is held
- * to a longest side as well ({@link MAX_IMAGE_SIDE_PIXELS}).
+ * whole thread instead of a turn ({@link shownToolImages}).
  *
  * Trust model: a File's `mime_type` is the uploader's declaration, never
  * verified against the bytes, so the magic-byte sniff here is
@@ -81,10 +80,14 @@ export const MAX_VISION_TOTAL_BYTES = 4 * 1024 * 1024;
 export const MAX_VISION_IMAGES = 10;
 
 /**
- * The longest side of a tool's image a model is sent, in pixels: Anthropic's
- * own limit. A screenshot of a whole page passes it at a few hundred
- * kilobytes, and the provider then refuses the request, not the image. The
- * image stays in the thread, so every later request would be refused too.
+ * The longest side of an image Anthropic takes, in pixels. A screenshot of a
+ * whole page passes it at a few hundred kilobytes, and the provider then
+ * refuses the request, not the image. The image stays in the thread, so every
+ * later request would be refused too. A tool's image is held to it on every
+ * provider, because the agent can take a smaller one; a person's only where
+ * the provider refuses it (`llm-proxy.ts` `refusesLongImages`,
+ * {@link isTooLong}). `limits.vision` does not advertise it, so a client
+ * cannot warn of it before an upload.
  */
 export const MAX_IMAGE_SIDE_PIXELS = 8000;
 
@@ -132,11 +135,16 @@ export interface VisionImage {
 export type VisionDegradedReason =
   /** Raw bytes exceed {@link MAX_VISION_IMAGE_BYTES}. */
   | "too_large"
+  /** A side exceeds {@link MAX_IMAGE_SIDE_PIXELS}, and the model's provider would refuse the request for it. */
+  | "too_long"
   /** Image is fine but the turn's total/count budget is already spent. */
   | "budget_exhausted"
   /** A real image type the current harness cannot display (outside its {@link VisionProfile}). */
   | "unsupported_format"
-  /** Declared as an image but the bytes are not a recognizable image (HEIC named .jpg, corrupt file). */
+  /**
+   * Declared as an image but the bytes are not a recognizable image (HEIC
+   * named .jpg, corrupt file), or state no size where it could be too long.
+   */
   | "type_mismatch"
   /**
    * The model registry explicitly flags the execution's model as unable to
@@ -160,6 +168,8 @@ export type VisionOutcome =
  */
 export interface VisionProfile {
   readonly allowedTypes: ReadonlySet<VisionMimeType>;
+  /** The engine makes a large image smaller itself, so none is too long for it; absent where it sends each as it is. */
+  readonly resizesImages?: boolean;
 }
 
 export const DEEP_AGENT_VISION_PROFILE: VisionProfile = {
@@ -238,6 +248,15 @@ export function imageSize(bytes: Buffer, mimeType: VisionMimeType): ImageSize | 
   }
 }
 
+/**
+ * Whether an image of `size` is one a provider that refuses long images
+ * (`llm-proxy.ts` `refusesLongImages`) would refuse. One of unknown size
+ * counts as too long: it could be, and the refusal takes the whole request.
+ */
+export function isTooLong(size: ImageSize | undefined): boolean {
+  return size === undefined || Math.max(size.width, size.height) > MAX_IMAGE_SIDE_PIXELS;
+}
+
 /** A WebP's size, by the kind of its first chunk: extended, lossless or lossy. */
 function webpSize(bytes: Buffer): ImageSize {
   switch (bytes.toString("latin1", 12, 16)) {
@@ -296,6 +315,7 @@ export class VisionBudget {
    * missing would regress behavior that works today.
    */
   private readonly modelVision?: boolean;
+  private readonly refusesLongImages: boolean;
   private totalBytes = 0;
   private imageCount = 0;
 
@@ -306,6 +326,8 @@ export class VisionBudget {
       maxTotalBytes?: number;
       maxImages?: number;
       modelVision?: boolean;
+      /** Whether the model's provider refuses an image over {@link MAX_IMAGE_SIDE_PIXELS} a side (`llm-proxy.ts`). */
+      refusesLongImages?: boolean;
     },
   ) {
     this.profile = profile;
@@ -313,6 +335,7 @@ export class VisionBudget {
     this.maxTotalBytes = options?.maxTotalBytes ?? MAX_VISION_TOTAL_BYTES;
     this.maxImages = options?.maxImages ?? MAX_VISION_IMAGES;
     this.modelVision = options?.modelVision;
+    this.refusesLongImages = options?.refusesLongImages === true && profile.resizesImages !== true;
   }
 
   /** Evaluate one attachment's bytes, the File `fileId`, against every eligibility and budget rule. */
@@ -342,6 +365,10 @@ export class VisionBudget {
     }
     if (bytes.length > this.maxImageBytes) {
       return { kind: "degraded", reason: "too_large" };
+    }
+    const size = imageSize(bytes, sniffed);
+    if (this.refusesLongImages && isTooLong(size)) {
+      return { kind: "degraded", reason: size === undefined ? "type_mismatch" : "too_long" };
     }
     if (this.imageCount >= this.maxImages || this.totalBytes + bytes.length > this.maxTotalBytes) {
       return { kind: "degraded", reason: "budget_exhausted" };
@@ -567,6 +594,8 @@ function reasonLabel(reason: VisionDegradedReason): string {
     case "too_large":
     case "budget_exhausted":
       return "too large";
+    case "too_long":
+      return `over ${MAX_IMAGE_SIDE_PIXELS} pixels a side`;
     case "unsupported_format":
       return "unsupported format";
     case "type_mismatch":

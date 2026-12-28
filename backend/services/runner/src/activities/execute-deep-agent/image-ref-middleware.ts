@@ -16,6 +16,10 @@
  *     dropped it) becomes {@link IMAGE_REMOVED_TEXT}, after the label block
  *     that still names it, and the turn goes on: a removed File stops
  *     being shown.
+ *   - A pointer to an image too long for the request's own provider
+ *     (`attachment-vision.ts` `isTooLong`) becomes {@link imageTooLongText}.
+ *     The turn's budget held back such an image of its own message; the thread
+ *     may hold one from before that rule, or from a turn on another provider.
  *   - A thread saved before pointers holds data URLs; they are sent as
  *     they are.
  *
@@ -61,9 +65,9 @@
  * Proven by __tests__/vision-input.test.ts (through the real
  * `createDeepAgent` stack and its checkpointers),
  * __tests__/image-ref-middleware.test.ts,
- * __tests__/tool-image-requests.test.ts (each provider's own client) and
- * __tests__/hermetic/tool-images.test.ts (a tool's images, through the
- * activity).
+ * __tests__/tool-image-requests.test.ts (each provider's own client) and,
+ * through the activity, __tests__/hermetic/attached-images.test.ts and
+ * tool-images.test.ts.
  */
 
 import { HumanMessage, ToolMessage, type BaseMessage, type MessageContent } from "@langchain/core/messages";
@@ -74,6 +78,9 @@ import { ADVISORY_LEAD_IN } from "../../middleware/advisory-message.js";
 import { keptImage, keptImageOf, keptImageText, withContent, type KeptImage } from "../../middleware/tool-images.js";
 import {
   imageRefOf,
+  imageSize,
+  isTooLong,
+  MAX_IMAGE_SIDE_PIXELS,
   MAX_VISION_IMAGE_BYTES,
   roomForToolImages,
   shownToolImages,
@@ -92,6 +99,12 @@ import { ENGINE_TOOL } from "./engine-tools.js";
 
 /** What the model reads where an image whose File the conversation dropped was. */
 export const IMAGE_REMOVED_TEXT = "(This image was removed from the conversation.)";
+
+/** What the model reads in place of an image a person sent that is too long for its provider; `undefined` where its size could not be read. */
+export function imageTooLongText(size: ImageSize | undefined): string {
+  const why = size === undefined ? "its size in pixels could not be read" : `it is ${size.width} by ${size.height} pixels, over the limit of ${MAX_IMAGE_SIDE_PIXELS} a side`;
+  return `(This image is not shown: ${why}. If you need it, ask the user for a smaller PNG or JPEG of it, or for one part at a time.)`;
+}
 
 /** What the model reads where a tool's image is not, and around one sent after the results (the header). */
 export const TOOL_IMAGE_LINE = {
@@ -149,12 +162,18 @@ function inlineImage(block: object): LangChainImageBlock | undefined {
   return mimeType === undefined ? undefined : toLangChainImageBlock({ mimeType, base64: image.base64 });
 }
 
+/** An image a person sent, as a graph holds it: the block a call sends, and what decides whether it may. */
+interface HeldImage {
+  readonly block: LangChainImageBlock;
+  readonly size: ImageSize | undefined;
+}
+
 /** The middleware (module header). */
 export function createImageRefMiddleware(options: ImageRefOptions) {
-  const held = new Map<string, LangChainImageBlock>();
+  const held = new Map<string, HeldImage>();
   const withToolImages = toolImagesOf(options.backend);
 
-  async function inlineOf(sessionId: string, fileId: string): Promise<LangChainImageBlock | undefined> {
+  async function imageOf(sessionId: string, fileId: string): Promise<HeldImage | undefined> {
     const known = held.get(fileId);
     if (known !== undefined) return known;
     const bytes = options.readFile !== undefined ? await options.readFile(fileId) : await readMountedFile(sessionId, fileId);
@@ -163,20 +182,26 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
       console.warn(`[image-refs] session=${sessionId} file=${fileId} is not on the mount; the model reads that it was removed`);
       return undefined;
     }
-    const block = toLangChainImageBlock({ mimeType, base64: bytes.toString("base64") });
-    held.set(fileId, block);
-    return block;
+    const image = { block: toLangChainImageBlock({ mimeType, base64: bytes.toString("base64") }), size: imageSize(bytes, mimeType) };
+    held.set(fileId, image);
+    return image;
   }
 
-  async function inlined(message: BaseMessage): Promise<BaseMessage> {
+  /** What a request sends in a pointer's place: the image, or the line that says why not. */
+  async function shownFor(sessionId: string, fileId: string, refusesLongImages: boolean): Promise<LangChainContentBlock> {
+    const image = await imageOf(sessionId, fileId);
+    if (image === undefined) return textBlock(IMAGE_REMOVED_TEXT);
+    return refusesLongImages && isTooLong(image.size) ? textBlock(imageTooLongText(image.size)) : image.block;
+  }
+
+  async function inlined(message: BaseMessage, refusesLongImages: boolean): Promise<BaseMessage> {
     const { sessionId } = options;
     if (sessionId === undefined || !HumanMessage.isInstance(message) || !Array.isArray(message.content)) return message;
     if (!message.content.some((block) => imageRefOf(block) !== undefined)) return message;
     const content = await Promise.all(
       message.content.map(async (block) => {
         const fileId = imageRefOf(block);
-        if (fileId === undefined) return block;
-        return (await inlineOf(sessionId, fileId)) ?? { type: "text" as const, text: IMAGE_REMOVED_TEXT };
+        return fileId === undefined ? block : shownFor(sessionId, fileId, refusesLongImages);
       }),
     );
     return new HumanMessage({
@@ -190,8 +215,12 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
 
   return createMiddleware({
     name: "StigmerImageRefs",
-    wrapModelCall: async (request, handler) =>
-      handler({ ...request, messages: await withToolImages(await Promise.all(request.messages.map(inlined)), request.model) }),
+    wrapModelCall: async (request, handler) => {
+      const facts = chatModelFacts(request.model);
+      const refusesLongImages = facts !== undefined && LLM_PROVIDERS[facts.provider].refusesLongImages;
+      const messages = await Promise.all(request.messages.map((message) => inlined(message, refusesLongImages)));
+      return handler({ ...request, messages: await withToolImages(messages, request.model) });
+    },
   });
 }
 

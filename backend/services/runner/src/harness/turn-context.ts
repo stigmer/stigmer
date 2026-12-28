@@ -150,6 +150,7 @@ import { ensureStigmerSymlink, STIGMER_LOCAL_STATE_DIR } from "../shared/workspa
 import { pluginAgentName } from "../shared/blueprint-resolver.js";
 import type { ResolvedMcpServer } from "../shared/mcp-resolver.js";
 import { VisionBudget, type NotViewableEntry, type VisionImage, type VisionOutcome } from "../shared/attachment-vision.js";
+import { LLM_PROVIDERS, tryInferProvider } from "../shared/llm-proxy.js";
 import { getDefaultModel, getModelVisionCapability, registrySectionOf } from "../shared/model-registry.js";
 import { pluginSubagentScope, savedSubagentScope, subagentModel } from "../shared/subagents.js";
 import { resolveEffectiveServiceTier } from "../shared/service-tier.js";
@@ -1860,9 +1861,10 @@ export function turnArchivesOf(
  * Each image this message carried is offered to the vision budget, read
  * from where the mount placed it (`shared/attachment-vision.ts` owns all
  * policy); a document is listed, never shown. The budget carries the vision
- * capability of the model the turn will run on: the one the turn's resolved
- * settings name (`status.run_config`, which the control plane resolved once
- * at create), or the engine's own registry default when they name none —
+ * capability of the model the turn will run on, and whether its provider
+ * refuses a long image. That model is the one the turn's resolved settings
+ * name (`status.run_config`, which the control plane resolved once at
+ * create), or the engine's own registry default when they name none —
  * the model the Stigmer and Claude engines build in that case, so the budget
  * asks about the model that will actually see the image. The registry is
  * asked only when the message carries an image. The vision
@@ -1999,7 +2001,11 @@ async function viewMessageImages(
   if (images.length > 0) {
     const { harness, visionProfile } = args.capabilities;
     const modelName = args.execution.status?.runConfig?.modelName || (await getDefaultModel(registrySectionOf(harness)));
-    const budget = new VisionBudget(visionProfile, { modelVision: await getModelVisionCapability(modelName) });
+    const provider = tryInferProvider(modelName);
+    const budget = new VisionBudget(visionProfile, {
+      modelVision: await getModelVisionCapability(modelName),
+      refusesLongImages: provider !== null && LLM_PROVIDERS[provider].refusesLongImages,
+    });
     for (const image of images) {
       const outcome = await offer(image, budget);
       if (outcome.kind === "accepted") visionImages.push(outcome.image);

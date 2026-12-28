@@ -21,8 +21,10 @@
  *  - The host bridge lists every server's tools itself and reads each
  *    tool's destructive mark there (`mcp-bridge.ts`), as the Stigmer harness
  *    does.
- *  - The Stigmer harness's vision profile: the same Anthropic Messages API
- *    reads the same images.
+ *  - The Stigmer harness's image types: the same Anthropic Messages API
+ *    reads the same images. The engine makes a large one smaller itself (to
+ *    2,000 pixels a side on SDK 0.3.311), so none is too long for it:
+ *    `__tests__/hermetic/attached-images.test.ts` holds that.
  *  - File review under the `claude` harness id with nothing excluded: the
  *    engine's configuration and transcripts live in the session's directory,
  *    outside the workspace (`engine-env.ts`).
@@ -68,7 +70,7 @@ export const CLAUDE_CAPABILITIES: HarnessCapabilities = {
   harness: Harness.CLAUDE,
   subAgents: true,
   runsHooks: true,
-  visionProfile: DEEP_AGENT_VISION_PROFILE,
+  visionProfile: { ...DEEP_AGENT_VISION_PROFILE, resizesImages: true },
   fileReview: { harnessId: CLAUDE_HARNESS_ID, excludePaths: [] },
   boundaryRewritesRow: claudeRowAwaitsGate,
   contextCompaction: "engine-cli",
