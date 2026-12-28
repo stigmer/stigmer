@@ -9,19 +9,24 @@
  *    under `.stigmer/uploads/` exists;
  *  - an output lands in the runner's buffer, an earlier output reads
  *    through the reader, and an edit of it saves this turn's version;
- *  - a set-aside result is stored through the runner and only its key is
- *    kept in the state, readable in a later turn;
+ *  - a set-aside result, long text or an image, is stored through the runner
+ *    and only its key is kept in the state, readable in a later turn; every
+ *    section the summarizer sets aside is kept, not the first alone;
  *  - a path on the runner's disk is not found, whatever exists there;
  *  - the notes' budget refuses a note past either bound, with a sentence.
  */
 import { HumanMessage, isToolMessage, type BaseMessage } from "@langchain/core/messages";
 import { MemorySaver } from "@langchain/langgraph";
 import { createDeepAgent, StateBackend } from "deepagents";
-import { describe, expect, it } from "vitest";
+import { tool } from "langchain";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { InputFileNotFoundError, NO_TURN_INPUTS, type InputFileInfo, type TurnInputFiles } from "../../../shared/inputs-reader.js";
+import { pngFixture } from "../../../__test-utils__/png-fixture.js";
 import { turnInputFixture } from "../../../__test-utils__/turn-input-fixture.js";
 import type { TurnHookSource, TurnInput } from "../../../harness/types.js";
+import { createCompactionMiddleware } from "../../../middleware/compaction.js";
 import { buildHookEvaluator, HookSetupError } from "../hooks-setup.js";
 import { newOutputsBuffer } from "../../../shared/outputs-buffer.js";
 import type { TurnOffloads } from "../../../shared/offload-store.js";
@@ -67,9 +72,9 @@ function offloads(): TurnOffloads & { readonly stored: Map<string, Uint8Array> }
 }
 
 /** One graph turn: the model plays its next script step, one round, then ends; the tool messages, by call id. */
-async function turn(graph: Awaited<ReturnType<typeof createDeepAgent>>): Promise<Map<string, string>> {
+async function turn(graph: Awaited<ReturnType<typeof createDeepAgent>>, said = "go on"): Promise<Map<string, string>> {
   const result = (await graph.invoke(
-    { messages: [new HumanMessage({ content: "go on" })] },
+    { messages: [new HumanMessage({ content: said })] },
     { configurable: { thread_id: "thread-ses_1" }, recursionLimit: 20 },
   )) as { messages: BaseMessage[] };
   const read = new Map<string, string>();
@@ -79,16 +84,26 @@ async function turn(graph: Awaited<ReturnType<typeof createDeepAgent>>): Promise
   return read;
 }
 
+/** A graph's saved files, by path. */
+async function savedFiles(graph: Awaited<ReturnType<typeof createDeepAgent>>): Promise<Record<string, { readonly content: string | Uint8Array }>> {
+  const state = (await graph.getState({ configurable: { thread_id: "thread-ses_1" } })) as { values: unknown };
+  return (state.values as { files: Record<string, { content: string | Uint8Array }> }).files;
+}
+
 /** A graph over the layer whose model plays `script` in order, one round per turn, then answers "done". */
-async function graphOver(layer: ReturnType<typeof computerlessFileBackend>, script: readonly (readonly ScriptedToolCall[])[], saver = new MemorySaver()) {
+async function graphOver(
+  layer: ReturnType<typeof computerlessFileBackend>,
+  script: readonly (readonly ScriptedToolCall[])[],
+  { contextWindow, ...more }: { readonly tools?: unknown[]; readonly middleware?: unknown[]; readonly contextWindow?: number } = {},
+) {
   let played = 0;
   const model = new ScriptedModel(() => (transcript: readonly BaseMessage[]) => {
     const last = transcript[transcript.length - 1];
     if (last !== undefined && isToolMessage(last)) return { text: "done" };
     const calls = script[played++] ?? [];
     return calls.length === 0 ? { text: "done" } : { toolCalls: calls };
-  });
-  return createDeepAgent({ model, checkpointer: saver as never, systemPrompt: "work", backend: layer } as Parameters<typeof createDeepAgent>[0]);
+  }, [], { contextWindow });
+  return createDeepAgent({ model, checkpointer: new MemorySaver() as never, systemPrompt: "work", backend: layer, ...more } as Parameters<typeof createDeepAgent>[0]);
 }
 
 const call = (id: string, name: string, args: Record<string, unknown>): ScriptedToolCall => ({ id, name, args });
@@ -149,6 +164,40 @@ describe("the file layer without a computer", () => {
 
     const later = await turn(graph);
     expect(later.get("b")).toContain("xxxx");
+  });
+
+  it("sets an image aside as its bytes, and reads it back as an image in a later turn", async () => {
+    const store = offloads();
+    const layer = computerlessFileBackend({ inputs: inputs(), outputs: newOutputsBuffer(), offloads: store }, undefined);
+    const image = pngFixture(50_000);
+    const path = "/large_tool_results/image-1.png";
+    const keep = tool(async () => JSON.stringify(await layer.uploadFiles([[path, image]])), { name: "keep", description: "Keep it.", schema: z.object({}) });
+    const graph = await graphOver(layer, [[call("k", "keep", {})], [call("b", "read_file", { file_path: path })]], { tools: [keep] });
+
+    expect(JSON.parse((await turn(graph)).get("k")!)).toEqual([{ path, error: null }]);
+    const [[key, bytes]] = [...store.stored] as [[string, Uint8Array]];
+    expect(image.equals(bytes)).toBe(true);
+    const files = await savedFiles(graph);
+    expect(Object.entries(files).map(([at, { content }]) => [at, Buffer.from(content as Uint8Array).toString("utf8")])).toEqual([
+      [`${OFFLOAD_KEYS_ROOT}large_tool_results/image-1.png`, `${key}\n50000`],
+    ]);
+
+    expect(JSON.parse((await turn(graph)).get("b")!)).toEqual([{ type: "image", mimeType: "image/png", data: image.toString("base64") }]);
+  });
+
+  it("keeps every section the summarizer sets aside, each later one with those before it", async () => {
+    const store = offloads();
+    const layer = computerlessFileBackend({ inputs: inputs(), outputs: newOutputsBuffer(), offloads: store }, undefined);
+    const graph = await graphOver(layer, [], { middleware: [createCompactionMiddleware({ backend: layer })], contextWindow: 4_000 });
+    // About 1,000 tokens a message, so every few turns the summarizer sets a section aside.
+    for (let n = 1; n <= 10; n += 1) await turn(graph, `message ${n}: ${"word ".repeat(800)}`);
+
+    const versions = [...store.stored].map(([key, bytes]) => ({ key, text: Buffer.from(bytes).toString("utf8") }));
+    expect(versions.length).toBeGreaterThan(2);
+    expect(versions[0]!.text).toContain("message 1:");
+    versions.slice(1).forEach(({ text }, i) => expect(text.startsWith(versions[i]!.text), `section ${i + 2} follows those before it`).toBe(true));
+    const { key, text } = versions.at(-1)!;
+    expect(Object.values(await savedFiles(graph)).map(({ content }) => content), "the state holds the newest one's key alone").toEqual([`${key}\n${text.length}`]);
   });
 
   it("holds all of a conversation's notes to their budget in UTF-8 bytes, a note in another script included", async () => {
@@ -228,6 +277,10 @@ describe("the file layer without a computer — its refusals, read directly", ()
     expect((await backend.edit("/large_tool_results/x.txt", "a", "b")).error).toMatch(/read-only/);
     expect((await backend.delete("/large_tool_results/x.txt")).error).toMatch(/stays/);
     expect((await backend.write("/large_tool_results/x.txt", "long")).error).toMatch(/could not be set aside: bucket unreachable/);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await backend.uploadFiles([["/large_tool_results/x.png", new Uint8Array([1])]])).toEqual([{ path: "/large_tool_results/x.png", error: "permission_denied" }]);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/large_tool_results\/x\.png: .*bucket unreachable/));
+    warn.mockRestore();
   });
 });
 
@@ -311,10 +364,8 @@ describe("the file layer without a computer — the rest of its answers", () => 
     expect((await failing.write("/.stigmer/outputs/x.md", "x")).error).toBe("Error: refused across the pipe");
   });
 
-  it("takes no upload at an offload root, and finds a result never set aside as not found", async () => {
-    const store = offloads();
-    const layer = computerlessFileBackend({ inputs: inputs(), outputs: newOutputsBuffer(), offloads: store }, undefined);
-    expect((await layer.uploadFiles([["/large_tool_results/u.txt", new Uint8Array([1])]]))[0]?.error).toBe("permission_denied");
+  it("finds a result never set aside as not found", async () => {
+    const layer = computerlessFileBackend({ inputs: inputs(), outputs: newOutputsBuffer(), offloads: offloads() }, undefined);
     const graph = await graphOver(layer, [[call("missing", "read_file", { file_path: "/large_tool_results/never.txt" })]]);
     expect((await turn(graph)).get("missing")).toMatch(/no such file|not found/i);
   });

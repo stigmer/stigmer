@@ -229,6 +229,7 @@ export async function buildChatModel(opts: BuildChatModelOptions): Promise<Built
   }
 
   recordChatModelFacts(built.model, {
+    provider,
     providerName: built.providerName,
     requestModel: opts.modelName,
     responseModel: apiModelId,

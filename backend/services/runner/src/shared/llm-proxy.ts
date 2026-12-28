@@ -44,12 +44,22 @@ export interface LlmProviderRow {
   readonly proxyPath: string;
   /** The variable the operator's direct-mode key is read from (`runner-credential-keys.ts` captures each at boot). */
   readonly keyVariable: string;
+  /**
+   * Whether the provider reads an image inside a tool's result, as its client
+   * sends one. OpenAI's chat completions take only text there, and LangChain's
+   * client for its Responses API writes any other content as JSON text. Its
+   * client for Gemini puts the image beside the function response, in one turn
+   * with it, and newer Gemini models refuse a turn that mixes the two. For
+   * those a tool's image goes in a user message after the results
+   * (`execute-deep-agent/image-ref-middleware.ts`).
+   */
+  readonly imagesInToolResults: boolean;
 }
 
 export const LLM_PROVIDERS: Readonly<Record<LlmProvider, LlmProviderRow>> = Object.freeze({
-  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY" },
-  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY" },
-  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY" },
+  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY", imagesInToolResults: true },
+  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY", imagesInToolResults: false },
+  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY", imagesInToolResults: false },
 });
 
 const PROVIDER_NAMES = Object.keys(LLM_PROVIDERS) as LlmProvider[];

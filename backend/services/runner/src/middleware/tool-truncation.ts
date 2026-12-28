@@ -61,6 +61,9 @@
  * offload the result, to the same file name, overwriting the whole text kept
  * here with the cut one. A result whose non-text blocks leave less than
  * {@link MIN_TEXT_ROOM_CHARS} of room is left to deepagents whole, as before.
+ * An image is seldom such a block: it was kept before the result reached
+ * here, and a line of text points to it (`tool-images.ts`). That line counts
+ * as a non-text block, so a cut leaves it whole beside the cut text.
  *
  * EVERY SHAPE A TOOL RETURNS
  * --------------------------
@@ -98,6 +101,7 @@ import { DEEPAGENTS_OFFLOAD_ROOT, routesOffloads } from "../activities/execute-d
 import { ENGINE_TOOL } from "../activities/execute-deep-agent/engine-tools.js";
 import { WEB_FETCH_TOOL_NAME } from "../tools/web-fetch-tool.js";
 import { headCutIndex, tailCutIndex } from "../shared/text-cut.js";
+import { keptImageOf, withContent } from "./tool-images.js";
 import type {
   StigmerMiddleware,
   ToolCallRequest,
@@ -244,9 +248,11 @@ interface TextBlock {
   readonly text: string;
 }
 
+/** A block of the result's own text: the pointer to an image is not one (the header). */
 function isTextBlock(block: unknown): block is TextBlock {
   return typeof block === "object" && block !== null &&
-    (block as { type?: unknown }).type === "text" && typeof (block as { text?: unknown }).text === "string";
+    (block as { type?: unknown }).type === "text" && typeof (block as { text?: unknown }).text === "string" &&
+    keptImageOf(block) === undefined;
 }
 
 /** The text a result is measured and kept by: string content itself, or an array's text blocks joined by line ends. */
@@ -334,17 +340,7 @@ export function createToolTruncationMiddleware(
     }
     config.onTruncation?.(toolName, omitted);
 
-    return new ToolMessage({
-      content: withText(message.content, cut),
-      tool_call_id: message.tool_call_id,
-      name: message.name,
-      id: message.id,
-      artifact: message.artifact,
-      status: message.status,
-      metadata: message.metadata,
-      additional_kwargs: message.additional_kwargs,
-      response_metadata: message.response_metadata,
-    });
+    return withContent(message, withText(message.content, cut));
   }
 
   async function shortenCommand(command: Command, request: ToolCallRequest): Promise<Command> {

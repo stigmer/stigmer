@@ -2,7 +2,8 @@
  * What a turn without a computer sets aside from its context, kept in the
  * runner's artifact storage instead of on a disk the turn does not have:
  * a tool result too long to keep whole (`middleware/tool-truncation.ts`,
- * and deepagents' own eviction) and the summarized conversation each
+ * and deepagents' own eviction), an image a tool returns
+ * (`middleware/tool-images.ts`) and the summarized conversation each
  * compaction writes (`middleware/compaction.ts`). The engine tells the
  * model where to read each one back, and a later turn may.
  *

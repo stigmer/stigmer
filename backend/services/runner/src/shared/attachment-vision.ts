@@ -26,6 +26,13 @@
  * read as harmless text. The Claude engine appends its transcript once per
  * turn, so it keeps the bytes inline ({@link toAnthropicImageBlocks}).
  *
+ * An image a tool returns is a pointer in that thread too
+ * (stigmer/stigmer#3102), made when the tool returns
+ * (`middleware/tool-images.ts`) and shown by the same middleware. No message
+ * a person sent bounds how many there are, so the limits below hold over the
+ * whole thread instead of a turn ({@link shownToolImages}), and one is held
+ * to a longest side as well ({@link MAX_IMAGE_SIDE_PIXELS}).
+ *
  * Trust model: a File's `mime_type` is the uploader's declaration, never
  * verified against the bytes, so the magic-byte sniff here is
  * authoritative. A declared image whose bytes are not a recognizable image
@@ -72,6 +79,25 @@ export const MAX_VISION_TOTAL_BYTES = 4 * 1024 * 1024;
 
 /** Per-turn cap on inline image count (Anthropic's hard limit is 100). */
 export const MAX_VISION_IMAGES = 10;
+
+/**
+ * The longest side of a tool's image a model is sent, in pixels: Anthropic's
+ * own limit. A screenshot of a whole page passes it at a few hundred
+ * kilobytes, and the provider then refuses the request, not the image. The
+ * image stays in the thread, so every later request would be refused too.
+ */
+export const MAX_IMAGE_SIDE_PIXELS = 8000;
+
+/**
+ * Past this many images in one request, a person's and a tool's alike,
+ * Anthropic holds every one of them to a shorter side
+ * ({@link MAX_SIDE_PIXELS_AMONG_MANY}) and refuses the request for one that
+ * passes it.
+ */
+export const MANY_IMAGES = 20;
+
+/** The longest side of an image in a request of more than {@link MANY_IMAGES}, in pixels. */
+export const MAX_SIDE_PIXELS_AMONG_MANY = 3000;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -176,6 +202,59 @@ export function sniffImageMime(bytes: Buffer): VisionMimeType | undefined {
     bytes.subarray(8, 12).equals(WEBP_SIGNATURE)
   ) {
     return "image/webp";
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Size in pixels
+// ---------------------------------------------------------------------------
+
+/** An image's width and height in pixels. */
+export interface ImageSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where each type's header states the size; reading past the end of one cut short throws. */
+const SIZE_READERS: Readonly<Record<VisionMimeType, (bytes: Buffer) => ImageSize | undefined>> = {
+  "image/png": (bytes) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }),
+  "image/gif": (bytes) => ({ width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) }),
+  "image/webp": webpSize,
+  "image/jpeg": jpegSize,
+};
+
+/** The size an image's header states, or `undefined` when it is cut short or states none. Nothing is decoded. */
+export function imageSize(bytes: Buffer, mimeType: VisionMimeType): ImageSize | undefined {
+  try {
+    return SIZE_READERS[mimeType](bytes);
+  } catch {
+    return undefined; // A read past the end.
+  }
+}
+
+/** A WebP's size, by the kind of its first chunk: extended, lossless or lossy. */
+function webpSize(bytes: Buffer): ImageSize {
+  switch (bytes.toString("latin1", 12, 16)) {
+    case "VP8X":
+      return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+    case "VP8L": {
+      const sides = bytes.readUInt32LE(21);
+      return { width: (sides & 0x3fff) + 1, height: ((sides >>> 14) & 0x3fff) + 1 };
+    }
+    default:
+      return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  }
+}
+
+/** A JPEG's size, in its frame header: every segment before it is skipped by its length. */
+function jpegSize(bytes: Buffer): ImageSize | undefined {
+  for (let at = 2; bytes.readUInt8(at) === 0xff; at += 2 + bytes.readUInt16BE(at + 2)) {
+    const marker = bytes.readUInt8(at + 1);
+    // SOF0 to SOF15, but for the three other segments in that range.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+    }
   }
   return undefined;
 }
@@ -314,6 +393,60 @@ export class VisionBudget {
   offerBlind(): VisionOutcome {
     return { kind: "degraded", reason: "model_no_vision" };
   }
+}
+
+// ---------------------------------------------------------------------------
+// The window over a thread's tool images
+// ---------------------------------------------------------------------------
+
+/** All the window reads of an image. */
+interface SizedImage {
+  /** Size of the original raw bytes, as the budget counts it. */
+  readonly byteSize: number;
+}
+
+/**
+ * What a request has room for of the tools' images, beside the `others` it
+ * carries anyway: how many, and how long a side each may have. They never
+ * take a request past {@link MANY_IMAGES}, where an image a person sent could
+ * be the one it is refused for, so beside exactly that many there is room for
+ * none. In a request already past it, each is held to the shorter side.
+ */
+export function roomForToolImages(others: number): { readonly count: number; readonly side: number } {
+  return others <= MANY_IMAGES
+    ? { count: Math.min(MAX_VISION_IMAGES, MANY_IMAGES - others), side: MAX_IMAGE_SIDE_PIXELS }
+    : { count: MAX_VISION_IMAGES, side: MAX_SIDE_PIXELS_AMONG_MANY };
+}
+
+/**
+ * The tool images one request shows, of all in a thread it could show: the
+ * newest, no more than `count` ({@link roomForToolImages}) and within the
+ * bytes a turn's attachments have. `rounds` are the images of each round of
+ * tool results, in the thread's order, without those past a limit of their
+ * own: one of them here would take the place of an image the model can see.
+ *
+ * Older images leave in one go, never one per round: a round that takes them
+ * over a limit keeps only what brings them back to half of each. Each time
+ * one leaves, the request changes there, and a provider's prompt cache is
+ * read only up to the first change, so an agent that takes a screenshot
+ * every round would pay for the thread again on every call. The newest round
+ * has not been seen yet: it loses its own oldest only when it passes a limit
+ * by itself. Read from the thread alone, so a retry and a later turn agree.
+ */
+export function shownToolImages<T extends SizedImage>(rounds: readonly (readonly T[])[], count: number): ReadonlySet<T> {
+  /** Whether `images` stay within `share` of the count and of the total. */
+  const within = (share: number, images: readonly T[]): boolean =>
+    images.length <= share * count && images.reduce((sum, image) => sum + image.byteSize, 0) <= share * MAX_VISION_TOTAL_BYTES;
+  let shown: readonly T[] = [];
+  for (const newest of rounds) {
+    let older = shown;
+    if (!within(1, [...older, ...newest])) {
+      while (older.length > 0 && !within(0.5, [...older, ...newest])) older = older.slice(1);
+    }
+    shown = [...older, ...newest];
+    while (!within(1, shown)) shown = shown.slice(1);
+  }
+  return new Set(shown);
 }
 
 // ---------------------------------------------------------------------------

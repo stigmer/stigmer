@@ -5,8 +5,8 @@
  * to the session's offload directory and read back byte for byte; the tools
  * that page themselves cut with no file; a kept tool's bound clamped at
  * deepagents' threshold; every shape a tool returns (a `Command`, an array of
- * blocks) and every field of the message kept; nothing kept, and nothing
- * written, without a routed backend.
+ * blocks, a pointer to an image among them) and every field of the message
+ * kept; nothing kept, and nothing written, without a routed backend.
  */
 
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
@@ -25,6 +25,7 @@ import {
   keptResultPath,
   NARROW_A_CALL,
 } from "../tool-truncation.js";
+import { keptImageText } from "../tool-images.js";
 import type { ToolCallRequest } from "../types.js";
 import { mountPlatformRoute } from "../../activities/execute-deep-agent/platform-route.js";
 import { offloadDirBeside } from "../../shared/workspace/platform-dir.js";
@@ -252,6 +253,17 @@ describe("ToolTruncationMiddleware", () => {
     expect(blocks[1]).toEqual(image);
     expect(await readFile(join(offloadDir, "large_tool_results", "tc_1.txt"), "utf8"))
       .toBe(`${numberedLines(200)}\n${numberedLines(200)}`);
+  });
+
+  it("keeps the pointer to an image whole beside the cut text, and out of the text it keeps", async () => {
+    const pointer = { type: "text", text: keptImageText({ path: `/large_tool_results/image-${"0".repeat(32)}.png`, byteSize: 100_000 }) };
+    const message = new ToolMessage({ content: [pointer, { type: "text", text: numberedLines(200) }], tool_call_id: "tc_1", name: "mcp_tool" });
+    const mw = createToolTruncationMiddleware({ maxChars: 1000, backend: routed });
+
+    const result = (await run(mw, message, makeRequest("mcp_tool"))) as ToolMessage;
+    expect(result.content).toHaveLength(2);
+    expect(result.content).toContainEqual(pointer);
+    expect(await readFile(join(offloadDir, "large_tool_results", "tc_1.txt"), "utf8")).toBe(numberedLines(200));
   });
 
   it("leaves a long text beside a large image within deepagents' threshold as deepagents counts it, so its kept file stands", async () => {

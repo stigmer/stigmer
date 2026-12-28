@@ -18,9 +18,11 @@
  * - Fresh tool truncation at the run's bound, as on the parent, keeping a
  *   long result through the sub-agent's own backend (`compileSubagents`
  *   passes both)
+ * - Tool images (`middleware/tool-images.ts`), right inside truncation as on
+ *   the parent, through the same backend
  * - Periodic execution budget (interval=30, max=4 advisories)
- * - Unbound tool (`middleware/unbound-tool.ts`), always, right after
- *   truncation and ahead of the scope and the gate, exactly as on the
+ * - Unbound tool (`middleware/unbound-tool.ts`), always, inside truncation
+ *   and tool images and ahead of the scope and the gate, exactly as on the
  *   parent: a call naming a tool this graph does not have is refused and its
  *   row fails, and so is a call to the `execute` deepagents hides when this
  *   sub-agent's own backend runs no commands
@@ -76,6 +78,7 @@ import type { CostAdvisoryMiddleware } from "../../middleware/index.js";
 import { createPathNormalizationMiddleware } from "../../middleware/path-normalization.js";
 import { createLoopDetectionMiddleware } from "../../middleware/loop-detection.js";
 import { createToolTruncationMiddleware } from "../../middleware/tool-truncation.js";
+import { createToolImagesMiddleware } from "../../middleware/tool-images.js";
 import { createFolderInstructionsMiddleware } from "../../middleware/folder-instructions.js";
 import { createExecutionBudgetMiddleware } from "../../middleware/execution-budget.js";
 import { createToolIntentMiddleware } from "../../middleware/tool-intent.js";
@@ -151,8 +154,8 @@ export interface SubAgentMiddlewareOptions {
  *
  * Returns an ordered array mirroring the parent composition:
  * [turn boundary] → [path normalization] → loop detection → execution budget (periodic) →
- * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → unbound tool → [tool scope] → [approval gate] → empty reply → cost
- * cap view → error hints → OTel spans → model retry.
+ * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → tool images → unbound tool → [tool scope] →
+ * [approval gate] → empty reply → cost cap view → error hints → OTel spans → model retry.
  * Normalization is outermost so everything downstream observes canonical
  * workspace-absolute paths (matching the parent). The gate sits before the
  * cost-cap view so an approval pause happens before budget accounting, and
@@ -197,6 +200,7 @@ export function buildSubAgentMiddleware(
 
   if (options.folderInstructions) stack.push(createFolderInstructionsMiddleware(options.folderInstructions));
   stack.push(createToolTruncationMiddleware(options.toolTruncation));
+  stack.push(createToolImagesMiddleware(options.toolTruncation?.backend));
   stack.push(createUnboundToolMiddleware({
     runsCommands: options.runsCommands,
     ...(options.toolNames && options.toolScope ? { offered: { toolNames: options.toolNames, scope: options.toolScope } } : {}),

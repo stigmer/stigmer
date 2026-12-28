@@ -8,9 +8,9 @@
  *  - a call naming an MCP tool by its bare name is refused with the full
  *    name of each tool of the graph that has it and that the scope admits
  *    (stigmer#4160);
- *  - on the root stack it sits right after tool truncation and ahead of the
- *    tool scope, the custom-tool gate and the approval gate (no other test
- *    pins the middle of that stack);
+ *  - on the root stack it sits inside tool truncation and tool images and
+ *    ahead of the tool scope, the custom-tool gate and the approval gate (no
+ *    other test pins the middle of that stack);
  *  - `delete`, which Stigmer's deepagents profile leaves unbuilt, is
  *    refused here rather than by deepagents' exclusion middleware, which
  *    writes no event, and the model is never offered it. The profile is
@@ -174,7 +174,7 @@ describe("a call naming an MCP tool by its bare name", () => {
 });
 
 describe("its place on the root stack", () => {
-  it("sits right after truncation, ahead of the tool scope, the custom-tool gate and the approval gate", () => {
+  it("sits inside truncation and tool images, ahead of the tool scope, the custom-tool gate and the approval gate", () => {
     const { middleware } = buildMiddlewareStack({
       runsCommands: false,
       toolScope: {
@@ -189,8 +189,9 @@ describe("its place on the root stack", () => {
     });
     const names = middleware.map((m) => m.name);
     const at = names.indexOf("UnboundToolMiddleware");
-    expect(names.slice(at - 1, at + 4)).toEqual([
+    expect(names.slice(at - 2, at + 4)).toEqual([
       "ToolTruncationMiddleware",
+      "ToolImagesMiddleware",
       "UnboundToolMiddleware",
       "ToolScopeMiddleware",
       "CustomToolGateMiddleware",

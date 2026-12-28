@@ -31,7 +31,11 @@
  *   4. Tool truncation (always — a long result keeps its start and its end,
  *      the whole of it kept in the session's offload directory through the
  *      graph's backend, `tool-truncation.ts`)
- *   4a. Unbound tool (always — a call naming a tool the graph does not
+ *   4a. Tool images (always — an image a tool returns is kept there too and
+ *      the message points to it, `tool-images.ts`; right inside truncation,
+ *      which measures the pointer, and outside the gate, whose hooks still
+ *      read what the tool returned)
+ *   4b. Unbound tool (always — a call naming a tool the graph does not
  *      have is refused and its row fails, `unbound-tool.ts`; ahead of the
  *      scope, so such a name reads as missing rather than listed out, and
  *      of both gates, so it never reaches a hook or a card; inside the
@@ -93,6 +97,7 @@ import { createToolIntentMiddleware } from "./tool-intent.js";
 import { createShellMiddleware } from "./shell.js";
 import { createBackgroundCommandsMiddleware } from "./background-commands.js";
 import { createToolTruncationMiddleware } from "./tool-truncation.js";
+import { createToolImagesMiddleware } from "./tool-images.js";
 import { createFolderInstructionsMiddleware } from "./folder-instructions.js";
 import { createApprovalGateMiddleware } from "./approval-gate.js";
 import { createCustomToolGateMiddleware } from "./custom-tools.js";
@@ -142,6 +147,7 @@ export function buildMiddlewareStack(
   stack.push(createToolIntentMiddleware());
   if (config.folderInstructions) stack.push(createFolderInstructionsMiddleware(config.folderInstructions));
   stack.push(createToolTruncationMiddleware(config.toolTruncation));
+  stack.push(createToolImagesMiddleware(config.toolTruncation?.backend));
   stack.push(createUnboundToolMiddleware({
     runsCommands: config.runsCommands,
     ...(config.toolNames && config.toolScope ? { offered: { toolNames: config.toolNames, scope: config.toolScope } } : {}),

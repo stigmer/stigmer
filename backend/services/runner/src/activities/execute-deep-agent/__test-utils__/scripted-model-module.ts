@@ -111,6 +111,7 @@ export function scriptedModelClientModule(): {
       const apiModelId = stripProviderPrefix(opts.modelName);
       const model = resolve(opts).named(profileNameOf(provider, apiModelId), opts.callbacks);
       recordChatModelFacts(model, {
+        provider,
         providerName: provider === "google" ? PROVIDER_GCP_GEMINI : provider,
         requestModel: opts.modelName,
         responseModel: apiModelId,
