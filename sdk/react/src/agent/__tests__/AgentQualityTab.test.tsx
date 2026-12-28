@@ -13,7 +13,8 @@
  * Needs a look); Runs' Run evals opening the form; Compare opened from
  * the picture and closed; a case's Run just this one starting a run and
  * reading the eval runs again, or saying why it couldn't start; a run
- * still going, listed with no tries, read whole for its cases' progress. What
+ * still going, listed with no tries, read whole for its cases' progress;
+ * eval runs that can't be read said so, with Try again reading them again. What
  * each room draws is pinned by its own tests in
  * `../quality/__tests__/` (the whole tab as a person meets it by
  * `QualityRooms.test.tsx`), the report by
@@ -252,6 +253,20 @@ describe("AgentQualityTab's moves between rooms", () => {
     const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
     render(<AgentQualityTab agent={placed} editable place={{ room: "needs-a-look" }} />, { wrapper: orgWrapper(mock, undefined, true) });
     expect(await screen.findByText(/^fails \d+ of \d+$/)).toBeDefined();
+  });
+
+  it("says the results couldn't be read, never that nothing ran, and reads them again on Try again", async () => {
+    const mock = worldClient();
+    const listed = mock.evalrun.listByAgent.getMockImplementation();
+    mock.evalrun.listByAgent.mockRejectedValue(new StigmerError("unavailable", "the server is unavailable", Code.Unavailable));
+    const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
+    render(<AgentQualityTab agent={placed} editable />, { wrapper: orgWrapper(mock, undefined, true) });
+    expect(await screen.findByText("The results couldn\u2019t be read just now.")).toBeDefined();
+    expect(screen.queryByText(/^Not run/)).toBeNull();
+    if (listed !== undefined) mock.evalrun.listByAgent.mockImplementation(listed);
+    const asked = mock.evalrun.listByAgent.mock.calls.length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]!);
+    await waitFor(() => expect(mock.evalrun.listByAgent.mock.calls.length).toBeGreaterThan(asked));
   });
 
   it("reads a run still going whole, since its list entry holds no tries, and says each case's progress", async () => {
