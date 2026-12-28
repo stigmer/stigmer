@@ -265,7 +265,8 @@ export interface ContextCompactedEvent extends Scoped {
 
 /**
  * A line the runtime adds to the transcript in its own voice — a continued
- * turn's lost-runner note, the platform-tools-off notice. A SYSTEM message in the scope, never
+ * turn's lost-runner note, the platform-tools-off notice, the note that the
+ * model's last reply was empty or cut. A SYSTEM message in the scope, never
  * an AI one, so it neither hosts tool rows nor moves the message boundary.
  */
 export interface SystemNoteEvent extends Scoped {

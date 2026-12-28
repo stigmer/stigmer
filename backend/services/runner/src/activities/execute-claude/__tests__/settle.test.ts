@@ -4,20 +4,24 @@
  * conversation, then a stop (sub-agents cancelled), then a missing result,
  * the engine's failed result, a call the engine could not resume, an
  * error-marked success, a deferral the turn proposed, the structured
- * output, and only then `completed`.
+ * output or, without one, the note of a turn that ended on an empty reply
+ * (stigmer/stigmer#4047), and only then `completed`.
  *
  * Why the order matters: each earlier branch must win over every later one.
  * A turn whose conversation could not be saved fails `internal` even when it
  * was stopped or succeeded, since the next turn would resume from a
  * transcript with a hole; a stopped turn is `interrupted` whatever result the
- * engine left; and the skips are folded on every path, failure included.
+ * engine left; the skips are folded on every path, failure included; and
+ * the note is only for a turn that would otherwise look like a plain
+ * success, never beside a failure, a stop or a pause that says its own.
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { SDKResultError, SDKResultMessage, SDKResultSuccess } from "@anthropic-ai/claude-agent-sdk";
 
 import { RecordingTurnSink } from "../../../__test-utils__/harness-contract/recording-sink.js";
-import { ApprovalPolicySource, SubAgentStatus, ToolCallStatus } from "../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
+import { EMPTY_REPLY_NOTE } from "../../../shared/reply-ending.js";
+import { ApprovalPolicySource, MessageType, SubAgentStatus, ToolCallStatus } from "../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
 import { DEFERRED_UNAVAILABLE_MESSAGE, settleClaudeTurn, type InvocationEnd } from "../settle.js";
 
 afterEach(() => {
@@ -70,6 +74,7 @@ function end(overrides: Partial<InvocationEnd> = {}): InvocationEnd {
   return {
     stopped: false,
     result: success(),
+    endedEmpty: false,
     mirrorError: undefined,
     unattendedSkips: new Map(),
     structuredOutput: false,
@@ -89,6 +94,11 @@ function sinkWithRows(): RecordingTurnSink {
 
 function toolCall(sink: RecordingTurnSink, id: string) {
   return sink.rows.messages.flatMap((message) => message.toolCalls).find((call) => call.id === id);
+}
+
+/** What the turn told the person in the platform's own voice. */
+function told(sink: RecordingTurnSink): string[] {
+  return sink.rows.messages.filter((message) => message.type === MessageType.MESSAGE_SYSTEM).map((message) => message.content);
 }
 
 describe("settleClaudeTurn", () => {
@@ -212,6 +222,36 @@ describe("settleClaudeTurn", () => {
     expect(settleClaudeTurn(sink, end({ structuredOutput: true }))).toEqual({ kind: "completed" });
     expect(sink.rows.structuredOutput).toBeUndefined();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("tells the person when the last reply was empty, and logs why the model stopped", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sink = new RecordingTurnSink();
+    expect(settleClaudeTurn(sink, end({ endedEmpty: true, result: success({ result: "" }) }))).toEqual({ kind: "completed" });
+    expect(settleClaudeTurn(sink, end({ endedEmpty: true, result: success({ result: "", stop_reason: null }) }))).toEqual({ kind: "completed" });
+    expect(told(sink)).toEqual([EMPTY_REPLY_NOTE, EMPTY_REPLY_NOTE]);
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([
+      "[claude-settle] the turn ended on an empty reply: stop_reason=end_turn",
+      "[claude-settle] the turn ended on an empty reply: stop_reason=none",
+    ]);
+  });
+
+  it("says nothing of an answer whose result is empty, since more thinking came after it", () => {
+    const sink = new RecordingTurnSink();
+    expect(settleClaudeTurn(sink, end({ endedEmpty: false, result: success({ result: "" }) }))).toEqual({ kind: "completed" });
+    expect(told(sink)).toEqual([]);
+  });
+
+  it.each<[string, Partial<InvocationEnd>]>([
+    ["asked for structured output", { structuredOutput: true, result: success({ result: "" }) }],
+    ["was stopped", { stopped: true, result: success({ result: "" }) }],
+    ["waits for a person", { awaitingApproval: true, result: success({ result: "" }) }],
+    ["failed", { result: success({ is_error: true, result: "" }) }],
+    ["lost its history", { mirrorError: "store down", result: success({ result: "" }) }],
+  ])("adds no such note to a turn that %s", (_what, ending) => {
+    const sink = new RecordingTurnSink();
+    settleClaudeTurn(sink, end({ endedEmpty: true, ...ending }));
+    expect(told(sink)).toEqual([]);
   });
 });
 

@@ -7,8 +7,8 @@
  * the runtime's stop, mark in-flight sub-agent rows through the shared act
  * and settle `interrupted` with nothing further; the graph's
  * `structuredResponse` folded onto the rows; the interrupts a completed
- * stream left pending proposed through the builder as WAITING rows; and the
- * outcome.
+ * stream left pending proposed through the builder as WAITING rows; a note
+ * for the person when the turn's last reply is no answer; and the outcome.
  *
  * What this module never does: write a phase, a terminal copy or
  * `completedAt` — those are the runtime's (`harness/run-turn.ts`,
@@ -22,7 +22,7 @@
  * decide whether a review is pending — the runtime's (`harness/capture.ts`,
  * once, over whatever the whole turn left on the tree, after this settle
  * returns; since #1096). Transcript rows it CREATES go through the builder
- * (`approval_proposed`, since #1097); the one row it AMENDS by identity is the
+ * (`approval_proposed`, since #1097, and `system_note`); the one row it AMENDS by identity is the
  * gate's unattended skip (`reconcileUnattendedSkips`), whose evidence exists
  * only inside this harness.
  *
@@ -36,10 +36,12 @@
  */
 
 import type { JsonObject } from "@bufbuild/protobuf";
+import { AIMessage } from "@langchain/core/messages";
 
 import type { TurnInput, TurnOutcome, TurnSink } from "../../harness/types.js";
 import { cancelInProgressSubAgentProtos } from "../../shared/subagent-rows.js";
 import { redactSensitiveArgs } from "../../shared/args-preview.js";
+import { finishReasonOf, unansweredNoteOf } from "../../shared/reply-ending.js";
 import { captureApprovalArtifacts } from "./approval-file-change.js";
 import { detectPendingInterrupts, reconcileUnattendedSkips, type GraphStateSnapshot } from "./hitl.js";
 import type { DeepAgentEngine } from "./turn-setup.js";
@@ -99,7 +101,27 @@ export async function settleDeepAgentTurn(deps: DeepAgentSettleDeps): Promise<Tu
     return { kind: "awaiting_approval" };
   }
 
+  // A turn that asked for structured output is judged by that output, never by its last reply.
+  if (!engine.hasStructuredOutput) noteUnansweredTurn(deps);
+
   return { kind: "completed" };
+}
+
+/**
+ * Tell the person when the turn's last reply is no answer: nothing in it,
+ * though the model was asked once more (`middleware/empty-reply.ts`), or cut
+ * at its output limit (`shared/reply-ending.ts`). The reply is the last
+ * message of the graph's final state, which a continued turn whose graph had
+ * already finished carries too; without that state nothing is said.
+ */
+function noteUnansweredTurn({ input, sink, stream }: DeepAgentSettleDeps): void {
+  const messages = stream.runOutput?.messages;
+  const last: unknown = Array.isArray(messages) ? messages.at(-1) : undefined;
+  if (!AIMessage.isInstance(last)) return;
+  const note = unansweredNoteOf(last);
+  if (note === undefined) return;
+  console.warn(`[turn-settle] Execution ${input.executionId} ended on an empty or cut reply: finish_reason=${finishReasonOf(last) ?? "none"}`);
+  sink.transcript.apply({ kind: "system_note", text: note });
 }
 
 /**

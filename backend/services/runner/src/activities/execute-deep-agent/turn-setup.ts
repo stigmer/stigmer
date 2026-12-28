@@ -813,6 +813,7 @@ export async function buildEngine(
         }
       : null,
     otelSpans: { mcpIndex: gate.mcpIndex },
+    emptyReply: { structuredOutput: input.structuredOutputSchema !== undefined },
     toolScope: { ...scopeBase, scope: toolScope, customToolNames: new Set(customTools.map((tool) => tool.name)) },
     customTools: { tools: customTools },
     approvalGate: approvalGateConfig === null ? null : { ...approvalGateConfig, customToolNames: new Set(customTools.map((tool) => tool.name)) },

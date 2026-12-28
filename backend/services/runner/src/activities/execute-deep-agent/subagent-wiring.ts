@@ -31,6 +31,9 @@
  * - Approval gate (so a mutating tool *inside* a sub-agent is gated, not
  *   bypassed) — installed only when the parent itself is gated
  *   (`approvalGate` present; absent under auto-approve-all)
+ * - Empty reply (`middleware/empty-reply.ts`), as on the parent: a reply with
+ *   no text and no tool call is asked once to go on, before the parent reads
+ *   it as the delegated task's result
  * - Shared cost cap view (parent's budget, no reset on sub-agent start; once
  *   the run nears the cap, each invocation is told on its next call, whichever
  *   graph's spend crossed)
@@ -84,6 +87,7 @@ import {
   createApprovalGateMiddleware,
   type ApprovalGateConfig,
 } from "../../middleware/approval-gate.js";
+import { createEmptyReplyMiddleware } from "../../middleware/empty-reply.js";
 import { createErrorHintsMiddleware } from "../../middleware/error-hints.js";
 import { createOtelSpansMiddleware } from "../../middleware/otel-spans.js";
 import { createToolScopeMiddleware } from "../../middleware/tool-scope.js";
@@ -147,7 +151,7 @@ export interface SubAgentMiddlewareOptions {
  *
  * Returns an ordered array mirroring the parent composition:
  * [turn boundary] → [path normalization] → loop detection → execution budget (periodic) →
- * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → unbound tool → [tool scope] → [approval gate] → cost
+ * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → unbound tool → [tool scope] → [approval gate] → empty reply → cost
  * cap view → error hints → OTel spans → model retry.
  * Normalization is outermost so everything downstream observes canonical
  * workspace-absolute paths (matching the parent). The gate sits before the
@@ -228,6 +232,11 @@ export function buildSubAgentMiddleware(
       options.toolScope,
     ));
   }
+
+  stack.push(createEmptyReplyMiddleware({
+    scope: "subagent",
+    ...(options.turnBoundary ? { signals: options.turnBoundary } : {}),
+  }));
 
   if (options.costAdvisory) {
     stack.push(options.costAdvisory.forSubAgent());

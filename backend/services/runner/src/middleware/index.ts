@@ -45,6 +45,11 @@
  *      host's answer, `custom-tools.ts`; ahead of the gate, which hands a
  *      custom call straight on, and installed under the global bypass too)
  *   6. Approval gate (conditional: absent under the global bypass)
+ *   6a. Empty reply (always — a reply with no text and no tool call is
+ *      asked once to go on, and never sent back to the model,
+ *      `empty-reply.ts`; outside the cost advisory, the spans and the model
+ *      retry, so each of its two calls is priced, spanned and retried on its
+ *      own)
  *   7. Cost advisory (conditional: only when maxCostUsd > 0 — advises at
  *      ~80% of the cap that the turn runtime enforces)
  *   8. Error hints (always)
@@ -58,6 +63,8 @@
  * reply failed for a passing reason. Advising has one channel, `advisory-message.ts`: a user-role
  * message after the latest tool results of the next model request, never a
  * system message and never written to the graph's state (stigmer/stigmer#1354).
+ * The empty reply's advice cannot wait for a next request, since the turn
+ * ends on such a reply: it makes that request itself, once.
  * None of them decides to stop the run, except the execution budget, which
  * is `max_tool_rounds`' own enforcement: it ends the turn as the adapter's
  * `tool_call_limit` outcome, the job LangGraph's recursion limit held until
@@ -92,6 +99,7 @@ import { createCustomToolGateMiddleware } from "./custom-tools.js";
 import { createToolScopeMiddleware } from "./tool-scope.js";
 import { createUnboundToolMiddleware } from "./unbound-tool.js";
 import { createCostAdvisoryMiddleware, type CostAdvisoryMiddleware } from "./cost-advisory.js";
+import { createEmptyReplyMiddleware } from "./empty-reply.js";
 import { createErrorHintsMiddleware } from "./error-hints.js";
 import { createOtelSpansMiddleware } from "./otel-spans.js";
 import { createTurnBoundaryMiddleware } from "./turn-boundary.js";
@@ -150,6 +158,12 @@ export function buildMiddlewareStack(
   if (config.approvalGate) {
     stack.push(createApprovalGateMiddleware(config.approvalGate, config.toolScope ?? undefined));
   }
+
+  stack.push(createEmptyReplyMiddleware({
+    ...config.emptyReply,
+    scope: "root",
+    ...(config.turnBoundary ? { signals: config.turnBoundary } : {}),
+  }));
 
   const costAdvisory =
     config.costAdvisory && config.costAdvisory.maxCostUsd > 0

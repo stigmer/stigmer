@@ -1,5 +1,6 @@
 /**
- * The sub-agent middleware stack: its order (the model retry last), the
+ * The sub-agent middleware stack: its order (the model retry last, the empty
+ * reply outside everything that prices, spans or retries a call), the
  * parent's cost advisory view it shares, the periodic budget (advisories
  * every 30 model calls, never a stop), a fresh loop detector per stack, and
  * how the approval gate is inherited or stripped of its CAS routing. The
@@ -22,15 +23,16 @@ describe("buildSubAgentMiddleware", () => {
   it("returns the correct middleware order without a cost advisory", () => {
     const stack = buildSubAgentMiddleware({ runsCommands: false });
 
-    expect(stack).toHaveLength(8);
+    expect(stack).toHaveLength(9);
     expect(stack[0].name).toBe("LoopDetectionMiddleware");
     expect(stack[1].name).toBe("ExecutionBudgetMiddleware");
     expect(stack[2].name).toBe("StigmerToolIntentMiddleware");
     expect(stack[3].name).toBe("ToolTruncationMiddleware");
     expect(stack[4].name, "always, right after truncation").toBe("UnboundToolMiddleware");
-    expect(stack[5].name).toBe("ErrorHintsMiddleware");
-    expect(stack[6].name).toBe("OtelSpansMiddleware");
-    expect(stack[7].name, "last, so a retried reply re-runs no bookkeeping").toBe("ModelRetryMiddleware");
+    expect(stack[5].name, "always: an empty reply is asked once here too").toBe("EmptyReplyMiddleware");
+    expect(stack[6].name).toBe("ErrorHintsMiddleware");
+    expect(stack[7].name).toBe("OtelSpansMiddleware");
+    expect(stack[8].name, "last, so a retried reply re-runs no bookkeeping").toBe("ModelRetryMiddleware");
   });
 
   it("includes the parent's cost advisory view when one is provided", () => {
@@ -50,11 +52,12 @@ describe("buildSubAgentMiddleware", () => {
 
     const stack = buildSubAgentMiddleware({ runsCommands: false, costAdvisory: parentCostAdvisory });
 
-    expect(stack).toHaveLength(9);
-    expect(stack[5].name).toBe("CostAdvisorySubAgentView");
-    expect(stack[6].name).toBe("ErrorHintsMiddleware");
-    expect(stack[7].name).toBe("OtelSpansMiddleware");
-    expect(stack[8].name).toBe("ModelRetryMiddleware");
+    expect(stack).toHaveLength(10);
+    expect(stack[5].name).toBe("EmptyReplyMiddleware");
+    expect(stack[6].name).toBe("CostAdvisorySubAgentView");
+    expect(stack[7].name).toBe("ErrorHintsMiddleware");
+    expect(stack[8].name).toBe("OtelSpansMiddleware");
+    expect(stack[9].name).toBe("ModelRetryMiddleware");
   });
 
   it("the sub-agent advisory view shares the parent's running total and has no tool hook", () => {
@@ -76,7 +79,7 @@ describe("buildSubAgentMiddleware", () => {
 
     expect(parentCostAdvisory.runningCost).toBe(0);
 
-    const subView = stack[5];
+    const subView = stack[6];
     expect(subView.wrapModelCall, "the view prices each call as the model answers").toBeDefined();
     expect(subView.afterModel, "no hook writes the sub-agent's state").toBeUndefined();
     expect(subView.wrapToolCall, "the advisory never blocks a tool; the runtime enforces the cap").toBeUndefined();
@@ -134,8 +137,8 @@ describe("buildSubAgentMiddleware", () => {
       approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
     });
 
-    // loop, budget, tool intent, truncation, unbound tool, approval gate, error hints, spans, model retry
-    expect(stack).toHaveLength(9);
+    // loop, budget, tool intent, truncation, unbound tool, approval gate, empty reply, error hints, spans, model retry
+    expect(stack).toHaveLength(10);
     expect(stack[5].name).toBe("ApprovalGateMiddleware");
     expect(stack[5].wrapToolCall).toBeDefined();
   });
@@ -164,7 +167,7 @@ describe("buildSubAgentMiddleware", () => {
   it("omits the approval gate when approvalGate is null (auto-approve-all parity)", () => {
     const stack = buildSubAgentMiddleware({ runsCommands: false, approvalGate: null });
 
-    expect(stack).toHaveLength(8);
+    expect(stack).toHaveLength(9);
     expect(stack.some((m) => m.name === "ApprovalGateMiddleware")).toBe(false);
   });
 
@@ -190,15 +193,17 @@ describe("buildSubAgentMiddleware", () => {
     });
 
     // loop, budget, tool intent, truncation, unbound tool, approval gate,
-    // cost advisory view, error hints. Hints AFTER the gate matches the
-    // parent nesting: the gate's HITL interrupt stays outside the hints'
-    // try/catch (issue #255).
-    expect(stack).toHaveLength(10);
+    // empty reply, cost advisory view, error hints. Hints AFTER the gate
+    // matches the parent nesting: the gate's HITL interrupt stays outside the
+    // hints' try/catch (issue #255). The empty reply sits outside the view, so
+    // each of its two calls is priced.
+    expect(stack).toHaveLength(11);
     expect(stack[5].name).toBe("ApprovalGateMiddleware");
-    expect(stack[6].name).toBe("CostAdvisorySubAgentView");
-    expect(stack[7].name).toBe("ErrorHintsMiddleware");
-    expect(stack[8].name).toBe("OtelSpansMiddleware");
-    expect(stack[9].name).toBe("ModelRetryMiddleware");
+    expect(stack[6].name).toBe("EmptyReplyMiddleware");
+    expect(stack[7].name).toBe("CostAdvisorySubAgentView");
+    expect(stack[8].name).toBe("ErrorHintsMiddleware");
+    expect(stack[9].name).toBe("OtelSpansMiddleware");
+    expect(stack[10].name).toBe("ModelRetryMiddleware");
   });
 
   // captureIgnored is the structural coupling that makes sub-agent gitignored
