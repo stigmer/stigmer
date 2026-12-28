@@ -10,6 +10,7 @@ import { DEFAULT_MODELS_HUB_HREF } from "../billing/refusals.js";
 import { useAgentEvals } from "../eval/useAgentEvals.js";
 import { evalRunVersionOf } from "../eval-run/eval-view.js";
 import { RunEvalsForm } from "../eval-run/RunEvalsForm.js";
+import { useEvalRun } from "../eval-run/useEvalRun.js";
 import { useEvalRuns } from "../eval-run/useEvalRuns.js";
 import { useStartEvalRun } from "../eval-run/useStartEvalRun.js";
 import { DetailRooms, type DetailRoomGroup } from "../resource-detail/DetailRooms.js";
@@ -192,7 +193,13 @@ export function QualityRoomsView({
   });
   const words = useCompareWords(agent, pages.versions, pages.getSpec);
 
-  const newest = runs.evalRuns[0];
+  // The list carries no tries, so a run still going is read whole: its
+  // cases' progress ("Running, 1 of 3 tries done") and which have finished
+  // come from its tries.
+  const listedNewest = runs.evalRuns[0];
+  const listedNewestId = listedNewest?.metadata?.id ?? "";
+  const goingWhole = useEvalRun(isRunning(listedNewest) ? listedNewestId : "").evalRun;
+  const newest = goingWhole !== null && goingWhole.metadata?.id === listedNewestId ? goingWhole : listedNewest;
   const going = isRunning(newest) ? newest : undefined;
   const refreshCases = () => {
     evals.refetch();

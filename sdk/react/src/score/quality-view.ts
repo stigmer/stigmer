@@ -413,6 +413,13 @@ type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
  * tries without the compared plugin, for a run that compares one; the
  * server judges only the with-plugin arm against its threshold, so the
  * other arm passes when every graded try did.
+ *
+ * An eval run read from a list (`listByAgent`, `listByPlugin`) carries
+ * every arm's summary but not its tries, so a list stays small; an arm
+ * with no tries listed counts from its summary: `graded_tries`, and
+ * `perfect_runs` as the tries that passed. Such a result has no `why`,
+ * which only a try holds: {@link failedRunIdsOf} names the runs to read
+ * whole for it.
  */
 export function caseResultOf(
   test: RunCase,
@@ -422,27 +429,78 @@ export function caseResultOf(
 ): VersionCaseResult | undefined {
   if (test.notRunReason !== "") return undefined;
   const armOf = (target: (typeof test.targets)[number]) => (arm === "with" ? target.withPlugin : target.withoutPlugin);
-  const graded = test.targets.filter(
-    (target) =>
-      target.notRunReason === "" &&
-      armOf(target)?.tries.some((attempt) => attempt.state === EvalRunTryState.graded) === true,
-  );
-  if (graded.length === 0) return undefined;
-  const tries = graded.flatMap((target) =>
-    (armOf(target)?.tries ?? []).filter((attempt) => attempt.state === EvalRunTryState.graded),
-  );
-  const failedTry = tries.find((attempt) => !tryPassed(attempt));
+  const counted = test.targets.flatMap((target) => {
+    const side = armOf(target);
+    if (target.notRunReason !== "" || side === undefined) return [];
+    if (side.tries.length === 0) {
+      return side.gradedTries > 0 ? [{ target, tries: side.gradedTries, passed: side.perfectRuns, failedTry: undefined }] : [];
+    }
+    const graded = side.tries.filter((attempt) => attempt.state === EvalRunTryState.graded);
+    if (graded.length === 0) return [];
+    return [{ target, tries: graded.length, passed: graded.filter(tryPassed).length, failedTry: graded.find((attempt) => !tryPassed(attempt)) }];
+  });
+  if (counted.length === 0) return undefined;
+  const tries = counted.reduce((sum, entry) => sum + entry.tries, 0);
+  const triesPassed = counted.reduce((sum, entry) => sum + entry.passed, 0);
+  const failedTry = counted.find((entry) => entry.failedTry !== undefined)?.failedTry;
   return {
     set: source.set,
     plugin: source.plugin,
     ...(source.slug !== "" && { pluginSlug: source.slug }),
     caseName: test.caseName,
-    passed: arm === "with" ? graded.every((target) => target.passed) : failedTry === undefined,
-    tries: tries.length,
-    triesPassed: tries.filter(tryPassed).length,
+    passed: arm === "with" ? counted.every((entry) => entry.target.passed) : triesPassed === tries,
+    tries,
+    triesPassed,
     why: failedTry === undefined ? "" : tryFailureOf(failedTry),
     runId,
   };
+}
+
+/**
+ * The eval runs whose failed results carry no reason: those folded from a
+ * list, which holds no tries. Reading each whole ({@link withReasonsFrom})
+ * gives the reason the Cases room and a run's results say beside "Failed 2
+ * of 3".
+ */
+export function failedRunIdsOf(results: ReadonlyMap<string, VersionEval>): readonly string[] {
+  const ids = new Set<string>();
+  for (const version of results.values()) {
+    for (const result of version.cases) {
+      if (!result.passed && result.why === "" && result.runId !== "") ids.add(result.runId);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * The results again, each failed result missing its reason taking it from
+ * its eval run read whole; a result whose run wasn't read, or whose tries
+ * name no reason, stays as it was.
+ */
+export function withReasonsFrom(
+  results: ReadonlyMap<string, VersionEval>,
+  wholeRuns: ReadonlyMap<string, EvalRun>,
+): ReadonlyMap<string, VersionEval> {
+  if (wholeRuns.size === 0) return results;
+  const out = new Map<string, VersionEval>();
+  for (const [version, entry] of results) {
+    out.set(version, {
+      ...entry,
+      cases: entry.cases.map((result) => {
+        if (result.passed || result.why !== "") return result;
+        const run = wholeRuns.get(result.runId);
+        const sources =
+          result.set === "agent"
+            ? (run?.status?.evals ?? [])
+            : (run?.status?.plugins ?? []).filter((source) => (source.pluginId || source.pluginSlug) === result.plugin);
+        const test = sources.flatMap((source) => source.cases).find((entry) => entry.caseName === result.caseName);
+        if (test === undefined) return result;
+        const whole = caseResultOf(test, { set: result.set, plugin: result.plugin, slug: result.pluginSlug ?? "" }, result.runId);
+        return whole === undefined || whole.why === "" ? result : { ...result, why: whole.why };
+      }),
+    });
+  }
+  return out;
 }
 
 /** The key a case is known by within a version: its set, its plugin, its name. */

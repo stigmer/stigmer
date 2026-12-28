@@ -9,17 +9,22 @@
  * latest graded result per case: a case run again alone updates only that
  * case, an ungraded retry keeps the earlier result, a run on other models
  * or comparing a plugin the agent does not attach is left out, and a case
- * deleted or renamed stops counting once its source is run whole again.
+ * deleted or renamed stops counting once its source is run whole again;
+ * a case listed with no tries counts from its arm's summary, and its
+ * failed result takes its reason from its run read whole.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
+import { agentEvalRunWith, asListed } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
   runsAsTheVersion,
+  caseResultOf,
   criterionNamesOf,
+  failedRunIdsOf,
+  withReasonsFrom,
   criterionRateOf,
   currentEvaluatorVersionOf,
   dayCountsSeries,
@@ -177,6 +182,28 @@ describe("evals by version", () => {
     for (const run of runs) scores.add(run);
     return scores.results();
   }
+
+  it("counts a case listed with no tries from its arm's summary, the arm without a plugin passing only when every graded try did", () => {
+    const listed = asListed(agentEvalRunWith([], { id: "listed", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] }));
+    const target = listed.status!.evals[0]!.cases[0]!.targets[0]!;
+    target.withPlugin!.gradedTries = 3;
+    target.withPlugin!.perfectRuns = 2;
+    target.withoutPlugin = { ...target.withPlugin!, gradedTries: 2, perfectRuns: 2, tries: [] };
+    const source = { set: "agent" as const, plugin: "", slug: "" };
+    const test = listed.status!.evals[0]!.cases[0]!;
+    expect(caseResultOf(test, source, "listed")).toMatchObject({ passed: false, tries: 3, triesPassed: 2, why: "" });
+    expect(caseResultOf(test, source, "listed", "without")).toMatchObject({ passed: true, tries: 2, triesPassed: 2 });
+  });
+
+  it("names the runs whose failed results lack a reason, and takes each reason from its run read whole", () => {
+    const whole = agentEvalRunWith([], { id: "failed", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries[0]!.failure = "put it in April";
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(failedRunIdsOf(results)).toEqual(["failed"]);
+    expect(withReasonsFrom(results, new Map()).get("v")?.cases[0]?.why).toBe("");
+    expect(withReasonsFrom(results, new Map([["failed", whole]])).get("v")?.cases[0]).toMatchObject({ passed: false, tries: 1, why: "put it in April" });
+    expect(failedRunIdsOf(latestFinishedEvalByVersion([whole]))).toEqual([]);
+  });
 
   it("keeps the previous grade when a retry has no graded attempts", () => {
     const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];

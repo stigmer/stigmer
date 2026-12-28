@@ -8,9 +8,10 @@
  * eval-fixture.ts's {@link evalStartOf} its id, so two eval runs read
  * apart. `compared` names the slug of a plugin compared. `evals` are the
  * Evals whose cases ran on the agent, each a block of its own after the
- * plugins, built the same way.
+ * plugins, built the same way. {@link asListed} gives an eval run the
+ * shape a list answers in.
  */
-import { create } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import {
   EvalRunSchema,
@@ -140,4 +141,27 @@ export function agentEvalRunWith(
       triesFinished: 4,
     },
   });
+}
+
+/**
+ * The eval run as `listByAgent` and `listByPlugin` answer with it: every
+ * arm summarized as the server summarizes it (graded tries, and perfect
+ * runs, those scoring 1), then its tries dropped, so a list stays small.
+ */
+export function asListed(run: EvalRun): EvalRun {
+  const listed = clone(EvalRunSchema, run);
+  for (const source of [...(listed.status?.evals ?? []), ...(listed.status?.plugins ?? [])]) {
+    for (const test of source.cases) {
+      for (const target of test.targets) {
+        for (const arm of [target.withPlugin, target.withoutPlugin]) {
+          if (arm === undefined) continue;
+          const graded = arm.tries.filter((attempt) => attempt.state === EvalRunTryState.graded);
+          arm.gradedTries = graded.length;
+          arm.perfectRuns = graded.filter((attempt) => attempt.score >= 1 - 1e-9).length;
+          arm.tries = [];
+        }
+      }
+    }
+  }
+  return listed;
 }
