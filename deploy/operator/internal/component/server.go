@@ -134,13 +134,28 @@ func (Server) Reconcile(ctx context.Context, env *Env) (Result, error) {
 		return Result{}, err
 	}
 	if ready {
-		// The newest pod is the declared one, so it runs this version.
+		if !serverRolledOut(live) {
+			return Deploying(stigmerv1.ReasonDeploying, Ref("Deployment", st.Namespace, render.ServerDeployment(st)),
+				"waiting for the server to roll out Stigmer "+version.Stigmer), nil
+		}
 		st.Status.Version = version.Stigmer
 		return Ready(fmt.Sprintf("serving Stigmer %s%s; reach it with: kubectl -n %s port-forward svc/%s %s",
 			version.Stigmer, upgradeSentence(gate.annotations), st.Namespace, render.ServerService(st), render.PortForwardPorts(st))), nil
 	}
 	return Explain(ctx, env, render.SelectorLabels(st, render.ComponentServer), []string{render.ServerContainer},
 		Deploying(stigmerv1.ReasonDeploying, Ref("Deployment", st.Namespace, render.ServerDeployment(st)), "waiting for the server's pod"))
+}
+
+// The previous pod can still answer while the Deployment controller picks
+// up the new image. Check that the only replica is updated. The caller checks
+// server readiness separately because a runner can share the pod.
+func serverRolledOut(live *appsv1.Deployment) bool {
+	if live == nil || runningVersion(live) != version.Stigmer {
+		return false
+	}
+	s := live.Status
+	return s.ObservedGeneration >= live.Generation && s.UpdatedReplicas == 1 &&
+		s.Replicas == 1
 }
 
 // containerReady reports whether a container in the server's newest pod is
