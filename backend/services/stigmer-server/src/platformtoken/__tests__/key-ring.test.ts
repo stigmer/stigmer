@@ -6,7 +6,8 @@
  *     without a private key verifies and never signs;
  *   - open source's ring rides the key-manager ladder under its rules: the
  *     env key wins, an unusable env key is a throw, a generated key is
- *     persisted 0600 and reused, a file the codec refuses is replaced;
+ *     persisted 0600 and reused, a file the codec does not accept is refused
+ *     and left as it was;
  *   - the four arms of resolvePlatformTokenKeys: no posture, a supplied
  *     ring, open source's own, and the refusal for any other edition.
  */
@@ -147,14 +148,19 @@ describe("openSourcePlatformTokenKeyRing (the key-manager ladder)", () => {
     expect(verifyPlatformToken(second, token).outcome).toBe("verified");
   });
 
-  it("replaces a key file the codec does not accept, as the ladder does for every key", () => {
-    const home = tempHome();
-    const file = path.join(home, ".stigmer", PLATFORM_TOKEN_KEY_FILE_NAME);
-    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(file, "garbage", { mode: 0o600 });
-    const ring = openSourcePlatformTokenKeyRing({ env: {}, homeDir: home });
-    expect(ring.signer.key.asymmetricKeyType).toBe("rsa");
-    expect(fs.readFileSync(file, "utf8")).toContain("BEGIN PRIVATE KEY");
+  it("refuses a key file the codec does not accept, as the ladder does for every key", () => {
+    for (const content of ["garbage", rsaPem(1024).privateKeyPem]) {
+      const home = tempHome();
+      const file = path.join(home, ".stigmer", PLATFORM_TOKEN_KEY_FILE_NAME);
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(file, content, { mode: 0o600 });
+      expect(() =>
+        openSourcePlatformTokenKeyRing({ env: {}, homeDir: home }),
+      ).toThrow(
+        `the key file '${file}' is ${content.length} bytes long and does not hold an RSA private key of at least 2048 bits in PEM`,
+      );
+      expect(fs.readFileSync(file, "utf8")).toBe(content);
+    }
   });
 });
 

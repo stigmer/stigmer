@@ -185,7 +185,8 @@ export function resolvePlatformTokenKeys(input: {
 /**
  * Open source's ring: one RSA key on the key-manager ladder, signing and
  * verifying, no audience, the default TTL. Throws when an explicitly
- * configured STIGMER_PLATFORM_TOKEN_KEY is unusable (the ladder's rule).
+ * configured STIGMER_PLATFORM_TOKEN_KEY is unusable or the key file is
+ * refused (the ladder's rules).
  */
 export function openSourcePlatformTokenKeyRing(
   options: KeyLoaderOptions = {},
@@ -206,6 +207,7 @@ export function openSourcePlatformTokenKeyRing(
 
 /** The ladder codec for an RSA private key stored as PKCS#8 PEM. */
 export const RSA_PRIVATE_KEY: KeyCodec<KeyObject> = {
+  kind: `an RSA private key of at least ${MIN_RSA_MODULUS_BITS} bits in PEM`,
   fromEnv(envVar, decoded) {
     const key = parseKey(
       () => createPrivateKey(decoded.toString("utf8")),

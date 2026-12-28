@@ -231,7 +231,10 @@ import {
   StaticKeySecretCodec,
 } from "../encryption/encryption.js";
 import type { SecretCodec } from "../encryption/codec.js";
-import { getOrCreateNamedKey } from "../encryption/key-manager.js";
+import {
+  getOrCreateNamedKey,
+  KeyFileRefusedError,
+} from "../encryption/key-manager.js";
 import { V1_VERSION } from "../encryption/v1-codec.js";
 import { resolvePlatformTokenKeys } from "../platformtoken/key-ring.js";
 import { registerActivityServices } from "../query/activity/controller.js";
@@ -1035,6 +1038,9 @@ export async function composeServer(
   //   - Encryption key failure → WARN and continue with a keyless
   //     pass-through v1 codec. Plaintext at rest is tolerable (the write
   //     steps WARN per request, oss#394); refusing to boot over it is not.
+  //     A refused key file is the exception, FATAL: the values already
+  //     stored were sealed with the key it holds, and a start without that
+  //     key could read none of them.
   //   - Runner-token key failure → FATAL (throw). The values fetch
   //     answers only a runner credential, so a server that cannot mint
   //     runner tokens would start every execution without its secrets — the
@@ -1058,6 +1064,9 @@ export async function composeServer(
       ENCRYPTION_KEY_FILE_NAME,
     );
   } catch (error) {
+    if (error instanceof KeyFileRefusedError) {
+      throw error;
+    }
     logger.warn(
       "Failed to initialize encryption - secret values will be stored in plaintext",
       { error: error instanceof Error ? error.message : String(error) },
