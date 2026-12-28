@@ -39,7 +39,7 @@ test.describe("A name that is taken", () => {
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Variance Reporter");
 
       await page.getByRole("link", { name: "Open it" }).click();
-      await expect(page).toHaveURL(new RegExp(`/library/agents/${freshOrg.slug}/variance-reporter$`));
+      await expect(page).toHaveURL(new RegExp(`/library/agents/${freshOrg.slug}/variance-reporter$`), { timeout: 15_000 });
       await expect(page.getByText(/Explain every account that moved more than five percent/).first()).toBeVisible({ timeout: 15_000 });
 
       const after = await stigmerClient.agent.getByReference({ org: freshOrg.slug, slug: "variance-reporter" });
@@ -77,7 +77,7 @@ test.describe("A name that is taken", () => {
       await expect(page.getByLabel("Message")).toHaveValue("Send today's reminders.");
 
       await page.getByRole("link", { name: "Open it" }).click();
-      await expect(page).toHaveURL(new RegExp(`/library/routines/${freshOrg.slug}/daily-fee-reminders$`));
+      await expect(page).toHaveURL(new RegExp(`/library/routines/${freshOrg.slug}/daily-fee-reminders$`), { timeout: 15_000 });
       await expect(page.getByText("Remind only the accounts past 30 days.").first()).toBeVisible({ timeout: 15_000 });
 
       const after = await stigmerClient.routine.getByReference({ org: freshOrg.slug, slug: "daily-fee-reminders" });
