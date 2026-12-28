@@ -119,6 +119,7 @@ jobs:
       version: ${{ steps.resolve.outputs.version }}
       registry: ${{ steps.resolve.outputs.registry }}
       stale-cli: ${{ steps.resolve.outputs.stale-cli }}
+      stale-plugin: ${{ steps.guide.outputs.stale-plugin }}
     steps:
       # The default checkout: main after a release (a workflow_run runs on the
       # default branch), the dispatched ref on a dispatch. A dispatch from any
@@ -207,6 +208,19 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           version=$(printf '%s\n' "$decision" | sed -n 's/^version=//p')
           echo "Testing $ref against the published CLI $version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the published setup guide for plugin updates
+        id: guide
+        # Only the door needs the guide. Check its output there so the other lanes can run.
+        continue-on-error: true
+        if: steps.resolve.outputs.stale-cli != ''
+        shell: bash
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          archive=$(npm pack --silent --ignore-scripts --registry=https://registry.npmjs.org/ "@stigmer/coding-agent-plugin@$VERSION")
+          tar -xOzf "$archive" package/plugin/skills/stigmer-setup/SKILL.md |
+            node scripts/guide-updates-plugin.mjs >> "$GITHUB_OUTPUT"
 
   runner-live:
     name: Runner live suites
@@ -322,7 +336,7 @@ jobs:
         run: npm install -g --registry=https://registry.npmjs.org/ @anthropic-ai/claude-code@2.1.311 # zizmor: ignore[adhoc-packages]
 
       # A release's empty-folder walk starts from an older CLI (STALE_CLI)
-      # and Stigmer's plugin at the release before the plugin repository's
+      # and, when its guide can update the plugin, the version before the
       # newest (--stale-plugin): the coding agent must update the CLI before
       # it reads the guide, and the plugin by the guide's own lines after,
       # and the walk keeps every goal check besides. The walk refuses to
@@ -333,6 +347,7 @@ jobs:
           VERSION: ${{ needs.release.outputs.version }}
           REGISTRY: ${{ needs.release.outputs.registry }}
           STALE_CLI: ${{ needs.release.outputs.stale-cli }}
+          STALE_PLUGIN: ${{ needs.release.outputs.stale-plugin }}
           DOOR_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         # Each folder is walked whatever the other's walk did, and the step
         # fails after both when either failed: under the default `bash -e`, a
@@ -342,14 +357,24 @@ jobs:
         run: |
           empty="in an empty folder"
           if [ -n "$STALE_CLI" ]; then
-            empty="in an empty folder from CLI ${STALE_CLI} and the plugin release before"
+            if [ "$STALE_PLUGIN" != true ] && [ "$STALE_PLUGIN" != false ]; then
+              echo "::error::could not read the published setup guide" >&2
+              exit 1
+            fi
+            empty="in an empty folder from CLI ${STALE_CLI} with no plugin"
+            if [ "$STALE_PLUGIN" = true ]; then
+              empty="in an empty folder from CLI ${STALE_CLI} and the plugin release before"
+            fi
           fi
           echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Sonnet, in an app with its own tools and ${empty}, at most 9 prompts a walk of 40 turns and \$3 each" >> "$GITHUB_STEP_SUMMARY"
           failed=()
           for repo in app-with-tools empty; do
             stale=()
             if [ "$repo" = empty ] && [ -n "$STALE_CLI" ]; then
-              stale=(--stale-cli="$STALE_CLI" --stale-plugin)
+              stale=(--stale-cli="$STALE_CLI")
+              if [ "$STALE_PLUGIN" = true ]; then
+                stale+=(--stale-plugin)
+              fi
             fi
             if node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" --repo="$repo" \
               "${stale[@]}" --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3 \
