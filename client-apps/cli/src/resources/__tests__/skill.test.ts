@@ -320,7 +320,7 @@ describe("pushSkillFromArchive", () => {
     const result = await pushSkillFromArchive(client, archivePath, "stigmer", "", "release v1.2.3");
 
     expect(calls.push).toBe(1);
-    expect(Buffer.from(calls.pushedArtifacts[0]).equals(Buffer.from(zipped))).toBe(true);
+    expect(Buffer.from(calls.pushedArtifacts[0]!).equals(Buffer.from(zipped))).toBe(true);
     expect(calls.updateVisibility).toEqual([
       { resourceId: "skill-123", visibility: ApiResourceVisibility.visibility_org },
     ]);

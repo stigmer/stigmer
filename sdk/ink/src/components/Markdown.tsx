@@ -171,7 +171,7 @@ function Table({ table }: { table: Tokens.Table }) {
   );
 }
 
-function justify(align: Tokens.Table["align"][number]): "flex-start" | "center" | "flex-end" {
+function justify(align: Tokens.Table["align"][number] | undefined): "flex-start" | "center" | "flex-end" {
   if (align === "right") return "flex-end";
   if (align === "center") return "center";
   return "flex-start";

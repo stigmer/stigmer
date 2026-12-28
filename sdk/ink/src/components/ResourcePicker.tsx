@@ -114,7 +114,8 @@ export function ResourcePicker({
       return;
     }
     if (key.return) {
-      if (items.length > 0) onSelect(items[active]);
+      const selected = items[active];
+      if (selected !== undefined) onSelect(selected);
       return;
     }
     if (key.upArrow) {

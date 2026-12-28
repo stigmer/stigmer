@@ -182,8 +182,7 @@ export class ProcessSupervisor {
 
   /** Gracefully stop all components in reverse start order. */
   async shutdown(): Promise<void> {
-    for (let i = this.managed.length - 1; i >= 0; i -= 1) {
-      const m = this.managed[i];
+    for (const m of [...this.managed].reverse()) {
       if (m.handle === null || m.handle.hasExited()) continue;
       this.log.info("stopping component", { component: m.spec.name, pid: m.state.pid });
       await this.killAndWait(m);

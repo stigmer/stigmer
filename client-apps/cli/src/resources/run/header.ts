@@ -48,10 +48,11 @@ export function renderSessionHeader(out: { write(chunk: string): unknown; isTTY?
   if (info.harness !== undefined && info.harness !== "" && info.harness !== "stigmer") lines.push(row(s, "Harness", ENGINES[info.harness].label));
   // Only "plan" is surfaced; "agent"/"" is the default and stays implicit.
   if (info.mode === "plan") lines.push(row(s, "Mode", "Plan (read-only)"));
-  if (info.workspaces.length > 0) {
-    lines.push(row(s, "Workspaces", info.workspaces[0]));
+  const [firstWorkspace, ...otherWorkspaces] = info.workspaces;
+  if (firstWorkspace !== undefined) {
+    lines.push(row(s, "Workspaces", firstWorkspace));
     const indent = " ".repeat(LABEL_WIDTH);
-    for (const ws of info.workspaces.slice(1)) lines.push(`${indent}${ws}`);
+    for (const ws of otherWorkspaces) lines.push(`${indent}${ws}`);
   }
 
   if (lines.length === 0) return;

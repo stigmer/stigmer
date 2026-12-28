@@ -52,13 +52,11 @@ export async function openSession(deps: OpenSessionDeps): Promise<void> {
   // Every turn in the session is filed under the session's own organization
   // (stigmer/stigmer#1580), never the CLI's context organization.
   const org = session.metadata?.org ?? "";
-  const entries = await listRunsBySession(stigmer, deps.sessionId);
-  if (entries.length === 0) {
+  const [latest] = await listRunsBySession(stigmer, deps.sessionId);
+  if (latest === undefined) {
     process.stderr.write(`Session ${deps.sessionId} has no runs\n`);
     return;
   }
-
-  const latest = entries[0];
   const phase = latest.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
   const effectiveMode = resolveResumeMode(deps.mode, latest);
 

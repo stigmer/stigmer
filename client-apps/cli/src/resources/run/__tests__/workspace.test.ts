@@ -20,8 +20,8 @@ describe("parseWorkspaceResources (git)", () => {
   it("builds a git repository resource with branch and commit", () => {
     const entries = parseWorkspaceResources(["https://github.com/acme/my-app.git"], "main", "abc123");
     expect(entries).toHaveLength(1);
-    expect(entries[0].name).toBe("my-app");
-    const resource = entries[0].resource;
+    expect(entries[0]!.name).toBe("my-app");
+    const resource = entries[0]!.resource;
     expect(resource.case).toBe("gitRepository");
     if (resource.case === "gitRepository") {
       expect(resource.value.url).toBe("https://github.com/acme/my-app.git");
@@ -31,7 +31,7 @@ describe("parseWorkspaceResources (git)", () => {
   });
 
   it("derives the repo name from a URL without .git or trailing slash", () => {
-    expect(parseWorkspaceResources(["https://github.com/acme/repo/"], "", "")[0].name).toBe("repo");
+    expect(parseWorkspaceResources(["https://github.com/acme/repo/"], "", "")[0]!.name).toBe("repo");
   });
 
   it("rejects SSH git URLs with HTTPS guidance", () => {
@@ -42,8 +42,8 @@ describe("parseWorkspaceResources (git)", () => {
 describe("parseWorkspaceResources (local)", () => {
   it("builds a local path resource from an existing directory", () => {
     const entries = parseWorkspaceResources([dir], "", "");
-    expect(entries[0].name).toBe(basename(dir));
-    const resource = entries[0].resource;
+    expect(entries[0]!.name).toBe(basename(dir));
+    const resource = entries[0]!.resource;
     expect(resource.case).toBe("localPath");
     if (resource.case === "localPath") {
       expect(resource.value.path).toBe(dir);

@@ -389,7 +389,7 @@ const SESSION_FILE_TABLE: TableShape = {
   },
 };
 
-function fileRow(json: JsonObject): string[] {
+function fileRow(json: JsonObject): [string, string, string, string, string, string] {
   const metadata = obj(json, "metadata");
   const spec = obj(json, "spec");
   const status = obj(json, "status");

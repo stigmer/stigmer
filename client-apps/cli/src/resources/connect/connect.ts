@@ -175,7 +175,8 @@ function pluginName(plugin: Plugin, reference: string): string {
 // The server `--server` names, or the plugin's only one.
 function pickServer(plugin: Plugin, name: string, wanted: string | undefined): McpServerEntry {
   const servers = plugin.status?.mcpServers ?? [];
-  if (servers.length === 0) {
+  const [only, ...more] = servers;
+  if (only === undefined) {
     throw new UsageError(`plugin '${name}' carries no MCP server, so it has no tools to list`);
   }
   const names = servers.map((s) => s.name).join(", ");
@@ -186,13 +187,13 @@ function pickServer(plugin: Plugin, name: string, wanted: string | undefined): M
     }
     return found;
   }
-  if (servers.length > 1) {
+  if (more.length > 0) {
     throw new UsageError(
       `plugin '${name}' carries ${servers.length} MCP servers: ${names}\n` +
         `Name one with --server: stigmer connect plugin ${name} --server <name>`,
     );
   }
-  return servers[0];
+  return only;
 }
 
 // Make sure a server that takes a sign-in has a login in My vault before

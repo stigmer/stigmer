@@ -105,7 +105,8 @@ async function resolveAgent(client: Stigmer, reference: string, org: string): Pr
 // The server `--server` names, or the agent's only one.
 function pickServer(agent: Agent, name: string, wanted: string | undefined): AgentMcpServer {
   const servers = agent.spec?.mcpServers ?? [];
-  if (servers.length === 0) {
+  const [only, ...more] = servers;
+  if (only === undefined) {
     throw new UsageError(
       `agent '${name}' writes no MCP server of its own, so it has no tools to list here\n` +
         "A plugin's servers are listed with: stigmer connect plugin <plugin>",
@@ -119,11 +120,11 @@ function pickServer(agent: Agent, name: string, wanted: string | undefined): Age
     }
     return found;
   }
-  if (servers.length > 1) {
+  if (more.length > 0) {
     throw new UsageError(
       `agent '${name}' writes ${servers.length} MCP servers: ${names}\n` +
         `Name one with --server: stigmer connect agent ${name} --server <name>`,
     );
   }
-  return servers[0];
+  return only;
 }

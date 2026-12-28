@@ -53,15 +53,16 @@ export function generateAliases(
   // "channel" from "Channel", while still letting a display name whose first word
   // is not the name's own prefix register that word).
   const words = displayName.split(/\s+/).filter((w) => w.length > 0);
-  if (words.length === 1) {
-    add(words[0].toLowerCase());
-    add(words[0].toUpperCase());
-  } else if (words.length > 1) {
-    const firstWord = words[0].toLowerCase();
+  const first = words[0];
+  if (words.length === 1 && first !== undefined) {
+    add(first.toLowerCase());
+    add(first.toUpperCase());
+  } else if (words.length > 1 && first !== undefined) {
+    const firstWord = first.toLowerCase();
     const lowerName = name.toLowerCase();
     if (!lowerName.startsWith(firstWord) || firstWord === lowerName) {
       add(firstWord);
-      add(words[0].toUpperCase());
+      add(first.toUpperCase());
     }
   }
 
@@ -88,9 +89,8 @@ export function toSnakeCase(s: string): string {
 
 function splitCase(s: string, sep: string): string {
   let result = "";
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (i > 0 && ch >= "A" && ch <= "Z") {
+  for (const ch of s) {
+    if (result !== "" && ch >= "A" && ch <= "Z") {
       result += sep;
     }
     result += ch.toLowerCase();

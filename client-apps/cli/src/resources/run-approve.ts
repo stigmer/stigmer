@@ -73,7 +73,8 @@ function answerOf(action: string, comment: string): AskAnswer {
 }
 
 function pickAsk(runId: string, asks: readonly ToolUse[], toolCallId: string): ToolUse {
-  if (asks.length === 0) {
+  const [only, ...more] = asks;
+  if (only === undefined) {
     throw new UsageError(`run ${runId} has no tool call waiting for an answer`);
   }
   if (toolCallId !== "") {
@@ -83,10 +84,10 @@ function pickAsk(runId: string, asks: readonly ToolUse[], toolCallId: string): T
     }
     return ask;
   }
-  if (asks.length > 1) {
+  if (more.length > 0) {
     throw new UsageError(`run ${runId} waits on ${asks.length} tool calls; name one with --tool-call:\n${listAsks(asks)}`);
   }
-  return asks[0];
+  return only;
 }
 
 /** Why a call of one of the host app's own tools is not approved here. */

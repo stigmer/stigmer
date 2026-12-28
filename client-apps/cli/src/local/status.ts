@@ -37,7 +37,7 @@ import { recordedLiveProcess } from "./state/pidfile.js";
 import { isLocalStackAddress } from "./version-warning.js";
 
 const COMPONENT_ORDER = ["temporal", "stigmer-server", "runner", "web-console"] as const;
-const COMPONENT_LABELS: Record<string, string> = {
+const COMPONENT_LABELS: Record<(typeof COMPONENT_ORDER)[number], string> = {
   temporal: "Temporal",
   "stigmer-server": "Stigmer Server",
   runner: "Runner",

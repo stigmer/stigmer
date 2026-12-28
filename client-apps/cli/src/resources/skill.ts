@@ -192,18 +192,18 @@ export function parseVisibility(value: unknown, source = SKILL_FILE): ApiResourc
 }
 
 function extractFrontmatter(content: string): string {
-  const lines = content.split(/\r?\n/);
-  if (lines.length === 0 || lines[0].trim() !== "---") {
+  const [firstLine, ...restLines] = content.split(/\r?\n/);
+  if (firstLine?.trim() !== "---") {
     throw new UsageError(`${SKILL_FILE} must start with YAML frontmatter (---)`);
   }
   const collected: string[] = [];
   let closed = false;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") {
+  for (const line of restLines) {
+    if (line.trim() === "---") {
       closed = true;
       break;
     }
-    collected.push(lines[i]);
+    collected.push(line);
   }
   if (!closed) throw new UsageError(`${SKILL_FILE} frontmatter is not closed (missing closing ---)`);
   if (collected.length === 0) throw new UsageError(`${SKILL_FILE} has empty frontmatter`);
