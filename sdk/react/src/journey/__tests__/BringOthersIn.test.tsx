@@ -3,7 +3,8 @@
  *
  *   - naming: on a server of many organizations, a name that still equals
  *     the address (a sign-up that named it from an email) asks for the
- *     company's name, saves it as the profile page does, and offers "Keep";
+ *     company's name, saves it as the profile page does (leaving a person
+ *     who switched meanwhile where they are), and offers "Keep";
  *     a named organization is one quiet line with Rename; the address is
  *     only ever shown, with its reason; a person who may not edit is told
  *     who can; a server of one organization has no naming part at all;
@@ -28,7 +29,7 @@
  * The plan reads are stubbed (their own suites pin them).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -39,7 +40,8 @@ import { InvitationState } from "@stigmer/apis/ai/stigmer/iam/invitation/v1/enum
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IamRole } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { ACME_ID, GLOBEX_ID, orgEntry, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { useOrg } from "../../organization/OrgProvider";
 import { BringOthersIn, BRING_OTHERS_IN_LINK_LABEL, type BringOthersInProps } from "../BringOthersIn";
 
 const stubs = vi.hoisted(() => ({ planAllowsChildren: null as boolean | null, journeyDone: true }));
@@ -121,6 +123,18 @@ function invitation(fields: { id: string; token: string; label?: string; role?: 
   });
 }
 
+const GLOBEX = orgEntry(GLOBEX_ID, "globex");
+
+/** Shows which organization the person is in, and switches them to Globex. */
+function OrgProbe() {
+  const { activeOrg, setActiveOrg } = useOrg();
+  return (
+    <button aria-label="Switch to Globex" onClick={() => setActiveOrg(GLOBEX)}>
+      {activeOrg?.metadata?.id}
+    </button>
+  );
+}
+
 function renderPage(mode: DeploymentMode = "cloud", props: Partial<BringOthersInProps> = {}) {
   const org = (): Organization => ({ metadata: { id: ACME_ID, slug: "acme", name: world.name, etag: "1" } }) as Organization;
   const client = {
@@ -162,19 +176,22 @@ function renderPage(mode: DeploymentMode = "cloud", props: Partial<BringOthersIn
       }),
     },
   };
-  const Orgs = orgWrapper(client, [org()], true);
+  const Orgs = orgWrapper(client, [org(), GLOBEX], true);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DeploymentModeContext.Provider value={mode}>
       <Orgs>{children}</Orgs>
     </DeploymentModeContext.Provider>
   );
   render(
-    <BringOthersIn
-      buildInviteUrl={(token) => `https://console.test/invite/${token}`}
-      consoleUrl="https://console.test"
-      membersHref="/settings/members"
-      {...props}
-    />,
+    <>
+      <BringOthersIn
+        buildInviteUrl={(token) => `https://console.test/invite/${token}`}
+        consoleUrl="https://console.test"
+        membersHref="/settings/members"
+        {...props}
+      />
+      <OrgProbe />
+    </>,
     { wrapper },
   );
   return client;
@@ -195,6 +212,22 @@ describe("CON-12 BringOthersIn — naming the organization", () => {
     expect(paths).toEqual(["metadata.name"]);
     await screen.findByRole("region", { name: "Your organization" });
     expect(screen.getByText(/stays as it is: your app’s code uses it/)).toBeTruthy();
+  });
+
+  it("leaves the person in the organization they switched to while the name was being saved", async () => {
+    const client = renderPage();
+    let saved: () => void = () => {};
+    client.organization.update.mockReturnValueOnce(
+      new Promise((resolve) => (saved = () => resolve(orgEntry(ACME_ID, "acme")))),
+    );
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Ledgerly" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(client.organization.update).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Globex" }));
+    await act(async () => saved());
+
+    expect(screen.getByRole("button", { name: "Switch to Globex" }).textContent).toBe(GLOBEX_ID);
   });
 
   it("keeps a name its person chose, and asks no more", async () => {

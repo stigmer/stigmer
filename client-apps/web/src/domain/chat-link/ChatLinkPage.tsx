@@ -18,6 +18,7 @@ import { useAuth } from "@/auth";
 import { getApiBaseUrl } from "@/config/env";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { loadMermaid } from "@/providers/load-mermaid";
+import { useSessionClient } from "@/providers/useSessionClient";
 
 /**
  * Hosted chat page for an agent's chat link —
@@ -157,17 +158,10 @@ export default function ChatLinkPage() {
     return { client, guestAuth };
   }, [channelId, linkToken, phase]);
 
-  // The member client carries the signed-in member's own token. Rebuilt
-  // on token renewal, mirroring StigmerTransportBridge on authenticated
-  // routes, so long chats keep streaming across silent renews.
-  const memberClient = useMemo(() => {
-    if (!auth.accessToken && auth.isLoading) return null;
-    const token = auth.accessToken;
-    return new Stigmer({
-      baseUrl: getApiBaseUrl(),
-      getAccessToken: () => token,
-    });
-  }, [auth.accessToken, auth.isLoading]);
+  // The member client carries the signed-in member's own token. It is one
+  // client through every token renewal, as StigmerTransportBridge's is on
+  // authenticated routes, so the conversation and a half-typed message stay.
+  const memberClient = useSessionClient({ accessToken: auth.accessToken });
 
   // Embedded pages mint eagerly: a refusal must hide the widget before
   // the visitor invests in it. PERMISSION_DENIED is an origin refusal;
@@ -207,7 +201,7 @@ export default function ChatLinkPage() {
 
   // Standalone member branch: the anonymous probe found nothing public.
   if (phase.kind === "standalone" && accessPath === "member") {
-    if (auth.isLoading || !memberClient) {
+    if (auth.isLoading) {
       return null;
     }
     if (!auth.isAuthenticated) {

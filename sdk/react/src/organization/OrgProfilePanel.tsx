@@ -167,11 +167,12 @@ export function OrgProfilePanel({
 
   const canSubmit = canEdit && name.trim().length > 0 && !isUpdating && hasChanges;
 
-  // The provider's one refresh after a save or a rename. It re-selects the
-  // active organization by its id, which a rename leaves alone, so renaming
-  // another organization switches nothing.
+  // The provider's one refresh after a save or a rename. It names no
+  // organization, so the person stays in the one they are in by then:
+  // renaming another switches nothing, and neither does a save that ends
+  // after they switched.
   const refreshProvider = useCallback(() => {
-    orgContext?.refresh(orgContext.activeOrg?.metadata?.id);
+    orgContext?.refresh();
   }, [orgContext]);
 
   const handleDiscard = useCallback(() => {

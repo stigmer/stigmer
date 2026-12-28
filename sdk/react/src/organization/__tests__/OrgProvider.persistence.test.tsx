@@ -188,9 +188,10 @@ describe("OrgProvider and an organization outside the person's list", () => {
     await waitFor(() => expect(result.current.id).toBe(ACME_ID));
 
     act(() => result.current.ctx.setActiveOrg(child));
+    const before = result.current.ctx.orgs;
     await act(async () => result.current.ctx.refresh(CHILD_ID));
 
-    await waitFor(() => expect(result.current.ctx.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.ctx.orgs).not.toBe(before));
     expect(result.current.id).toBe(CHILD_ID);
     expect(localStorage.getItem("stigmer:activeOrg")).toBe(CHILD_ID);
   });
