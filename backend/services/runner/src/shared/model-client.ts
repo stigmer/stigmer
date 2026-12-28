@@ -24,9 +24,13 @@
  */
 
 import { ChatAnthropic } from "@langchain/anthropic";
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatOpenAI as LangChainChatOpenAI } from "@langchain/openai";
 import type { BaseCallbackHandler } from "@langchain/core/callbacks/base";
+import type { CallbackManagerForLLMRun } from "@langchain/core/callbacks/manager";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { convertChunksToEvents } from "@langchain/core/language_models/compat";
+import { AIMessageChunk, type BaseMessage } from "@langchain/core/messages";
+import { ChatGenerationChunk } from "@langchain/core/outputs";
 import type { FailedAttemptHandler } from "@langchain/core/utils/async_caller";
 import { ServiceTier } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 
@@ -540,6 +544,74 @@ function buildOpenAi(context: BuildContext): { readonly model: BaseChatModel; re
       : {}),
   });
   return { model, providerName: PROVIDER_OPENAI };
+}
+
+/**
+ * `ChatOpenAI` with one correction the agent loop needs from LangChain's
+ * OpenAI client, deleted once the runner's `@langchain/openai` has the
+ * client's own event stream (1.5.0 on; `__tests__/openai-client.test.ts`
+ * pins it and says what else that upgrade brings). The class keeps the
+ * library's name, which deepagents places a model's harness profile by
+ * (`lc_name`, inherited): nothing else differs.
+ *
+ * The agent loop streams through `streamEvents`, which asks a model for its
+ * events. This client has none of its own, so core makes them from its
+ * chunks (`convertChunksToEvents`), filing each part of a reply under a
+ * number: a chunk's text under zero, a tool call under the number OpenAI
+ * gave it. OpenAI numbers a reply's calls from zero. So the first call of a
+ * reply that says anything first is folded into its text: no tool call
+ * comes of it, its tool never runs, and where it was the only call the turn
+ * ends on that line of text (measured on core 1.5.4 to 1.5.7). Here each
+ * call is filed one past OpenAI's number, which leaves zero to the text;
+ * the reply core assembles keeps its parts in that order and drops a
+ * number nothing was filed under.
+ *
+ * The Responses API, which the client picks for a few models by name, is
+ * left as it is: there a call is numbered after the text before it, so a
+ * line followed by a call keeps both (measured on `@langchain/openai` 1.4.6).
+ *
+ * Binding tools builds a second model from the first one's fields, of the
+ * library's own class (`withConfig`), so that is repeated here: the model
+ * the graph calls is the bound one.
+ */
+class ChatOpenAI extends LangChainChatOpenAI {
+  override async *_streamChatModelEvents(
+    messages: BaseMessage[],
+    options: this["ParsedCallOptions"],
+    runManager?: CallbackManagerForLLMRun,
+  ): ReturnType<BaseChatModel["_streamChatModelEvents"]> {
+    const chunks = this._streamResponseChunks(messages, options, runManager);
+    yield* convertChunksToEvents(this._useResponsesApi(options) ? chunks : withCallsFiledAfterText(chunks), { signal: options.signal });
+  }
+
+  override withConfig(config: Parameters<LangChainChatOpenAI["withConfig"]>[0]): ReturnType<LangChainChatOpenAI["withConfig"]> {
+    const bound = new ChatOpenAI(this.fields);
+    bound.defaultOptions = { ...this.defaultOptions, ...config };
+    return bound;
+  }
+}
+
+/** A streamed reply's chunks, each tool call filed one past the number OpenAI gave it ({@link ChatOpenAI}). */
+async function* withCallsFiledAfterText(chunks: AsyncIterable<ChatGenerationChunk>): AsyncGenerator<ChatGenerationChunk> {
+  for await (const chunk of chunks) {
+    const { message } = chunk;
+    if (!AIMessageChunk.isInstance(message) || !message.tool_call_chunks?.length) {
+      yield chunk;
+      continue;
+    }
+    yield new ChatGenerationChunk({
+      text: chunk.text,
+      ...(chunk.generationInfo ? { generationInfo: chunk.generationInfo } : {}),
+      message: new AIMessageChunk({
+        content: message.content,
+        additional_kwargs: message.additional_kwargs,
+        response_metadata: message.response_metadata,
+        tool_call_chunks: message.tool_call_chunks.map((call) => (typeof call.index === "number" ? { ...call, index: call.index + 1 } : call)),
+        ...(message.id !== undefined ? { id: message.id } : {}),
+        ...(message.usage_metadata ? { usage_metadata: message.usage_metadata } : {}),
+      }),
+    });
+  }
 }
 
 /**
