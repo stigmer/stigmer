@@ -25,7 +25,7 @@
  *    nothing beside it and after a line of text;
  *  - Gemini: thoughts and `STOP`; thoughts and no finish reason at all;
  *    thoughts and `MALFORMED_FUNCTION_CALL`, which LangChain's Google client
- *    reports as an ordinary stop;
+ *    reports as an ordinary stop; thoughts cut at `MAX_TOKENS`;
  *  - OpenAI: nothing at all; a `write_file` call cut at `length`.
  */
 
