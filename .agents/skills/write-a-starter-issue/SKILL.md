@@ -146,18 +146,28 @@ says.
   the issue, the pull request is the claim: assign its author. If someone does,
   offer the author another issue, and close the pull request kindly. Nobody's
   work is refused on a technicality, and nobody's claim is taken from them.
-- **The claimant goes quiet**: after two weeks with no word and no pull request,
-  ask on the issue:
+- **The claimant goes quiet**: after seven days with no word and no pull
+  request, ask on the issue:
 
   <!-- prettier-ignore -->
   ```markdown
-  @<login>, are you still working on this one? If you'd rather leave it, say so and someone else can pick it up. If we don't hear back in a week we'll free it, and you can take it again if it's still open.
+  @<login>, are you still working on this one? If you'd rather leave it, say so and someone else can pick it up. If we don't hear back in four days we'll free it, and you can take it again if it's still open.
   ```
 
   Keep the first sentence word for word: it is how the question is recognised
-  later. After a week with no answer, or as soon as they give it up, remove the
-  assignee and say the issue is free again. If they say they're still on it,
-  leave it with them.
+  later. After four days with no answer, or as soon as they give it up, remove
+  the assignee and say the issue is free again. If they say they're still on it,
+  leave it with them. A starter issue is an hour or two of work, so a week of
+  silence is long enough to ask, and holding it longer keeps the next newcomer
+  waiting.
+
+- **Their pull request stalls**: when a review asked for changes and seven days
+  pass with no push and no reply, say on the pull request what still holds it up
+  and that the issue is freed in four days without word, in your own words but
+  keeping "we'll free #" and the issue's number ("with no word in four days
+  we'll free #4101"): that is how the nudge is recognised later. After four days
+  with no answer, remove the assignee, say the issue is free again, and close
+  the pull request kindly, saying they can reopen it with the push.
 
 The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
