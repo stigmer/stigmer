@@ -22,7 +22,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { CLOUD_ENV } from "./cloud-env";
 import { FakeDiscordWebhook } from "./fake-discord-webhook";
-import { DEFAULT_REPLY_TEXT, FakeLlmUpstream, readBody, type UpstreamScript } from "@stigmer/test-support/fake-llm-upstream";
+import { DEFAULT_REPLY_TEXT, FakeLlmUpstream, readBody, type WireUpstreamScript } from "@stigmer/test-support/fake-llm-upstream";
 import { FakeStripeApi, type StripeFailure } from "./fake-stripe";
 import { writeJson } from "@stigmer/test-support/llm-wire";
 
@@ -124,7 +124,9 @@ async function handleControl(req: IncomingMessage, res: ServerResponse, fakes: F
 
   switch (`${method} ${path}`) {
     case "POST /llm/enqueue":
-      fakes.llm.enqueue(body as UpstreamScript);
+      // JSON carries no function: an answer says which request it is for
+      // with `match`, the data twin of `matches`.
+      fakes.llm.enqueue(body as WireUpstreamScript);
       return noContent(res);
     case "GET /llm/requests":
       return writeJson(res, 200, fakes.llm.requests());

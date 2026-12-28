@@ -33,7 +33,13 @@ export default defineConfig({
       reportOnFailure: true,
       experimentalAstAwareRemapping: true,
     },
-    include: ["src/**/__tests__/**/*.test.ts"],
+    // The sample organization's seeder is the one script with tests: it
+    // writes through the store's own code, so it is held to the package's
+    // typecheck and suite (scripts/sample-org/README.md).
+    include: [
+      "src/**/__tests__/**/*.test.ts",
+      "scripts/sample-org/**/__tests__/**/*.test.ts",
+    ],
     // The load class (`*.load.test.ts`) runs on its own cadence, by hand,
     // through vitest.load.config.ts (`npm run test:load`), and the live class
     // (`*.live.test.ts`) through vitest.live.config.ts against the system its

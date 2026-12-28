@@ -116,15 +116,55 @@ export interface FakeLlmUpstreamOptions {
 // only a request it accepts: a request takes the first queued entry that
 // accepts it, so two callers whose order is not fixed (a turn and the
 // conversation title the runner asks for beside it) each get their own.
-// With no `matches` anywhere, the queue is strictly first in, first out.
+// With no `matches` or `match` anywhere, the queue is strictly first in,
+// first out.
 // An entry with `repeat` is a standing answer: it answers every request it
 // accepts and stays queued, for a long-lived stack whose callers ask the
 // same thing many times (the coding-agent question bank's fixture, whose
 // agents answer every try alike). Give it `matches`, or it answers all.
+//
+// `match` says the same as `matches`, as data, so it crosses the fixtures'
+// control address, whose body is JSON (a function does not survive it): a
+// process that scripts a running stack from outside (the sample
+// organization's seeder) queues each answer with the request it is for.
+// An entry carrying both accepts a request only when both accept it.
 export type UpstreamScript = UpstreamAnswer & {
   readonly matches?: (request: CapturedUpstreamRequest) => boolean;
+  readonly match?: UpstreamMatch;
   readonly repeat?: boolean;
 };
+
+/**
+ * Which requests an answer is for, as data: a request is accepted when its
+ * body holds every text of `contains` and none of `excludes`. A text is
+ * looked for as written and as JSON writes it inside a string (a newline
+ * as `\n`, a quote as `\"`), since the body is the request's JSON.
+ */
+export interface UpstreamMatch {
+  readonly contains?: readonly string[];
+  readonly excludes?: readonly string[];
+}
+
+/**
+ * A scripted answer as it crosses a JSON wire (the fixtures' control
+ * address): no function, so no `matches` and no `respond`; `match` says
+ * which request it is for.
+ */
+export type WireUpstreamScript = Exclude<UpstreamAnswer, { respond: unknown }> & {
+  readonly match?: UpstreamMatch;
+  readonly repeat?: boolean;
+};
+
+/** Whether a data match accepts a request: every `contains` text in its body and no `excludes` text. */
+export function acceptsRequest(match: UpstreamMatch, request: CapturedUpstreamRequest): boolean {
+  const holds = (text: string): boolean => request.rawBody.includes(text) || request.rawBody.includes(JSON.stringify(text).slice(1, -1));
+  return (match.contains ?? []).every(holds) && !(match.excludes ?? []).some(holds);
+}
+
+function accepts(script: UpstreamScript, request: CapturedUpstreamRequest): boolean {
+  if (script.match !== undefined && !acceptsRequest(script.match, request)) return false;
+  return script.matches === undefined || script.matches(request);
+}
 
 type UpstreamAnswer =
   // `headers` ride the 200 so a suite can see which upstream headers the
@@ -304,7 +344,7 @@ export class FakeLlmUpstream {
         return;
       }
     }
-    const index = this.scripts.findIndex((script) => script.matches === undefined || script.matches(request));
+    const index = this.scripts.findIndex((script) => accepts(script, request));
     const scripted = index === -1 ? undefined : this.scripts[index]!.repeat === true ? this.scripts[index] : this.scripts.splice(index, 1)[0];
     if (scripted === undefined && !this.defaultReply && this.defaultError === undefined) {
       writeJson(res, 500, { error: `FakeLlmUpstream: no queued response (consumed ${this.consumed})` });

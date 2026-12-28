@@ -17,6 +17,6 @@
     "sourceMap": true,
     "outDir": "dist"
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "scripts/sample-org/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

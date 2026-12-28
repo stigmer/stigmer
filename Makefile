@@ -545,6 +545,11 @@ postgres-dev: ## Start a throwaway Postgres 16 for the postgres targets (docker;
 	@echo "  export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres"
 	@echo "Stop with: docker rm -f stigmer-postgres-dev"
 
+.PHONY: sample-org
+sample-org: build-ts-stubs $(SERVER_DIR)/node_modules ## Seed, redate or check the sample organization on a running Stigmer (SAMPLE_ORG_ARGS; $(SERVER_DIR)/scripts/sample-org/README.md)
+	@test -n "$(SAMPLE_ORG_ARGS)" || { echo 'usage: make sample-org SAMPLE_ORG_ARGS="<seed|redate|check> --people <file> [--database <url>] [--fixtures <url>] [--now <iso>]"'; exit 1; }
+	cd $(SERVER_DIR) && npx tsx scripts/sample-org/main.ts $(SAMPLE_ORG_ARGS)
+
 .PHONY: test-conformance-postgres
 test-conformance-postgres: build-ts-stubs ## Run gRPC conformance CRUD suite on the Postgres driver (needs CONFORMANCE_POSTGRES_URL; see `make postgres-dev`)
 	@test -n "$$CONFORMANCE_POSTGRES_URL" || { \

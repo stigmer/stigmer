@@ -198,6 +198,26 @@ describe("FakeLlmUpstream in the install journeys' modes", () => {
     expect((await post(upstream, "/v1/messages", { model: "m", system: "You reconcile.", messages: [] })).status).toBe(400);
   });
 
+  it("serves a data match only to a request whose body holds every listed text and none excluded", async () => {
+    const upstream = await started({ defaultReply: true });
+    const ask = "Review June and write up what you'd adjust.\nThen say \"done\".";
+    upstream.enqueue({ kind: "error", status: 418, body: { error: "the judge's" }, match: { contains: [ask, "Did the task"] } });
+    upstream.enqueue({ kind: "error", status: 529, body: { error: "the turn's" }, match: { contains: [ask], excludes: ["Did the task"] } });
+    // The turn arrives first and skips the judge's entry ahead of it; the
+    // text is found as JSON writes it inside a string (\n, \").
+    expect((await post(upstream, "/v1/messages", { model: "m", messages: [{ role: "user", content: ask }] })).status).toBe(529);
+    // A request holding neither text takes no scripted answer: the default reply.
+    expect((await post(upstream, "/v1/messages", { model: "m", messages: [{ role: "user", content: "hello" }] })).status).toBe(200);
+    expect((await post(upstream, "/v1/messages", { model: "m", system: "Did the task?", messages: [{ role: "user", content: ask }] })).status).toBe(418);
+  });
+
+  it("accepts a request only when both its data match and its function match accept it", async () => {
+    const upstream = await started({ defaultReply: true });
+    upstream.enqueue({ kind: "error", status: 418, body: { error: "both" }, match: { contains: ["ledger"] }, matches: (request) => request.path === "/v1/messages" });
+    expect((await post(upstream, "/v1/chat/completions", { model: "m", messages: [{ role: "user", content: "ledger" }] })).status).toBe(200);
+    expect((await post(upstream, "/v1/messages", { model: "m", messages: [{ role: "user", content: "ledger" }] })).status).toBe(418);
+  });
+
   it("listens on the host it is given, and reports its port for another host name", async () => {
     const upstream = await started({ defaultReply: true, host: "0.0.0.0" });
     expect(upstream.url()).toBe(`http://127.0.0.1:${upstream.port()}`);
