@@ -293,7 +293,7 @@ function ServiceAccountRow({ entry }: { entry: PrincipalAccess }) {
   return (
     <ListRow
       leading={
-        <div className="stg:flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-md stg:bg-muted stg:text-xs stg:font-medium stg:text-muted-foreground">
+        <div className="stg:flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-md stg:bg-avatar stg:text-xs stg:font-medium stg:text-muted-foreground">
           {name.charAt(0).toUpperCase()}
         </div>
       }
@@ -406,7 +406,7 @@ function MemberRow({
   return (
     <ListRow
       leading={
-        <div className="stg:flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:bg-muted stg:text-xs stg:font-medium stg:text-muted-foreground">
+        <div className="stg:flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:bg-avatar stg:text-xs stg:font-medium stg:text-muted-foreground">
           {initial}
         </div>
       }
