@@ -6,6 +6,7 @@
 // as a way the stack differs from the drawing.
 // Domain: development tool (the sample organization).
 import { describe, expect, it } from "vitest";
+import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 
 import { judgeModel, specOf } from "../api.js";
 import { onModel, RECORD_MODE, waitsOf, type SeedMode } from "../mode.js";
@@ -45,6 +46,12 @@ describe("a seed on one model", () => {
         );
     });
   }
+
+  it("names Stigmer, the platform's default, as the harness of a version that names none", () => {
+    const moved = onModel([{ instructions: "Answer." }], "claude-haiku-4.5");
+    expect(moved[0]?.harness).toBe(Harness.STIGMER);
+    expect(moved[0]?.runConfig?.modelName).toBe("claude-haiku-4.5");
+  });
 
   it("names the drawn model in a version drawn on another model than the first", () => {
     const moved = onModel(specs(twelveDefs()), "claude-haiku-4.5");

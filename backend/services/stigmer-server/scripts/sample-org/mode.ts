@@ -14,6 +14,7 @@ import {
   type AgentSpec,
 } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { RunConfigSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/invocation_pb";
+import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 
 /** One seed's choices. */
 export interface SeedMode {
@@ -71,7 +72,9 @@ type Spec = MessageInitShape<typeof AgentSpecSchema>;
  * the server keeps a version that repeats the one before it as that one, so
  * a version whose only change was its model (the twelve versions' version
  * 5, moved to Claude Opus) stays a version of its own, and its diff names
- * the model it was drawn on.
+ * the model it was drawn on. A version that names no harness, which the
+ * platform runs on Stigmer, names Stigmer, since a model is named with the
+ * harness it was chosen for.
  */
 export function onModel(specs: readonly Spec[], model: string): AgentSpec[] {
   // A copy of each, so the record's own specs keep their drawn models.
@@ -85,6 +88,7 @@ export function onModel(specs: readonly Spec[], model: string): AgentSpec[] {
       spec.instructions = `${spec.instructions}\n\nThe drawing runs this version on ${drawn}.`;
     spec.runConfig ??= create(RunConfigSchema);
     spec.runConfig.modelName = model;
+    if (spec.harness === Harness.UNSPECIFIED) spec.harness = Harness.STIGMER;
   }
   return full;
 }
