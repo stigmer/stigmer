@@ -272,8 +272,11 @@ async function verifyAuthedBoot() {
 /**
  * Boots static mode the way a cloud sandbox starts the runner and succeeds at
  * the Temporal dial: the runner logs its mode once its configuration loaded,
- * then dies dialing a sentinel address only this script uses. A fatal error
- * that does not name the sentinel is a load failure before the dial.
+ * then dials a sentinel address only this script uses, where nothing answers.
+ * The runner waits for Temporal rather than exiting (#4100), naming the address
+ * on each try, so the check passes on the first line that names it after the
+ * mode, and stops the runner. An exit before that, or one that never names the
+ * sentinel, is a load failure before the dial.
  */
 const CLOUD_SENTINEL_ADDRESS = "127.0.0.1:65003";
 
@@ -288,15 +291,26 @@ async function verifyCloudMode() {
       HOME: join(scratchDir, "home"),
     });
     let output = "";
+    let dialed = false;
+    const reachedDial = () => /Mode: cloud/.test(output) && output.includes(CLOUD_SENTINEL_ADDRESS);
     const timer = setTimeout(() => {
       proc.kill("SIGKILL");
       reject(new Error(`cloud mode did not reach the Temporal dial within ${BOOT_TIMEOUT_MS}ms.\n${output.slice(-2000)}`));
     }, BOOT_TIMEOUT_MS);
-    proc.stdout.on("data", (chunk) => (output += chunk));
-    proc.stderr.on("data", (chunk) => (output += chunk));
+    const read = (chunk) => {
+      output += chunk;
+      if (!dialed && reachedDial()) {
+        dialed = true;
+        clearTimeout(timer);
+        proc.kill("SIGKILL");
+        resolve();
+      }
+    };
+    proc.stdout.on("data", read);
+    proc.stderr.on("data", read);
     proc.on("exit", (code) => {
       clearTimeout(timer);
-      if (/Mode: cloud/.test(output) && output.includes(CLOUD_SENTINEL_ADDRESS)) resolve();
+      if (dialed || reachedDial()) resolve();
       else reject(new Error(`cloud mode exited (code ${code}) before the Temporal dial.\n${output.slice(-2000)}`));
     });
   });
