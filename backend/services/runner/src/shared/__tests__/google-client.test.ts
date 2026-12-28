@@ -16,6 +16,10 @@
  *  - An approval pause: the tool-calling message is checkpointed (serialized
  *    and read back) before the tool runs, and the step after it is still
  *    signed.
+ *  - A reply cut at its output limit is told from one that ended
+ *    (`isCutReply`), read whole and through LangGraph's stream modes, which
+ *    the agent loop is to move to (stigmer/stigmer#3784). The event stream it
+ *    reads today is `ends-without-an-answer.test.ts`'s.
  *  - Structured output by function calling, with thinking on.
  *  - An image sent as a data-URL block.
  *  - Usage on the stream's `message-finish`, thinking counted as output
@@ -52,6 +56,7 @@ import {
 
 import { buildChatModel } from "../model-client.js";
 import { _resetRegistryCache } from "../model-registry.js";
+import { isCutReply } from "../reply-ending.js";
 import { stubRegistryFetch } from "../../__test-utils__/model-registry-fixture.js";
 import { ModelCalls } from "../../activities/execute-deep-agent/model-calls.js";
 import { usageOf, type V3UsagePayload } from "../../activities/execute-deep-agent/translator.js";
@@ -142,6 +147,18 @@ function lastText(state: { messages: BaseMessage[] }): string | undefined {
   return state.messages.at(-1)?.text;
 }
 
+/**
+ * A reply as LangGraph's stream modes keep it: `messages` has the client
+ * stream it in chunks, and the state holds them joined. Its finish reason is
+ * then in one place, where the model's own `stream()` leaves it in two.
+ */
+async function throughStreamModes(model: Awaited<ReturnType<typeof gemini>>, prompt: string): Promise<BaseMessage> {
+  const run = await createAgent({ model, tools: [] }).stream({ messages: [new HumanMessage(prompt)] }, { streamMode: ["messages", "values"] });
+  let reply: BaseMessage | undefined;
+  for await (const [mode, state] of run) if (mode === "values") reply = state.messages.at(-1);
+  return reply!;
+}
+
 async function streamAll(run: AsyncIterable<unknown>): Promise<V3ProtocolEvent[]> {
   const events: V3ProtocolEvent[] = [];
   for await (const event of run) events.push(event as V3ProtocolEvent);
@@ -213,6 +230,18 @@ describe("the Google client as the runner builds it", () => {
     expect(bodies).toHaveLength(2);
     expect(sentCalls(bodies[1]!)).toEqual([{ name: "lookup_weather", signature: mockThoughtSignature("call_paused") }]);
     expect(lastText(done)).toBe("It is 21 degrees in Oslo.");
+  });
+
+  it.each<[string, typeof throughStreamModes, string]>([
+    ["whole", (model, prompt) => model.invoke(prompt), ":generateContent"],
+    ["through LangGraph's stream modes", throughStreamModes, ":streamGenerateContent"],
+  ])("tells a reply cut at its output limit from one that ended, read %s", async (_how, read, method) => {
+    mock.enqueue({ ...anthropicText("Travel is over"), stop_reason: "max_tokens" }).enqueue(anthropicText("Travel is over budget by 12%."));
+    const model = await gemini();
+
+    expect(isCutReply(await read(model, "How is the travel budget?"))).toBe(true);
+    expect(isCutReply(await read(model, "How is the travel budget?"))).toBe(false);
+    for (const request of mock.scriptedRequests()) expect(request.path).toContain(method);
   });
 
   it("answers structured output by function calling with thinking on", async () => {

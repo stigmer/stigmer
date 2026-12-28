@@ -576,11 +576,14 @@ function geminiPartOf(block: AnthropicContentBlock): GeminiPart {
   }
 }
 
-// A scripted turn as Google's `generateContent` answers it.
+// A scripted turn as Google's `generateContent` answers it. Google finishes a
+// function call by `STOP` too, so only a turn cut at its output limit
+// (`max_tokens`) finishes by another word.
 export function geminiResponseOf(body: AnthropicMessageBody): GeminiResponse {
   const thinkingBlocks = body.content.filter((block) => block.type === "thinking").length;
+  const finishReason = body.stop_reason === "max_tokens" ? "MAX_TOKENS" : "STOP";
   return {
-    candidates: [{ content: { role: "model", parts: body.content.map(geminiPartOf) }, finishReason: "STOP", index: 0 }],
+    candidates: [{ content: { role: "model", parts: body.content.map(geminiPartOf) }, finishReason, index: 0 }],
     usageMetadata: geminiUsageOf(body.usage, thinkingBlocks * MOCK_THOUGHT_TOKENS_PER_BLOCK),
     modelVersion: MOCK_GEMINI_MODEL_VERSION,
     responseId: body.id,
