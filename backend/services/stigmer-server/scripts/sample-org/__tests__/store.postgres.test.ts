@@ -12,6 +12,8 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import { SessionEventSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { ScoringRuleSchema } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
@@ -19,6 +21,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 
 import { LIST_INDEXES } from "../../../src/boot/list-indexes.js";
+import { draftOf } from "../../../src/domain/session/events/codec.js";
 import { CURRENT_SCHEMA_VERSION } from "../../../src/store/postgres/migrations.js";
 import { PostgresStore } from "../../../src/store/postgres/store.js";
 import {
@@ -34,6 +37,7 @@ import {
   openSampleStore,
   redateArchive,
   redateResource,
+  redateSessionEvents,
   requireSampleOrg,
   setJudgeMonth,
   writeCountedHistory,
@@ -255,6 +259,64 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
       expect(
         Number(third.status?.audit?.specAudit?.createdAt?.seconds) * 1000,
       ).toBe(dates[0]?.getTime());
+    });
+
+    it("re-dates a conversation's events a second apart from its start, and its log's head with them", async () => {
+      const sessionId = "ses_sample_redate";
+      const runId = "run_sample_redate";
+      await sample.store.saveResource(
+        ApiResourceKind.run,
+        runId,
+        RunSchema,
+        create(RunSchema, {
+          metadata: { id: runId, org: "org_acme" },
+          spec: { target: { case: "sessionId", value: sessionId } },
+        }),
+      );
+      const message = (id: string) =>
+        draftOf(
+          create(SessionEventSchema, {
+            runId,
+            event: { case: "agentMessage", value: { id } },
+          }),
+        );
+      await sample.store.sessionEvents.append(
+        sessionId,
+        "org_acme",
+        [message("m1"), message("m2"), message("m3")],
+        {
+          kind: ApiResourceKind.run,
+          id: runId,
+          schema: RunSchema,
+          admit: () => undefined,
+        },
+      );
+      const start = new Date(NOW - 3 * DAY);
+      await redateSessionEvents(sample.pool, sessionId, start);
+
+      // Read back through the store: the driver still parses what the raw SQL wrote.
+      const events = await sample.store.sessionEvents.list(sessionId, {
+        order: "asc",
+        limit: 10,
+      });
+      expect(events.map((e) => e.processedAt)).toEqual(
+        events.map((e) =>
+          new Date(start.getTime() + e.seq * 1000).toISOString(),
+        ),
+      );
+      expect(events).toHaveLength(3);
+      const head = await sample.pool.query<{
+        last_seq: string;
+        last_processed_at: string;
+      }>(
+        "SELECT last_seq, last_processed_at FROM session_event_heads WHERE session_id = $1",
+        [sessionId],
+      );
+      const last = Number(head.rows[0]?.last_seq);
+      expect(head.rows[0]?.last_processed_at).toBe(
+        new Date(start.getTime() + last * 1000).toISOString(),
+      );
+      expect(last).toBe(events[events.length - 1]?.seq);
     });
 
     it("writes each record run's grades as the server's grading would, and a second write adds nothing", async () => {

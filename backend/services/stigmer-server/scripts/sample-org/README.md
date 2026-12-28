@@ -91,13 +91,16 @@ makes this file for its own people does so outside this repository.
 
 ## The checklist
 
-`check` prints, per scene: its versions, its quality report for the drawn window
-(runs, runs with a problem, runs with no answer, each check, the judge, thumbs),
-the answers that need a look, its eval runs and where it runs, each as `ok` or
-`DIFF` with both numbers; then each organization's agent count, the states
-walked live from a state at rest or as their gallery picture, and every way the
-stack differs from the drawing (`scenes.ts`, `STACK_DIFFERENCES` and each
-scene's `differs`). It exits non-zero when any line differs.
+`check` first completes the structure with the same apply `seed` runs (on a
+seeded stack it finds everything and writes nothing; on a bare one it makes the
+organizations and agents, but no conversation or eval run), then prints, per
+scene: its versions, its quality report for the drawn window (runs, runs with a
+problem, runs with no answer, each check, the judge, thumbs), the answers that
+need a look, its eval runs and where it runs, each as `ok` or `DIFF` with both
+numbers; then each organization's agent count, the states walked live from a
+state at rest or as their gallery picture, and every way the stack differs from
+the drawing (`scenes.ts`, `STACK_DIFFERENCES` and each scene's `differs`). It
+exits non-zero when any line differs.
 
 ## Tests
 

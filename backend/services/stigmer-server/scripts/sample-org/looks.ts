@@ -91,7 +91,6 @@ const glob = (id: string, pattern: string): AnthropicBlock => ({
 function roundsOf(
   look: RecordLook,
   tag: string,
-  run: RecordRun,
 ): { readonly calls: AnthropicBlock[]; readonly close: string } {
   const id = (k: number): string => `toolu_${tag}_${k}`;
   if (look.id === "vendor") {
@@ -123,7 +122,6 @@ function roundsOf(
         "Two things stand out: Hotel Lumen shows twice for the same night ($412 each), and one taxi fare has no receipt. I couldn't look the hotel up in the ERP.",
     };
   }
-  void run;
   return {
     calls: [glob(id(1), "ledger/2026-06/*.csv")],
     close:
@@ -171,6 +169,7 @@ async function awaitTerminal(
   api: Signers,
   who: string,
   runId: string,
+  label: string,
 ): Promise<RunPhase> {
   const deadline = Date.now() + 240_000;
   for (;;) {
@@ -179,7 +178,7 @@ async function awaitTerminal(
     if (TERMINAL.has(phase)) {
       if (phase !== RunPhase.RUN_COMPLETED)
         throw new Error(
-          `the run ${runId} ended ${RunPhase[phase]}: ${run.status?.error ?? ""}`,
+          `the run ${runId} ended ${RunPhase[phase]}: ${run.status?.error ?? ""} (delete the session labelled ${LOOK_LABEL}=${label} and seed again)`,
         );
       return phase;
     }
@@ -231,12 +230,10 @@ async function judgeEvery(
     throw new Error(`the scoring rule ${ruleId} has no spec`);
   rule.spec.enabled = on;
   rule.spec.sampleRate = 1;
-  await api
-    .as("ada", ScoringRuleCommandController)
-    .update({
-      resource: rule,
-      updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
-    });
+  await api.as("ada", ScoringRuleCommandController).update({
+    resource: rule,
+    updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
+  });
 }
 
 /** Puts the agent's judge back as the record draws it. */
@@ -253,12 +250,52 @@ export async function restoreJudge(
     throw new Error(`the scoring rule ${ruleId} has no spec`);
   rule.spec.enabled = on;
   rule.spec.sampleRate = 1 / rate;
-  await api
-    .as("ada", ScoringRuleCommandController)
-    .update({
-      resource: rule,
-      updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
-    });
+  await api.as("ada", ScoringRuleCommandController).update({
+    resource: rule,
+    updateMask: { paths: ["spec.enabled", "spec.sample_rate"] },
+  });
+}
+
+/**
+ * A look's steps after its run starts: the run ends, its checks and (when the
+ * record judged it) the judge's verdict land, and each thumbs-down is given by
+ * its rater. Each step finds what is already there, so a look an earlier seed
+ * left half done is finished.
+ */
+async function finishLook(
+  api: Signers,
+  orgId: string,
+  look: RecordLook,
+  asker: string,
+  runId: string,
+  label: string,
+): Promise<void> {
+  const run = lookRun(look);
+  await awaitTerminal(api, asker, runId, label);
+  await awaitScore(api, asker, runId, ScoreSource.check);
+  if (run.j !== null && run.j.length === 4)
+    await awaitScore(api, asker, runId, ScoreSource.judge);
+  for (const [kind, who, said] of look.why) {
+    if (kind !== "down") continue;
+    const rater = who === "reader" ? "reader" : "grace";
+    try {
+      await api.as(rater, ScoreCommandController).create({
+        apiVersion: "agentic.stigmer.ai/v1",
+        kind: "Score",
+        metadata: { org: orgId },
+        spec: {
+          runId,
+          metric: "feedback",
+          source: ScoreSource.human,
+          value: { case: "passed", value: false },
+          comment: said,
+        },
+      });
+    } catch (error) {
+      // A rater rates a run once: a thumbs an earlier seed gave stands.
+      if (ConnectError.from(error).code !== Code.AlreadyExists) throw error;
+    }
+  }
 }
 
 /** One scene's openable answers, each made unless its labelled session exists; with `make` false, only those found. */
@@ -291,10 +328,18 @@ export async function seedLooks(
         .as(asker, RunQueryController)
         .listBySession({ sessionId: prior.metadata?.id ?? "", pageSize: 5 });
       const runId = runs.entries[0]?.metadata?.id ?? "";
+      const priorId = prior.metadata?.id ?? "";
       if (runId !== "") {
-        out.push({ look, runId, sessionId: prior.metadata?.id ?? "" });
+        // An earlier seed may have stopped after the run began: its last steps are finished here.
+        if (make) await finishLook(api, scene.orgId, look, asker, runId, label);
+        out.push({ look, runId, sessionId: priorId });
         continue;
       }
+      // A session an earlier seed left with no run is removed, and the conversation is made again.
+      if (make)
+        await api
+          .as(asker, SessionCommandController)
+          .delete({ value: priorId });
     }
     if (!make) continue;
     const run = lookRun(look);
@@ -303,11 +348,7 @@ export async function seedLooks(
     if (model !== null) {
       // An answer an earlier act left queued would be taken by this conversation's first request like it.
       await model.reset();
-      const { calls, close } = roundsOf(
-        look,
-        label.replace(/[^a-z0-9]/g, "_"),
-        run,
-      );
+      const { calls, close } = roundsOf(look, label.replace(/[^a-z0-9]/g, "_"));
       const ask = look.ask;
       for (let k = 0; k <= calls.length; k++) {
         const after =
@@ -384,29 +425,7 @@ export async function seedLooks(
       },
     });
     const runId = made.metadata?.id ?? "";
-    await awaitTerminal(api, asker, runId);
-    await awaitScore(api, asker, runId, ScoreSource.check);
-    if (judged) await awaitScore(api, asker, runId, ScoreSource.judge);
-    for (const [kind, who, said] of look.why) {
-      if (kind !== "down") continue;
-      const rater = who === "reader" ? "reader" : "grace";
-      try {
-        await api.as(rater, ScoreCommandController).create({
-          apiVersion: "agentic.stigmer.ai/v1",
-          kind: "Score",
-          metadata: { org: scene.orgId },
-          spec: {
-            runId,
-            metric: "feedback",
-            source: ScoreSource.human,
-            value: { case: "passed", value: false },
-            comment: said,
-          },
-        });
-      } catch (error) {
-        if (ConnectError.from(error).code !== Code.AlreadyExists) throw error;
-      }
-    }
+    await finishLook(api, scene.orgId, look, asker, runId, label);
     say(
       `made the conversation "${look.title}" on ${scene.slug} version ${look.v}`,
     );

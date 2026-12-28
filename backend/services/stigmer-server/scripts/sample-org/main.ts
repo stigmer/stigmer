@@ -6,8 +6,10 @@
 //     --database <url> --people <file> [--fixtures <control url>]
 //     [--now <iso>] [--scene <agent slug>]
 //
-// --scene limits the live acts (conversations, eval runs) to one scene's
-// agent, for a retake; the structure is always made whole.
+// --scene makes only one scene's missing live acts (conversations, eval
+// runs), for a retake; every scene's are still found, and the structure is
+// always made whole. check completes the structure first (the same apply
+// that finds what exists), then reads; it makes no conversation or eval run.
 //
 // The README beside this file says what each phase writes and why.
 // Domain: development tool (the sample organization).
@@ -177,6 +179,7 @@ async function main(argv: readonly string[]): Promise<number> {
     );
   }
   if (command === "check") {
+    // The structure's ids come from the same apply seed runs: on a seeded stack it finds everything and writes nothing.
     const made = await seedStructure(api, say);
     return (await checkSample(api, made, say)) === 0 ? 0 : 1;
   }

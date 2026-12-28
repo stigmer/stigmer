@@ -272,7 +272,10 @@ export async function seedEvalRuns(
       (e) => e.metadata?.labels[EVAL_RUN_LABEL] === label,
     );
     if (prior !== undefined) {
-      made.push({ id: prior.metadata?.id ?? "", at: run.at });
+      const id = prior.metadata?.id ?? "";
+      // An earlier seed may have stopped while the run ran: it is waited for, and stopped as the record says.
+      if (make) await finishFound(api, id, run, label);
+      made.push({ id, at: run.at });
       continue;
     }
     if (!make) continue;
@@ -412,6 +415,35 @@ export function costStopUsd(
   });
   const last = costs[costs.length - 1] ?? 0;
   return Math.round((costs.reduce((a, b) => a + b, 0) - last / 2) * 1e6) / 1e6;
+}
+
+/**
+ * An eval run an earlier seed made: one still running is awaited (and
+ * cancelled when the record's was), and one the record says was cancelled
+ * but that ran to the end is refused, since its seeder stopped before it
+ * could cancel it.
+ */
+async function finishFound(
+  api: Signers,
+  id: string,
+  run: RecordEvalRun,
+  label: string,
+): Promise<void> {
+  const got = await api.as("ada", EvalRunQueryController).get({ value: id });
+  const phase = got.status?.phase ?? EvalRunPhase.unspecified;
+  if (
+    phase === EvalRunPhase.pending ||
+    phase === EvalRunPhase.running ||
+    phase === EvalRunPhase.unspecified
+  ) {
+    await awaitEvalRun(api, id, run);
+    return;
+  }
+  // The server stops a run at its cost limit itself; only a cancel is the seeder's, so only it can be missed.
+  if (run.ended === "cancel" && phase === EvalRunPhase.completed)
+    throw new Error(
+      `the eval run ${id} (${EVAL_RUN_LABEL}=${label}) ran every case, where the record's was cancelled: an earlier seed stopped before it could cancel it. Delete that eval run and seed again.`,
+    );
 }
 
 async function awaitEvalRun(

@@ -50,7 +50,6 @@ import {
 } from "./record/agents.js";
 import {
   cronOf,
-  GPLACES,
   manyPlaces,
   placeSlug,
   WPLACES,
@@ -460,7 +459,6 @@ export async function seedStructure(
     if (plan !== null) await place("acme", plan, drawn.d);
   }
   // Globex's Slack is left out: a channel lives in its agent's organization (scenes.ts); its controller is made above.
-  void GPLACES;
 
   // "Many": the forty-five places of the lab's twelve-version agent, the agents that list it included.
   const many = hashes["acme-lab/ledger-reviewer-many"] ?? [];

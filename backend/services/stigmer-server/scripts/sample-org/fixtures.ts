@@ -65,12 +65,6 @@ export function anthropicAnswer(
   };
 }
 
-/** One request the fake model was sent. */
-export interface ModelRequest {
-  readonly path: string;
-  readonly rawBody: string;
-}
-
 /** The fixtures' control address, as the seeder talks to it. */
 export class ScriptedModel {
   constructor(private readonly control: string) {}
@@ -97,15 +91,5 @@ export class ScriptedModel {
       throw new Error(
         `the scripted model could not be reset: ${response.status}`,
       );
-  }
-
-  /** Every request the fake model was sent, oldest first, as far as it keeps them. */
-  async requests(): Promise<readonly ModelRequest[]> {
-    const response = await fetch(`${this.control}/llm/requests`);
-    if (!response.ok)
-      throw new Error(
-        `the scripted model's requests could not be read: ${response.status}`,
-      );
-    return (await response.json()) as ModelRequest[];
   }
 }

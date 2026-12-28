@@ -250,13 +250,11 @@ async function grantRole(
   role: "admin" | "member" | "viewer",
 ): Promise<void> {
   try {
-    await api
-      .as(by, GrantCommandController)
-      .create({
-        principal: { kind: "identity_account", id: await accountOf(api, who) },
-        relation: role,
-        resource: { kind: "organization", id: orgId },
-      });
+    await api.as(by, GrantCommandController).create({
+      principal: { kind: "identity_account", id: await accountOf(api, who) },
+      relation: role,
+      resource: { kind: "organization", id: orgId },
+    });
   } catch (error) {
     if (!isCode(error, Code.AlreadyExists)) throw error;
   }
@@ -746,24 +744,20 @@ export async function shareLibraryWithChildren(
       .as("ada", SkillQueryController)
       .getByReference(ref(org, ApiResourceKind.skill, name));
     if (skill.metadata?.visibility !== wide)
-      await api
-        .as("ada", SkillCommandController)
-        .updateVisibility({
-          resourceId: skill.metadata?.id ?? "",
-          visibility: wide,
-        });
+      await api.as("ada", SkillCommandController).updateVisibility({
+        resourceId: skill.metadata?.id ?? "",
+        visibility: wide,
+      });
   }
   for (const [name] of LIBRARY.plugins) {
     const plugin = await api
       .as("ada", PluginQueryController)
       .getByReference(ref(org, ApiResourceKind.plugin, name));
     if (plugin.metadata?.visibility !== wide)
-      await api
-        .as("ada", PluginCommandController)
-        .updateVisibility({
-          resourceId: plugin.metadata?.id ?? "",
-          visibility: wide,
-        });
+      await api.as("ada", PluginCommandController).updateVisibility({
+        resourceId: plugin.metadata?.id ?? "",
+        visibility: wide,
+      });
   }
   for (const slug of subagents)
     await ensureVisibility(api, "ada", org, slug, wide);
@@ -951,15 +945,13 @@ export async function ensureEval(
     createHash("sha256").update(artifact).digest("hex")
   )
     return;
-  await api
-    .as(who, EvalCommandController)
-    .push({
-      agent,
-      artifact,
-      message: "",
-      replaces: existing?.status?.digest ?? "",
-      force: false,
-    });
+  await api.as(who, EvalCommandController).push({
+    agent,
+    artifact,
+    message: "",
+    replaces: existing?.status?.digest ?? "",
+    force: false,
+  });
   say(`pushed ${cases.length} eval cases to ${slug}`);
 }
 
@@ -975,14 +967,3 @@ export async function agentId(
     .getByReference(ref(orgId, ApiResourceKind.agent, slug));
   return agent.metadata?.id ?? "";
 }
-
-/** The record person a list row names, checked against the people the record holds. */
-export function maker(who: string): string {
-  if (PEOPLE[who] === undefined)
-    throw new Error(`the record has no person ${who}`);
-  return who;
-}
-
-/** Keeps the AgentSpec type in use for callers that build specs by hand. */
-export type { AgentSpec };
-export { create };
