@@ -35,12 +35,17 @@ import { freePort } from "../../../__test-utils__/ports.js";
 import { HEALTH_STATE_FILE } from "../../constants.js";
 import { type HealthState, writeHealthState } from "../../state/health-state.js";
 import { writePidFile } from "../../state/pidfile.js";
-import { isProcessAlive } from "../../state/proc.js";
+import { findProcessByPort, isProcessAlive } from "../../state/proc.js";
 import { log } from "../../../logger.js";
 import { loadStartupConfig } from "../../state/startup-config.js";
 import { DaemonEnvVar } from "../env.js";
 import { type UpReport, down, isRunning, refuseRunningStack, startupFailure, upForeground, waitForStack } from "../launch.js";
 import type { InternalDaemonDeps } from "../process.js";
+
+vi.mock("../../state/proc.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../state/proc.js")>();
+  return { ...real, findProcessByPort: vi.fn(real.findProcessByPort) };
+});
 
 function tempDir(prefix: string): string {
   return mkdtempSync(join(tmpdir(), prefix));
@@ -413,6 +418,10 @@ describe("upForeground (a held server port)", () => {
 // stigmer#4017: 7233 is Temporal's own default port, so what holds it may be a
 // server for another project. It is refused like a held server port.
 describe("upForeground (a held Temporal port)", () => {
+  afterEach(() => {
+    vi.mocked(findProcessByPort).mockReset();
+  });
+
   async function withHeldPort(run: (port: number) => Promise<void>): Promise<void> {
     const holder = await listen(0);
     try {
@@ -426,6 +435,8 @@ describe("upForeground (a held Temporal port)", () => {
     const home = tempDir("stigmer-fg-home-");
     const runDaemon = vi.fn(async () => 0);
     await withHeldPort(async (temporalPort) => {
+      // The holder is this process even on systems without lsof.
+      vi.mocked(findProcessByPort).mockImplementation((port) => port === temporalPort ? process.pid : null);
       const started = upForeground({}, home, { runDaemon, serverPort: await freePort(), temporalPort, shutdown: new AbortController().signal });
       await expect(started).rejects.toMatchObject({
         message: expect.stringMatching(new RegExp(`^port ${temporalPort} is already in use by pid ${process.pid} \\(.+\\)$`)),
