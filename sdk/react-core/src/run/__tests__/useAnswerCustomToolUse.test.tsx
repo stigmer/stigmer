@@ -34,7 +34,7 @@ describe("useAnswerCustomToolUse", () => {
     });
 
     expect(answerCustomToolUse).toHaveBeenCalledTimes(1);
-    expect(answerCustomToolUse.mock.calls[0][0]).toMatchObject({
+    expect(answerCustomToolUse.mock.calls[0]![0]).toMatchObject({
       sessionId: "ses_1",
       customToolUseId: "ctu-1",
       content: [{ type: "text", text: "Registered as acct_7Q2F" }],
@@ -50,7 +50,7 @@ describe("useAnswerCustomToolUse", () => {
       await result.current.answerCustomToolUse("ses_1", "ctu-1", "The person cancelled", { isError: true });
     });
 
-    expect(answerCustomToolUse.mock.calls[0][0]).toMatchObject({ isError: true });
+    expect(answerCustomToolUse.mock.calls[0]![0]).toMatchObject({ isError: true });
   });
 
   it("keeps the call in flight by id until the server answers", async () => {

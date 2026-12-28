@@ -40,7 +40,7 @@ describe("useStopBackgroundCommand", () => {
       await pending;
     });
     expect(result.current.stoppingToolUseIds.has("run_1.bg-1")).toBe(false);
-    expect(stopBackgroundCommand.mock.calls[0][0]).toMatchObject({ sessionId: "ses_1", toolUseId: "run_1.bg-1" });
+    expect(stopBackgroundCommand.mock.calls[0]![0]).toMatchObject({ sessionId: "ses_1", toolUseId: "run_1.bg-1" });
   });
 
   it("keeps a failure per tool use and as the latest, rethrows it, and clears both", async () => {

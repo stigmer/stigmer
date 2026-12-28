@@ -45,7 +45,7 @@ describe("useRunActions", () => {
     });
 
     expect(returned).toBe(run);
-    expect(terminate.mock.calls[0][0]).toMatchObject({ id: "run-1", reason: "stuck" });
+    expect(terminate.mock.calls[0]![0]).toMatchObject({ id: "run-1", reason: "stuck" });
     expect(onSuccess).toHaveBeenCalledWith(run);
     expect(result.current.isSubmitting).toBe(false);
   });
@@ -63,9 +63,9 @@ describe("useRunActions", () => {
       await result.current.resume();
     });
 
-    expect(pause.mock.calls[0][0]).toMatchObject({ id: "run-1", reason: "" });
-    expect(terminate.mock.calls[0][0]).toMatchObject({ id: "run-1", reason: "" });
-    expect(resume.mock.calls[0][0]).toMatchObject({ id: "run-1" });
+    expect(pause.mock.calls[0]![0]).toMatchObject({ id: "run-1", reason: "" });
+    expect(terminate.mock.calls[0]![0]).toMatchObject({ id: "run-1", reason: "" });
+    expect(resume.mock.calls[0]![0]).toMatchObject({ id: "run-1" });
   });
 
   it("recovers a failed run by its id, returning the run back at work", async () => {
@@ -80,7 +80,7 @@ describe("useRunActions", () => {
     });
 
     expect(returned).toBe(run);
-    expect(recover.mock.calls[0][0]).toMatchObject({ id: "run-1" });
+    expect(recover.mock.calls[0]![0]).toMatchObject({ id: "run-1" });
     expect(onSuccess).toHaveBeenCalledWith(run);
   });
 

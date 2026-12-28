@@ -122,13 +122,18 @@ function computeIntervals(timestamps: number[]) {
   let min = Infinity;
   let max = 0;
   let sum = 0;
-  const count = timestamps.length - 1;
+  let count = 0;
+  let prev: number | undefined;
 
-  for (let i = 1; i < timestamps.length; i++) {
-    const dt = timestamps[i] - timestamps[i - 1];
-    sum += dt;
-    if (dt < min) min = dt;
-    if (dt > max) max = dt;
+  for (const ts of timestamps) {
+    if (prev !== undefined) {
+      const dt = ts - prev;
+      sum += dt;
+      count += 1;
+      if (dt < min) min = dt;
+      if (dt > max) max = dt;
+    }
+    prev = ts;
   }
 
   const avg = sum / count;

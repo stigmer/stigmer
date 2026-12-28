@@ -133,7 +133,7 @@ describe("useSessionConversation — a follow-up's vault pick and repository tok
     expect(sent.etag).toBe("");
     expect(sent.resource.spec?.includeMyVault).toBe(false);
     expect(sent.resource.spec?.vaults).toEqual([]);
-    const runInput = runSend.mock.calls[0][0];
+    const runInput = runSend.mock.calls[0]![0];
     expect(runInput).not.toHaveProperty("runtimeEnv");
     expect(runInput).not.toHaveProperty("vaults");
   });
@@ -286,7 +286,7 @@ describe("useSessionConversation — a follow-up's vault pick and repository tok
     await act(async () => {
       await result.current.sendFollowUp("look", { fileIds: ["file_1"], files, releaseFiles });
     });
-    expect(runSend.mock.calls[1][0].fileIds).toEqual(["file_1"]);
+    expect(runSend.mock.calls[1]![0].fileIds).toEqual(["file_1"]);
     expect(releaseFiles).toHaveBeenCalledTimes(1);
   });
 
