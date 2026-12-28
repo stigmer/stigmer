@@ -12,7 +12,7 @@ Issues labelled [good first issue](https://github.com/stigmer/stigmer/labels/goo
 
 ### 2. Claim it
 
-Comment on the issue, for example "I'd like to take this". A maintainer replies within two business days and assigns it to you. Hold one at a time until your first pull request merges. If you can't finish, say so on the issue so someone else can take it. If we hear nothing for two weeks and there's no pull request, we ask whether you're still on it; after another week without an answer, the issue is free again, and you can take it back if it's still open.
+Comment on the issue, for example "I'd like to take this". A maintainer replies within two business days and assigns it to you. Hold one at a time until your first pull request merges. If you can't finish, say so on the issue so someone else can take it. If we hear nothing for seven days and there's no pull request, we ask whether you're still on it; after four more days without an answer, the issue is free again, and you can take it back if it's still open. The same goes for a pull request waiting on changes from you: seven days with no push and we ask, four more and the issue is free again.
 
 ### 3. Set up only what the issue needs
 

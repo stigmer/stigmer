@@ -347,14 +347,14 @@ test('a quiet claim is freed when "Start here" says it is, in the words the skil
     /^### 2\. [^\n]*\n([\s\S]*?)(?=^### )/m
       .exec(sectionOf(read("CONTRIBUTING.md"), "Start here"))?.[1]
       .replace(/\s+/g, " ") ?? "";
-  assert.match(claim, /nothing for two weeks/, "step 2 says when we ask");
-  assert.match(claim, /after another week/, "step 2 says when it is free");
+  assert.match(claim, /nothing for seven days/, "step 2 says when we ask");
+  assert.match(claim, /after four more days/, "step 2 says when it is free");
   const skill = sectionOf(read(STARTER_SKILL), "5. Answer a claim").replace(
     /\s+/g,
     " ",
   );
-  assert.match(skill, /after two weeks/, "the skill asks then");
-  assert.match(skill, /After a week with no answer/, "the skill frees it then");
+  assert.match(skill, /after seven days/, "the skill asks then");
+  assert.match(skill, /After four days with no answer/, "the skill frees it then");
   assert.ok(skill.includes(`@<login>, ${STILL_ASK}`), "the fixed question");
 });
 
