@@ -250,11 +250,16 @@ Headless behavior hook that derives the org-gate state from
 [`useOrg`](#useorg).
 
 1. **`bypassed`** — `isBypassed` is true; the gate is inactive.
-2. **`loading`** — the initial org list fetch is in flight.
-3. **`error`** — the org fetch failed; `message` carries the reason.
+2. **`loading`** — the org list fetch is in flight, unless it is a
+   refresh that leaves the person where they are.
+3. **`error`** — the org fetch failed with no list to show; `message`
+   carries the reason.
 4. **`no-orgs`** — no organizations exist; the consumer should show an
    onboarding form.
-5. **`ready`** — at least one org exists; render the app.
+5. **`ready`** — at least one org exists; render the app. A refresh that
+   leaves the person where they are keeps the gate ready, so the app under
+   it keeps what is being typed. So does that refresh failing: the list
+   still stands, and `OrgSwitcher` shows the failure.
 
 A pure derivation, deliberately: the organization list is final by the
 time this hook runs. Where a server creates an organization on first
@@ -867,11 +872,11 @@ Value exposed by [`OrgProvider`](#orgprovider) via [`useOrg`](#useorg).
 <TypeTable
   type={{
     activeOrg: { type: "Organization | null", description: "The currently selected organization. Null while loading or if the user has no orgs.  Usually one of `orgs`, but it may be an organization outside them that the person opened and can read: a child organization its parent's admin opened from the parent's Child organizations list. Such an organization is never added to `orgs`.", required: true },
-    error: { type: "string | null", description: "Non-null when the fetch failed.", required: true },
+    error: { type: "string | null", description: "Non-null when the last fetch failed. `orgs` and `activeOrg` are then empty, unless the fetch was a refresh that leaves the person where they are: they keep what they held.", required: true },
     errorCause: { type: "Error | null", description: "The caught error when the fetch failed (its kind says why), beside error's words.", required: true },
-    isLoading: { type: "boolean", description: "True during the initial fetch of organizations.", required: true },
+    isLoading: { type: "boolean", description: "True while a fetch that starts over is in flight: the first one, one for a new client, one after a failure that left no organizations, and one that moves the person to another organization. A refresh that leaves them where they are runs with this false.", required: true },
     orgs: { type: "Organization[]", description: "All organizations the authenticated user belongs to.", required: true },
-    refresh: { type: "(target?: string) => void", description: "Refetch the organization list. If `target` is provided, the org it names — by id or by slug — is selected after the fetch completes (useful after creating or renaming an organization), read from the server when it is not one of `orgs`, as a remembered one is.", required: true },
+    refresh: { type: "(target?: string) => void", description: "Refetch the organization list. If `target` is provided, the org it names — by id or by slug — is selected after the fetch completes (useful after creating or renaming an organization), read from the server when it is not one of `orgs`, as a remembered one is.  With no `target`, or with the active organization as the target, the person stays where they are: the list they see stands until the new one arrives, and an organization they switch to meanwhile stays active. Only when they can no longer open the active organization does the fetch start over, to move them to another.", required: true },
     retry: { type: "() => void", description: "Re-attempt the organization fetch after a failure.", required: true },
     setActiveOrg: { type: "(org: Organization) => void", description: "Switch the active organization: one of `orgs`, or any organization the person can read. Persisted to localStorage, and restored on the next load while the person can still read it.", required: true },
   }}

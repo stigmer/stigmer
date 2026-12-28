@@ -36,11 +36,11 @@ export type OrgGateState =
       readonly status: "bypassed";
     }
   | {
-      /** Initial organization list fetch is in progress. */
+      /** Organization list fetch is in progress, with no page to leave standing. */
       readonly status: "loading";
     }
   | {
-      /** Organization fetch failed and user action is required. */
+      /** Organization fetch failed with no list to show, and user action is required. */
       readonly status: "error";
       /** Human-readable failure message suitable for UI display. */
       readonly message: string;
@@ -81,11 +81,16 @@ export interface UseOrgGateReturn {
  * {@link useOrg}.
  *
  * 1. **`bypassed`** — `isBypassed` is true; the gate is inactive.
- * 2. **`loading`** — the initial org list fetch is in flight.
- * 3. **`error`** — the org fetch failed; `message` carries the reason.
+ * 2. **`loading`** — the org list fetch is in flight, unless it is a
+ *    refresh that leaves the person where they are.
+ * 3. **`error`** — the org fetch failed with no list to show; `message`
+ *    carries the reason.
  * 4. **`no-orgs`** — no organizations exist; the consumer should show an
  *    onboarding form.
- * 5. **`ready`** — at least one org exists; render the app.
+ * 5. **`ready`** — at least one org exists; render the app. A refresh that
+ *    leaves the person where they are keeps the gate ready, so the app under
+ *    it keeps what is being typed. So does that refresh failing: the list
+ *    still stands, and `OrgSwitcher` shows the failure.
  *
  * A pure derivation, deliberately: the organization list is final by the
  * time this hook runs. Where a server creates an organization on first
@@ -119,7 +124,7 @@ export function useOrgGate(options: UseOrgGateOptions): UseOrgGateReturn {
     state = { status: "bypassed" };
   } else if (isLoading) {
     state = { status: "loading" };
-  } else if (error) {
+  } else if (error && orgs.length === 0) {
     state = { status: "error", message: error, error: errorCause ?? new Error(error) };
   } else if (orgs.length === 0) {
     state = { status: "no-orgs" };

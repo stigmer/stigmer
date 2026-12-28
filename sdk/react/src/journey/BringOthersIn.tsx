@@ -179,7 +179,7 @@ export function BringOthersIn({
         </Notice>
       ) : (
         <div className="stg:flex stg:flex-col stg:gap-4">
-          {singleOrg === false && <NameYourOrganization key={orgId} orgId={orgId} onRenamed={() => orgContext?.refresh(orgId)} />}
+          {singleOrg === false && <NameYourOrganization key={orgId} orgId={orgId} onRenamed={() => orgContext?.refresh()} />}
           <InviteYourTeam orgId={orgId} buildInviteUrl={buildInviteUrl} consoleUrl={consoleUrl} membersHref={membersHref} renderLink={renderLink} />
           <WhosHere
             orgId={orgId}

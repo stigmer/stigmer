@@ -38,9 +38,18 @@ export interface OrgContextValue {
    * load while the person can still read it.
    */
   readonly setActiveOrg: (org: Organization) => void;
-  /** True during the initial fetch of organizations. */
+  /**
+   * True while a fetch that starts over is in flight: the first one, one
+   * for a new client, one after a failure that left no organizations, and
+   * one that moves the person to another organization. A {@link refresh}
+   * that leaves them where they are runs with this false.
+   */
   readonly isLoading: boolean;
-  /** Non-null when the fetch failed. */
+  /**
+   * Non-null when the last fetch failed. `orgs` and `activeOrg` are then
+   * empty, unless the fetch was a {@link refresh} that leaves the person
+   * where they are: they keep what they held.
+   */
   readonly error: string | null;
   /** The caught error when the fetch failed (its kind says why), beside {@link error}'s words. */
   readonly errorCause: Error | null;
@@ -51,6 +60,12 @@ export interface OrgContextValue {
    * names — by id or by slug — is selected after the fetch completes
    * (useful after creating or renaming an organization), read from the
    * server when it is not one of `orgs`, as a remembered one is.
+   *
+   * With no `target`, or with the active organization as the target, the
+   * person stays where they are: the list they see stands until the new one
+   * arrives, and an organization they switch to meanwhile stays active. Only
+   * when they can no longer open the active organization does the fetch start
+   * over, to move them to another.
    */
   readonly refresh: (target?: string) => void;
 }
@@ -182,6 +197,16 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   const fetchIdRef = useRef(0);
 
+  // The active organization as a fetch reads it, a ref so that switching is
+  // not a reason to fetch again. None while a fetch starts over: nothing is
+  // left standing then, and what a former client read may be another
+  // person's.
+  const activeOrgRef = useRef<Organization | null>(null);
+  const select = useCallback((org: Organization | null) => {
+    activeOrgRef.current = org;
+    setActiveOrgState(org);
+  }, []);
+
   // An organization outside the person's list, read by reference: the
   // answer, or undefined when the server refuses it (not found also
   // answers an organization being deleted). Any other failure throws.
@@ -197,10 +222,17 @@ export function OrgProvider({ children }: { children: ReactNode }) {
     [stigmer],
   );
 
+  // `staying` is the organization the person is in and stays in: the fetch
+  // then runs behind the page. Without it the fetch starts over, and a gate
+  // shows its loading or error screen in the page's place, so what was being
+  // typed there is gone (stigmer#3691).
   const load = useCallback(
-    async (target?: string) => {
+    async (target?: string, staying?: Organization) => {
       const fetchId = ++fetchIdRef.current;
-      setIsLoading(true);
+      if (!staying) {
+        activeOrgRef.current = null;
+        setIsLoading(true);
+      }
       setError(null);
       setErrorCause(null);
 
@@ -217,11 +249,13 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
         if (entries.length === 0) {
           setOrgs(entries);
-          setActiveOrgState(null);
+          select(null);
           return;
         }
 
-        const preferred = target ?? readPersistedOrgId();
+        const preferred = staying
+          ? staying.metadata?.id
+          : (target ?? readPersistedOrgId());
         let restored = preferred ? findOrgByRef(entries, preferred) : undefined;
         if (!restored && preferred) {
           const opened = await readOpenedOrg(preferred);
@@ -234,9 +268,22 @@ export function OrgProvider({ children }: { children: ReactNode }) {
             : undefined;
         }
 
+        if (staying) {
+          // Switched while this was in flight: that choice stands.
+          if (activeOrgRef.current !== staying) {
+            setOrgs(entries);
+            return;
+          }
+          // They can no longer open it, so they move, and a move starts over.
+          if (!restored) {
+            load();
+            return;
+          }
+        }
+
         const selected = restored ?? entries[0];
         setOrgs(entries);
-        setActiveOrgState(selected);
+        select(selected);
         if (selected.metadata?.id) {
           persistOrgId(selected.metadata.id);
         }
@@ -247,27 +294,47 @@ export function OrgProvider({ children }: { children: ReactNode }) {
           err instanceof Error ? err.message : "Failed to load organizations";
         setError(message);
         setErrorCause(err instanceof Error ? err : new Error(message));
+        if (staying) return;
         setOrgs([]);
-        setActiveOrgState(null);
+        select(null);
       } finally {
         if (fetchId === fetchIdRef.current) {
           setIsLoading(false);
         }
       }
     },
-    [stigmer, readOpenedOrg],
+    [stigmer, readOpenedOrg, select],
   );
 
+  // A new client may act for another person, so it starts over, as every
+  // read keyed on the client does (`useFetch`).
   useEffect(() => {
     load();
   }, [load]);
 
-  const setActiveOrg = useCallback((org: Organization) => {
-    setActiveOrgState(org);
-    if (org.metadata?.id) {
-      persistOrgId(org.metadata.id);
-    }
-  }, []);
+  const refresh = useCallback(
+    (target?: string) => {
+      const active = activeOrgRef.current;
+      const stays =
+        active !== null &&
+        (target === undefined || findOrgByRef([active], target) !== undefined);
+      load(target, stays ? active : undefined);
+    },
+    [load],
+  );
+
+  // Takes no target of its own: a button hands its click to `retry`.
+  const retry = useCallback(() => refresh(), [refresh]);
+
+  const setActiveOrg = useCallback(
+    (org: Organization) => {
+      select(org);
+      if (org.metadata?.id) {
+        persistOrgId(org.metadata.id);
+      }
+    },
+    [select],
+  );
 
   // Org-switch invariant: view state cached under one org context must not
   // survive into another. Covers every path that changes the active org
@@ -294,10 +361,10 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       isLoading,
       error,
       errorCause,
-      retry: load,
-      refresh: load,
+      retry,
+      refresh,
     }),
-    [orgs, activeOrg, setActiveOrg, isLoading, error, errorCause, load],
+    [orgs, activeOrg, setActiveOrg, isLoading, error, errorCause, retry, refresh],
   );
 
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;

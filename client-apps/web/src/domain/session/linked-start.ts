@@ -5,12 +5,12 @@
  * once the launcher cleans the address (stigmer#3666).
  *
  * The launcher reads the link once and replaces the address with `/`. When
- * something above it mounts it again (a provider reloading behind its
- * loading screen, stigmer#3691), the address has nothing left to read, and
- * a launcher that held the link only in its own state opened a
- * conversation with the default assistant, with nothing on screen to say
- * so. The cleaning `replaceState` writes the link into that entry's state
- * instead, so a launcher mounted again on the same entry reads it back.
+ * it is mounted again on that entry (the person comes back to it, or
+ * something above it reloads), the address has nothing left to read, and a
+ * launcher that held the link only in its own state opened a conversation
+ * with the default assistant, with nothing on screen to say so. The
+ * cleaning `replaceState` writes the link into that entry's state instead,
+ * so a launcher mounted again on the same entry reads it back.
  *
  * Kept on the entry, it belongs to that one arrival: New session and every
  * other link push an entry of their own, which carries nothing or its own

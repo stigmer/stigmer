@@ -7,7 +7,9 @@
 // transport over a stubbed fetch, not a mocked client:
 //
 //   1. Every call carries the live access token as a bearer, and after the
-//      token changes (a silent renewal) the next call carries the new one.
+//      token changes (a silent renewal) the next call carries the new one,
+//      from the same client: a new one would make all that is built on it
+//      ask again (stigmer#3691).
 //   2. A call the server rejects as UNAUTHENTICATED (gRPC code 16) calls the
 //      session's `logout`, so an expired or revoked session never leaves the
 //      visitor on a console that fails every request.
@@ -147,15 +149,12 @@ describe("StigmerTransportBridge", () => {
     rerender(bridge());
     seen = [];
 
-    // The rebuilt client re-runs the deployment-mode probe, and a direct call
-    // follows it: every call after the renewal carries the new token.
-    const latest = provider.clients.at(-1);
-    expect(latest).toBeDefined();
-    await (latest as Stigmer).platform.getServerInfo().catch(() => {});
-    expect(seen.length).toBeGreaterThan(0);
-    expect(new Set(seen.map((call) => call.authorization))).toEqual(
-      new Set(["Bearer token-2"]),
-    );
+    expect(new Set(provider.clients).size).toBe(1);
+    await (provider.clients[0] as Stigmer).platform
+      .getServerInfo()
+      .catch(() => {});
+    // The deployment-mode probe is not run again: this call is the only one.
+    expect(seen.map((call) => call.authorization)).toEqual(["Bearer token-2"]);
   });
 
   it("sends no Authorization header when the session has no token", async () => {

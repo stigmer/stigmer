@@ -67,6 +67,12 @@ describe("useOrgGate is a derivation, not a state machine", () => {
     expect(result.current.state.status === "error" && result.current.state.error).toBe(cause);
   });
 
+  it("a failed fetch that left the list standing is ready, since the app under the gate still works", () => {
+    mocks.org = orgContext({ orgs: [acme], error: "boom" });
+    const { result } = renderHook(() => useOrgGate({ isBypassed: false }));
+    expect(result.current.state).toEqual({ status: "ready" });
+  });
+
   it("at least one organization is ready", () => {
     mocks.org = orgContext({ orgs: [acme] });
     const { result } = renderHook(() => useOrgGate({ isBypassed: false }));

@@ -12,7 +12,8 @@
  * change to the new slug within them. A rename lands once: the Rename action
  * stays disabled until the panel shows the renamed slug. A save or a rename
  * inside an OrgProvider refreshes its organizations once, keeps the active
- * one selected, and lists the renamed one by its new slug. The organization
+ * one selected (the one the person switched to while it was on its way, if
+ * they did), and lists the renamed one by its new slug. The organization
  * id's Copy action writes the id to the clipboard and reads "Copied".
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
@@ -496,13 +497,16 @@ describe("OrgProfilePanel rename", () => {
       metadata: { id: GLOBEX_ID, name: "Globex", slug: "globex" },
     });
 
-    /** Names the provider's active organization and every slug it lists. */
+    /** Names the provider's active organization and every slug it lists, and switches to Globex. */
     function ProviderProbe() {
-      const { activeOrg, orgs } = useOrg();
+      const { activeOrg, orgs, setActiveOrg } = useOrg();
       return (
-        <p data-testid="provider">
-          {`${activeOrg?.metadata?.slug ?? ""}:${orgs.map((o) => o.metadata?.slug).join(",")}`}
-        </p>
+        <>
+          <p data-testid="provider">
+            {`${activeOrg?.metadata?.slug ?? ""}:${orgs.map((o) => o.metadata?.slug).join(",")}`}
+          </p>
+          <button onClick={() => setActiveOrg(GLOBEX)}>Switch to Globex</button>
+        </>
       );
     }
 
@@ -510,7 +514,7 @@ describe("OrgProfilePanel rename", () => {
       metadata: { id: GLOBEX_ID, name: "Globex", slug: "globex-labs" },
     });
 
-    function renderInProvider(panelOrg: string, panel?: "section") {
+    function renderInProvider(panelOrg: string, panel?: "section", update = vi.fn(async () => ORG)) {
       // The person's organizations before the rename, then after it: the
       // renamed one by its new slug.
       const listMine = vi
@@ -520,7 +524,7 @@ describe("OrgProfilePanel rename", () => {
       const client = {
         organization: {
           get: vi.fn(async () => (panelOrg === ACME_ID ? ORG : GLOBEX)),
-          update: vi.fn(async () => ORG),
+          update,
           rename: vi.fn(async () => (panelOrg === ACME_ID ? RENAMED : GLOBEX_RENAMED)),
           listMine,
           // The section's child-organization list: an organization with none.
@@ -564,7 +568,7 @@ describe("OrgProfilePanel rename", () => {
     it("keeps the active organization selected when it renames another, and lists that one by its new slug", async () => {
       const { listMine } = renderInProvider(GLOBEX_ID);
       await waitFor(() => expect(screen.getByTestId("provider").textContent).toBe("acme:acme,globex"));
-      // Another tab remembers Globex; this one keeps Acme, by naming it.
+      // Another tab remembers Globex; this one stays in Acme.
       localStorage.setItem("stigmer:activeOrg", GLOBEX_ID);
 
       await renameTo("globex-labs", "globex");
@@ -600,6 +604,25 @@ describe("OrgProfilePanel rename", () => {
       await waitFor(() => expect(listMine).toHaveBeenCalledTimes(2));
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(listMine).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves the person in the organization they switched to while a save was on its way", async () => {
+      let saved: (org: Organization) => void = () => undefined;
+      const update = vi.fn(() => new Promise<Organization>((resolve) => (saved = resolve)));
+      const { listMine } = renderInProvider(ACME_ID, undefined, update);
+      const name = await screen.findByLabelText("Name");
+      await waitFor(() => expect(name).toHaveProperty("value", "Acme Corp"));
+      fireEvent.change(name, { target: { value: "Acme Corporation" } });
+      fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+      await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+      fireEvent.click(screen.getByRole("button", { name: "Switch to Globex" }));
+      saved(ORG);
+
+      await waitFor(() => expect(listMine).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(screen.getByTestId("provider").textContent).toBe("globex:acme-labs,globex"),
+      );
     });
   });
 
