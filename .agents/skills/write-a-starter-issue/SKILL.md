@@ -163,9 +163,11 @@ says.
 
 - **Their pull request stalls**: when a review asked for changes and seven days
   pass with no push and no reply, say on the pull request what still holds it up
-  and that the issue is freed in four days without word. After four days with no
-  answer, remove the assignee, say the issue is free again, and close the pull
-  request kindly, saying they can reopen it with the push.
+  and that the issue is freed in four days without word, in your own words but
+  keeping "we'll free #" and the issue's number ("with no word in four days
+  we'll free #4101"): that is how the nudge is recognised later. After four days
+  with no answer, remove the assignee, say the issue is free again, and close
+  the pull request kindly, saying they can reopen it with the push.
 
 The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
