@@ -163,11 +163,11 @@ export class RunnerAuthService {
 
   /**
    * Key via the shared ladder (env var → key file →
-   * auto-generate). Errors only on unusable explicit configuration; the
-   * composition root maps that to the BOOT-FATAL posture: a server that
-   * cannot mint runner tokens would hand every execution redaction markers
-   * instead of its secrets — the silent-junk failure the encryption work
-   * (stigmer#405) made fail-loud.
+   * auto-generate). Errors only on unusable explicit configuration or a
+   * refused key file; the composition root maps that to the BOOT-FATAL
+   * posture: a server that cannot mint runner tokens would hand every
+   * execution redaction markers instead of its secrets — the silent-junk
+   * failure the encryption work (stigmer#405) made fail-loud.
    */
   static fromEnv(options: KeyLoaderOptions = {}): RunnerAuthService {
     const key = getOrCreateNamedKey(

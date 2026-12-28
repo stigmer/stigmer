@@ -4,11 +4,11 @@
  * minted while it is live and nothing else: no expiry, a malformed or past
  * one, no signature, a signature of the wrong length or over different
  * fields, and another key's. Also pins where the key comes from: the env
- * var, else the key file it persists at 0600 on first use; and that a
- * composition with no local store reads and writes no key file and refuses
- * every link.
+ * var, else the key file it persists at 0600 on first use, which is replaced
+ * once when a volume mount loosened its mode; and that a composition with no
+ * local store reads and writes no key file and refuses every link.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -138,5 +138,17 @@ describe("loadDownloadUrlSigner", () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
     const second = loadDownloadUrlSigner({ env: {}, homeDir: home });
     expect(second.verify(KEY, params(first.signedQuery(KEY, 60_000, "")))).toBe(true);
+  });
+
+  it.skipIf(process.platform === "win32")("replaces a key file whose mode a volume mount loosened, then keeps the new one", () => {
+    const load = () => loadDownloadUrlSigner({ env: {}, homeDir: home });
+    const before = params(load().signedQuery(KEY, 60_000, ""));
+    const file = path.join(home, ".stigmer", DOWNLOAD_URL_KEY_FILE_NAME);
+    chmodSync(file, 0o660);
+
+    const replaced = load();
+    expect(replaced.verify(KEY, before)).toBe(false);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(load().verify(KEY, params(replaced.signedQuery(KEY, 60_000, "")))).toBe(true);
   });
 });

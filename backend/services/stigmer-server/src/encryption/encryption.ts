@@ -161,7 +161,8 @@ export class SecretService {
    * A v1-only facade with the key from the
    * shared ladder (env var → key file → auto-generate). Throws only on
    * unusable explicit configuration; the composition root maps that to
-   * the WARN-degrade posture.
+   * the WARN-degrade posture. A refused key file throws too, and stops
+   * the boot.
    */
   static fromEnv(options: KeyLoaderOptions = {}): SecretService {
     const key = getOrCreateNamedKey(

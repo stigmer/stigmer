@@ -553,6 +553,16 @@ it in its data, as `download-url.key` beside its other key files. It has no
 backup story. Replacing or losing it only stops the links already handed out,
 and clients request new ones.
 
+Each of the other three keys you leave unset is a file there too:
+`encryption.key`, `runner-token.key` and `platform-token.key`. The server makes
+each file once and never replaces it. When a copy or a restored backup leaves
+one of them cut short, with a mode other than `0600`, or unreadable to the
+server, the server doesn't start, and its log names the file and what mends it.
+Where the mode doesn't stay `0600`, as in a Windows folder mounted into Docker
+or on a Kubernetes volume with an `fsGroup`, set the key's variable to the
+file's bytes in Base64, on one line. To give a key up, move its file away: the
+next start makes a new one, and what the old key protected is lost.
+
 ## Load test it
 
 Before your team relies on the stack, check what happens when many people start

@@ -19,6 +19,13 @@
  * outstanding, the platform-token key's posture, so it has no backup
  * story. It is never the runner-token key: one key for two protocols would
  * let a rotation of either silently void the other.
+ *
+ * It is also the one key whose unusable file is replaced, where the ladder
+ * refuses every other's. The operator mounts the server's volume with an
+ * fsGroup, which adds group bits to the file at every mount, and sets no
+ * variable for this key (deploy/operator/internal/render), so refusing the
+ * file would stop an install without a bucket the first time its pod is
+ * replaced.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
@@ -141,11 +148,10 @@ export function loadDownloadUrlSigner(
   options: KeyLoaderOptions = {},
 ): DownloadUrlSigner {
   return new DownloadUrlSigner(
-    getOrCreateNamedKey(
-      DOWNLOAD_URL_KEY_ENV_VAR,
-      DOWNLOAD_URL_KEY_FILE_NAME,
-      options,
-    ),
+    getOrCreateNamedKey(DOWNLOAD_URL_KEY_ENV_VAR, DOWNLOAD_URL_KEY_FILE_NAME, {
+      ...options,
+      unusableFile: "replace",
+    }),
   );
 }
 
