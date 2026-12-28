@@ -34,6 +34,12 @@ and the Agent calls the `get_ledger` tool to read their ledger. The tool call
 appears in the Session with its name and result. The Agent then works from the
 customer's real numbers instead of guessing.
 
+A tool can return an image, such as a browser's screenshot of a page. On the
+Stigmer harness the model sees it as an image, and it goes on seeing the newest
+ones: up to 10 of them and 4 MB together, each up to 3 MB and 8,000 pixels a
+side. When an image isn't shown, the Agent reads why, and it can open an older
+one again.
+
 ## Built-in web fetch
 
 Not every capability needs an MCP server. An Agent on the Stigmer harness can

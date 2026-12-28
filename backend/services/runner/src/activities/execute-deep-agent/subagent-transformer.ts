@@ -88,6 +88,7 @@ import { createWebFetchTool, type GuardPosture } from "../../tools/index.js";
 import { withSubAgentSpan } from "../../middleware/otel-spans.js";
 import { createCompactionMiddleware } from "../../middleware/compaction.js";
 import { buildSubAgentMiddleware } from "./subagent-wiring.js";
+import { createImageRefMiddleware } from "./image-ref-middleware.js";
 import { SubAgentGate } from "../../shared/subagent-gate.js";
 import type { SkillMetadata } from "../../shared/skill-resolver.js";
 import type { PluginSubagent } from "../../shared/blueprint-resolver.js";
@@ -656,6 +657,8 @@ export async function compileSubagents(
         tools: spec.tools.length > 0 ? spec.tools : undefined,
         // The summarizer replaces deepagents' own by name, over this
         // sub-agent's backend and on its own model (`middleware/compaction.ts`).
+        // The images its tools returned are sent last, innermost of Stigmer's
+        // as on the parent (`image-ref-middleware.ts`).
         middleware: [createCompactionMiddleware({ backend }), ...buildSubAgentMiddleware({
           costAdvisory: opts.costAdvisory,
           ...(opts.turnBoundary ? { turnBoundary: opts.turnBoundary } : {}),
@@ -675,7 +678,7 @@ export async function compileSubagents(
           // `execute`, a call to it is refused as unbound (`unbound-tool.ts`).
           runsCommands: isSandboxBackend(backend),
           toolNames: spec.tools.map((tool) => tool.name),
-        })] as unknown[],
+        }), createImageRefMiddleware({ backend })] as unknown[],
         backend,
         // Enforced inside this graph's own filesystem tools — and inherited by
         // any spec-style sub-agent deepagents auto-injects one level deeper.

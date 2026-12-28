@@ -100,10 +100,11 @@ export interface ToolTruncationConfig {
   /** The run's `max_tool_result_chars`; a tool deepagents would offload is cut at no more than its threshold (`tool-truncation.ts`). */
   readonly maxChars: number;
   /**
-   * The graph's file backend. A long result is kept whole through it only
-   * when it routes the offload root outside the workspace
-   * (`platform-route.ts` `routesOffloads`); otherwise, or absent, the result
-   * is cut with nothing kept.
+   * The graph's file backend. A long result is kept whole through it, and
+   * so is every image a tool returns (`tool-images.ts`), only when it routes
+   * the offload root outside the workspace (`platform-route.ts`
+   * `routesOffloads`); otherwise, or absent, the result is cut with nothing
+   * kept.
    */
   readonly backend?: AnyBackendProtocol;
   readonly onTruncation?: (toolName: string, charsTruncated: number) => void;

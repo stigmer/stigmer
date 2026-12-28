@@ -16,7 +16,7 @@ import { createServer, type IncomingMessage, type Server as HttpServer, type Ser
 import type { AddressInfo } from "node:net";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { CallToolRequestSchema, ListToolsRequestSchema, type Tool } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult, type Tool } from "@modelcontextprotocol/sdk/types.js";
 
 /** One request as the server received it. */
 export interface HttpMcpRequest {
@@ -24,8 +24,8 @@ export interface HttpMcpRequest {
   readonly headers: Readonly<Record<string, string | string[] | undefined>>;
 }
 
-/** What a scenario's server answers a call with: its text. */
-export type HttpMcpCall = (tool: string, args: Record<string, unknown>) => Promise<string>;
+/** What a scenario's server answers a call with: its text, or its content blocks. */
+export type HttpMcpCall = (tool: string, args: Record<string, unknown>) => Promise<string | CallToolResult["content"]>;
 
 export class HttpMcpServer {
   readonly requests: HttpMcpRequest[] = [];
@@ -70,7 +70,8 @@ export class HttpMcpServer {
       server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const args = (request.params.arguments ?? {}) as Record<string, unknown>;
         this.calls.push({ tool: request.params.name, args });
-        return { content: [{ type: "text", text: await this.call(request.params.name, args) }] };
+        const answer = await this.call(request.params.name, args);
+        return { content: typeof answer === "string" ? [{ type: "text", text: answer }] : answer };
       });
       await server.connect(created);
       transport = created;

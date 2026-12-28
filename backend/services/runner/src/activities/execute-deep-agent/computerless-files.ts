@@ -335,13 +335,8 @@ export class SetAsideBackend extends StoreContentBackend {
   }
 
   override async write(filePath: string, content = ""): Promise<WriteResult> {
-    try {
-      const key = await this.offloads.put(Buffer.from(content, "utf8"));
-      const kept = await this.state.write(keyPathOf(this.prefix, filePath), `${key}\n${bytesOf(content)}`);
-      return kept.error !== undefined ? { error: kept.error } : { path: filePath };
-    } catch (err) {
-      return { error: `Error: the result could not be set aside: ${err instanceof Error ? err.message : String(err)}` };
-    }
+    const refused = await this.setAside(filePath, Buffer.from(content, "utf8"));
+    return refused === undefined ? { path: filePath } : { error: refused };
   }
 
   override async edit(filePath: string): Promise<EditResult> {
@@ -352,8 +347,27 @@ export class SetAsideBackend extends StoreContentBackend {
     return { error: `Error: '${this.platformPath(filePath)}' is set aside from the conversation and stays` };
   }
 
-  override uploadFiles(files: Array<[string, Uint8Array]>): FileUploadResponse[] {
-    return files.map(([path]) => ({ path, error: "permission_denied" }));
+  override async uploadFiles(files: Array<[string, Uint8Array]>): Promise<FileUploadResponse[]> {
+    const responses: FileUploadResponse[] = [];
+    for (const [path, bytes] of files) {
+      const refused = await this.setAside(path, bytes);
+      // The protocol's answer is a fixed code, so the reason goes to the log.
+      if (refused !== undefined) console.warn(`[set-aside] ${this.platformPath(path)}: ${refused}`);
+      responses.push({ path, error: refused === undefined ? null : "permission_denied" });
+    }
+    return responses;
+  }
+
+  /** Store `bytes` and keep their key under `filePath`; the refusal's sentence, or `undefined` once kept. */
+  private async setAside(filePath: string, bytes: Uint8Array): Promise<string | undefined> {
+    try {
+      const key = await this.offloads.put(bytes);
+      // Uploaded, not written: a write goes by the name's extension, and would decode the key of an image as base64.
+      const [kept] = this.state.uploadFiles([[keyPathOf(this.prefix, filePath), Buffer.from(`${key}\n${bytes.length}`, "utf8")]]);
+      return kept?.error ?? undefined;
+    } catch (err) {
+      return `Error: the result could not be set aside: ${err instanceof Error ? err.message : String(err)}`;
+    }
   }
 }
 
@@ -372,19 +386,12 @@ function setAsideSource(prefix: string, offloads: TurnOffloads, state: StateBack
   const folder = prefix.slice(1, -1);
   const keysDir = `${OFFLOAD_KEYS_ROOT}${folder}/`;
   const entries = async (): Promise<ReadonlyMap<string, { readonly key: string; readonly size: number }>> => {
-    const kept = await Promise.all(
-      ((await state.glob("**", keysDir)).files ?? []).map(async (file) => ({
-        path: `${folder}/${file.path.slice(keysDir.length)}`,
-        content: (await state.readRaw(file.path)).data?.content,
-      })),
-    );
+    const kept = state.downloadFiles(((await state.glob("**", keysDir)).files ?? []).map((file) => file.path));
     return new Map(
-      kept
-        .filter((entry): entry is { readonly path: string; readonly content: string } => typeof entry.content === "string")
-        .map((entry) => {
-          const [key = "", size = "0"] = entry.content.split("\n");
-          return [entry.path, { key, size: Number(size) }];
-        }),
+      kept.map(({ path, content }) => {
+        const [key = "", size = "0"] = Buffer.from(content ?? []).toString("utf8").split("\n");
+        return [`${folder}/${path.slice(keysDir.length)}`, { key, size: Number(size) }];
+      }),
     );
   };
   return {

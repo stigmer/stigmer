@@ -115,7 +115,7 @@ export interface ToolOutputOffloadContext {
   readonly maxInlineFileBytes?: number;
 }
 
-interface ImagePayload {
+export interface ImagePayload {
   readonly base64: string;
   readonly mimeType: string;
 }
@@ -159,7 +159,7 @@ function allToolCalls(rows: TurnRows): ToolCall[] {
   return out;
 }
 
-function extFromMime(mimeType: string): string {
+export function extFromMime(mimeType: string): string {
   switch (mimeType) {
     case "image/png": return "png";
     case "image/jpeg": return "jpg";
@@ -234,8 +234,11 @@ function imageFromData(data: unknown, mime: unknown): ImagePayload | null {
  *
  * Returns null when no image marker is present, leaving the recursive walk to
  * keep searching siblings/children.
+ *
+ * Also what the Stigmer harness takes for an image in a tool's result
+ * (`middleware/tool-images.ts`), so the person's row and the model agree.
  */
-function imageFromBlock(obj: Record<string, unknown>): ImagePayload | null {
+export function imageFromBlock(obj: Record<string, unknown>): ImagePayload | null {
   // Nested shape: the image rides under an `image` object. A result delivered
   // already-serialized (a string) reaches no normalizer, so detection must
   // recognize this shape directly.

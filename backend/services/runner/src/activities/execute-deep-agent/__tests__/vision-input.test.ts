@@ -246,7 +246,7 @@ describe("a conversation's images ride the thread as pointers", () => {
       model: new CapturingModel(script, captured),
       checkpointer: checkpointer as never,
       backend,
-      middleware: [createImageRefMiddleware({ sessionId: SESSION })],
+      middleware: [createImageRefMiddleware({ sessionId: SESSION, backend })],
     } as Parameters<typeof createDeepAgent>[0]);
     const langgraphConfig = { configurable: { thread_id: THREAD }, recursionLimit: 20 };
     const input = turnInputFixture({

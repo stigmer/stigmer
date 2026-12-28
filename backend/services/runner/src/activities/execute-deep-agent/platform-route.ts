@@ -56,8 +56,9 @@
  * them too (`platform-dir.ts`); through the workspace backend they were
  * top-level directories of the person's tree. The runner keeps a long tool
  * result under the first root too, by the same name, through the same route
- * (`middleware/tool-truncation.ts`, which writes only through a backend
- * {@link routesOffloads} admits). Routed, they bypass the CAS
+ * (`middleware/tool-truncation.ts`), and every image a tool returns
+ * (`middleware/tool-images.ts`); both write only through a backend
+ * {@link routesOffloads} admits. Routed, they bypass the CAS
  * observer and live outside the work tree, as the outputs folder does. The two roots are left out of the root listing, as
  * an empty route is: deepagents names them to the model itself. A
  * repository's own real directory of either name is behind the route and
@@ -420,11 +421,12 @@ export class PlatformRoutedBackend extends CompositeBackend {
  * in the session's offload directory, never the workspace: true only for a
  * routed backend holding that route, which both of {@link mountPlatformRoute}'s
  * constructions pass. The runner's own keeping of long tool results
- * (`middleware/tool-truncation.ts`) writes through a backend only when this
+ * (`middleware/tool-truncation.ts`) and of the images tools return
+ * (`middleware/tool-images.ts`) writes through a backend only when this
  * holds; the class alone does not prove the route, since `offloads` defaults
  * to none.
  */
-export function routesOffloads(backend: AnyBackendProtocol): boolean {
+export function routesOffloads(backend: AnyBackendProtocol): backend is PlatformRoutedBackend {
   return backend instanceof PlatformRoutedBackend && backend.routesToolResults;
 }
 
