@@ -18,23 +18,29 @@
  * call reaches the mock on the platform's Google path, the wire the cloud's
  * lane serves.
  *
+ * A second turn calls a tool twice in one reply. The mock streams each call
+ * in a frame of its own, as Google does, and both run, each with its own
+ * arguments (`shared/google-transport.ts` says what the client would do).
+ *
  * No golden: the scripted-model arms own the status shape; this one asserts
  * the provider-facing facts.
  */
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 
 vi.mock("../../../../client/stigmer-client.js", async () =>
   (await import("../../../../__test-utils__/hermetic-activity.js")).hermeticStigmerClientModule(),
 );
 
-import { anthropicText, anthropicToolUse, MockLlmProxy } from "@stigmer/test-support/mock-llm";
+import { anthropicText, anthropicToolUse, anthropicToolUses, MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { mockThoughtSignature, readGeminiRequest } from "@stigmer/test-support/llm-wire";
 
 import { createHermeticEnvironment, type HermeticEnvironment } from "../../../../__test-utils__/hermetic-activity.js";
 import { stubRegistryFetch } from "../../../../__test-utils__/model-registry-fixture.js";
-import { beginLiveDeepAgentScenario, deepAgentExecutionRecord, runDeepAgentTurn, type ActivityFactory } from "../../__test-utils__/hermetic-deep-agent.js";
+import { beginLiveDeepAgentScenario, deepAgentExecutionRecord, runDeepAgentTurn, sessionWorkspaceDir, type ActivityFactory } from "../../__test-utils__/hermetic-deep-agent.js";
 import { AgentProxy } from "../../../../agent-proxy/server.js";
 import { ApprovalAction, ToolCallStatus } from "../../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
 
@@ -70,8 +76,9 @@ describe("ExecuteDeepAgent hermetic — a Gemini turn with two tool calls and an
     registry = stubRegistryFetch({ live: true });
   });
 
+  afterEach(() => proxy?.close());
+
   afterAll(async () => {
-    await proxy?.close();
     registry.restore();
     env.dispose();
     await mock.close();
@@ -122,5 +129,29 @@ describe("ExecuteDeepAgent hermetic — a Gemini turn with two tool calls and an
     expect(lastCalls, "both calls went back signed after the resume").toEqual([mockThoughtSignature("call_todos"), mockThoughtSignature("call_execute")]);
     expect(final.streamingUsage?.inputTokens).toBeGreaterThan(0n);
     expect(final.streamingUsage?.outputTokens).toBeGreaterThan(0n);
+  });
+
+  it("runs both calls of one reply, each with its own arguments", async () => {
+    mock
+      .enqueue(
+        anthropicToolUses([
+          { toolCallId: "call_first", toolName: "write_file", toolInput: { file_path: "/first.txt", content: "one" } },
+          { toolCallId: "call_second", toolName: "write_file", toolInput: { file_path: "/second.txt", content: "two" } },
+        ]),
+      )
+      .enqueue(anthropicText("Both files are written."));
+    const record = deepAgentExecutionRecord({ message: "Write first.txt and second.txt.", modelName: MODEL });
+    const scenario = beginLiveDeepAgentScenario({ env, record, config: { proxyEndpoint: mock.url(), stigmerTokenRef: { current: RUN_TOKEN } } });
+    proxy = await AgentProxy.start(scenario.config);
+
+    await runDeepAgentTurn(scenario, { activityFactory: behindProxy(proxy) });
+
+    expect(record.persistedPhases.at(-1), record.lastFullStatus?.error ?? "").toBe(RunPhase.RUN_COMPLETED);
+    expect(record.toolCalls().map((tc) => tc.args)).toEqual([
+      { file_path: "/first.txt", content: "one" },
+      { file_path: "/second.txt", content: "two" },
+    ]);
+    const written = (name: string) => readFileSync(join(sessionWorkspaceDir(env), name), "utf8");
+    expect([written("first.txt"), written("second.txt")]).toEqual(["one", "two"]);
   });
 });

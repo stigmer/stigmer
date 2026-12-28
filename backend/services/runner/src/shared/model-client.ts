@@ -616,6 +616,9 @@ async function buildGoogle(context: BuildContext): Promise<{ readonly model: Bas
  *    it a Gemini graph would get deepagents' own `general-purpose` sub-agent,
  *    outside the approval gate, and the `delete` tool
  *    (`deepagents-profiles.ts`).
+ *
+ * A fourth is the transport's, since the client's events come too late for
+ * it: a streamed reply's function calls (`google-transport.ts`).
  */
 function stigmerGoogleModelOf(base: typeof import("@langchain/google").ChatGoogle) {
   return class ChatGoogle extends base {
