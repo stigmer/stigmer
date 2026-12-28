@@ -105,6 +105,16 @@ describe("useEvalRunKeys", () => {
       error: null,
     }) as unknown as AgentSetupState;
 
+  it("knows nothing of what the agent needs before it is judged, and says why when it can't be read", () => {
+    setup.state = { status: "resolving", agentRef: REF, error: null } as unknown as AgentSetupState;
+    const { result, rerender } = renderHook(() => useEvalRunKeys(REF, []));
+    expect([result.current.known, result.current.judging, result.current.declares, result.current.unread]).toEqual([false, true, false, null]);
+    const down = new Error("the agent couldn't be read");
+    setup.state = { status: "resolving", agentRef: REF, error: down } as unknown as AgentSetupState;
+    rerender();
+    expect([result.current.known, result.current.judging, result.current.unread]).toEqual([false, false, down]);
+  });
+
   it("keeps what the agent needs, judged with no vault picked, while a pick changes what is missing", () => {
     setup.state = owing(["LEDGER_API_TOKEN", "BANK_CLIENT_SECRET"]);
     const { result, rerender } = renderHook(({ vaults }) => useEvalRunKeys(REF, vaults), { initialProps: { vaults: [] as { org: string; slug: string }[] } });
@@ -114,5 +124,6 @@ describe("useEvalRunKeys", () => {
     expect(result.current.missing).toEqual(["BANK_CLIENT_SECRET"]);
     expect(result.current.needs.map((need) => need.words)).toEqual(["LEDGER_API_TOKEN", "BANK_CLIENT_SECRET"]);
     expect(result.current.declares).toBe(true);
+    expect(result.current.known).toBe(true);
   });
 });

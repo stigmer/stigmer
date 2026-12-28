@@ -304,6 +304,14 @@ describe("evals by version", () => {
     expect(casesNotGradedIn(run)).toBe(0);
   });
 
+  it("counts none for a run that stopped partway: its listing can't tell a case never reached from one not graded", () => {
+    const stopped = agentEvalRunWith([], { id: "r", version: "v", phase: EvalRunPhase.partial, evals: [{ slug: "own", cases: [{ name: "a", score: 1 }, { name: "b", score: 0 }] }] });
+    const side = stopped.status!.evals[0]!.cases[1]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    for (const attempt of side.tries) attempt.state = EvalRunTryState.pending;
+    expect(casesNotGradedIn(asListed(stopped))).toBe(0);
+  });
+
   it("reads an older run's grade over a newer run that didn't grade the case", () => {
     const own = [{ slug: "own", cases: [{ name: "a", score: 1 }] }];
     const newer = agentEvalRunWith([], { id: "newer", version: "v", evals: own });

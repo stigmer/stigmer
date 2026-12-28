@@ -42,6 +42,14 @@ export interface EvalRunKeys {
   readonly needs: readonly EvalRunKeyNeed[];
   /** Whether the answer is still being worked out (the agent and the vaults read). */
   readonly judging: boolean;
+  /**
+   * Whether what the agent's runs need is known: once judged, it stays known
+   * while a new vault pick is judged. Until then nothing may be said of it,
+   * neither that it needs a key nor that it needs none.
+   */
+  readonly known: boolean;
+  /** Why what it needs couldn't be read (the agent, its plugins or the vaults); `null` otherwise. */
+  readonly unread: Error | null;
 }
 
 /** What a setup state owes, or `undefined` while it isn't judged yet. */
@@ -110,16 +118,19 @@ export function useEvalRunKeys(agent: ResourceRef | null, vaults: readonly Resou
   }, [owedKey]);
   // Once known, whether it declares keys holds while a new vault pick is judged,
   // so the row doesn't fold away and back.
-  const [declared, setDeclared] = useState(false);
+  const [declared, setDeclared] = useState<boolean | undefined>(undefined);
   const declaresNow = owed?.declares;
   useEffect(() => {
     if (declaresNow !== undefined) setDeclared(declaresNow);
   }, [declaresNow]);
+  const unread = owed === undefined && setup.state.status === "resolving" ? setup.state.error : null;
   return {
-    declares: declaresNow ?? declared,
+    declares: declaresNow ?? declared ?? false,
     missing: owed?.missing ?? [],
     needs,
     judging: owed === undefined && setup.state.status === "resolving" && setup.state.error === null,
+    known: owed !== undefined || declared !== undefined,
+    unread,
   };
 }
 

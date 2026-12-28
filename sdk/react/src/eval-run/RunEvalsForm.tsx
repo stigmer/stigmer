@@ -125,7 +125,9 @@ export function RunEvalsForm({
     [onAgent, subject.org, subject.slug],
   );
   const keys = useEvalRunKeys(agentRef, vaults);
-  const keysOwed = keys.missing.length > 0;
+  // Until what the agent's runs need is known, nothing is said of its keys and Run waits.
+  const keysUnknown = agentRef !== null && !keys.known;
+  const keysOwed = keys.missing.length > 0 || keysUnknown;
   const knownOrgs = useKnownOrgs();
   const { start, isStarting, error } = useStartEvalRun();
   const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
@@ -402,7 +404,7 @@ export function RunEvalsForm({
       <RunEvalsVaults org={subject.org} value={vaults} onChange={setVaults} heldOf={(vault) => heldWordsOf(vault, keys.needs)} disabled={isStarting} />
     ) : null;
   // Said before Run is pressed, the conversation's own rule: what no picked vault holds, or that every key is held.
-  const keysLine = keysOwed ? (
+  const keysLine = keysUnknown ? null : keysOwed ? (
     <p role="status" className="stg:m-0 stg:text-sm stg:text-status-error">
       {missingKeysWords(keys.missing)}
     </p>
@@ -413,7 +415,13 @@ export function RunEvalsForm({
   ) : null;
   const orgName = knownOrgs?.find((each) => each.metadata?.id === subject.org)?.metadata?.name ?? "";
   const keysHint = `${orgName !== "" ? `${orgName}\u2019s` : "The organization\u2019s"} shared vaults; the first you pick that holds a key wins. My vault isn\u2019t offered: a run of the cases doesn\u2019t read anyone\u2019s own.`;
-  const keysHeld = keysOwed ? `Pick a vault that holds ${keysListWords(keys.missing)} first.` : undefined;
+  const unknownWords =
+    keys.unread !== null ? `What keys this agent needs couldn\u2019t be read: ${keys.unread.message}` : "Reading what keys this agent needs\u2026";
+  const keysHeld = keysUnknown
+    ? unknownWords
+    : keysOwed
+      ? `Pick a vault that holds ${keysListWords(keys.missing)} first.`
+      : undefined;
 
   if (variant === "dialog") {
     // The cases it can count: its own, when picked, and its plugins', when the host knows how many.
@@ -583,7 +591,9 @@ export function RunEvalsForm({
               <OptionLink onClick={() => setOpened(opened === "keys" ? null : "keys")}>
                 {vaults.length === 0 ? "None picked." : `${vaults.length === 1 ? "One vault" : `${vaults.length} vaults`}.`}
               </OptionLink>{" "}
-              <span className="stg:text-muted-foreground">This agent needs no key. Pick shared vaults if a tool of a case asks for one.</span>
+              <span className="stg:text-muted-foreground">
+                {keysUnknown ? unknownWords : "This agent needs no key. Pick shared vaults if a tool of a case asks for one."}
+              </span>
             </OptionRow>
           )}
           <OptionRow label="Extra tools" opened={opened === "tools"} field={toolsField}>

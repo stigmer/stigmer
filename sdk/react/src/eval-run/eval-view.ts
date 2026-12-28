@@ -803,7 +803,6 @@ export function failureReasonOf(failure: string): string {
  */
 const UNNAMED_GRADER = /^grader-\d+: /;
 
-/** "1 try", "3 tries". */
 /** A named check's reason ("Posted before approval: …") follows a full stop; any other, a colon. */
 const NAMED_REASON = /^[A-Z][^:]*: /;
 
@@ -816,6 +815,7 @@ export function afterCount(why: string): string {
   return NAMED_REASON.test(why) ? `. ${why}` : `: ${why}`;
 }
 
+/** "1 try", "3 tries". */
 function triesCount(count: number): string {
   return `${count} ${count === 1 ? "try" : "tries"}`;
 }

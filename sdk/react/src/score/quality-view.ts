@@ -643,28 +643,15 @@ function foldComplete(fold: VersionFold): boolean {
 }
 
 /**
- * Each agent version's latest graded result per case, folded from the
- * agent's eval runs newest first, keeping no run itself (a run carries
- * its tries, which can be large): of its tries, only how many were graded,
- * how many passed, and why the first failed one failed. One case run again updates only that
- * case; a try that was not graded leaves the case's earlier result. Runs
- * that don't measure the version ({@link measuresVersion}) are skipped.
- *
- * A case that is gone stops counting: per source (the agent's own evals,
- * or one plugin), the newest run that listed every case closes the
- * source's case list, and no older run adds a case missing from it, so a
- * deleted case, a renamed case's old name, or a case an unpinned plugin
- * update dropped, falls out once the source is run whole again. A version
- * is complete ({@link VersionEvals.complete}) once a run of every source
- * has been folded and every case it listed has a result: older runs then
- * change nothing, so a reader may stop paging.
- */
-/**
  * How many of a run's cases ran and weren't graded on any try, its own and
- * its plugins' (a case a plugin wasn't picked for, or that didn't run, is
- * not one): the Runs row's "4 cases not graded". Read from the listed run.
+ * its plugins' (a case a plugin wasn't picked for is not one): the Runs
+ * row's "4 cases not graded". Read from the listed run, which holds no
+ * tries, so only for a run that finished whole: one stopped at its cost
+ * limit or cancelled leaves the cases it never reached with no graded try
+ * and no reason, alike in a listing to one that ran and wasn't graded.
  */
 export function casesNotGradedIn(run: EvalRun): number {
+  if (run.status?.phase !== EvalRunPhase.completed) return 0;
   const runId = run.metadata?.id ?? "";
   const own = (run.status?.evals ?? []).map((source) => ({ set: "agent" as const, plugin: "", slug: "", source }));
   const plugins = (run.status?.plugins ?? []).map((source) => ({
@@ -683,6 +670,23 @@ export function casesNotGradedIn(run: EvalRun): number {
   return count;
 }
 
+/**
+ * Each agent version's latest graded result per case, folded from the
+ * agent's eval runs newest first, keeping no run itself (a run carries
+ * its tries, which can be large): of its tries, only how many were graded,
+ * how many passed, and why the first failed one failed. One case run again updates only that
+ * case; a try that was not graded leaves the case's earlier result. Runs
+ * that don't measure the version ({@link measuresVersion}) are skipped.
+ *
+ * A case that is gone stops counting: per source (the agent's own evals,
+ * or one plugin), the newest run that listed every case closes the
+ * source's case list, and no older run adds a case missing from it, so a
+ * deleted case, a renamed case's old name, or a case an unpinned plugin
+ * update dropped, falls out once the source is run whole again. A version
+ * is complete ({@link VersionEvals.complete}) once a run of every source
+ * has been folded and every case it listed has a result: older runs then
+ * change nothing, so a reader may stop paging.
+ */
 export class VersionEvals {
   private readonly versions = new Map<string, VersionFold>();
 

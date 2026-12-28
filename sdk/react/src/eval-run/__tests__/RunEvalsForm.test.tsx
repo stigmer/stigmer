@@ -51,7 +51,7 @@ vi.mock("../../plugin/usePluginList.js", () => ({
 }));
 
 // What the agent's runs need, as the composer's rule judges it over the vaults picked.
-const keysNeed = { declares: false, key: "" };
+const keysNeed = { declares: false, key: "", unread: null as Error | null };
 vi.mock("../useEvalRunKeys.js", async (original) => ({
   ...(await original<typeof import("../useEvalRunKeys.js")>()),
   useEvalRunKeys: (agent: unknown, vaults: readonly unknown[]) => ({
@@ -59,6 +59,8 @@ vi.mock("../useEvalRunKeys.js", async (original) => ({
     missing: agent !== null && keysNeed.key !== "" && vaults.length === 0 ? [keysNeed.key] : [],
     needs: agent !== null && keysNeed.key !== "" ? [{ words: keysNeed.key, key: keysNeed.key }] : [],
     judging: false,
+    known: keysNeed.unread === null,
+    unread: keysNeed.unread,
   }),
 }));
 
@@ -347,6 +349,17 @@ describe("RunEvalsForm in a pop-up", () => {
     await vi.waitFor(() =>
       expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ vaults: [{ org: "org_acme", slug: "ledger-keys" }] })),
     );
+  });
+
+  it("says nothing of keys and holds Run while what the agent needs can't be read", () => {
+    keysNeed.unread = new Error("the agent couldn't be read");
+    renderForm(client(), { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    const run = screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+    expect(run.getAttribute("title")).toBe("What keys this agent needs couldn\u2019t be read: the agent couldn't be read");
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.queryByText(/This agent needs no key/)).toBeNull();
+    keysNeed.unread = null;
   });
 
   it("keeps Keys under More options for an agent that needs none, and sends no vaults unless picked", async () => {
