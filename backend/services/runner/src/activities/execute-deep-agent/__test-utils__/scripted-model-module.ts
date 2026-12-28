@@ -38,6 +38,11 @@
  * apply to hermetic runs (stigmer#3623). An id with a colon of its own would
  * make a three-part name, which deepagents ignores, so the module refuses it.
  *
+ * It also carries the build's callbacks and is on record with the build's
+ * facts (`shared/model-facts.ts`), as the real module's models are: both say
+ * which model a call ran on, and a hermetic sub-agent on its own model is
+ * priced at that model's rates by them (stigmer#1121).
+ *
  * A scenario binds ONE model (every build of every execution gets it) or a
  * RESOLVER over the build's options: production scopes every build to its
  * execution through `headerScope.executionId` (the proxy's attribution
@@ -47,8 +52,10 @@
  * through nothing added for the test.
  */
 
+import { PROVIDER_GCP_GEMINI } from "../../../gen-ai-conventions.js";
 import type { BuildChatModelOptions, BuiltChatModel } from "../../../shared/model-client.js";
 import { stripProviderPrefix, tryInferProvider, type LlmProvider } from "../../../shared/llm-proxy.js";
+import { recordChatModelFacts } from "../../../shared/model-facts.js";
 import type { ScriptedModel } from "./scripted-model.js";
 
 /** Which `ScriptedModel` answers one `buildChatModel` call. */
@@ -102,7 +109,13 @@ export function scriptedModelClientModule(): {
       builds.push(opts);
       const provider = tryInferProvider(opts.modelName) ?? "anthropic";
       const apiModelId = stripProviderPrefix(opts.modelName);
-      return { model: resolve(opts).named(profileNameOf(provider, apiModelId)), provider, apiModelId };
+      const model = resolve(opts).named(profileNameOf(provider, apiModelId), opts.callbacks);
+      recordChatModelFacts(model, {
+        providerName: provider === "google" ? PROVIDER_GCP_GEMINI : provider,
+        requestModel: opts.modelName,
+        responseModel: apiModelId,
+      });
+      return { model, provider, apiModelId };
     },
   };
 }

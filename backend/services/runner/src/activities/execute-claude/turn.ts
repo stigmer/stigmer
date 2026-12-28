@@ -112,14 +112,14 @@ import { isPathCapturable, resolvesIntoGitDirectory } from "../../shared/filerev
 import { declaredServerCount } from "../../shared/mcp-resolver.js";
 import { settleThrown } from "../../shared/stop-kind.js";
 import { modelLaneUrl, modelLanes } from "../../shared/model-lanes.js";
-import { ensureLoaded as ensurePricingLoaded, getModelPricing } from "../../shared/model-pricing.js";
+import { ensureLoaded as ensurePricingLoaded, turnPricing } from "../../shared/model-pricing.js";
 import { getDefaultModel, getRequestProfile, registryIdOf, resolveToApiModelId, type ThinkingProfile } from "../../shared/model-registry.js";
 import { shouldPersistStreamingStatus } from "../../shared/persist-decision.js";
 import { readRootInstructionsWith, renderRepositoryInstructions } from "../../shared/repository-instructions.js";
 import { buildShellEnv } from "../../shared/shell-env.js";
 import { StreamingUpdateScheduler, loadStreamingConfig } from "../../shared/streaming-scheduler.js";
 import { getClaudeInvocationDir, getClaudeTranscriptDir, getPlatformDir } from "../../shared/workspace/platform-dir.js";
-import { agentDefinitionsOf, bridgeServersOf, checkAgentToolLists, subagentSpecsOf, turnAgentsOf, type SubagentSpec, type TurnAgents } from "./agents.js";
+import { agentDefinitionsOf, bridgeServersOf, checkAgentToolLists, subagentModelsOf, subagentSpecsOf, turnAgentsOf, type SubagentSpec, type TurnAgents } from "./agents.js";
 import { engineEnvironment } from "./engine-env.js";
 import { engineOptions, thinkingOf, userMessageOf } from "./engine-options.js";
 import { engineSessionIdOf, runMessageIdOf, sentMessageIdOf } from "./engine-session-id.js";
@@ -520,6 +520,7 @@ async function engineTurn(input: ComputerTurnInput, sink: TurnSink, config: Clau
     });
 
     await ensurePricingLoaded();
+    const pricingOf = turnPricing(model.registryId);
     emitTimingLog("execution_setup", {
       execution_id: input.executionId,
       session_id: input.sessionId,
@@ -544,7 +545,7 @@ async function engineTurn(input: ComputerTurnInput, sink: TurnSink, config: Clau
         feedbackOf: (id) => feedback.sectionOf(id),
         customToolNameOf: (engineName) => customToolOfEngineName(customTools, engineName)?.name,
       }),
-      usage: new ClaudeUsage(getModelPricing(model.registryId), model.registryId),
+      usage: new ClaudeUsage(pricingOf(), model.registryId, subagentModelsOf(agents, definitions, model.apiId, pricingOf)),
       halt: () => {
         halted = true;
       },

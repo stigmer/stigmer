@@ -86,7 +86,8 @@
  *
  * Beside the transcript, {@link usageOf} answers the loop's one
  * non-transcript question about the wire — the usage a
- * `message-finish` carries — so the loop never parses a raw event itself.
+ * `message-finish` carries, and the model it is priced at — so the loop never
+ * parses a raw event itself.
  * What the wire carries that the transcript does not: `lifecycle` and
  * `provider` events, the standalone `usage` event, each event's `seq` and
  * `node`. None of it was ever folded; the recorder keeps the raw event for
@@ -106,6 +107,7 @@ import type { V3ProtocolEvent } from "./v3-event-recorder.js";
 import type { StreamFact, ToolStartedEvent } from "../../harness/transcript/events.js";
 import { resolveApprovalProvenance, type PolicySource } from "../../shared/approval-policy.js";
 import type { DeepAgentGateState } from "./turn-setup.js";
+import type { ModelCalls } from "./model-calls.js";
 import { TOOL_REFUSED_EVENT } from "../../middleware/tool-scope.js";
 import { TOOL_POLICY_EVENT } from "../../middleware/approval-gate.js";
 import { CONTEXT_COMPACTED_EVENT } from "../../middleware/compaction.js";
@@ -378,10 +380,13 @@ function normalizeCustom(event: V3ProtocolEvent): StreamFact[] {
 
 /**
  * The token usage as LangChain's v3 protocol delivers it on a
- * `message-finish`. `input_tokens` already INCLUDES the cache buckets (the
- * Anthropic adapter folds them in); the loop prices over the disjoint parts.
+ * `message-finish`, with the model whose call it was. `input_tokens` already
+ * INCLUDES the cache buckets (the Anthropic adapter folds them in); the loop
+ * prices over the disjoint parts, at that model's rates.
  */
 export interface V3UsagePayload {
+  /** The registry id of the model that made the call; absent, the call is priced as the turn's own model's. */
+  readonly model?: string;
   readonly input_tokens?: number;
   readonly output_tokens?: number;
   readonly total_tokens?: number;
@@ -400,18 +405,24 @@ export interface V3UsagePayload {
  * sub-agent's spend is the execution's spend (since #1096), and the cost
  * cap the runtime enforces reads the whole execution.
  *
+ * The model that made the call comes with it (stigmer#1121), from whoever
+ * knows it: a `message-finish` names only its run, whose model the turn's
+ * `calls` recorded (`model-calls.ts`); a compaction's event names the model
+ * itself.
+ *
  * A loop concern, deliberately NOT a `TranscriptEvent`:
  * usage is neither a row nor a message, and `translate`'s return type stays
  * the one signature every harness's translator shares.
  */
-export function usageOf(event: V3ProtocolEvent): V3UsagePayload | undefined {
+export function usageOf(event: V3ProtocolEvent, calls: ModelCalls): V3UsagePayload | undefined {
   const data = event.params.data as Record<string, unknown> | undefined;
   if (event.method === "custom") {
-    return data?.name === CONTEXT_COMPACTED_EVENT ? normalizeUsagePayload(data.usage as Record<string, unknown> | undefined) : undefined;
+    if (data?.name !== CONTEXT_COMPACTED_EVENT) return undefined;
+    return normalizeUsagePayload(data.usage as Record<string, unknown> | undefined, data.model as string | undefined);
   }
   if (event.method !== "messages") return undefined;
   if (!data || readEventType(data) !== "message-finish") return undefined;
-  return normalizeUsagePayload(data.usage as Record<string, unknown> | undefined);
+  return normalizeUsagePayload(data.usage as Record<string, unknown> | undefined, calls.modelOf((data.run_id ?? "") as string));
 }
 
 // ── Messages Channel ──────────────────────────────────────────────
@@ -618,10 +629,11 @@ function parseToolInput(raw: unknown): Record<string, unknown> {
   return {};
 }
 
-function normalizeUsagePayload(raw: Record<string, unknown> | undefined): V3UsagePayload | undefined {
+function normalizeUsagePayload(raw: Record<string, unknown> | undefined, model: string | undefined): V3UsagePayload | undefined {
   if (!raw) return undefined;
   const details = raw.input_token_details as Record<string, unknown> | undefined;
   return {
+    model,
     input_tokens: raw.input_tokens as number | undefined,
     output_tokens: raw.output_tokens as number | undefined,
     total_tokens: raw.total_tokens as number | undefined,

@@ -1,7 +1,7 @@
 /**
  * Pins the agents of a Claude turn (`agents.ts`): who the sub-agents are,
- * what each may reach, what the engine is handed, and the definitions it
- * runs them from.
+ * what each may reach, what the engine is handed, the definitions it runs
+ * them from, and which of them are priced at a model of their own.
  *
  * Why it matters: the engine has one pool for the session (measured on SDK
  * 0.3.310), so the engine is handed the union and the gate holds each agent
@@ -21,12 +21,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ComputerTurnInput, ComputerWorkspace, TurnInput, TurnSubagent } from "../../../harness/types.js";
 import type { PluginSubagent } from "../../../shared/blueprint-resolver.js";
 import type { ResolvedMcpServer } from "../../../shared/mcp-resolver.js";
+import { ensureLoaded as ensurePricingLoaded, turnPricing } from "../../../shared/model-pricing.js";
 import { NO_RUN_VALUES } from "../../../shared/run-values.js";
 import { buildShellEnv } from "../../../shared/shell-env.js";
 import { ToolListResolutionError, ToolScope } from "../../../shared/tool-lists.js";
 import { stubRegistryFetch } from "../../../__test-utils__/model-registry-fixture.js";
 import { turnInputFixture } from "../../../__test-utils__/turn-input-fixture.js";
-import { agentDefinitionsOf, bridgeServersOf, checkAgentToolLists, subagentSpecsOf, turnAgentsOf, type SubagentSpec } from "../agents.js";
+import { agentDefinitionsOf, bridgeServersOf, checkAgentToolLists, subagentModelsOf, subagentSpecsOf, turnAgentsOf, type SubagentSpec } from "../agents.js";
 import { SkillNameClash } from "../skill-plugins.js";
 
 const WORKSPACE = "/work/repo";
@@ -223,6 +224,21 @@ describe("agentDefinitionsOf", () => {
     const turn = input({ subagents: [saved({ model: "claude-sonnet-4.6" })], pluginAgents: [] });
     const agents = turnAgentsOf(turn, await subagentSpecsOf(turn), BRIDGE, { planMode: false, structuredOutput: false });
     expect((await agentDefinitionsOf(agents, () => "p"))["test-runner"]!.model).toBe("claude-sonnet-4-6");
+  });
+});
+
+describe("subagentModelsOf", () => {
+  it("gives the rates of each sub-agent on another model, by the id the engine is asked for it by, and leaves out one on the turn's", async () => {
+    const turn = input({
+      pluginAgents: [PLUGIN_AGENT],
+      subagents: [saved({ name: "same", model: "claude-sonnet-4.6" }), saved({ name: "other", model: "claude-haiku-4.5" })],
+    });
+    const agents = turnAgentsOf(turn, await subagentSpecsOf(turn), BRIDGE, { planMode: false, structuredOutput: false });
+    const definitions = await agentDefinitionsOf(agents, () => "p");
+    expect(definitions["acme:helper"]!.model, "one names no model").toBe("inherit");
+    await ensurePricingLoaded();
+    const models = subagentModelsOf(agents, definitions, "claude-sonnet-4-6", turnPricing("claude-sonnet-4.6"));
+    expect([...models].map(([type, { apiId, pricing }]) => [type, apiId, pricing.inputPricePerMillion])).toEqual([["other", "claude-haiku-4.5", 1]]);
   });
 });
 

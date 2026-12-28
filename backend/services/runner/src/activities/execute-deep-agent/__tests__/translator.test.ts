@@ -4,7 +4,8 @@
  * tested apart: `normalize`, the stateless core that reads the wire's shape
  * (root-scoped, unattributed), and `DeepAgentTranslator`, which lays scope
  * and the gate's answers on top and speaks a sub-agent's lifecycle.
- * Beside them, what `usageOf` reads off the same wire for the loop.
+ * Beside them, what `usageOf` reads off the same wire for the loop, and the
+ * model it names for each call (stigmer#1121).
  * The events the wire carries and the transcript does not
  * (`lifecycle`, `provider`, the standalone `usage`) are pinned as producing
  * NOTHING, so a member cannot creep back into the union unnoticed.
@@ -18,6 +19,7 @@ import { CONTEXT_COMPACTED_EVENT } from "../../../middleware/compaction.js";
 import { BACKGROUND_REMINDER_EVENT, BACKGROUND_WAIT_EVENT } from "../../../middleware/background-commands.js";
 import {
   resetSeq,
+  makeModelCalls,
   makeProtocolEvent,
   makeMessageStart,
   makeMessageFinish,
@@ -273,10 +275,13 @@ describe("V3ProtocolNormalizer", () => {
   // ── Usage, read beside the transcript ────────────────────────────
 
   describe("usageOf — what the loop reads off the wire", () => {
-    it("reads a message-finish's usage, the cache buckets included", () => {
+    const calls = makeModelCalls({ "run-1": "claude-haiku-4.5", "sub-run": "claude-opus-4.6" });
+
+    it("reads a message-finish's usage, the cache buckets included, and the model its run is on record for", () => {
       expect(usageOf(makeMessageFinish("run-1", {
         usage: { input_tokens: 100, output_tokens: 20, total_tokens: 120, input_token_details: { cache_creation: 40, cache_read: 5 } },
-      }))).toEqual({
+      }), calls)).toEqual({
+        model: "claude-haiku-4.5",
         input_tokens: 100,
         output_tokens: 20,
         total_tokens: 120,
@@ -285,24 +290,30 @@ describe("V3ProtocolNormalizer", () => {
     });
 
     it("is undefined for a message-finish without usage", () => {
-      expect(usageOf(makeMessageFinish("run-1"))).toBeUndefined();
+      expect(usageOf(makeMessageFinish("run-1"), calls)).toBeUndefined();
     });
 
     it("ignores the standalone usage event — v3 emits both for one turn, and reading both would double-count", () => {
-      expect(usageOf(makeUsageEvent("run-1", { input_tokens: 50, output_tokens: 10 }))).toBeUndefined();
+      expect(usageOf(makeUsageEvent("run-1", { input_tokens: 50, output_tokens: 10 }), calls)).toBeUndefined();
     });
 
-    it("reads a sub-agent's finish too — its spend is the execution's", () => {
+    it("reads a sub-agent's finish too — its spend is the execution's — with the sub-agent's own model", () => {
       expect(usageOf(makeMessageFinish("sub-run", {
         namespace: ["tools:task-1", "model_request:sub-run"],
         usage: { input_tokens: 600, output_tokens: 12 },
-      }))).toMatchObject({ input_tokens: 600, output_tokens: 12 });
+      }), calls)).toMatchObject({ model: "claude-opus-4.6", input_tokens: 600, output_tokens: 12 });
+    });
+
+    it("names no model for a run nobody recorded, whose usage still counts", () => {
+      const read = usageOf(makeMessageFinish("run-unknown", { usage: { input_tokens: 600, output_tokens: 12 } }), calls);
+      expect(read).toMatchObject({ input_tokens: 600, output_tokens: 12 });
+      expect(read?.model).toBeUndefined();
     });
 
     it("is undefined for every other channel", () => {
-      expect(usageOf(makeTextDelta("run-1", "hi"))).toBeUndefined();
-      expect(usageOf(makeToolFinished("toolu_abc", "ok"))).toBeUndefined();
-      expect(usageOf(makeLifecycleCompleted("root"))).toBeUndefined();
+      expect(usageOf(makeTextDelta("run-1", "hi"), calls)).toBeUndefined();
+      expect(usageOf(makeToolFinished("toolu_abc", "ok"), calls)).toBeUndefined();
+      expect(usageOf(makeLifecycleCompleted("root"), calls)).toBeUndefined();
     });
   });
 
@@ -515,7 +526,7 @@ describe("V3ProtocolNormalizer", () => {
   describe("a compaction, from the compaction middleware's custom event", () => {
     const usage = { input_tokens: 500, output_tokens: 20, total_tokens: 520, input_token_details: { cache_read: 100, cache_creation: 0 } };
     const compacted = (namespace: string[] = [], withUsage = true) =>
-      makeProtocolEvent("custom", { name: CONTEXT_COMPACTED_EVENT, ...(withUsage ? { usage } : {}) }, { namespace });
+      makeProtocolEvent("custom", { name: CONTEXT_COMPACTED_EVENT, model: "claude-opus-4.6", ...(withUsage ? { usage } : {}) }, { namespace });
 
     it("is one context_compacted marker at the root", () => {
       expect(new DeepAgentTranslator(null).translate(compacted())).toEqual([{ kind: "context_compacted" }]);
@@ -528,14 +539,16 @@ describe("V3ProtocolNormalizer", () => {
     });
 
     it("carries the summary's usage to the loop, the one place it is read; none when the model reported none", () => {
-      expect(usageOf(compacted())).toEqual({
+      const calls = makeModelCalls();
+      expect(usageOf(compacted(), calls)).toEqual({
+        model: "claude-opus-4.6",
         input_tokens: 500,
         output_tokens: 20,
         total_tokens: 520,
         input_token_details: { cache_creation: 0, cache_read: 100 },
       });
-      expect(usageOf(compacted([], false))).toBeUndefined();
-      expect(usageOf(makeProtocolEvent("custom", { name: TOOL_REFUSED_EVENT, tool_call_id: "c", usage }))).toBeUndefined();
+      expect(usageOf(compacted([], false), calls)).toBeUndefined();
+      expect(usageOf(makeProtocolEvent("custom", { name: TOOL_REFUSED_EVENT, tool_call_id: "c", usage }), calls)).toBeUndefined();
     });
   });
 

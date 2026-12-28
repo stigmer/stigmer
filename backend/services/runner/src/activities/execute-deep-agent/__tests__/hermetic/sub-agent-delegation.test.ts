@@ -39,8 +39,8 @@
  * through the same hook as the root's, so `streamingUsage` reads 3,900 in /
  * 102 out / 3 turns where it read 3,300 / 90 / 2, and `estimatedCostUsd`
  * 0.00441 where it read 0.00375 — the helper's 660 micro-dollars at the
- * PARENT's rate (per-sub-agent pricing is #1121; the in-graph cost cap
- * this replaces priced sub-agents the same way). The five lines of
+ * parent's rate, whose model it inherits (one on a model of its own is
+ * priced at that model's since #1121, `sub-agent-price.test.ts`). The five lines of
  * `streamingUsage` are the whole diff; the transcript and the sub-agent row
  * are byte-identical. `max_cost_usd` is now enforced over this total by the
  * runtime, the one enforcement since the cost middleware became advisory

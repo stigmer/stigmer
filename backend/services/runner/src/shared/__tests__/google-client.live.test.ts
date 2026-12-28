@@ -27,6 +27,7 @@ import { ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 
 import { liveSecret, useProviderDirectly } from "../../__test-utils__/live-gate.js";
 import { stubRegistryFetch } from "../../__test-utils__/model-registry-fixture.js";
+import { ModelCalls } from "../../activities/execute-deep-agent/model-calls.js";
 import { usageOf, type V3UsagePayload } from "../../activities/execute-deep-agent/translator.js";
 import type { V3ProtocolEvent } from "../../activities/execute-deep-agent/v3-event-recorder.js";
 import { buildChatModel } from "../model-client.js";
@@ -74,7 +75,7 @@ describe.skipIf(!liveSecret("GEMINI_API_KEY"))("the Google client live, on Gemin
     const stream = async (input: unknown): Promise<{ messages: BaseMessage[] }> => {
       const run = (await agent.streamEvents(input as never, { ...config, version: "v3" })) as AsyncIterable<unknown> & { output: Promise<{ messages: BaseMessage[] }> };
       for await (const event of run) {
-        const usage = usageOf(event as V3ProtocolEvent);
+        const usage = usageOf(event as V3ProtocolEvent, new ModelCalls());
         if (usage !== undefined) finishes.push(usage);
       }
       return run.output;

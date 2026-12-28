@@ -2040,8 +2040,9 @@ const ORPHAN_SETTLE_MS = 250;
  * (see {@link RuntimeContractOptions.stopOrphans}). The test runner's own
  * listeners are set aside for the arm and put back after, so an accepted
  * orphan never reaches them; one the subject did not declare fails the arm.
+ * A hermetic arm outside the kit that stops a turn on purpose runs in it too.
  */
-async function withStopOrphans(subjectName: string, accepts: ((reason: unknown) => boolean) | undefined, arm: () => Promise<unknown>): Promise<void> {
+export async function withStopOrphans(subjectName: string, accepts: ((reason: unknown) => boolean) | undefined, arm: () => Promise<unknown>): Promise<void> {
   if (!accepts) {
     await arm();
     return;

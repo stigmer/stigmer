@@ -6,7 +6,8 @@
  *  - the summary call runs on the request's own model, tagged `nostream`,
  *    and the call deepagents makes next runs on that model untagged;
  *  - each summary is said on the custom stream once, before that call, with
- *    the summary's usage; a call that summarizes nothing says nothing;
+ *    the summary's usage and, for a model the runner built, the model that
+ *    wrote it; a call that summarizes nothing says nothing;
  *  - deepagents' re-summary after an overflow is a second summary, said
  *    twice in all;
  *  - the summarizer's profile is the model's window: what was recorded for
@@ -37,6 +38,7 @@ import { FilesystemBackend } from "deepagents";
 
 import { CONTEXT_COMPACTED_EVENT, createCompactionMiddleware, type ContextCompactedPayload } from "../compaction.js";
 import { CHECKPOINT_HEADINGS, SUMMARY_PROMPT, SUMMARY_PROMPT_CLOSING, SUMMARY_PROMPT_OPENING, SUMMARY_UPDATE_CLAUSE } from "../compaction-prompt.js";
+import { recordChatModelFacts } from "../../shared/model-facts.js";
 import { recordModelWindow } from "../../shared/model-window.js";
 
 type CompactionMiddleware = ReturnType<typeof createCompactionMiddleware>;
@@ -126,6 +128,14 @@ describe("createCompactionMiddleware", () => {
     expect(handled).toHaveLength(1);
     expect(handled[0]!.model, "the call after it runs on the agent's model").toBe(model);
     expect(written).toEqual([{ name: CONTEXT_COMPACTED_EVENT, usage: SUMMARY_USAGE }]);
+  });
+
+  it("names the model that wrote the summary by the registry id it was built for, so it is priced at that model's rates (#1121)", async () => {
+    const model = new RecordingModel({ maxInputTokens: 1_000 });
+    recordChatModelFacts(model, { providerName: "anthropic", requestModel: "claude-opus-4.6", responseModel: "claude-opus-4-6" });
+    await middleware().wrapModelCall!(request(model, longConversation()), handler());
+
+    expect(written).toEqual([{ name: CONTEXT_COMPACTED_EVENT, model: "claude-opus-4.6", usage: SUMMARY_USAGE }]);
   });
 
   it("says nothing on a call that summarizes nothing", async () => {

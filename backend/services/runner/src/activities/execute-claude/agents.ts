@@ -40,6 +40,7 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 
 import type { ComputerTurnInput } from "../../harness/types.js";
 import type { ResolvedMcpServer } from "../../shared/mcp-resolver.js";
+import type { TurnPricing } from "../../shared/model-pricing.js";
 import { resolveToApiModelId } from "../../shared/model-registry.js";
 import { shellRunValues } from "../../shared/shell-env.js";
 import type { SkillMetadata } from "../../shared/skill-resolver.js";
@@ -50,6 +51,7 @@ import { AGENT_TOOL, READ_TOOL, SKILL_TOOL, type Reach } from "./gate.js";
 import { HOST_SHELL_TOOL } from "./host-shell.js";
 import type { McpBridge } from "./mcp-bridge.js";
 import { engineSkillOf, spellingsOf, turnSkillsOf, type EngineSkill } from "./skill-plugins.js";
+import type { SubagentModel } from "./usage.js";
 
 /** A sub-agent of the turn, before its tools are known (the header). */
 export interface SubagentSpec {
@@ -272,6 +274,22 @@ export async function agentDefinitionsOf(agents: TurnAgents, promptOf: (world: S
     };
   }
   return definitions;
+}
+
+/**
+ * The sub-agents that run on a model other than the turn's, each with the
+ * provider's id its definition names and that model's rates, for the turn's
+ * usage (`usage.ts`). One that names the turn's own model is left out: the
+ * engine keeps one figure for the two of them.
+ */
+export function subagentModelsOf(agents: TurnAgents, definitions: Readonly<Record<string, AgentDefinition>>, turnApiId: string, pricingOf: TurnPricing): Map<string, SubagentModel> {
+  const models = new Map<string, SubagentModel>();
+  for (const [type, { spec }] of agents.subagents) {
+    const apiId = definitions[type]?.model;
+    if (spec.model === undefined || apiId === undefined || apiId === turnApiId) continue;
+    models.set(type, { apiId, pricing: pricingOf(spec.model) });
+  }
+  return models;
 }
 
 /**

@@ -25,6 +25,7 @@
 
 import { ChatAnthropic } from "@langchain/anthropic";
 import { ChatOpenAI } from "@langchain/openai";
+import type { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { FailedAttemptHandler } from "@langchain/core/utils/async_caller";
 import { ServiceTier } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
@@ -146,6 +147,15 @@ export interface BuildChatModelOptions {
    * thinking parameter (utility calls).
    */
   readonly thinking?: ThinkingRequest;
+  /**
+   * LangChain callbacks for every run of this model, in whichever graph it
+   * runs (the Stigmer harness records its turn's model calls through one,
+   * `execute-deep-agent/model-calls.ts`). They are constructor fields,
+   * because binding tools may build a second model from the first one's
+   * fields (`ChatOpenAI.withConfig`), which a callback set on the built
+   * model would not reach.
+   */
+  readonly callbacks?: BaseCallbackHandler[];
 }
 
 /**
@@ -300,7 +310,7 @@ function transportFor(provider: LlmProvider, anthropicBackend: AnthropicBackend,
   };
 }
 
-/** The constructor fields every wrapper shares: sampling, credential, output ceiling, streaming, retries. */
+/** The constructor fields every wrapper shares: sampling, credential, output ceiling, streaming, callbacks, retries. */
 function commonFields(context: BuildContext, apiKey: string, maxTokens: number | undefined) {
   const { opts, retry } = context;
   return {
@@ -308,6 +318,7 @@ function commonFields(context: BuildContext, apiKey: string, maxTokens: number |
     apiKey,
     ...(maxTokens ? { maxTokens } : {}),
     ...(opts.streaming ? { streaming: true } : {}),
+    ...(opts.callbacks ? { callbacks: opts.callbacks } : {}),
     ...retry,
   };
 }
@@ -573,6 +584,7 @@ async function buildGoogle(context: BuildContext): Promise<{ readonly model: Bas
     // `streaming: false` would also turn off the client's streamed path for
     // good (`disableStreaming`); only `true` is ever passed.
     ...(opts.streaming ? { streaming: true } : {}),
+    ...(opts.callbacks ? { callbacks: opts.callbacks } : {}),
     ...thinking,
     ...context.retry,
   });

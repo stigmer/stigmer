@@ -12,8 +12,13 @@
  * #1096: the root builder filed text under the raw namespace and
  * looked a tool's parent up under `""`). A sub-agent's events pass their own
  * `namespace` (`["tools:<taskUuid>", "model_request:<inner>"]`).
+ *
+ * Beside them, the turn's record of the runs those events name
+ * ({@link makeModelCalls}): the event of a model call never says its model.
  */
 
+import type { Serialized } from "@langchain/core/load/serializable";
+import { ModelCalls } from "../model-calls.js";
 import type { V3ProtocolEvent } from "../v3-event-recorder.js";
 
 /** The namespace a root model event carries: the model node's segment, per LLM call. */
@@ -24,6 +29,15 @@ function modelNamespace(runId: string): string[] {
 let seqCounter = 0;
 export function resetSeq(): void { seqCounter = 0; }
 function nextSeq(): number { return seqCounter++; }
+
+/** A turn's record of its model calls, each run on the model beside it, as LangChain reports a run to its model's callback. */
+export function makeModelCalls(modelByRun: Readonly<Record<string, string>> = {}): ModelCalls {
+  const calls = new ModelCalls();
+  for (const [runId, registryId] of Object.entries(modelByRun)) {
+    calls.recorderFor(registryId).handleChatModelStart?.({} as Serialized, [], runId);
+  }
+  return calls;
+}
 
 // ── Core Factory ──────────────────────────────────────────────────
 

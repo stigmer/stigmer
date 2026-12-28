@@ -777,13 +777,14 @@ export interface TurnSink {
  * Token counts for one engine turn, priced. The four counts are what an
  * engine reports per model call; `estimatedCostUsd` is
  * the adapter's price for them at its vendor's rates (the runtime cannot
- * price without the vendor's table and must not import it), and
- * `model` / `requestedModelParams` name the basis it priced against, which
+ * price without the vendor's table and must not import it), those of the
+ * model that made the call: a sub-agent's own when it has one (stigmer#1121).
+ * `model` / `requestedModelParams` name the model the turn runs on, which
  * the runtime records into `streamingUsage` (`model` is the catalog-validated
  * id, `requestedModelParams` the JSON of the params sent — a string on the
  * proto, so the SDK type stays inside the adapter). Every field is optional
  * because engines report different subsets; a missing count means zero,
- * never "unknown"; a missing basis inherits the previous delta's.
+ * never "unknown"; a missing model inherits the previous delta's.
  */
 export interface UsageDelta {
   readonly inputTokens?: number;
