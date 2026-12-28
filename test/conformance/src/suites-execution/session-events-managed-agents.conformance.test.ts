@@ -58,6 +58,7 @@ import { GitWorkspace } from "../harness/git-workspace";
 import { DESTRUCTIVE_ECHO_TOOL_NAME, type McpToolFixture } from "../harness/mcp-server";
 import { agentRefOf, makeAgent } from "../support/agents";
 import { awaitIdleWith, awaitRequiresAction, confirmPerContract } from "../support/answers";
+import { ONE_PIXEL_PNG_BASE64 } from "../support/images";
 import {
   collectUntil,
   isIdleWith,
@@ -139,10 +140,6 @@ async function newSession(org: string, options: Omit<SessionSpecOptions, "agentR
 function message(text: string): { type: "user.message"; content: Array<{ type: "text"; text: string }> } {
   return { type: "user.message", content: [{ type: "text", text }] };
 }
-
-/** A valid one-pixel PNG: the runner reads an image's header before it shows it to the model. */
-const ONE_PIXEL_PNG_BASE64 =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** Whether a captured request is a Messages call (it carries messages). */
 function isChatRequest(body: unknown): boolean {

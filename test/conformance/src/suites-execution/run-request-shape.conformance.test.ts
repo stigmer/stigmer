@@ -101,6 +101,7 @@ import { requireStigmerRow, wireModelIdOf, type ModelRegistryDocument } from "..
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { anthropicText } from "@stigmer/test-support/mock-llm";
 import { type AgentRefInit, BARE_AGENT_INSTRUCTIONS, agentRefOf, makeAgent } from "../support/agents";
+import { ONE_PIXEL_PNG_BASE64 } from "../support/images";
 import { awaitTerminal, makeAgentExecution, requireLlmProxy, sessionIdOf } from "../support/runs";
 import { uniqueName } from "../support/naming";
 import { renderSystemPrompt, renderToolSurface } from "../support/request-shape";
@@ -367,11 +368,7 @@ describe("Run request shape — an image stays in the conversation", () => {
   it("an image given on the first turn is sent with its bytes on every later turn, in a first message that does not change", async () => {
     const { org, agentRef } = await createBareAgent();
     const filename = "conversation-photo.png";
-    // A real (sniffable) PNG whose payload spells nothing else.
-    const png = Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      Buffer.from(Array.from({ length: 2048 }, (_, i) => (i * 7 + 13) % 251)),
-    ]);
+    const png = Buffer.from(ONE_PIXEL_PNG_BASE64, "base64");
     const file = await clients.fileCommand.upload({ org, filename, source: { case: "data", value: png } });
     const fileId = file.metadata!.id;
     fixtures.defer(() => clients.fileCommand.delete({ value: fileId }).catch(() => undefined));
