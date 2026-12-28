@@ -23,6 +23,8 @@ export interface LongContextRates {
 
 export interface ModelPricing {
   readonly model: string;
+  /** The provider's own id for the model, where the row carries one: the pricer lists the row by it too (`model-pricing.ts`). */
+  readonly apiModelId?: string;
   readonly displayName: string;
   readonly costTier: string;
   /** The row's provider, which a prefixed name is matched by (`catalog-name.ts`); absent on {@link DEFAULT_PRICING}. */
@@ -37,6 +39,7 @@ export interface ModelPricing {
 
 interface RegistryEntry {
   id: string;
+  apiModelId?: string;
   displayName: string;
   provider: string;
   harness: string;
@@ -121,6 +124,7 @@ function parsePricingTable(json: unknown): ModelPricing[] {
       const pricing = m.pricing!;
       const entry: ModelPricing = {
         model: m.id,
+        ...(typeof m.apiModelId === "string" && m.apiModelId !== "" ? { apiModelId: m.apiModelId } : {}),
         displayName: m.displayName,
         costTier: m.costTier ?? "standard",
         provider: m.provider,
