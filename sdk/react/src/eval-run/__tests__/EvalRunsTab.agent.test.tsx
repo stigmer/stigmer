@@ -33,6 +33,13 @@ import { agentEvalRunWith } from "./eval-fixture.agent";
 import { evalRunOf, pending } from "./eval-fixture.reasons";
 import { agentHasNoEvals } from "../../eval/__tests__/no-evals";
 
+
+// The agent needs no key: what Run evals' Keys says is pinned in RunEvalsForm.test.tsx.
+vi.mock("../useEvalRunKeys.js", async (original) => ({
+  ...(await original<typeof import("../useEvalRunKeys.js")>()),
+  useEvalRunKeys: () => ({ declares: false, missing: [], needs: [], judging: false, known: true, unread: null }),
+}));
+
 vi.mock("../../models/ModelSelector.js", () => ({
   ModelSelector: () => <span>model picker</span>,
 }));

@@ -12,7 +12,7 @@ import { useMemo } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { AgentQualityReport, QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { useAgentEvals } from "../../eval/useAgentEvals.js";
-import { useOrg } from "../../organization/OrgProvider.js";
+import { useAgentViewer } from "../useAgentViewer.js";
 import { useAgentQualityReport } from "../../score/useAgentQualityReport.js";
 import { useLatestFinishedEvalsRead } from "../../score/useLatestFinishedEvals.js";
 import type { VersionCaseResult, VersionEval } from "../../score/quality-view.js";
@@ -56,9 +56,7 @@ export function useVersionResults(
   count: number,
 ): VersionResults {
   const agentId = agent.metadata?.id ?? "";
-  const { activeOrg } = useOrg();
-  const guest =
-    activeOrg !== null && activeOrg.metadata?.id !== agent.metadata?.org;
+  const { guest } = useAgentViewer(agent);
   const quality = useAgentQualityReport(agentId, VERSION_RESULT_DAYS);
   // The cases are the agent's organization's: a guest reads none.
   const evals = useAgentEvals(guest ? "" : agentId);
@@ -95,9 +93,8 @@ export function useVersionResultsFrom(
   count: number,
   inputs: VersionResultsInputs,
 ): VersionResults {
-  const { activeOrg, orgs } = useOrg();
-  const guest =
-    activeOrg !== null && activeOrg.metadata?.id !== agent.metadata?.org;
+  // Who is a guest, and the names a guest reads, are the agent page's one rule.
+  const viewer = useAgentViewer(agent);
   const { report, caseCount, latest } = inputs;
   // A failed or unanswered read says so; it never reads as "not used".
   const answersRead = readOf(inputs.reportRead);
@@ -110,16 +107,8 @@ export function useVersionResultsFrom(
         version.summary,
       ]),
     );
-    const guestOrg = guest
-      ? activeOrg?.metadata?.name ||
-        activeOrg?.metadata?.slug ||
-        "your organization"
-      : undefined;
-    const owner = guest
-      ? orgs.find((org) => org.metadata?.id === agent.metadata?.org)
-      : undefined;
-    const ownerOrg =
-      owner?.metadata?.name || owner?.metadata?.slug || undefined;
+    const guestOrg = viewer.guest ? (viewer.here ?? "your organization") : undefined;
+    const ownerOrg = viewer.guest ? viewer.owner : undefined;
     return {
       of: (hash: string): VersionResult => {
         const summary = byHash.get(hash);
@@ -150,10 +139,9 @@ export function useVersionResultsFrom(
   }, [
     report,
     latest,
-    guest,
-    activeOrg,
-    orgs,
-    agent,
+    viewer.guest,
+    viewer.here,
+    viewer.owner,
     caseCount,
     count,
     answersRead,

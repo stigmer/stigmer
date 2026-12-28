@@ -202,6 +202,47 @@ java.lang.String defaultValue) {
     return map.get(key);
   }
 
+  public static final int PARENT_FIELD_NUMBER = 2;
+  private ai.stigmer.tenancy.organization.v1.OrganizationParent parent_;
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   * @return Whether the parent field is set.
+   */
+  @java.lang.Override
+  public boolean hasParent() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   * @return The parent.
+   */
+  @java.lang.Override
+  public ai.stigmer.tenancy.organization.v1.OrganizationParent getParent() {
+    return parent_ == null ? ai.stigmer.tenancy.organization.v1.OrganizationParent.getDefaultInstance() : parent_;
+  }
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder getParentOrBuilder() {
+    return parent_ == null ? ai.stigmer.tenancy.organization.v1.OrganizationParent.getDefaultInstance() : parent_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -222,6 +263,9 @@ java.lang.String defaultValue) {
         internalGetEmbeddingVaultAttachers(),
         EmbeddingVaultAttachersDefaultEntryHolder.defaultEntry,
         1);
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeMessage(2, getParent());
+    }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(99, getAudit());
     }
@@ -243,6 +287,10 @@ java.lang.String defaultValue) {
           .buildPartial();
       size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(1, embeddingVaultAttachers__);
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(2, getParent());
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
@@ -270,6 +318,11 @@ java.lang.String defaultValue) {
     }
     if (!internalGetEmbeddingVaultAttachers().equals(
         other.internalGetEmbeddingVaultAttachers())) return false;
+    if (hasParent() != other.hasParent()) return false;
+    if (hasParent()) {
+      if (!getParent()
+          .equals(other.getParent())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -288,6 +341,10 @@ java.lang.String defaultValue) {
     if (!internalGetEmbeddingVaultAttachers().getMap().isEmpty()) {
       hash = (37 * hash) + EMBEDDING_VAULT_ATTACHERS_FIELD_NUMBER;
       hash = (53 * hash) + internalGetEmbeddingVaultAttachers().hashCode();
+    }
+    if (hasParent()) {
+      hash = (37 * hash) + PARENT_FIELD_NUMBER;
+      hash = (53 * hash) + getParent().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -446,6 +503,7 @@ java.lang.String defaultValue) {
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetAuditFieldBuilder();
+        internalGetParentFieldBuilder();
       }
     }
     @java.lang.Override
@@ -458,6 +516,11 @@ java.lang.String defaultValue) {
         auditBuilder_ = null;
       }
       internalGetMutableEmbeddingVaultAttachers().clear();
+      parent_ = null;
+      if (parentBuilder_ != null) {
+        parentBuilder_.dispose();
+        parentBuilder_ = null;
+      }
       return this;
     }
 
@@ -502,6 +565,12 @@ java.lang.String defaultValue) {
         result.embeddingVaultAttachers_ = internalGetEmbeddingVaultAttachers();
         result.embeddingVaultAttachers_.makeImmutable();
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.parent_ = parentBuilder_ == null
+            ? parent_
+            : parentBuilder_.build();
+        to_bitField0_ |= 0x00000002;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -523,6 +592,9 @@ java.lang.String defaultValue) {
       internalGetMutableEmbeddingVaultAttachers().mergeFrom(
           other.internalGetEmbeddingVaultAttachers());
       bitField0_ |= 0x00000002;
+      if (other.hasParent()) {
+        mergeParent(other.getParent());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -558,6 +630,13 @@ java.lang.String defaultValue) {
               bitField0_ |= 0x00000002;
               break;
             } // case 10
+            case 18: {
+              input.readMessage(
+                  internalGetParentFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 18
             case 794: {
               input.readMessage(
                   internalGetAuditFieldBuilder().getBuilder(),
@@ -899,6 +978,172 @@ java.lang.String defaultValue) {
           .putAll(values);
       bitField0_ |= 0x00000002;
       return this;
+    }
+
+    private ai.stigmer.tenancy.organization.v1.OrganizationParent parent_;
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.tenancy.organization.v1.OrganizationParent, ai.stigmer.tenancy.organization.v1.OrganizationParent.Builder, ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder> parentBuilder_;
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     * @return Whether the parent field is set.
+     */
+    public boolean hasParent() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     * @return The parent.
+     */
+    public ai.stigmer.tenancy.organization.v1.OrganizationParent getParent() {
+      if (parentBuilder_ == null) {
+        return parent_ == null ? ai.stigmer.tenancy.organization.v1.OrganizationParent.getDefaultInstance() : parent_;
+      } else {
+        return parentBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public Builder setParent(ai.stigmer.tenancy.organization.v1.OrganizationParent value) {
+      if (parentBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        parent_ = value;
+      } else {
+        parentBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public Builder setParent(
+        ai.stigmer.tenancy.organization.v1.OrganizationParent.Builder builderForValue) {
+      if (parentBuilder_ == null) {
+        parent_ = builderForValue.build();
+      } else {
+        parentBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public Builder mergeParent(ai.stigmer.tenancy.organization.v1.OrganizationParent value) {
+      if (parentBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          parent_ != null &&
+          parent_ != ai.stigmer.tenancy.organization.v1.OrganizationParent.getDefaultInstance()) {
+          getParentBuilder().mergeFrom(value);
+        } else {
+          parent_ = value;
+        }
+      } else {
+        parentBuilder_.mergeFrom(value);
+      }
+      if (parent_ != null) {
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public Builder clearParent() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      parent_ = null;
+      if (parentBuilder_ != null) {
+        parentBuilder_.dispose();
+        parentBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public ai.stigmer.tenancy.organization.v1.OrganizationParent.Builder getParentBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return internalGetParentFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    public ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder getParentOrBuilder() {
+      if (parentBuilder_ != null) {
+        return parentBuilder_.getMessageOrBuilder();
+      } else {
+        return parent_ == null ?
+            ai.stigmer.tenancy.organization.v1.OrganizationParent.getDefaultInstance() : parent_;
+      }
+    }
+    /**
+     * <pre>
+     * The organization this one is a child of, named as people read it;
+     * empty for an organization that has no parent.
+     * </pre>
+     *
+     * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.tenancy.organization.v1.OrganizationParent, ai.stigmer.tenancy.organization.v1.OrganizationParent.Builder, ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder> 
+        internalGetParentFieldBuilder() {
+      if (parentBuilder_ == null) {
+        parentBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            ai.stigmer.tenancy.organization.v1.OrganizationParent, ai.stigmer.tenancy.organization.v1.OrganizationParent.Builder, ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder>(
+                getParent(),
+                getParentForChildren(),
+                isClean());
+        parent_ = null;
+      }
+      return parentBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.tenancy.organization.v1.OrganizationStatus)

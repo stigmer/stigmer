@@ -59,6 +59,9 @@ import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/quer
 import { AgentDetailView } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORTER } from "../docs-fixtures.ts";
+import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import { VaultSchema, type Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
+import { VaultConnectionSource } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/spec_pb";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
 import { agentRoutes, MENU, START_SESSION, type AgentPage } from "./agent.tsx";
 import { LOADED_READS } from "./agent-anatomy.tsx";
@@ -103,10 +106,38 @@ export type QualityState =
   | "faillook"
   | "failtests"
   | "failjudge"
+  | "failresults"
+  | "unjudged"
+  | "keyless"
   | "toomany";
 
 /** Who is looking: a person who may edit the agent, one who may only read it, or a guest from Globex, where Acme shared it. */
-export type QualityViewer = "editor" | "reader" | "guest";
+export type QualityViewer = "editor" | "reader" | "guest" | "public";
+
+/** An organization with no tie to Acme, whose person has the agent from a public share: nothing names Acme to them. */
+const PUBLIC_ORG = create(OrganizationSchema, {
+  metadata: { id: "org_01jbrightwaterbrightwaterb", slug: "brightwater", name: "Brightwater" },
+});
+
+/**
+ * Acme's shared vaults, as Run evals' Keys lists them: finance-team holds
+ * the agent's two keys and its sign-ins to the ledger and the bank, the
+ * others what other agents need.
+ */
+const QUALITY_VAULTS: readonly Vault[] = [
+  create(VaultSchema, {
+    metadata: { id: "vlt_q_finance", org: ORG_ID, slug: "finance-team", name: "finance-team" },
+    spec: {
+      secrets: { LEDGER_API_TOKEN: {}, BANK_CLIENT_SECRET: {} },
+      connections: {
+        "https://ledger.acme.example/mcp": { source: VaultConnectionSource.sign_in },
+        "https://bank.acme.example/mcp": { source: VaultConnectionSource.sign_in },
+      },
+    },
+  }),
+  create(VaultSchema, { metadata: { id: "vlt_q_erp", org: ORG_ID, slug: "erp-sandbox", name: "erp-sandbox" }, spec: { secrets: { ERP_API_TOKEN: {} } } }),
+  create(VaultSchema, { metadata: { id: "vlt_q_month", org: ORG_ID, slug: "month-end", name: "month-end" }, spec: { secrets: {} } }),
+];
 
 /* ---------- the drawing's real answers ---------- */
 
@@ -432,6 +463,8 @@ interface Ran {
   readonly r: Readonly<Record<string, Result>>;
   /** The cases it was asked to run, when some didn't finish. */
   readonly asked?: readonly string[];
+  /** Cases that ran and weren't graded on any try, with the reason all three gave, or each try's own. */
+  readonly unjudged?: Readonly<Record<string, string | readonly [string, string, string]>>;
 }
 
 const RAN: readonly Ran[] = [
@@ -463,7 +496,7 @@ const RAN: readonly Ran[] = [
     at: "2026-07-10 11:15",
     cost: 0.58,
     plugin: "ledger-tools",
-    r: { "vendor-lookup-typo": [3, 3], "reconcile-bank-feed": [1, 3, "proposed the entries and asked first, instead of posting them"] },
+    r: { "vendor-lookup-typo": [3, 3], "reconcile-bank-feed": [1, 3, "never used post_adjustment, which it must use"] },
   },
   {
     id: "r2",
@@ -811,6 +844,34 @@ function worldOf(state: QualityState): QWorld {
           ...RAN,
         ],
       };
+    case "keyless":
+      return w;
+    case "unjudged":
+      // Version 8's run with the judge's answer unread on four cases: two were graded and passed, four weren't.
+      return {
+        ...w,
+        versions: "fixed",
+        v: 8,
+        own: ["wrong-invoice-date", ...OWN_TESTS],
+        looks: madeLooks,
+        ran: [
+          {
+            id: "r8",
+            v: 8,
+            at: "2026-07-20 10:40",
+            cost: 1.94,
+            r: { "wrong-invoice-date": [3, 3], "posted-without-asking": [3, 3] },
+            unjudged: {
+              "never-wrote-the-report": "the judge's answer couldn't be read",
+              "rent-over-budget": "the judge's answer couldn't be read",
+              "late-invoice": ["the judge's answer couldn't be read", "the judge's answer couldn't be read", "the try couldn't start"],
+              "two-currencies": "the judge's answer couldn't be read",
+            },
+          },
+          firstTry,
+          ...RAN,
+        ],
+      };
     case "down":
       return {
         ...w,
@@ -1151,6 +1212,47 @@ function caseOf(name: string, result: Result | undefined, part: number | undefin
   });
 }
 
+/**
+ * A case that ran three tries and none was graded: each try says why, as
+ * the server writes it. A try that couldn't start has no conversation.
+ */
+function unjudgedCaseOf(name: string, why: string | readonly [string, string, string]): EvalRunCase {
+  const whyOf = (i: number) => (typeof why === "string" ? why : why[i]!);
+  const started = (i: number) => !/couldn't start/.test(whyOf(i));
+  return create(EvalRunCaseSchema, {
+    caseName: name,
+    path: name,
+    targets: [
+      {
+        target: SONNET,
+        withPlugin: {
+          gradedTries: 0,
+          perfectRuns: 0,
+          tries: Array.from({ length: 3 }, (_, i) => ({
+            index: i + 1,
+            runId: started(i) ? `run_try_${name}_${i + 1}` : "",
+            sessionId: started(i) ? `ses_try_${name}_${i + 1}` : "",
+            state: EvalRunTryState.not_graded,
+            notGradedReason: whyOf(i),
+            costUsd: 0.1,
+          })),
+        },
+      },
+    ],
+  });
+}
+
+/** The agent with nothing a run needs a key or a sign-in for. */
+function keylessOf(agent: Agent): Agent {
+  const copy = clone(AgentSchema, agent);
+  if (copy.spec !== undefined) {
+    copy.spec.env = {};
+    copy.spec.mcpServers = [];
+    copy.spec.subagents = [];
+  }
+  return copy;
+}
+
 /** Ada Lovelace, who starts every eval run. */
 const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email: "ada@acme.example" };
 
@@ -1158,10 +1260,18 @@ const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email
 const atOf = (at: string) => new Date(`${at.replace(" ", "T")}:00.000Z`);
 
 /** One eval run, as `evalrun.listByAgent` and `evalrun.get` answer it. */
-function evalRunOf(ran: Ran, w: QWorld, agentId: string, pluginIdOf: (slug: string) => string): EvalRun {
-  const asked = ran.asked ?? Object.keys(ran.r);
+function evalRunOf(
+  ran: Ran,
+  w: QWorld,
+  agentId: string,
+  pluginIdOf: (slug: string) => string,
+  attached: readonly string[],
+): EvalRun {
+  const asked = ran.asked ?? [...Object.keys(ran.r), ...Object.keys(ran.unjudged ?? {})];
   const cases = (ids: readonly string[]) =>
     ids.map((id) => {
+      const why = ran.unjudged?.[id];
+      if (why !== undefined) return unjudgedCaseOf(nameOf(id), why);
       const made = caseOf(nameOf(id), ran.r[id], ran.part?.[id], ran.without?.[id]);
       if (ran.r[id] === undefined && ran.going === undefined && ran.ended !== undefined && ran.ended !== "failed") {
         made.notRunReason = ran.ended === "cost" ? "the run stopped at its cost limit first" : "the run was cancelled first";
@@ -1233,6 +1343,10 @@ function evalRunOf(ran: Ran, w: QWorld, agentId: string, pluginIdOf: (slug: stri
           cases: cases(ids),
           aggregates: totalsOf(ids),
         })),
+        // The server lists every attached plugin; one the run didn't pick says so and holds no cases.
+        ...attached
+          .filter((slug) => !bySet.has(slug))
+          .map((slug) => ({ pluginId: pluginIdOf(slug), pluginSlug: slug, attached: true, compared: false, notRunReason: "not selected", cases: [] })),
         ...(ran.versus !== undefined ? [{ pluginId: "plg_payroll_tools", pluginSlug: ran.versus, attached: false, compared: true, cases: [] }] : []),
       ],
       startedAt: timestampFromDate(atOf(ran.at)),
@@ -1299,9 +1413,12 @@ function versionsOf(w: QWorld): VersionsWorld {
 /** The Quality tab of the ledger reviewer's page in `state`, as `viewer` sees it. */
 export function agentQualityScene(state: QualityState, viewer: QualityViewer = "editor"): Drawing {
   const base = worldOf(state);
-  const w: QWorld = viewer === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
+  // Someone from an unrelated organization sees what a guest does, with nothing naming Acme.
+  const seen: QualityViewer = viewer === "public" ? "guest" : viewer;
+  const w: QWorld = seen === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
   const versions = versionsOf(w);
-  const agent = versions.agent;
+  // An agent that needs no key: no settings, no servers, no subagents, so Run evals keeps Keys under More options.
+  const agent = state === "keyless" ? keylessOf(versions.agent) : versions.agent;
   const agentId = agent.metadata?.id ?? "";
   const org = ORGANIZATION.metadata?.slug ?? "";
   const slug = agent.metadata?.slug ?? "";
@@ -1319,13 +1436,15 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
     return names.length > 0 ? pluginWithCases(plugin, slugOf, names) : plugin;
   });
   const pluginIdOf = (slug: string) => plugins.find((plugin) => plugin.metadata?.slug === slug)?.metadata?.id ?? `plg_${slug}`;
-  const evalRuns = w.ran.map((ran) => evalRunOf(ran, w, agentId, pluginIdOf));
+  const attached = plugins.map((plugin) => plugin.metadata?.slug ?? "").filter((slug) => slug !== "");
+  const evalRuns = w.ran.map((ran) => evalRunOf(ran, w, agentId, pluginIdOf, attached));
   const options: AgentPage = {
     agent,
     versions: create(ListAgentVersionsResponseSchema, { entries: [...versions.entries] }),
     parts: { ...LOADED_READS, plugins },
     may: (relation) => viewer === "editor" || relation === "can_view",
-    ...(viewer === "guest" ? { orgs: [GUEST_ORG, ORGANIZATION] } : {}),
+    ...(viewer === "guest" ? { orgs: [GUEST_ORG] } : viewer === "public" ? { orgs: [PUBLIC_ORG] } : {}),
+    vaults: QUALITY_VAULTS,
   };
   const routes = agentRoutes(viewer === "editor" ? "owner" : "reader", options);
   const hangs = <T,>() => new Promise<T>(() => undefined);
@@ -1351,7 +1470,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
         listFlaggedByAgent: (input: { readonly agentVersionHash: string; readonly pageToken: string; readonly pageSize: number }) => {
           if (state === "loading") return hangs<{ entries: Score[]; nextPageToken: string }>();
           if (fail === "look") throw down("score");
-          const all = flaggedOf(w.looks, viewer, agentId).filter((score) => input.agentVersionHash === "" || score.status?.agentVersionHash === input.agentVersionHash);
+          const all = flaggedOf(w.looks, seen, agentId).filter((score) => input.agentVersionHash === "" || score.status?.agentVersionHash === input.agentVersionHash);
           const start = input.pageToken === "" ? 0 : Number(input.pageToken);
           const page = all.slice(start, start + input.pageSize);
           return { entries: page, nextPageToken: start + input.pageSize < all.length ? String(start + input.pageSize) : "" };
@@ -1402,7 +1521,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
       router.service(EvalRunQueryController, {
         listByAgent: () => {
           if (state === "loading") return hangs();
-          if (fail === "tests") throw down("eval run");
+          if (fail === "tests" || fail === "results") throw down("eval run");
           return { entries: [...evalRuns], nextPageToken: "" };
         },
         get: (input) => {
@@ -1444,7 +1563,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
         getAgentQualityReport: scoreReads.getAgentQualityReport,
         listFlaggedByAgent: scoreReads.listFlaggedByAgent,
         listBySession: (input) => ({
-          entries: flaggedOf(w.looks.filter((look) => sessionOf(look) === input.sessionId), viewer, agentId),
+          entries: flaggedOf(w.looks.filter((look) => sessionOf(look) === input.sessionId), seen, agentId),
         }),
       });
     },

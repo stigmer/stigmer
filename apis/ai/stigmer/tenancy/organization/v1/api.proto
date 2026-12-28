@@ -55,4 +55,24 @@ message OrganizationStatus {
   // for removed vaults, so an editor's unrelated edit never re-attributes
   // someone else's attachment.
   map<string, string> embedding_vault_attachers = 1;
+
+  // The organization this one is a child of, named as people read it;
+  // empty for an organization that has no parent.
+  //
+  // @internal
+  // Never stored; get and listMine fill it from the parent's row on every
+  // read, so a renamed parent reads its current names. A child's people
+  // may read their own organization but not its parent, so this is how
+  // they learn the name of the organization that shares its agents with
+  // them; spec.parent_org stays the id the parent is matched by.
+  OrganizationParent parent = 2;
+}
+
+// The parent of a child organization: its slug and its name.
+message OrganizationParent {
+  // The parent's slug, the name people type in URLs and --org.
+  string slug = 1;
+
+  // The parent's human-readable name.
+  string name = 2;
 }

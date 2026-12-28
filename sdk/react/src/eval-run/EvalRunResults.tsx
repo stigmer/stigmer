@@ -40,7 +40,8 @@
  * who started it. The body reads as a list of cases in words: "Passed 3
  * of 3" or "Failed 2 of 3: <why>" each, With and Without columns when it
  * compared a plugin, "Running, 1 of 3 tries done" or "Waiting its turn"
- * while it goes, "Didn't run" for a case a stopped run never reached; why
+ * while it goes, "Didn't run" for a case a stopped run never reached,
+ * "Not graded on all 3 tries: <why>" for one that ran and wasn't graded; why
  * a run on another model or with a plugin the agent doesn't use isn't the
  * version's result; "It couldn't start: …" with nothing charged; and
  * Download results and Close at its foot, with Cancel for an editor while
@@ -79,6 +80,7 @@ import {
   isAboutAgent,
   isComparing,
   isEvalActive,
+  notGradedLineOf,
   partialLabel,
   phaseLabel,
   tryFailureOf,
@@ -417,7 +419,7 @@ function dialogTriesOf(test: EvalRunCase, comparing: boolean): readonly DialogTr
 /** One result in words, and how it reads: a pass, a failure, or neither. */
 interface DialogCell {
   readonly words: string;
-  readonly tone: "ok" | "fail" | "none";
+  readonly tone: "ok" | "fail" | "none" | "half";
 }
 
 /** A case's result in one arm, in words: graded, running, waiting, or never reached. */
@@ -431,6 +433,12 @@ function dialogCellOf(test: EvalRunCase, result: VersionCaseResult | undefined, 
     return { words: started ? tryProgressOf(test) || "Running" : "Waiting its turn", tone: "none" };
   }
   if (result !== undefined) return { words: resultWordsOf(result, { why: true }), tone: result.passed ? "ok" : "fail" };
+  // It ran and no try was graded: never "Didn't run", and why, try by try.
+  const withTries = test.targets.flatMap((target) => target.withPlugin?.tries ?? []);
+  if (test.notRunReason === "" && withTries.length > 0 && withTries.every((attempt) => attempt.state === EvalRunTryState.not_graded)) {
+    const line = notGradedLineOf(withTries);
+    return { words: line.detail === "" ? line.status : `${line.status}: ${line.detail}`, tone: "half" };
+  }
   return { words: test.notRunReason !== "" ? `Didn\u2019t run: ${test.notRunReason.replace(/\.$/, "")}` : "Didn\u2019t run", tone: "none" };
 }
 
@@ -481,7 +489,7 @@ export function notCountedWhyOf(evalRun: EvalRun): string {
   return "";
 }
 
-const DOT: Record<DialogCell["tone"], string> = {
+const DOT: Record<Exclude<DialogCell["tone"], "half">, string> = {
   ok: "stg:bg-status-ready",
   fail: "stg:bg-status-failed",
   none: "stg:border stg:border-border",
@@ -490,7 +498,13 @@ const DOT: Record<DialogCell["tone"], string> = {
 function Cell({ cell }: { readonly cell: DialogCell }) {
   return (
     <span className="stg:flex stg:min-w-0 stg:items-start stg:gap-2 stg:text-sm">
-      <span aria-hidden className={cn("stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full", DOT[cell.tone])} />
+      {cell.tone === "half" ? (
+        <span aria-hidden className="stg:mt-1.5 stg:flex stg:size-2 stg:shrink-0 stg:overflow-hidden stg:rounded-full stg:border stg:border-muted-foreground">
+          <span className="stg:h-full stg:w-1/2 stg:bg-muted-foreground" />
+        </span>
+      ) : (
+        <span aria-hidden className={cn("stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full", DOT[cell.tone])} />
+      )}
       <span className={cn("stg:min-w-0 stg:break-words", cell.tone === "none" && "stg:text-muted-foreground")}>{cell.words}</span>
     </span>
   );

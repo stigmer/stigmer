@@ -11,7 +11,8 @@
  *     returned), and passes when a failure was recovered from;
  *   - `structured-output-delivered` applies only when a schema was set;
  *   - a run with no tool calls is not applicable on the call checks;
- *   - no reason quotes a call's inputs or result;
+ *   - no reason quotes a call's inputs or result, and an MCP tool is
+ *     named as a person reads it (../../tool-name.ts);
  *   - the evaluator version is pinned, so changing a check or a threshold
  *     is a deliberate, visible act.
  */
@@ -197,6 +198,22 @@ describe("last-action-succeeded", () => {
     const v = verdict(run, LAST_ACTION_SUCCEEDED);
     expect(v.result).toBe(CriterionResult.failed);
     expect(v.reason).toBe("ended on a failed action: create_ticket (step 2)");
+  });
+
+  it("names an MCP tool as a person reads it", () => {
+    const run = runWith([
+      call({ name: "mcp__vendors__lookup_vendor", args }),
+      call({ name: "mcp__ledger__lookup_vendor", args, status: "failed" }),
+    ]);
+    expect(verdict(run, LAST_ACTION_SUCCEEDED).reason).toBe(
+      "ended on a failed action: lookup_vendor (ledger) (step 2)",
+    );
+    const alone = runWith([
+      call({ name: "mcp__ledger__post_adjustment", args, status: "failed" }),
+    ]);
+    expect(verdict(alone, LAST_ACTION_SUCCEEDED).reason).toBe(
+      "ended on a failed action: post_adjustment (step 1)",
+    );
   });
 
   it("fails when the last call was stopped", () => {

@@ -11,7 +11,8 @@
 // P's admins. A person's conversations stay private from them, as from
 // C's own admins. Everyone in C reads and runs what P shares at
 // visibility_child_orgs; nobody in another parent's child does. A parent
-// with children is not deleted. A service account of P mints user tokens
+// with children is not deleted. C's people read P's slug and name on C
+// itself, never by reading P. A service account of P mints user tokens
 // into C, and a token minted for one child works in no other organization.
 //
 // Every arm runs on the target's enforcing lane: the primary on the cloud,
@@ -371,6 +372,44 @@ describe("child organizations — the parent's admins are admins in every child"
       () => outsider.clients.agentQuery.get({ value: sharedId }),
       Code.PermissionDenied,
       "another parent's child reads nothing this parent shares",
+    );
+  });
+
+  it("[rpc:OrganizationQueryController.get] [rpc:OrganizationQueryController.listMine] a child's people read their parent's slug and name on their own organization, and still cannot read the parent", async (ctx) => {
+    if (lane === undefined) return ctx.skip(laneReason);
+    const on = lane;
+    const parent = await tenancy(on);
+    const child = await childOf(on, parent);
+    const viewer = await personWith(on, child.org, "viewer");
+    const parentRow = await on.clients.organizationQuery.get({ value: parent.org });
+    const named = {
+      slug: parentRow.metadata?.slug ?? "",
+      name: parentRow.metadata?.name ?? "",
+    };
+    expect(named.slug).not.toBe("");
+
+    const own = await viewer.clients.organizationQuery.get({ value: child.org });
+    expect(
+      {
+        slug: own.status?.parent?.slug,
+        name: own.status?.parent?.name,
+      },
+      "get answers a child with its parent's slug and name",
+    ).toEqual(named);
+    const mine = await viewer.clients.organizationQuery.listMine({});
+    const listed = mine.entries.find((org) => org.metadata?.id === child.org);
+    expect(
+      { slug: listed?.status?.parent?.slug, name: listed?.status?.parent?.name },
+      "listMine answers the child with the same names",
+    ).toEqual(named);
+    expect(
+      parentRow.status?.parent,
+      "an organization with no parent carries none",
+    ).toBeUndefined();
+    await expectGrpcCode(
+      () => viewer.clients.organizationQuery.get({ value: parent.org }),
+      Code.PermissionDenied,
+      "the names do not open the parent to the child's people",
     );
   });
 

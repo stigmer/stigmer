@@ -39,6 +39,8 @@ export interface LatestFinishedEvalsRead {
   readonly isLoading: boolean;
   /** The read failed. */
   readonly error: Error | null;
+  /** Reads it again, the held results kept meanwhile. */
+  readonly refetch: () => void;
 }
 
 /**
@@ -59,7 +61,7 @@ export function useLatestFinishedEvalsRead(
 ): LatestFinishedEvalsRead {
   const stigmer = useStigmer();
   const wanted = versions.join("\n");
-  const { data, isLoading, error } = useFetch(
+  const { data, isLoading, error, refetch } = useFetch(
     agentId !== "" && versions.length > 0
       ? async () => {
           const displayed = new Set(versions);
@@ -89,5 +91,5 @@ export function useLatestFinishedEvalsRead(
     [agentId, wanted, stigmer],
     NONE,
   );
-  return { latest: data, isLoading, error };
+  return { latest: data, isLoading, error, refetch };
 }

@@ -167,6 +167,25 @@ function CreateAcmeButton({ onCreated }: { onCreated: (orgId: string) => void })
 ```
 
 
+### useFollowResourceOrganization
+
+Makes the loaded thing's organization the active one, once per visit to
+the thing, when the person belongs to it.
+
+**Signature**
+
+```tsx
+function useFollowResourceOrganization(resourceId: string, resourceOrg: string): void
+```
+
+<TypeTable
+  type={{
+    resourceId: { type: "string", description: "The thing's id; empty while it loads.", required: true },
+    resourceOrg: { type: "string", description: "The id of the organization that owns it, as its `metadata.org` names it; empty while it loads.", required: true },
+  }}
+/>
+
+
 ### useFollowSessionOrganization
 
 Makes the loaded session's organization the active one, once per visit
@@ -314,8 +333,8 @@ one). Use it before comparing a reference with a stored `metadata.org`,
 which is an id.
 
 The answer is the org's id when the reference names one of the person's
-organizations, or the one they have open, by id or current slug, and the
-reference unchanged otherwise.
+organizations, the one they have open, or the parent of one of them, by
+id or current slug, and the reference unchanged otherwise.
 
 **Signature**
 
@@ -340,7 +359,8 @@ Returns a function answering the slug of the organization an id names,
 for display text and URL segments.
 
 The answer is the org's current slug when it is one of the person's
-organizations or the one they have open, and the id unchanged otherwise.
+organizations, the one they have open, or the parent of one of them, and
+the id unchanged otherwise.
 
 **Signature**
 

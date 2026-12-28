@@ -1,8 +1,10 @@
 /**
  * useOrgSlugForId and useOrgIdForRef translate between an organization's id
- * and slug for the person's own organizations and the one they have open (a
- * child organization outside their list), and hand back anything else
- * unchanged, including when no OrgProvider is mounted.
+ * and slug for the person's own organizations, the one they have open (a
+ * child organization outside their list) and the parents their
+ * organizations name, and hand back anything else unchanged, including when
+ * no OrgProvider is mounted; useKnownOrgSlug answers nothing for an
+ * organization it can't name.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, waitFor, cleanup } from "@testing-library/react";
@@ -10,7 +12,7 @@ import type { ReactNode } from "react";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import { StigmerContext } from "@stigmer/react-core";
 import { OrgProvider, findOrgByRef, useOrg } from "../OrgProvider";
-import { useOrgIdForRef, useOrgSlugForId } from "../useOrgRefs";
+import { useKnownOrgSlug, useOrgIdForRef, useOrgSlugForId } from "../useOrgRefs";
 
 afterEach(cleanup);
 
@@ -118,5 +120,56 @@ describe("an opened organization outside the person's list", () => {
     expect(result.current.slugFor(CHILD_ID)).toBe("acme-customer");
     expect(result.current.idFor("acme-customer")).toBe(CHILD_ID);
     expect(result.current.slugFor(ACME_ID)).toBe("acme");
+  });
+});
+
+describe("the parent a child organization's read names", () => {
+  beforeEach(() => localStorage.clear());
+
+  const INITECH_ID = "org_01jdddddddddddddddddddddddd";
+  const parentRead = (withParent: boolean) =>
+    ({
+      metadata: { id: CHILD_ID, slug: "initech-east", name: "Initech East" },
+      spec: { parentOrg: INITECH_ID },
+      ...(withParent ? { status: { parent: { slug: "initech", name: "Initech" } } } : {}),
+    }) as Organization;
+
+  function renderChild(withParent: boolean) {
+    const client = {
+      organization: { listMine: vi.fn().mockResolvedValue({ entries: [parentRead(withParent)], nextPageToken: "" }) },
+    };
+    return renderHook(
+      () => ({
+        loaded: useOrg().orgs.length > 0,
+        slugFor: useOrgSlugForId(),
+        idFor: useOrgIdForRef(),
+        known: useKnownOrgSlug(),
+      }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <StigmerContext.Provider value={client as never}>
+            <OrgProvider>{children}</OrgProvider>
+          </StigmerContext.Provider>
+        ),
+      },
+    );
+  }
+
+  it("names the parent both ways, though the person can't read it", async () => {
+    const { result } = renderChild(true);
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.slugFor(INITECH_ID)).toBe("initech");
+    expect(result.current.idFor("initech")).toBe(INITECH_ID);
+    expect(result.current.known(INITECH_ID)).toBe("initech");
+    expect(result.current.known(CHILD_ID)).toBe("initech-east");
+  });
+
+  it("names nothing an organization of theirs doesn't name, as before the server sent parents", async () => {
+    const { result } = renderChild(false);
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.slugFor(INITECH_ID)).toBe(INITECH_ID);
+    expect(result.current.idFor("initech")).toBe("initech");
+    expect(result.current.known(INITECH_ID)).toBeUndefined();
+    expect(result.current.known(ACME_ID)).toBeUndefined();
   });
 });

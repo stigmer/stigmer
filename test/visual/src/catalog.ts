@@ -228,6 +228,13 @@ export type SceneId =
   | "agent-quality-failed-look"
   | "agent-quality-failed-cases"
   | "agent-quality-failed-judge"
+  | "agent-quality-failed-results"
+  | "agent-quality-not-graded"
+  | "agent-quality-not-graded-cases"
+  | "agent-quality-not-graded-runs"
+  | "agent-quality-not-graded-run"
+  | "agent-quality-not-graded-case"
+  | "agent-quality-run-no-keys"
   | "agent-quality-too-many"
   | "agent-quality-make"
   | "agent-quality-make-thumbs"
@@ -235,6 +242,8 @@ export type SceneId =
   | "agent-quality-case-passing"
   | "agent-quality-run"
   | "agent-quality-run-more"
+  | "agent-quality-run-keys"
+  | "agent-quality-public"
   | "agent-quality-judge"
   | "agent-quality-eval-run"
   | "agent-quality-eval-run-versus"
@@ -2648,6 +2657,42 @@ const LISTED: readonly Scene[] = [
     opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
   },
   {
+    id: "agent-quality-failed-results",
+    title: "Agent page, Quality, the cases' results didn't load: never \"not run\", with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-not-graded",
+    title: "Agent page, Quality, version 8's run: four cases ran and weren't graded",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-not-graded-cases",
+    title: "Agent page, Quality, Cases: a case not graded on version 8, and why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-runs",
+    title: "Agent page, Quality, Runs: version 8's run says four cases weren't graded, with a warning, not a cross",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-run",
+    title: "Agent page, Quality, version 8's eval run opened: four cases not graded on all three tries, and why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "All 6 of its own cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-case",
+    title: "Agent page, Quality, the case late-invoice opened: each try not graded, and why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Late invoice", role: "button" }],
+  },
+  {
     id: "agent-quality-failed-judge",
     title: "Agent page, Quality, Checks, the judge's settings didn't load",
     widths: ["desktop"],
@@ -2687,7 +2732,32 @@ const LISTED: readonly Scene[] = [
     id: "agent-quality-run",
     title: "Agent page, Quality, Run evals: whose cases run, on which version",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      // Scrolled to More options: Keys whole above the pop-up's foot, as a person reading on reaches it.
+      { hover: "More options", role: "button" },
+    ],
+  },
+  {
+    id: "agent-quality-run-keys",
+    title: "Agent page, Quality, Run evals, with a vault that holds its keys: Run is offered",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      { press: "finance-team", role: "checkbox" },
+      { see: "Every key it needs is in a vault you picked." },
+      { hover: "More options", role: "button" },
+    ],
+  },
+  {
+    id: "agent-quality-public",
+    title: "Agent page, Quality, seen from an unrelated organization through a public share: the agent's name alone, never an id",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
   },
   {
     id: "agent-quality-run-more",
@@ -3061,6 +3131,20 @@ const LISTED: readonly Scene[] = [
       { press: EVALS_EXAMPLE.casesLabel, role: "button", first: true },
       { press: EVALS_EXAMPLE.runLabel, role: "button", first: true },
       { see: EVALS_EXAMPLE.whichLabel },
+    ],
+  },
+  {
+    id: "agent-quality-run-no-keys",
+    title: "Agent page, Quality: Run evals for an agent that needs no key, More options open, Keys a row among them",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      { press: "More options", role: "button" },
+      { see: "This agent needs no key." },
+      // Scrolled to the last row, as Run evals, more options is: only there does the pop-up's foot cover no row.
+      { hover: "None.", role: "button" },
     ],
   },
   {

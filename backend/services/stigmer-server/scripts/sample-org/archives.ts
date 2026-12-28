@@ -143,8 +143,9 @@ function gradersOf(record: RecordCase): Array<Record<string, unknown>> {
     .filter(([kind]) => kind === "llm-not")
     .map(([, text]) => text);
   const out: Array<Record<string, unknown>> = [];
-  checks.forEach(([kind, value], i) => {
-    const name = `check-${i + 1}`;
+  checks.forEach(([kind, value, named], i) => {
+    // The check's own name leads its failure; an unnamed one keeps a plain place-holder.
+    const name = named ?? `check-${i + 1}`;
     if (kind === "file_exists")
       out.push({ name, type: "file_exists", path: value });
     if (kind === "regex")

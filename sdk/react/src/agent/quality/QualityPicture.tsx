@@ -27,7 +27,7 @@
  */
 
 import { useMemo, useRef, useState } from "react";
-import { Check, GitCompare, X } from "lucide-react";
+import { Check, GitCompare, Minus, X } from "lucide-react";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
@@ -43,6 +43,7 @@ import type { VersionNamer } from "../../score/useVersionName.js";
 import {
   GRID_ALL_UP_TO,
   GRID_CUT,
+  RESULTS_UNREAD,
   caseRankOf,
   guestCasesWords,
   ofWords,
@@ -67,6 +68,8 @@ export type PictureReportState =
 export type PictureCasesState =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
+  /** The cases were read, but not their results: no version is drawn as never run. */
+  | { readonly kind: "results-failed"; readonly retry: () => void }
   | {
       readonly kind: "ready";
       /** The agent's own cases, by name, in the evals' order. */
@@ -224,6 +227,14 @@ export function CaseMarkBox({ mark, small = false }: { readonly mark: CaseMark; 
       </span>
     );
   }
+  if (mark === "not-graded") {
+    // It ran, so never the dashed empty box of "not run"; graded neither way.
+    return (
+      <span className={cn(size, "stg:inline-flex stg:shrink-0 stg:items-center stg:justify-center stg:rounded stg:bg-muted stg:text-muted-foreground")}>
+        <Minus aria-hidden className="stg:size-3" strokeWidth={2.5} />
+      </span>
+    );
+  }
   if (mark === "running") {
     return (
       <span className={cn(size, "stg:inline-flex stg:shrink-0 stg:items-center stg:justify-center")}>
@@ -238,6 +249,7 @@ const MARK_WORDS: Readonly<Record<CaseMark, string>> = {
   passed: "Passed",
   failed: "Failed",
   "not-run": "Not run on this version",
+  "not-graded": "Ran, not graded",
   running: "Running now",
 };
 
@@ -300,6 +312,8 @@ export function QualityPicture({
     ? guestCasesWords(viewer.owner, viewer.here)
     : cases.kind === "failed"
       ? "The cases couldn\u2019t be read just now."
+      : cases.kind === "results-failed"
+        ? RESULTS_UNREAD
       : cases.kind === "ready" && cases.own.length === 0
         ? `No cases of its own yet.${cases.plugins ? " Its plugins\u2019 cases are under Cases." : ""}`
         : "";
@@ -310,10 +324,17 @@ export function QualityPicture({
     const result = results.get(hash)?.cases.find(
       (entry) => entry.set === "agent" && caseKeyOf(entry.set, entry.plugin, entry.caseName) === caseKeyOf("agent", "", caseName),
     );
-    if (result === undefined) return "not-run";
+    if (result === undefined) {
+      const unscored = results.get(hash)?.notGraded?.some(
+        (entry) => entry.set === "agent" && entry.caseName === caseName,
+      );
+      return unscored === true ? "not-graded" : "not-run";
+    }
     return result.passed ? "passed" : "failed";
   };
   const own = cases.kind === "ready" ? cases.own : [];
+  // The key names "not graded" only where a shown version holds one.
+  const anyNotGraded = shown.some((hash) => own.some((caseName) => markOf(caseName, hash) === "not-graded"));
   const ranked = own
     .map((caseName, index) => ({ caseName, index, rank: caseRankOf(shown.map((hash) => markOf(caseName, hash))) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
@@ -397,10 +418,10 @@ export function QualityPicture({
               aria-label="What the marks mean"
               className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:items-center stg:gap-x-2.5 stg:gap-y-1 stg:text-xs stg:text-muted-foreground")}
             >
-              {(["passed", "failed", "not-run"] as const).map((mark) => (
+              {(["passed", "failed", "not-run", ...(anyNotGraded ? (["not-graded"] as const) : [])] as const).map((mark) => (
                 <li key={mark} className="stg:flex stg:items-center stg:gap-1.5">
                   <CaseMarkBox mark={mark} small />
-                  {mark === "passed" ? "Passed" : mark === "failed" ? "Failed" : "Not run"}
+                  {mark === "passed" ? "Passed" : mark === "failed" ? "Failed" : mark === "not-graded" ? "Not graded" : "Not run"}
                 </li>
               ))}
             </ul>
@@ -428,6 +449,18 @@ export function QualityPicture({
       ) : gridNote !== "" ? (
         <p className="stg:border-t stg:border-border stg:px-0 stg:py-3 stg:text-sm stg:text-muted-foreground">
           {gridNote}
+          {!viewer.guest && cases.kind === "results-failed" && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={cases.retry}
+                className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+              >
+                Try again
+              </button>
+            </>
+          )}
           {!viewer.guest && cases.kind === "ready" && cases.own.length === 0 && editable && onAddCase !== undefined && (
             <>
               {" "}
