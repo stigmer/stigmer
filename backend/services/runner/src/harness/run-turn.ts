@@ -979,7 +979,8 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
           console.log(
             `${activityName} structured output extracted (text): execution=${executionId}, finalTextLength=${finalText.length}`,
           );
-          return fromText;
+          const { answerObjectOf } = await import("../shared/answer-form.js");
+          return answerObjectOf(fromText);
         }
         console.log(
           `${activityName} structured output refused (text): execution=${executionId}, ` +
@@ -1014,9 +1015,9 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
 
   /**
    * Where a value found in the text breaks the person's schema, by the check
-   * the LLM tier's answer gets. The value is stored as found, so it is checked
-   * against the schema itself: the form's wrapper would move the `$defs` a
-   * root `$ref` points into.
+   * the LLM tier's answer gets. The value is checked as found, before one that
+   * is not an object is put under the form's key, against the schema itself:
+   * the form's wrapper would move the `$defs` a root `$ref` points into.
    */
   async function schemaErrorsOf(schema: Readonly<Record<string, unknown>>, found: unknown): Promise<string[]> {
     const { answerFormErrors } = await import("../shared/answer-form.js");

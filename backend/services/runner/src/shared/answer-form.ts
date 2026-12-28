@@ -81,6 +81,15 @@ export function answerFormErrors(form: Readonly<Record<string, unknown>>, answer
   return result.valid ? [] : result.errors.map((e) => `${e.instanceLocation}: ${e.error}`);
 }
 
+/**
+ * A schema's bare answer (one found in the run's text, not given through the
+ * form) as the object a run records: an object as found, anything else under
+ * `WRAPPED_ANSWER_KEY`, where the form's own answers have it.
+ */
+export function answerObjectOf(found: unknown): Record<string, unknown> {
+  return isRecord(found) ? found : { [WRAPPED_ANSWER_KEY]: found };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }

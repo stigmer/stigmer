@@ -12,6 +12,7 @@ import {
   WRAPPED_ANSWER_KEY,
   answerFormErrors,
   answerFormOf,
+  answerObjectOf,
 } from "../answer-form.js";
 import { ANSWER_FORM } from "../../__test-utils__/answer-form-fixture.js";
 
@@ -56,6 +57,18 @@ describe("answerFormOf", () => {
     });
     expect(answerFormErrors(form, { [WRAPPED_ANSWER_KEY]: ["a"] })).toEqual([]);
     expect(answerFormErrors(form, { [WRAPPED_ANSWER_KEY]: [1] })).not.toEqual([]);
+  });
+});
+
+describe("answerObjectOf", () => {
+  it.each([["an array", ["a"]], ["a number", 0], ["a string", ""], ["a boolean", false], ["null", null]])("puts %s under the key the form asks for it under", (_what, found) => {
+    expect(answerObjectOf(found)).toEqual({ [WRAPPED_ANSWER_KEY]: found });
+  });
+
+  it("keeps an object as found", () => {
+    const found = { answer: 42 };
+
+    expect(answerObjectOf(found)).toBe(found);
   });
 });
 

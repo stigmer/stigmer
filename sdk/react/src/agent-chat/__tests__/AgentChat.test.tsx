@@ -304,6 +304,15 @@ describe("AgentChat, the panel", () => {
     expect(sessionViewerProps.at(-1)).not.toHaveProperty("customTools");
   });
 
+  it("gives the first message's view the context the conversation starts with, and the conversation none", async () => {
+    const { rerender } = render(<AgentChat agent="acme/billing-agent" sessionContext="Page: March invoices" />);
+    expect(newSessionViewerProps.at(-1)).toMatchObject({ sessionContext: "Page: March invoices" });
+
+    rerender(<AgentChat agent="acme/billing-agent" sessionId="ses_1" sessionContext="Page: March invoices" />);
+    await screen.findByTestId("session-probe");
+    expect(sessionViewerProps.at(-1)).not.toHaveProperty("sessionContext");
+  });
+
   it("names the agent in its header, from its own name, else its slug, else the title given", () => {
     const { rerender } = render(<AgentChat agent="acme/billing-agent" variant="panel" />);
     expect(screen.getByRole("heading", { name: "Billing agent" })).toBeTruthy();

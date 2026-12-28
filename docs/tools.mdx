@@ -263,6 +263,18 @@ call based on the user's request. You don't need to tell the Agent "when the
 customer asks for a variance report, call `get_ledger`" — the LLM figures that
 out from the tool's description.
 
+The Agent sees a tool under its full name, the one its tool lists use:
+`mcp__<server>__<tool>`, or `mcp__plugin_<plugin>_<server>__<tool>` for a
+plugin's server. If its instructions do name a tool, write the full name:
+`mcp__ledger__get_ledger`, not `get_ledger`. The full name is the only one a
+call works under. On the Stigmer harness, a name longer than 64 characters is
+shortened, so describe such a tool instead of naming it.
+
+How the tools reach the model depends on the [harness](/docs/harnesses). The
+Stigmer harness gives it the description and input schema of every tool from the
+start, however many there are. The Claude harness gives it the names first, and
+the model loads a tool's description and schema before it calls the tool.
+
 ## Sandbox isolation
 
 Tool calls run in a controlled sandbox:

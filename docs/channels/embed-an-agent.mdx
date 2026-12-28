@@ -226,9 +226,14 @@ without a visible context preamble polluting the chat.
 
 Pass `sessionContext` when you create the session — every session-creating
 surface in `@stigmer/react-sdk` accepts it
-([`useNewSessionFlow`](/docs/sdk/react/session#usenewsessionflow),
+([`AgentChat`](/docs/sdk/react/agent-chat#agentchat),
+[`NewSessionViewer`](/docs/sdk/react/session#newsessionviewer),
+[`useNewSessionFlow`](/docs/sdk/react/session#usenewsessionflow),
 [`useCreateSession`](/docs/sdk/react/session#usecreatesession), and
-[`useCreateRun`](/docs/sdk/react/run#usecreaterun)'s bootstrap `sessionSpec`):
+[`useCreateRun`](/docs/sdk/react/run#usecreaterun)'s bootstrap `sessionSpec`).
+No published `@stigmer/react-sdk` has it on `AgentChat` or `NewSessionViewer`
+yet ([stigmer#4153](https://github.com/stigmer/stigmer/issues/4153)). With the
+hook:
 
 ```tsx
 declare function navigate(path: string): void;

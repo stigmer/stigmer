@@ -134,7 +134,10 @@ export function buildMiddlewareStack(
   stack.push(createToolIntentMiddleware());
   if (config.folderInstructions) stack.push(createFolderInstructionsMiddleware(config.folderInstructions));
   stack.push(createToolTruncationMiddleware(config.toolTruncation));
-  stack.push(createUnboundToolMiddleware({ runsCommands: config.runsCommands }));
+  stack.push(createUnboundToolMiddleware({
+    runsCommands: config.runsCommands,
+    ...(config.toolNames && config.toolScope ? { offered: { toolNames: config.toolNames, scope: config.toolScope } } : {}),
+  }));
 
   if (config.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(config.toolScope));

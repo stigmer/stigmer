@@ -195,6 +195,12 @@ export interface MiddlewareStackConfig {
    */
   readonly runsCommands: boolean;
   /**
+   * The names of the tools this graph is built with, so the refusal of an MCP
+   * tool's bare name can give its full one (`unbound-tool.ts`). Read with
+   * {@link toolScope}; absent, the refusal names none.
+   */
+  readonly toolNames?: readonly string[];
+  /**
    * The person's messages, for the background middleware's round-end wait
    * to hand on (`background-commands.ts`); the root's alone.
    */
