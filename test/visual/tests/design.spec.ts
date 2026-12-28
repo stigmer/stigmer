@@ -327,7 +327,7 @@ test.describe("the readers read a page as a reader sees it", () => {
   });
 
   test("a scroll area cutting a line does not make its padding look smaller on the other side", async ({ page }) => {
-    await page.setContent(`<div style="width:320px;height:100px;overflow-y:auto"><div style="height:85px"></div><div style="border:1px solid #ddd;padding:12px;font:12px/16px sans-serif"><p style="margin:0">First short line</p><p style="margin:0">Second short line</p></div></div>`);
+    await page.setContent(`<div style="width:320px;height:100px;overflow-y:auto"><div style="height:84px"></div><div style="border:1px solid #ddd;padding:12px;font:12px/16px sans-serif"><p style="margin:0">First short line</p><p style="margin:0">Second short line</p></div></div>`);
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 
