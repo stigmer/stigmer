@@ -6,7 +6,8 @@
  * cases", "The case late-invoice", "with and without payroll"), when, and
  * how it ended (running, stopped at its cost limit, cancelled, couldn't
  * start, and "not counted for this version" for a run on other models or
- * with a plugin the agent doesn't attach), then its cases passed and its
+ * with a plugin the agent doesn't attach) and how many of its cases ran
+ * without being graded ("4 cases not graded"), then its cases passed and its
  * cost, with a mark: a tick, a cross, a warning for a run stopped part
  * way, a turning circle while it runs. Twenty show, then fifty more at a
  * time. A row opens the eval run in a pop-up with its results
@@ -31,7 +32,7 @@ import { EvalRunResults } from "../../eval-run/EvalRunResults.js";
 import { useEvalRun } from "../../eval-run/useEvalRun.js";
 import { comparedPluginOf, evalRunVersionOf, formatUsd } from "../../eval-run/eval-view.js";
 import type { UseEvalRunsReturn } from "../../eval-run/useEvalRuns.js";
-import { isFinishedEval, measuresVersion, utcMinuteBareOf, utcMinuteOf } from "../../score/quality-view.js";
+import { casesNotGradedIn, isFinishedEval, measuresVersion, utcMinuteBareOf, utcMinuteOf } from "../../score/quality-view.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
 import { isRunning } from "./QualityPicture.js";
 import { QualityDialog } from "./QualityDialog.js";
@@ -392,6 +393,9 @@ function RunRow({ run, ownNow, onOpen }: { readonly run: EvalRun; readonly ownNo
   const notCounted = isFinishedEval(run) && !measuresVersion(run) ? "not counted for this version" : "";
   const aggregates = run.status?.aggregates;
   const going = isRunning(run);
+  // Cases that ran and weren't graded are said apart, never counted as failed or "none ran".
+  const unscored = going ? 0 : casesNotGradedIn(run);
+  const notGraded = unscored > 0 ? `${plural(unscored, "case")} not graded` : "";
   const count = going
     ? `${ofWords(run.status?.triesFinished ?? 0, run.status?.triesTotal ?? 0)} tries`
     : (aggregates?.casesTotal ?? 0) > 0
@@ -410,7 +414,7 @@ function RunRow({ run, ownNow, onOpen }: { readonly run: EvalRun; readonly ownNo
             {runWhatOf(run, { modelNames, ...(ownNow !== undefined ? { ownNow } : {}) })}
           </span>
           <span className="stg:text-xs stg:text-muted-foreground">
-            {[at, maker, notCounted, ended].filter((part) => part !== "").join(" \u00b7 ")}
+            {[at, maker, notCounted, ended, notGraded].filter((part) => part !== "").join(" \u00b7 ")}
           </span>
         </span>
         <span className="stg:shrink-0 stg:text-sm stg:tabular-nums">{count}</span>

@@ -540,6 +540,19 @@ describe("the Cases room", () => {
     expect(within(screen.getByRole("region", { name: "This agent's own" })).getByText("None ran on this version")).toBeTruthy();
   });
 
+  it("says a case that ran and wasn't graded on the current version, with why, never not run", () => {
+    const results = new Map(RESULTS);
+    results.set(V3, {
+      ...versionEval(RESULTS.get(V3)?.cases ?? []),
+      notGraded: [{ set: "agent", plugin: "", caseName: "accrual-reversal", why: "the judge's answer couldn't be read.", runId: "evr_3" }],
+    });
+    renderRoom({ results });
+    const reversal = rowsIn("This agent's own").find((row) => (row.textContent ?? "").startsWith("Accrual reversal"));
+    expect(reversal?.textContent).toContain("Not graded on version 3: the judge's answer couldn't be read");
+    expect(reversal?.textContent).not.toContain("Not run on this version");
+    expect(reversal?.textContent).toContain("Passed on version 2");
+  });
+
   it("words each row's result on the current version", () => {
     renderRoom();
     const [late, reversal, needs, two] = rowsIn("This agent's own");

@@ -65,7 +65,7 @@ import {
 import { finishedIn, isRunning } from "./QualityPicture.js";
 import { RoomHead } from "./RoomHead.js";
 import { runWhatOf, useRunModelNames } from "./RunsRoom.js";
-import { NOTHING_LOST, couldntRead, guestCasesWords, ofWords, plural } from "./quality-words.js";
+import { NOTHING_LOST, couldntRead, guestCasesWords, notGradedWordsOf, ofWords, plural } from "./quality-words.js";
 import type { UsePluginCasesReturn } from "./useCaseReads.js";
 import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
@@ -100,6 +100,8 @@ export interface CaseRow {
   readonly result: VersionCaseResult | undefined;
   /** How it did on the newest older version that ran it, when it has none on this one. */
   readonly older: { readonly hash: string; readonly passed: boolean } | undefined;
+  /** It ran on this version and no try was graded: why, as the server wrote it (empty until read); absent otherwise. */
+  readonly notGraded?: string;
   readonly running: boolean;
   /** While it runs: "Running, 1 of 3 tries done" or "Waiting its turn". */
   readonly progress: string;
@@ -171,6 +173,14 @@ export function caseRowsOf(input: {
     );
   const resultOf = (hash: string, key: string) =>
     results.get(hash)?.cases.find((entry) => caseKeyOf(entry.set, entry.plugin, entry.caseName) === key);
+  const notGradedOf = (hash: string, ...keys: readonly string[]) =>
+    results.get(hash)?.notGraded?.find((entry) => keys.includes(caseKeyOf(entry.set, entry.plugin, entry.caseName)));
+  // Why a case that ran on the current version wasn't graded, when it has no result there.
+  const unscoredOn = (result: VersionCaseResult | undefined, running: boolean, ...keys: readonly string[]) => {
+    if (result !== undefined || running) return {};
+    const unscored = notGradedOf(current, ...keys);
+    return unscored === undefined ? {} : { notGraded: unscored.why };
+  };
   const olderOf = (key: string) => {
     for (const hash of versions) {
       if (hash === current) continue;
@@ -203,6 +213,7 @@ export function caseRowsOf(input: {
       unreadable: "",
       result,
       older: result === undefined ? olderOf(key) : undefined,
+      ...unscoredOn(result, isRunningNow, key),
       running: isRunningNow,
       progress: isRunningNow ? tryProgressOf(test) || "Waiting its turn" : "",
     });
@@ -263,6 +274,7 @@ export function caseRowsOf(input: {
         unreadable: "",
         result,
         older: result === undefined ? (olderOf(byId) ?? olderOf(bySlug)) : undefined,
+        ...unscoredOn(result, isRunningNow, byId, bySlug),
         running: isRunningNow,
         progress: isRunningNow ? tryProgressOf(test) || "Waiting its turn" : "",
       });
@@ -580,7 +592,7 @@ export function CasesRoom({
                         <span className="stg:break-words stg:text-sm stg:font-medium">{caseTitleOf(row.caseName)}</span>
                         <span className="stg:text-xs stg:text-muted-foreground">{row.from}</span>
                       </span>
-                      <CaseResult row={row} labelOf={labelOf} />
+                      <CaseResult row={row} labelOf={labelOf} current={current} />
                     </button>
                   </li>
                 ))}
@@ -655,7 +667,7 @@ function Dot({ tone }: { readonly tone: "ok" | "fail" | "none" }) {
   );
 }
 
-function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf: VersionNamer }) {
+function CaseResult({ row, labelOf, current }: { readonly row: CaseRow; readonly labelOf: VersionNamer; readonly current: string }) {
   if (row.unreadable !== "") {
     return (
       <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
@@ -701,7 +713,7 @@ function CaseResult({ row, labelOf }: { readonly row: CaseRow; readonly labelOf:
     <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
       <Dot tone="none" />
       <span className="stg:flex stg:flex-col">
-        Not run on this version
+        {row.notGraded !== undefined ? notGradedWordsOf(labelOf(current), row.notGraded) : "Not run on this version"}
         {row.older !== undefined && (
           <span className="stg:text-xs stg:text-muted-foreground">
             {row.older.passed ? "Passed" : "Failed"} on {labelOf(row.older.hash).replace(/^Version /, "version ")}

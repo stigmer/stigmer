@@ -179,6 +179,19 @@ describe("runWhatOf", () => {
   });
 });
 
+describe("a run whose cases weren't graded", () => {
+  it("says how many ran and weren't graded on its row, and nothing when every case was graded", () => {
+    const unjudged = ranOn("evr_3", V3);
+    const side = unjudged.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    side.tries = [];
+    renderRoom({ runs: runsOf([unjudged, ranOn("evr_2", V2, { lateInvoice: 1 })]) });
+    const rows = screen.getAllByRole("button").map((row) => row.textContent ?? "");
+    expect(rows.filter((row) => row.includes("1 case not graded"))).toHaveLength(1);
+    expect(rows.filter((row) => row.includes("not graded"))).toHaveLength(1);
+  });
+});
+
 describe("runEndedOf", () => {
   it("says running while a run is pending or running", () => {
     expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.running }))).toBe("running");

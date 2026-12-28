@@ -659,6 +659,30 @@ function foldComplete(fold: VersionFold): boolean {
  * has been folded and every case it listed has a result: older runs then
  * change nothing, so a reader may stop paging.
  */
+/**
+ * How many of a run's cases ran and weren't graded on any try, its own and
+ * its plugins' (a case a plugin wasn't picked for, or that didn't run, is
+ * not one): the Runs row's "4 cases not graded". Read from the listed run.
+ */
+export function casesNotGradedIn(run: EvalRun): number {
+  const runId = run.metadata?.id ?? "";
+  const own = (run.status?.evals ?? []).map((source) => ({ set: "agent" as const, plugin: "", slug: "", source }));
+  const plugins = (run.status?.plugins ?? []).map((source) => ({
+    set: "plugin" as const,
+    plugin: source.pluginId || source.pluginSlug,
+    slug: source.pluginSlug,
+    source,
+  }));
+  let count = 0;
+  for (const { set, plugin, slug, source } of [...own, ...plugins]) {
+    if (source.notRunReason !== "") continue;
+    for (const test of source.cases) {
+      if (caseNotGradedOf(test, { set, plugin, slug }, runId) !== undefined) count += 1;
+    }
+  }
+  return count;
+}
+
 export class VersionEvals {
   private readonly versions = new Map<string, VersionFold>();
 

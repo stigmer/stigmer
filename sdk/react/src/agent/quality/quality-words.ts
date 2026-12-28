@@ -92,12 +92,12 @@ export function squareKeyOf(unit: number): string {
 }
 
 /** A case's result on one version, as the grid draws it. */
-export type CaseMark = "passed" | "failed" | "not-run" | "running";
+export type CaseMark = "passed" | "failed" | "not-run" | "not-graded" | "running";
 
 /**
  * Where a case sits in the grid: failing on the newest version first, then
- * not run there, then passing there but failed on an older one shown, then
- * passing. `marks` are oldest first, the newest last.
+ * not run or not graded there, then passing there but failed on an older
+ * one shown, then passing. `marks` are oldest first, the newest last.
  */
 export function caseRankOf(marks: readonly CaseMark[]): number {
   const newest = marks.at(-1);
@@ -114,10 +114,12 @@ export const GRID_CUT = 6;
 export function restWordsOf(rest: readonly CaseMark[]): string {
   const pass = rest.filter((mark) => mark === "passed").length;
   const fail = rest.filter((mark) => mark === "failed").length;
-  const other = rest.length - pass - fail;
+  const ungraded = rest.filter((mark) => mark === "not-graded").length;
+  const other = rest.length - pass - fail - ungraded;
   const parts = [
     pass > 0 ? `${pass} pass` : "",
     fail > 0 ? `${fail} fail` : "",
+    ungraded > 0 ? `${ungraded} not graded` : "",
     other > 0 ? `${other} not run` : "",
   ].filter((part) => part !== "");
   return `of the other ${rest.length}, ${parts.join(", ")}`;
@@ -140,6 +142,16 @@ export function couldntRead(what: string): string {
 
 /** The second line under every failed read. */
 export const NOTHING_LOST = "Nothing was lost: only this read failed.";
+
+/**
+ * A case that ran on a version and wasn't graded, with why when known:
+ * "Not graded on version 8: the judge's answer couldn't be read". Never
+ * "not run": it ran.
+ */
+export function notGradedWordsOf(version: string, why: string): string {
+  const reason = why.trim().replace(/\.$/, "");
+  return `Not graded on ${version.replace(/^Version /, "version ")}${reason === "" ? "" : `: ${reason}`}`;
+}
 
 /** What the picture says when the cases were read but their results weren't: never "not run". */
 export const RESULTS_UNREAD = "The results couldn\u2019t be read just now.";

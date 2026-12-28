@@ -228,6 +228,9 @@ export type SceneId =
   | "agent-quality-failed-look"
   | "agent-quality-failed-cases"
   | "agent-quality-failed-judge"
+  | "agent-quality-failed-results"
+  | "agent-quality-not-graded"
+  | "agent-quality-not-graded-cases"
   | "agent-quality-too-many"
   | "agent-quality-make"
   | "agent-quality-make-thumbs"
@@ -2644,6 +2647,24 @@ const LISTED: readonly Scene[] = [
   {
     id: "agent-quality-failed-cases",
     title: "Agent page, Quality, Cases didn't load, with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-failed-results",
+    title: "Agent page, Quality, the cases' results didn't load: never \"not run\", with Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-not-graded",
+    title: "Agent page, Quality, version 8's run: four cases ran and weren't graded",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-quality-not-graded-cases",
+    title: "Agent page, Quality, Cases: a case not graded on version 8, and why",
     widths: ["desktop"],
     opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
   },

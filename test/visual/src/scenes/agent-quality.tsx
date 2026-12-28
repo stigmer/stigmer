@@ -103,6 +103,8 @@ export type QualityState =
   | "faillook"
   | "failtests"
   | "failjudge"
+  | "failresults"
+  | "unjudged"
   | "toomany";
 
 /** Who is looking: a person who may edit the agent, one who may only read it, or a guest from Globex, where Acme shared it. */
@@ -432,6 +434,8 @@ interface Ran {
   readonly r: Readonly<Record<string, Result>>;
   /** The cases it was asked to run, when some didn't finish. */
   readonly asked?: readonly string[];
+  /** Cases that ran and weren't graded on any try, with the reason each try gave. */
+  readonly unjudged?: Readonly<Record<string, string>>;
 }
 
 const RAN: readonly Ran[] = [
@@ -811,6 +815,32 @@ function worldOf(state: QualityState): QWorld {
           ...RAN,
         ],
       };
+    case "unjudged":
+      // Version 8's run with the judge's answer unread on four cases: two were graded, four weren't.
+      return {
+        ...w,
+        versions: "fixed",
+        v: 8,
+        own: ["wrong-invoice-date", ...OWN_TESTS],
+        looks: madeLooks,
+        ran: [
+          {
+            id: "r8",
+            v: 8,
+            at: "2026-07-20 10:40",
+            cost: 1.94,
+            r: { "wrong-invoice-date": [3, 3], "posted-without-asking": [0, 3, "used post_adjustment at step 3, where it must not be used"] },
+            unjudged: {
+              "never-wrote-the-report": "the judge's answer couldn't be read",
+              "rent-over-budget": "the judge's answer couldn't be read",
+              "late-invoice": "the judge's answer couldn't be read",
+              "two-currencies": "the judge's answer couldn't be read",
+            },
+          },
+          firstTry,
+          ...RAN,
+        ],
+      };
     case "down":
       return {
         ...w,
@@ -1151,6 +1181,31 @@ function caseOf(name: string, result: Result | undefined, part: number | undefin
   });
 }
 
+/** A case that ran three tries and none was graded: each try says why, as the server writes it. */
+function unjudgedCaseOf(name: string, why: string): EvalRunCase {
+  return create(EvalRunCaseSchema, {
+    caseName: name,
+    path: name,
+    targets: [
+      {
+        target: SONNET,
+        withPlugin: {
+          gradedTries: 0,
+          perfectRuns: 0,
+          tries: Array.from({ length: 3 }, (_, i) => ({
+            index: i + 1,
+            runId: `run_try_${name}_${i + 1}`,
+            sessionId: `ses_try_${name}_${i + 1}`,
+            state: EvalRunTryState.not_graded,
+            notGradedReason: why,
+            costUsd: 0.1,
+          })),
+        },
+      },
+    ],
+  });
+}
+
 /** Ada Lovelace, who starts every eval run. */
 const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email: "ada@acme.example" };
 
@@ -1165,9 +1220,11 @@ function evalRunOf(
   pluginIdOf: (slug: string) => string,
   attached: readonly string[],
 ): EvalRun {
-  const asked = ran.asked ?? Object.keys(ran.r);
+  const asked = ran.asked ?? [...Object.keys(ran.r), ...Object.keys(ran.unjudged ?? {})];
   const cases = (ids: readonly string[]) =>
     ids.map((id) => {
+      const why = ran.unjudged?.[id];
+      if (why !== undefined) return unjudgedCaseOf(nameOf(id), why);
       const made = caseOf(nameOf(id), ran.r[id], ran.part?.[id], ran.without?.[id]);
       if (ran.r[id] === undefined && ran.going === undefined && ran.ended !== undefined && ran.ended !== "failed") {
         made.notRunReason = ran.ended === "cost" ? "the run stopped at its cost limit first" : "the run was cancelled first";
@@ -1413,7 +1470,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
       router.service(EvalRunQueryController, {
         listByAgent: () => {
           if (state === "loading") return hangs();
-          if (fail === "tests") throw down("eval run");
+          if (fail === "tests" || fail === "results") throw down("eval run");
           return { entries: [...evalRuns], nextPageToken: "" };
         },
         get: (input) => {

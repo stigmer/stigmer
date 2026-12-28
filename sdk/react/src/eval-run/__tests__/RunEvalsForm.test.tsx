@@ -340,7 +340,7 @@ describe("RunEvalsForm in a pop-up", () => {
     expect(screen.getByText("The agent needs no key today.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(1));
-    expect(mock.evalrun.create.mock.calls[0]?.[0]).not.toHaveProperty("vaults");
+    expect((mock.evalrun.create.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty("vaults");
   });
 
   it("drops a choice's cases from the count, and says to pick one when none is left", () => {

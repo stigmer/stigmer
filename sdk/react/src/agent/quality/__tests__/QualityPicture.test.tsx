@@ -119,6 +119,20 @@ describe("QualityPicture", () => {
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
   });
 
+  it("marks a case that ran and wasn't graded apart from not run, and keys the mark only when one is drawn", () => {
+    renderPicture({}, new Map([[CURRENT, { rate: null, runId: "evr_1", cases: [own("late-invoice", true)] }]]));
+    expect(within(screen.getByRole("list", { name: "What the marks mean" })).queryByText("Not graded")).toBeNull();
+    cleanup();
+    const results = new Map([
+      [CURRENT, { rate: null, runId: "evr_1", cases: [], notGraded: [{ set: "agent" as const, plugin: "", caseName: "late-invoice", why: "", runId: "evr_1" }] }],
+    ]);
+    renderPicture({}, results);
+    const row = within(screen.getByRole("list", { name: "Cases on each version" })).getByRole("button");
+    expect(row.textContent).toContain("Version 6: Ran, not graded");
+    expect(row.textContent).not.toContain("Version 6: Not run on this version");
+    expect(within(screen.getByRole("list", { name: "What the marks mean" })).getByText("Not graded")).toBeTruthy();
+  });
+
   it("draws a case as running in the current column while a going eval run there hasn't finished it", () => {
     const going = agentEvalRunWith([], { id: "evr_2", version: CURRENT, phase: EvalRunPhase.running });
     const results = new Map([[HASHES[4] ?? "", { rate: null, runId: "evr_1", cases: [own("late-invoice", true)] }]]);

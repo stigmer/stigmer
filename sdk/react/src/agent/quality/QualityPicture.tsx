@@ -27,7 +27,7 @@
  */
 
 import { useMemo, useRef, useState } from "react";
-import { Check, GitCompare, X } from "lucide-react";
+import { Check, GitCompare, Minus, X } from "lucide-react";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
@@ -227,6 +227,14 @@ export function CaseMarkBox({ mark, small = false }: { readonly mark: CaseMark; 
       </span>
     );
   }
+  if (mark === "not-graded") {
+    // It ran, so never the dashed empty box of "not run"; graded neither way.
+    return (
+      <span className={cn(size, "stg:inline-flex stg:shrink-0 stg:items-center stg:justify-center stg:rounded stg:bg-muted stg:text-muted-foreground")}>
+        <Minus aria-hidden className="stg:size-3" strokeWidth={2.5} />
+      </span>
+    );
+  }
   if (mark === "running") {
     return (
       <span className={cn(size, "stg:inline-flex stg:shrink-0 stg:items-center stg:justify-center")}>
@@ -241,6 +249,7 @@ const MARK_WORDS: Readonly<Record<CaseMark, string>> = {
   passed: "Passed",
   failed: "Failed",
   "not-run": "Not run on this version",
+  "not-graded": "Ran, not graded",
   running: "Running now",
 };
 
@@ -315,10 +324,17 @@ export function QualityPicture({
     const result = results.get(hash)?.cases.find(
       (entry) => entry.set === "agent" && caseKeyOf(entry.set, entry.plugin, entry.caseName) === caseKeyOf("agent", "", caseName),
     );
-    if (result === undefined) return "not-run";
+    if (result === undefined) {
+      const unscored = results.get(hash)?.notGraded?.some(
+        (entry) => entry.set === "agent" && entry.caseName === caseName,
+      );
+      return unscored === true ? "not-graded" : "not-run";
+    }
     return result.passed ? "passed" : "failed";
   };
   const own = cases.kind === "ready" ? cases.own : [];
+  // The key names "not graded" only where a shown version holds one.
+  const anyNotGraded = shown.some((hash) => own.some((caseName) => markOf(caseName, hash) === "not-graded"));
   const ranked = own
     .map((caseName, index) => ({ caseName, index, rank: caseRankOf(shown.map((hash) => markOf(caseName, hash))) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
@@ -402,10 +418,10 @@ export function QualityPicture({
               aria-label="What the marks mean"
               className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:items-center stg:gap-x-2.5 stg:gap-y-1 stg:text-xs stg:text-muted-foreground")}
             >
-              {(["passed", "failed", "not-run"] as const).map((mark) => (
+              {(["passed", "failed", "not-run", ...(anyNotGraded ? (["not-graded"] as const) : [])] as const).map((mark) => (
                 <li key={mark} className="stg:flex stg:items-center stg:gap-1.5">
                   <CaseMarkBox mark={mark} small />
-                  {mark === "passed" ? "Passed" : mark === "failed" ? "Failed" : "Not run"}
+                  {mark === "passed" ? "Passed" : mark === "failed" ? "Failed" : mark === "not-graded" ? "Not graded" : "Not run"}
                 </li>
               ))}
             </ul>
