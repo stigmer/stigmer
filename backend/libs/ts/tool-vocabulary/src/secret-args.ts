@@ -32,27 +32,22 @@ export const SECRET_ARG_KEYS: ReadonlySet<string> = new Set([
   "authorization",
 ]);
 
-/** Compound-name endings that mark a secret (`api_token`, `client_secret`). */
-const SECRET_ARG_SUFFIXES = ["_token", "_secret", "_key", "_password", "_credentials"] as const;
-
 /**
- * `*_key` names that identify a row rather than carry a secret, kept visible
- * so an approval card still shows which row a tool acts on.
+ * Whether a top-level argument name is one whose value is redacted (the
+ * header). The key is folded to snake_case first (camelCase and `-` become
+ * `_`); the pattern then matches the names above (`api_key` via its `_key`
+ * ending) and the compound endings, except `primary_key`/`sort_key`, which
+ * identify a row rather than carry a secret and stay visible so an approval
+ * card still shows which row a tool acts on. One pattern, not tables, so
+ * the client's copy of this check stays small in a browser bundle.
  */
-const NON_SECRET_KEY_NAMES: ReadonlySet<string> = new Set(["primary_key", "sort_key"]);
-
-/** Fold a key to the snake_case form the tables above are written in. */
-function normaliseArgKey(key: string): string {
-  return key
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
-    .replace(/-/g, "_")
-    .toLowerCase();
-}
-
-/** Whether a top-level argument name is one whose value is redacted (the header). */
 export function isSecretArgKey(key: string): boolean {
-  const name = normaliseArgKey(key);
-  if (NON_SECRET_KEY_NAMES.has(name)) return false;
-  return SECRET_ARG_KEYS.has(name) || SECRET_ARG_SUFFIXES.some((suffix) => name.endsWith(suffix));
+  const name = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/([A-Z]+)([A-Z][a-z])|-/g, "$1_$2")
+    .toLowerCase();
+  return (
+    !/^(primary|sort)_key$/.test(name) &&
+    /(^|_)(token|secret|password|credentials)$|^(apikey|auth(orization)?)$|_key$/.test(name)
+  );
 }
