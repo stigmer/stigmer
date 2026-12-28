@@ -43,6 +43,7 @@ import { serverTool, standsOf } from "./archives.js";
 import {
   anthropicAnswer,
   STRUCTURED_TOOL,
+  TURN_USAGE,
   type AnswerUsage,
   type AnthropicBlock,
   type ScriptedModel,
@@ -429,12 +430,16 @@ export function earlyPlan(
   });
 }
 
-/** What one of a try's model calls costs: TRY_USAGE at Claude Sonnet 4.6's list price ($3 in, $15 out per million tokens). */
-export const TRY_CALL_USD =
-  (TRY_USAGE.input_tokens * 3 + TRY_USAGE.output_tokens * 15) / 1e6;
+/** What a scripted answer's usage costs at Claude Sonnet 4.6's list price ($3 in, $15 out per million tokens), the rate the stack bills the model the answers name. */
+function sonnetUsd(usage: AnswerUsage): number {
+  return (usage.input_tokens * 3 + usage.output_tokens * 15) / 1e6;
+}
 
-/** What one vote of an AI-graded check costs on the stack, as its eval runs report it (a try's cost includes its votes). */
-export const VOTE_USD = 0.00258;
+/** What one of a try's model calls costs: TRY_USAGE. */
+export const TRY_CALL_USD = sonnetUsd(TRY_USAGE);
+
+/** What one vote of an AI-graded check costs: a verdict answers with a turn's usage (a try's cost includes its votes). */
+export const VOTE_USD = sonnetUsd(TURN_USAGE);
 
 /** What a scripted try costs: its calls, its closing answer, and its votes. */
 function tryCostUsd(name: string, record: RecordCase, passes: boolean): number {
