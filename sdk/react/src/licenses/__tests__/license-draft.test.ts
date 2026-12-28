@@ -7,7 +7,10 @@
 // suite passes in any zone.
 
 import { describe, it, expect } from "vitest";
+import { buildLicenseProto } from "@stigmer/client";
+import { LicenseSchema } from "@stigmer/apis/ai/stigmer/billing/license/v1/api_pb";
 import { LicenseTerm } from "@stigmer/apis/ai/stigmer/platform/v1/license_pb";
+import { validateMessage } from "../../internal/validate.js";
 import {
   coverageStartDay,
   graceDaysOf,
@@ -170,6 +173,23 @@ describe("toLicenseInput", () => {
     expect(first.slug).toBe("trial-license-for-contoso-k7m2qr9a-until-2027-01-27");
     expect(second.slug).toBe("trial-license-for-contoso-z9n4ps2b-until-2027-01-27");
     expect(first.slug).not.toBe(second.slug);
+  });
+
+  it("omits the empty id segment when a long customer name has a non-ASCII-only id", () => {
+    const input = toLicenseInput({
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: {
+        ...draft.customer,
+        id: "顧客",
+        displayName: "Contoso Pharmaceuticals International",
+      },
+    });
+
+    expect(input.slug).toBe("trial-license-for-contoso-until-2027-01-27");
+    expect(input.customer?.id).toBe("顧客");
+    expect(validateMessage(LicenseSchema, buildLicenseProto(input))).toEqual([]);
   });
 
   it("keeps a word that ends exactly at character 37 and handles a single unbroken long word", () => {
