@@ -32,10 +32,11 @@
  *     writes itself cannot understate an image to bring it under a limit.
  *   - The model is shown the newest ones, within the limits attachments have
  *     and the room the request's other images leave (`attachment-vision.ts`
- *     `shownToolImages`, `roomForToolImages`). One past a limit of its own
- *     takes no place of one that is shown. Where an image is not shown the
- *     model reads a line that says why ({@link TOOL_IMAGE_LINE}), and for an
- *     older one the path `read_file` shows it again from.
+ *     `shownToolImages`, `roomForToolImages`). One past a limit of its own,
+ *     or whose size cannot be read, takes no place of one that is shown.
+ *     Where an image is not shown the model reads a line that says why
+ *     ({@link TOOL_IMAGE_LINE}), and for an older one the path `read_file`
+ *     shows it again from.
  *   - A model the registry says cannot see images is sent none, as with an
  *     attachment: it would refuse the request, and every later one.
  *   - Where the provider takes no image inside a tool's result
@@ -102,6 +103,8 @@ export const TOOL_IMAGE_LINE = {
   tooLong: (size: ImageSize, side: number): string =>
     `(This image is not shown: it is ${size.width} by ${size.height} pixels, over the limit of ${side} a side. ` +
     "Make or take a smaller one, or one part at a time.)",
+  /** It could be over the limit, and the provider would refuse the request for it. */
+  noSize: "(This image is not shown: its size in pixels could not be read. Make or take it again, as a PNG if you can.)",
   noRoom: "(This image is not shown: the other images in this conversation leave no room for it.)",
   blindModel: "(This image is not shown: this model cannot view images.)",
   /** In the result, where the image is sent after the round's results instead. */
@@ -241,7 +244,8 @@ function toolImagesOf(backend: AnyBackendProtocol): (messages: BaseMessage[], mo
     const barred = ({ byteSize, size }: KeptImage): string | undefined => {
       if (blind) return TOOL_IMAGE_LINE.blindModel;
       if (byteSize > MAX_VISION_IMAGE_BYTES) return TOOL_IMAGE_LINE.tooLarge(byteSize);
-      if (size !== undefined && Math.max(size.width, size.height) > side) return TOOL_IMAGE_LINE.tooLong(size, side);
+      if (size === undefined) return TOOL_IMAGE_LINE.noSize;
+      if (Math.max(size.width, size.height) > side) return TOOL_IMAGE_LINE.tooLong(size, side);
       return count === 0 ? TOOL_IMAGE_LINE.noRoom : undefined;
     };
     const shown = shownToolImages(rounds.map((round) => round.filter((image) => barred(image) === undefined)), count);
