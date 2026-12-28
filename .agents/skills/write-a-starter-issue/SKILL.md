@@ -1,11 +1,11 @@
 ---
 name: write-a-starter-issue
 description:
-  Writes an issue a contributor can pick up alone, a good first issue or a
-  bigger help wanted one. Picks work that fits, writes it in the shape
-  CONTRIBUTING.md's "Start here" promises, walks its test command from a fresh
-  clone before labelling, and answers a claim. Invoke by name when adding such
-  issues or when someone claims one.
+  Writes issues contributors can pick up alone (a good first issue, a bigger
+  help wanted one, or work of any size split into a parent issue and its
+  pieces). Walks each test command from a fresh clone before labelling, and
+  answers a claim. Invoke by name when adding such issues or when someone claims
+  one.
 disable-model-invocation: true
 ---
 
@@ -23,6 +23,9 @@ promise and the template's headings drift apart.
 
 Sections 1 to 5 are written for the starter issue. A `help wanted` issue, bigger
 and open to anyone, follows the same steps with the differences section 6 lists.
+Work too big for either is split into pieces that each fit, under a parent issue
+that holds the design (section 7): no work is too big to hand to contributors,
+only too undecided.
 
 Pass `--repo stigmer/stigmer` to every `gh` call.
 
@@ -118,8 +121,10 @@ ways to update them:
 1. Grep the body for anything private before posting: no planning paths, task
    ids or names of private repositories (the root `AGENTS.md`).
 2. Create it with `gh issue create --body-file <file>`, labelled
-   `good first issue` and, where one fits, a component label (`component: cli`,
-   `component: sdk-react`, `documentation`).
+   `good first issue`, its type (`bug`, `enhancement` or `documentation`) and
+   its area (`component: cli`, `component: sdk-react`, and so on; the
+   repository's label list has every one, and no new label is made for an
+   issue).
 3. Read it back rendered on GitHub: headings, code fences, no line broken
    mid-sentence.
 4. When it came from an older issue, comment there "Continued in #N, written for
@@ -199,9 +204,13 @@ here, and anyone new who would rather start there. Nobody is asked for a merge
 first, since a newcomer may well be an experienced engineer. It is picked,
 written, walked, filed and answered as above, from the same template, except:
 
-- **Bigger**: roughly 100 to 500 changed lines, in one or two packages. It is
-  still proven by commands that need no Docker, model key or cloud account, and
+- **Bigger**: roughly 100 to 500 changed lines, in one or two packages, and
   section 1's "Safe" list still holds whole.
+- **It may need Docker**: a database, Temporal or the local stack
+  (`docker-compose.dev.yml`), when the work can't be proven without them. Say so
+  in the issue's first paragraph and give the command that starts them under
+  "Set up and test"; the walk (section 3) then runs on a machine with Docker.
+  Never a model key, a cloud account or a running production service.
 - **Every choice is made in the issue**: whatever a maintainer would be asked
   about (the flag's name, the default, the key, what happens on an error) is
   settled under "What done looks like", so nobody spends a week building the
@@ -222,3 +231,40 @@ written, walked, filed and answered as above, from the same template, except:
 - **Labelled `help wanted`**, never both labels.
 - **A claim**: anyone's, first pull request or not, with no limit of one at a
   time. Nobody is turned away from one for having no merge yet.
+
+## 7. Work of any size: a parent issue and its pieces
+
+Work bigger than one `help wanted` issue still goes to contributors, split into
+pieces they pick one at a time. The design is the maintainer's part; the pieces
+are theirs.
+
+- **The parent issue holds the design**: what the feature does for a user, every
+  choice section 6 says is made in the issue, the seam it goes in, and the order
+  the pieces land in. It is labelled with its type and area, never
+  `good first issue` or `help wanted`, and a maintainer owns it: nobody claims a
+  parent.
+- **Each piece is a whole issue by sections 1 to 6**: a good first issue or a
+  `help wanted` one, written, walked, filed and answered as those are. Its first
+  line links the parent and says whether it can start now or waits on another
+  piece ("Part of #4300. Waits on #4301."). Link it to the parent as a
+  sub-issue, so the parent shows its progress:
+
+  ```bash
+  gh api -X POST repos/stigmer/stigmer/issues/<parent>/sub_issues \
+    -F sub_issue_id=$(gh api repos/stigmer/stigmer/issues/<piece> --jq .id)
+  ```
+
+- **Every piece merges to `main` on its own.** There is no feature branch to
+  merge at the end: it would fall behind `main` every day, and its last merge
+  would be the riskiest. A piece that is not usable alone lands unreached,
+  behind a setting that is off by default or not yet wired into its command or
+  route; the last piece switches it on and updates the docs. `main` stays
+  releasable after every merge.
+- **Pieces start in parallel where they can**: the split puts the shared seam
+  first (a type, an interface, a stored-data shape). When that seam changes an
+  API contract or stored data, a maintainer lands it, since section 1's "Safe"
+  list holds for every piece.
+- **A stalled piece goes back out**: section 5's rules free it, and the next
+  contributor picks it up.
+- **The parent closes when its last piece merges**, with a comment saying what
+  the feature now does.

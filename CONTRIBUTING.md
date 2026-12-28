@@ -8,7 +8,7 @@ New to Stigmer? This is the whole path, and none of it needs a meeting.
 
 ### 1. Pick an issue
 
-Issues labelled [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue) are written for someone new to the code: each says why it matters, what done looks like, the files to start in, the one command that tests that part, and roughly how big it is. Issues labelled [help wanted](https://github.com/stigmer/stigmer/labels/help%20wanted) are bigger, explained the same way, and open to anyone, first pull request or not. Once one of yours has merged, leave the good first issues for the next newcomer.
+Issues labelled [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue) are written for someone new to the code: each says why it matters, what done looks like, the files to start in, the one command that tests that part, and roughly how big it is. Issues labelled [help wanted](https://github.com/stigmer/stigmer/labels/help%20wanted) are bigger, explained the same way, and open to anyone, first pull request or not. Some issues of either kind are one piece of a bigger feature: the first line links the parent issue, which holds the design and lists every piece, and each piece merges on its own. Once one of yours has merged, leave the good first issues for the next newcomer.
 
 ### 2. Claim it
 
