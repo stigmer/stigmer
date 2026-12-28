@@ -5,9 +5,12 @@
 // secret when it is one of these names in any casing, or its normalised
 // name (camelCase and `-` folded to `_`, lowercased) ends in a secret
 // suffix (`_token`, `_secret`, `_key`, `_password`, `_credentials`), so
-// the compound names tools actually declare (`api_token`, `accessToken`, `client-secret`) are
-// covered too (stigmer#3105); a nested key, or a name that only contains
-// one of these words (`auth_method`, `token_count`), is kept.
+// the compound names tools actually declare (`api_token`, `accessToken`,
+// `client-secret`) are covered too (stigmer#3105). Identifier names that
+// only name what a tool acts on stay visible (`primary_key`, `sort_key`, `page_token`,
+// `next_page_token`, `idempotency_key`, `issue_key`, `project_key`,
+// `object_key`, `public_key`); a nested key, or a name that only contains
+// one of these words (`auth_method`, `token_count`), is kept too.
 //
 // One table for both sides that act on it: the runner redacts with it
 // (`shared/args-preview.ts` in the runner), and the custom-tool check
@@ -35,23 +38,19 @@ export const SECRET_ARG_KEYS: ReadonlySet<string> = new Set([
 /**
  * Whether a top-level argument name is one whose value is redacted (the
  * header): an exact name above in any casing, or a compound ending after
- * folding to snake_case (camelCase and `-` become `_`), except
- * `primary_key`/`sort_key`, which identify a row rather than carry a
- * secret and stay visible so an approval card still shows which row a tool acts on. One pattern, not tables, so
- * the client's copy of this check stays small in a browser bundle.
+ * folding to snake_case (camelCase and `-` become `_`), except the
+ * identifier names in the header, which name what a tool acts on rather
+ * than carry a secret and stay visible so an approval card still shows
+ * it. Patterns, not tables, so the client's copy of this check stays
+ * small in a browser bundle.
  */
 export function isSecretArgKey(key: string): boolean {
-  // The exact names first, in any casing: folding alone would split
+  const name = key.replace(/(?<=[\da-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|-/g, "_");
+  // The exact names in any casing first: folding alone would split
   // `passWord`/`APIkey` into names that match nothing.
-  if (/^(password|token|secret|api_?key|credentials|auth(orization)?)$/.test(key.toLowerCase())) {
-    return true;
-  }
-  const name = key
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/([A-Z])(?=[A-Z][a-z])|-/g, "$1_")
-    .toLowerCase();
   return (
-    !/^(primary|sort)_key$/.test(name) &&
-    /_(key|token|secret|password|credentials)$/.test(name)
+    /^(apikey|auth(orization)?|credentials|password|secret|token)$/i.test(key) ||
+    (!/^((idempotency|issue|object|primary|project|public|sort)_key|(next_)?page_token)$/i.test(name) &&
+      /_(credentials|key|password|secret|token)$/i.test(name))
   );
 }

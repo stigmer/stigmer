@@ -42,6 +42,23 @@ describe("isSecretArgKey", () => {
     expect(isSecretArgKey("sortKey")).toBe(false);
   });
 
+  it("keeps identifier names that only name what a tool acts on", () => {
+    for (const key of [
+      "page_token",
+      "next_page_token",
+      "pageToken",
+      "idempotency_key",
+      "idempotencyKey",
+      "issue_key",
+      "project_key",
+      "object_key",
+      "public_key",
+      "publicKey",
+    ]) {
+      expect(isSecretArgKey(key)).toBe(false);
+    }
+  });
+
   it("returns quickly for a very long all-caps key", () => {
     const started = performance.now();
     expect(isSecretArgKey("A".repeat(1_000_000))).toBe(false);
