@@ -39,6 +39,7 @@ updates:
   - package-ecosystem: gomod
     directories:
       - "/apis/stubs/go"
+      - "/deploy/operator"
       - "/sdk/go"
     schedule:
       interval: weekly
