@@ -4,7 +4,8 @@
 // The rules a license must satisfy are the contract's, and the form checks
 // them by validating `buildLicenseProto(toLicenseInput(draft))`, the exact
 // message `create` sends. This module owns only what the contract cannot
-// say: the derived name, the calendar arithmetic, the term presets, the
+// say: the derived name, the shortened slug when the name's derived slug
+// exceeds 63 characters, the calendar arithmetic, the term presets, the
 // parse of free-text numbers, and the id a new customer is minted with.
 //
 // Dates are UTC calendar days (`YYYY-MM-DD`) end to end. The operator picks
@@ -16,6 +17,7 @@
 import type { EntitlementLimitsInput, LicenseCustomerInput, LicenseInput } from "@stigmer/client";
 import { LicenseTerm } from "@stigmer/apis/ai/stigmer/platform/v1/license_pb";
 import type { License } from "@stigmer/apis/ai/stigmer/billing/license/v1/api_pb";
+import { generateSlug } from "../internal/slug.js";
 import {
   TERM_LABELS,
   coveredThroughDay,
@@ -140,6 +142,36 @@ export function graceDaysOf(license: License): number {
   return Math.max(0, Math.round((graceUntil.getTime() - expiresAt.getTime()) / DAY_MS));
 }
 
+/** Maximum slug length enforced by the server's `metadata.slug` rule. */
+const MAX_SLUG_LENGTH = 63;
+
+/**
+ * Longest front-part slug allowed before `-{8-char id}-until-{YYYY-MM-DD}`
+ * (26 chars), keeping the combined slug within {@link MAX_SLUG_LENGTH}.
+ */
+const MAX_SLUG_PREFIX_LENGTH = 37;
+
+/**
+ * Shortened slug for licenses whose derived name slug exceeds 63 characters.
+ * Returns `undefined` when the server-derived slug already fits so short names
+ * keep their exact server-generated slugs. The customer id suffix keeps
+ * distinct customers with identical long names apart while staying
+ * deterministic for the same customer, term and covered day.
+ */
+function licenseSlug(
+  term: IssuableTerm,
+  customerName: string,
+  customerId: string,
+  lastCoveredDay: string,
+  name: string,
+): string | undefined {
+  if (generateSlug(name).length <= MAX_SLUG_LENGTH) return undefined;
+  const front = generateSlug(`${TERM_LABELS[term]} license for ${collapse(customerName)}`);
+  const prefix = front.slice(0, front.lastIndexOf("-", MAX_SLUG_PREFIX_LENGTH)).replace(/-+$/, "");
+  const idSuffix = customerId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8);
+  return `${prefix}-${idSuffix}-until-${lastCoveredDay}`;
+}
+
 /** The draft as the SDK input `create` takes. */
 export function toLicenseInput(draft: LicenseDraft): LicenseInput {
   const expiresAt = new Date(dayStartUtc(addDays(draft.lastCoveredDay, 1)));
@@ -150,9 +182,12 @@ export function toLicenseInput(draft: LicenseDraft): LicenseInput {
   };
   const organization = draft.customer.org?.trim();
   const notes = draft.notes.trim();
+  const name = licenseName(draft.term, draft.customer.displayName, draft.lastCoveredDay);
+  const slug = licenseSlug(draft.term, draft.customer.displayName, draft.customer.id, draft.lastCoveredDay, name);
 
   return {
-    name: licenseName(draft.term, draft.customer.displayName, draft.lastCoveredDay),
+    name,
+    ...(slug !== undefined && { slug }),
     // A License has no organization and its metadata.org must be empty; the
     // generated input still requires the field (stigmer/stigmer#1222).
     org: "",
