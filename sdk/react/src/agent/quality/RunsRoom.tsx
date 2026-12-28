@@ -151,10 +151,17 @@ function RunMark({ run }: { readonly run: EvalRun }) {
     );
   }
   const aggregates = run.status?.aggregates;
-  const ok =
-    run.status?.phase !== EvalRunPhase.failed &&
-    (aggregates?.casesTotal ?? 0) > 0 &&
-    aggregates?.casesPassed === aggregates?.casesTotal;
+  const unscored = casesNotGradedIn(run);
+  const allPassed = aggregates?.casesPassed === aggregates?.casesTotal;
+  const ok = run.status?.phase !== EvalRunPhase.failed && (aggregates?.casesTotal ?? 0) > 0 && allPassed && unscored === 0;
+  // Every case either passed or wasn't graded: a warning, never a failure's cross.
+  if (run.status?.phase !== EvalRunPhase.failed && unscored > 0 && allPassed) {
+    return (
+      <span className={cn(box, "stg:bg-muted stg:text-muted-foreground")}>
+        <TriangleAlert aria-hidden className="stg:size-3" />
+      </span>
+    );
+  }
   return ok ? (
     <span className={cn(box, "stg:bg-status-ready-subtle stg:text-status-ready")}>
       <Check aria-hidden className="stg:size-3" strokeWidth={2.5} />

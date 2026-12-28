@@ -12,8 +12,9 @@
  * turn" while a run goes, "Can't run" with the reason its files give, or
  * "Can't be read" for a case folder the push couldn't read, with the
  * push's own sentence. Find a case narrows by name, in words or as its
- * folder's; All, Failing, Not run and Passing narrow by result, each with
- * its count; while a run goes, a case it finished counts with its new
+ * folder's; All, Failing, Not graded (only while one is), Not run and
+ * Passing narrow by result, each with its count; a case that ran and wasn't
+ * graded reads "Not graded on version 8: <why>" with a half-filled dot; while a run goes, a case it finished counts with its new
  * result. The own group comes first and failing cases first within each;
  * past 10, a group shows 8 and Show all. The plugins' group says why its
  * cases are counted apart.
@@ -71,12 +72,13 @@ import type { AgentViewerNames } from "../useAgentViewer.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 
 /** The filters, by result on the current version. */
-export const CASE_FILTERS = ["all", "failing", "not-run", "passing"] as const;
+export const CASE_FILTERS = ["all", "failing", "not-graded", "not-run", "passing"] as const;
 export type CaseFilter = (typeof CASE_FILTERS)[number];
 
 const FILTER_LABELS: Readonly<Record<CaseFilter, string>> = {
   all: "All",
   failing: "Failing",
+  "not-graded": "Not graded",
   "not-run": "Not run",
   passing: "Passing",
 };
@@ -102,6 +104,8 @@ export interface CaseRow {
   readonly older: { readonly hash: string; readonly passed: boolean } | undefined;
   /** It ran on this version and no try was graded: why, as the server wrote it (empty until read); absent otherwise. */
   readonly notGraded?: string;
+  /** The eval run it ran in without a grade, opened to show each try's reason. */
+  readonly notGradedRun?: string;
   readonly running: boolean;
   /** While it runs: "Running, 1 of 3 tries done" or "Waiting its turn". */
   readonly progress: string;
@@ -109,6 +113,7 @@ export interface CaseRow {
 
 /** Which filter a row falls under. */
 export function filterOf(row: CaseRow): Exclude<CaseFilter, "all"> {
+  if (row.notGraded !== undefined && row.result === undefined && !row.running) return "not-graded";
   if (row.result === undefined || row.running || row.cant !== "" || row.unreadable !== "") return "not-run";
   return row.result.passed ? "passing" : "failing";
 }
@@ -179,7 +184,7 @@ export function caseRowsOf(input: {
   const unscoredOn = (result: VersionCaseResult | undefined, running: boolean, ...keys: readonly string[]) => {
     if (result !== undefined || running) return {};
     const unscored = notGradedOf(current, ...keys);
-    return unscored === undefined ? {} : { notGraded: unscored.why };
+    return unscored === undefined ? {} : { notGraded: unscored.why, notGradedRun: unscored.runId };
   };
   const olderOf = (key: string) => {
     for (const hash of versions) {
@@ -280,7 +285,7 @@ export function caseRowsOf(input: {
       });
     }
   }
-  const rank = (row: CaseRow) => ({ failing: 0, "not-run": 1, passing: 2 })[filterOf(row)];
+  const rank = (row: CaseRow) => ({ failing: 0, "not-graded": 1, "not-run": 1, passing: 2 })[filterOf(row)];
   return rows
     .map((row, index) => ({ row, index }))
     .sort((a, b) => (a.row.set === b.row.set ? 0 : a.row.set === "agent" ? -1 : 1) || rank(a.row) - rank(b.row) || a.index - b.index)
@@ -509,7 +514,7 @@ export function CasesRoom({
     );
   }
 
-  const counts: Record<CaseFilter, number> = { all: rows.length, failing: 0, "not-run": 0, passing: 0 };
+  const counts: Record<CaseFilter, number> = { all: rows.length, failing: 0, "not-graded": 0, "not-run": 0, passing: 0 };
   for (const row of rows) counts[filterOf(row)] += 1;
   const needle = query.trim().toLowerCase();
   const shown = rows.filter((row) => (filter === "all" || filterOf(row) === filter) && caseMatches(row.caseName, needle));
@@ -537,7 +542,7 @@ export function CasesRoom({
             />
           </label>
           <div role="group" aria-label="Which cases" className="stg:flex stg:flex-wrap stg:gap-1">
-            {CASE_FILTERS.map((each) => (
+            {CASE_FILTERS.filter((each) => each !== "not-graded" || counts[each] > 0 || filter === each).map((each) => (
               <button
                 key={each}
                 type="button"
@@ -559,6 +564,8 @@ export function CasesRoom({
           const all = rows.filter((row) => row.set === set);
           const ran = all.filter((row) => row.result !== undefined && !row.running && row.cant === "" && row.unreadable === "");
           const passing = ran.filter((row) => row.result?.passed === true).length;
+          const unscored = all.filter((row) => filterOf(row) === "not-graded").length;
+          const unscoredWords = unscored > 0 ? `, ${unscored} not graded` : "";
           const cut = showAll[set] || group.length <= GROUP_ALL_UP_TO ? group.length : GROUP_CUT;
           return (
             <section key={set} aria-label={set === "agent" ? "This agent's own" : "Came with its plugins"}>
@@ -569,7 +576,11 @@ export function CasesRoom({
                 </h4>
                 {filter === "all" && needle === "" && (
                   <p className="stg:m-0 stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-                    {ran.length > 0 ? `${ofWords(passing, ran.length)} that ran pass` : "None ran on this version"}
+                    {ran.length > 0
+                      ? `${ofWords(passing, ran.length)} that ran pass${unscoredWords}`
+                      : unscored > 0
+                        ? `${unscored} not graded`
+                        : "None ran on this version"}
                   </p>
                 )}
               </div>
@@ -645,7 +656,7 @@ function openedOf(row: CaseRow, source: EvalCaseSource | undefined): OpenedCase 
     pluginSlug: row.set === "plugin" ? row.pluginSlug : undefined,
     from: row.from,
     cant: row.cant === "" ? undefined : row.cant,
-    runId: row.result?.runId ?? "",
+    runId: row.result?.runId ?? row.notGradedRun ?? "",
     passed: row.result?.passed,
     ...(source !== undefined ? { conversation: { sessionId: source.sessionId, runId: source.runId } } : {}),
   };
@@ -655,7 +666,15 @@ function Card({ children }: { readonly children: ReactNode }) {
   return <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-4">{children}</div>;
 }
 
-function Dot({ tone }: { readonly tone: "ok" | "fail" | "none" }) {
+function Dot({ tone }: { readonly tone: "ok" | "fail" | "none" | "half" }) {
+  if (tone === "half") {
+    // Ran, not graded: half filled, between a result's full dot and not run's empty one.
+    return (
+      <span aria-hidden className="stg:mt-1.5 stg:flex stg:size-2 stg:shrink-0 stg:overflow-hidden stg:rounded-full stg:border stg:border-muted-foreground">
+        <span className="stg:h-full stg:w-1/2 stg:bg-muted-foreground" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden
@@ -711,7 +730,7 @@ function CaseResult({ row, labelOf, current }: { readonly row: CaseRow; readonly
   }
   return (
     <span className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
-      <Dot tone="none" />
+      <Dot tone={row.notGraded !== undefined ? "half" : "none"} />
       <span className="stg:flex stg:flex-col">
         {row.notGraded !== undefined ? notGradedWordsOf(labelOf(current), row.notGraded) : "Not run on this version"}
         {row.older !== undefined && (

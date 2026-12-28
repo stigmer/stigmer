@@ -238,6 +238,8 @@ export type SceneId =
   | "agent-quality-case-passing"
   | "agent-quality-run"
   | "agent-quality-run-more"
+  | "agent-quality-run-keys"
+  | "agent-quality-public"
   | "agent-quality-judge"
   | "agent-quality-eval-run"
   | "agent-quality-eval-run-versus"
@@ -457,6 +459,9 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  *   name, and leaves it there for the picture and the audit: a part shown
  *   only while it is hovered (the row of actions under an answer). Only a
  *   scene's last act hovers, since any act after it moves the pointer.
+ * - `{ choose, in }` picks the option worded `choose` in the select whose
+ *   label is exactly `in`: a native list the page draws closed, so it has
+ *   no option to press (Run evals' Add vault).
  *
  * A name matches as a part of the control's or label's, as Playwright's
  * locators do (a label that wraps its hint names the field with both),
@@ -472,7 +477,8 @@ export type Act =
   | { readonly fill: string; readonly with: string; readonly exact?: boolean; readonly whole?: boolean }
   | { readonly see: string }
   | { readonly gone: string }
-  | { readonly hover: string; readonly role: AriaRole };
+  | { readonly hover: string; readonly role: AriaRole }
+  | { readonly choose: string; readonly in: string };
 
 /** One scene and how it is pictured. */
 export interface Scene {
@@ -2709,6 +2715,24 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Quality, Run evals: whose cases run, on which version",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-run-keys",
+    title: "Agent page, Quality, Run evals, with a vault that holds its keys: Run is offered",
+    widths: ["desktop"],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      { choose: "finance-team", in: "Add vault" },
+      { see: "Every key it needs is in a vault you picked." },
+    ],
+  },
+  {
+    id: "agent-quality-public",
+    title: "Agent page, Quality, seen from an unrelated organization through a public share: the agent's name alone, never an id",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
   },
   {
     id: "agent-quality-run-more",

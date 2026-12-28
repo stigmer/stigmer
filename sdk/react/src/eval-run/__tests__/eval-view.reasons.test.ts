@@ -120,6 +120,24 @@ describe("why a case failed", () => {
       { name: "late-invoice", tries: [{ state: EvalRunTryState.not_graded, notGradedReason: "platform busy" }] },
     ]);
     expect(cellOf(notGraded, "late-invoice").line).toEqual({ status: "Not graded", detail: "platform busy" });
+    const same = evalRunOf(EvalRunPhase.completed, [
+      { name: "late-invoice", tries: [1, 2, 3].map(() => ({ state: EvalRunTryState.not_graded, notGradedReason: "the judge's answer couldn't be read" })) },
+    ]);
+    expect(cellOf(same, "late-invoice").line).toEqual({ status: "Not graded on all 3 tries", detail: "the judge's answer couldn't be read" });
+    const mixed = evalRunOf(EvalRunPhase.completed, [
+      {
+        name: "late-invoice",
+        tries: [
+          { state: EvalRunTryState.not_graded, notGradedReason: "the judge's answer couldn't be read." },
+          { state: EvalRunTryState.not_graded, notGradedReason: "the judge's answer couldn't be read" },
+          { state: EvalRunTryState.not_graded, notGradedReason: "the try couldn't start" },
+        ],
+      },
+    ]);
+    expect(cellOf(mixed, "late-invoice").line).toEqual({
+      status: "Not graded",
+      detail: "the judge's answer couldn't be read (2 tries); the try couldn't start (1 try)",
+    });
   });
 });
 

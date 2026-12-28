@@ -349,6 +349,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-quality-case-passing": () => agentQualityScene("main"),
   "agent-quality-run": () => agentQualityScene("main"),
   "agent-quality-run-more": () => agentQualityScene("main"),
+  "agent-quality-run-keys": () => agentQualityScene("main"),
+  "agent-quality-public": () => agentQualityScene("main", "public"),
   "agent-quality-judge": () => agentQualityScene("main"),
   "agent-quality-eval-run": () => agentQualityScene("main"),
   "agent-quality-eval-run-versus": () => agentQualityScene("versus"),

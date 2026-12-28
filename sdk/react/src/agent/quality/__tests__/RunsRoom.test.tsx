@@ -189,6 +189,21 @@ describe("a run whose cases weren't graded", () => {
     const rows = screen.getAllByRole("button").map((row) => row.textContent ?? "");
     expect(rows.filter((row) => row.includes("1 case not graded"))).toHaveLength(1);
     expect(rows.filter((row) => row.includes("not graded"))).toHaveLength(1);
+    // Its one graded case failed, so a cross; a run whose graded cases all passed warns instead.
+    const marked = screen.getAllByRole("button").find((row) => (row.textContent ?? "").includes("1 case not graded"));
+    expect(marked?.querySelector(".lucide-triangle-alert")).toBeNull();
+  });
+
+  it("warns, never crosses, a run whose graded cases all passed and some weren't graded", () => {
+    const unjudged = ranOn("evr_3", V3, { lateInvoice: 1 });
+    const side = unjudged.status!.evals[0]!.cases[1]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    side.tries = [];
+    unjudged.status!.aggregates = { ...unjudged.status!.aggregates!, casesPassed: 1, casesTotal: 1 };
+    renderRoom({ runs: runsOf([unjudged]) });
+    const marked = screen.getAllByRole("button").find((row) => (row.textContent ?? "").includes("1 case not graded"));
+    expect(marked?.querySelector(".lucide-triangle-alert")).not.toBeNull();
+    expect(marked?.querySelector(".lucide-x")).toBeNull();
   });
 });
 

@@ -37,6 +37,7 @@ import { cn } from "@stigmer/design-tokens";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { useTargetModelName } from "./useTargetModelName.js";
 import {
+  afterCount,
   formatDelta,
   formatScore,
   type EvalCaseCell,
@@ -262,7 +263,7 @@ function CaseRowView({
                   <span className="stg:font-medium stg:text-foreground">
                     {cell.line?.status}
                   </span>
-                  {cell.line?.detail ? `: ${cell.line.detail}` : ""}
+                  {cell.line?.detail ? (cell.line.status.startsWith("Failed") ? afterCount(cell.line.detail) : `: ${cell.line.detail}`) : ""}
                 </li>
               ))}
             </ul>

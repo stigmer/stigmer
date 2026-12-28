@@ -59,6 +59,9 @@ import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/quer
 import { AgentDetailView } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORTER } from "../docs-fixtures.ts";
+import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import { VaultSchema, type Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
+import { VaultConnectionSource } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/spec_pb";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
 import { agentRoutes, MENU, START_SESSION, type AgentPage } from "./agent.tsx";
 import { LOADED_READS } from "./agent-anatomy.tsx";
@@ -108,7 +111,32 @@ export type QualityState =
   | "toomany";
 
 /** Who is looking: a person who may edit the agent, one who may only read it, or a guest from Globex, where Acme shared it. */
-export type QualityViewer = "editor" | "reader" | "guest";
+export type QualityViewer = "editor" | "reader" | "guest" | "public";
+
+/** An organization with no tie to Acme, whose person has the agent from a public share: nothing names Acme to them. */
+const PUBLIC_ORG = create(OrganizationSchema, {
+  metadata: { id: "org_01jbrightwaterbrightwaterb", slug: "brightwater", name: "Brightwater" },
+});
+
+/**
+ * Acme's shared vaults, as Run evals' Keys lists them: finance-team holds
+ * the agent's two keys and its sign-ins to the ledger and the bank, the
+ * others what other agents need.
+ */
+const QUALITY_VAULTS: readonly Vault[] = [
+  create(VaultSchema, {
+    metadata: { id: "vlt_q_finance", org: ORG_ID, slug: "finance-team", name: "finance-team" },
+    spec: {
+      secrets: { LEDGER_API_TOKEN: {}, BANK_CLIENT_SECRET: {} },
+      connections: {
+        "https://ledger.acme.example/mcp": { source: VaultConnectionSource.sign_in },
+        "https://bank.acme.example/mcp": { source: VaultConnectionSource.sign_in },
+      },
+    },
+  }),
+  create(VaultSchema, { metadata: { id: "vlt_q_erp", org: ORG_ID, slug: "erp-sandbox", name: "erp-sandbox" }, spec: { secrets: { ERP_API_TOKEN: {} } } }),
+  create(VaultSchema, { metadata: { id: "vlt_q_month", org: ORG_ID, slug: "month-end", name: "month-end" }, spec: { secrets: {} } }),
+];
 
 /* ---------- the drawing's real answers ---------- */
 
@@ -1366,7 +1394,9 @@ function versionsOf(w: QWorld): VersionsWorld {
 /** The Quality tab of the ledger reviewer's page in `state`, as `viewer` sees it. */
 export function agentQualityScene(state: QualityState, viewer: QualityViewer = "editor"): Drawing {
   const base = worldOf(state);
-  const w: QWorld = viewer === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
+  // Someone from an unrelated organization sees what a guest does, with nothing naming Acme.
+  const seen: QualityViewer = viewer === "public" ? "guest" : viewer;
+  const w: QWorld = seen === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
   const versions = versionsOf(w);
   const agent = versions.agent;
   const agentId = agent.metadata?.id ?? "";
@@ -1393,7 +1423,8 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
     versions: create(ListAgentVersionsResponseSchema, { entries: [...versions.entries] }),
     parts: { ...LOADED_READS, plugins },
     may: (relation) => viewer === "editor" || relation === "can_view",
-    ...(viewer === "guest" ? { orgs: [GUEST_ORG] } : {}),
+    ...(viewer === "guest" ? { orgs: [GUEST_ORG] } : viewer === "public" ? { orgs: [PUBLIC_ORG] } : {}),
+    vaults: QUALITY_VAULTS,
   };
   const routes = agentRoutes(viewer === "editor" ? "owner" : "reader", options);
   const hangs = <T,>() => new Promise<T>(() => undefined);
@@ -1419,7 +1450,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
         listFlaggedByAgent: (input: { readonly agentVersionHash: string; readonly pageToken: string; readonly pageSize: number }) => {
           if (state === "loading") return hangs<{ entries: Score[]; nextPageToken: string }>();
           if (fail === "look") throw down("score");
-          const all = flaggedOf(w.looks, viewer, agentId).filter((score) => input.agentVersionHash === "" || score.status?.agentVersionHash === input.agentVersionHash);
+          const all = flaggedOf(w.looks, seen, agentId).filter((score) => input.agentVersionHash === "" || score.status?.agentVersionHash === input.agentVersionHash);
           const start = input.pageToken === "" ? 0 : Number(input.pageToken);
           const page = all.slice(start, start + input.pageSize);
           return { entries: page, nextPageToken: start + input.pageSize < all.length ? String(start + input.pageSize) : "" };
@@ -1512,7 +1543,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
         getAgentQualityReport: scoreReads.getAgentQualityReport,
         listFlaggedByAgent: scoreReads.listFlaggedByAgent,
         listBySession: (input) => ({
-          entries: flaggedOf(w.looks.filter((look) => sessionOf(look) === input.sessionId), viewer, agentId),
+          entries: flaggedOf(w.looks.filter((look) => sessionOf(look) === input.sessionId), seen, agentId),
         }),
       });
     },

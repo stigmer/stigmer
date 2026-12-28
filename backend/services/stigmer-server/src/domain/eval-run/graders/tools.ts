@@ -169,6 +169,10 @@ export async function gradeToolUsed(
           : `used ${tool} at ${describeSteps(matched.positions)}, where it must not be used`,
     };
   }
+  // The usual check, "must use it": its plain fact alone, never the range's arithmetic.
+  if (count === 0 && check.min === 1 && check.max === undefined) {
+    return { passed: false, reason: `never used ${tool}, which it must use` };
+  }
   const used =
     count === 0
       ? `never used ${tool}`

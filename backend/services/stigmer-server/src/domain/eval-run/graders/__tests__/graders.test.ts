@@ -286,7 +286,7 @@ describe("tool_used", () => {
       await verdictOf({ type: "tool_used", tool: "Grep", min: 1 }),
     ).toEqual({
       passed: false,
-      reason: "never used Grep; it must be used at least once",
+      reason: "never used Grep, which it must use",
     });
   });
 

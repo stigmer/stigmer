@@ -58,7 +58,8 @@ import { useStartEvalRun } from "./useStartEvalRun.js";
 import { caseTitleOf } from "../agent/quality/case-words.js";
 import type { ResourceRef } from "@stigmer/client";
 import { VaultPicker } from "../vault/VaultPicker.js";
-import { missingKeysWords, useEvalRunKeys } from "./useEvalRunKeys.js";
+import { keysListWords, missingKeysWords, useEvalRunKeys } from "./useEvalRunKeys.js";
+import { useKnownOrgs } from "../organization/OrgProvider.js";
 
 /** The most of the organization's plugins the compare picker lists. */
 const COMPARE_PICKER_PAGE = 100;
@@ -124,6 +125,7 @@ export function RunEvalsForm({
   );
   const keys = useEvalRunKeys(agentRef, vaults);
   const keysOwed = keys.missing.length > 0;
+  const knownOrgs = useKnownOrgs();
   const { start, isStarting, error } = useStartEvalRun();
   const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
     pageSize: COMPARE_PICKER_PAGE,
@@ -398,11 +400,19 @@ export function RunEvalsForm({
     agentRef !== null ? (
       <VaultPicker org={subject.org} value={[...vaults]} onChange={setVaults} disabled={isStarting} />
     ) : null;
+  // Said before Run is pressed, the conversation's own rule: what no picked vault holds, or that every key is held.
   const keysLine = keysOwed ? (
     <p role="status" className="stg:m-0 stg:text-sm stg:text-status-error">
       {missingKeysWords(keys.missing)}
     </p>
+  ) : keys.declares && vaults.length > 0 ? (
+    <p role="status" className="stg:m-0 stg:text-sm">
+      Every key it needs is in a vault you picked.
+    </p>
   ) : null;
+  const orgName = knownOrgs?.find((each) => each.metadata?.id === subject.org)?.metadata?.name ?? "";
+  const keysHint = `${orgName !== "" ? `${orgName}\u2019s` : "The organization\u2019s"} shared vaults; the first you pick that holds a key wins. My vault isn\u2019t offered: a run of the cases doesn\u2019t read anyone\u2019s own.`;
+  const keysHeld = keysOwed ? `Pick a vault that holds ${keysListWords(keys.missing)} first.` : undefined;
 
   if (variant === "dialog") {
     // The cases it can count: its own, when picked, and its plugins', when the host knows how many.
@@ -483,7 +493,7 @@ export function RunEvalsForm({
         {agentRef !== null && keys.declares && (
           <div role="group" aria-label="Keys" className="stg:flex stg:flex-col stg:gap-2 stg:rounded-lg stg:border stg:border-border stg:px-4 stg:py-3">
             <span className="stg:text-sm stg:font-medium stg:text-foreground">Keys</span>
-            <span className="stg:text-xs stg:text-muted-foreground">The vaults this run reads, in order. A run never reads your My vault.</span>
+            <span className="stg:text-xs stg:text-muted-foreground">{keysHint}</span>
             {keysPicker}
             {keysLine}
           </div>
@@ -570,9 +580,9 @@ export function RunEvalsForm({
           {agentRef !== null && !keys.declares && (
             <OptionRow label="Keys" opened={opened === "keys"} field={keysPicker}>
               <OptionLink onClick={() => setOpened(opened === "keys" ? null : "keys")}>
-                {vaults.length === 0 ? "No vault." : `${vaults.length === 1 ? "One vault" : `${vaults.length} vaults`}.`}
+                {vaults.length === 0 ? "None picked." : `${vaults.length === 1 ? "One vault" : `${vaults.length} vaults`}.`}
               </OptionLink>{" "}
-              <span className="stg:text-muted-foreground">The agent needs no key today.</span>
+              <span className="stg:text-muted-foreground">This agent needs no key. Pick shared vaults if a tool of a case asks for one.</span>
             </OptionRow>
           )}
           <OptionRow label="Extra tools" opened={opened === "tools"} field={toolsField}>
@@ -593,6 +603,7 @@ export function RunEvalsForm({
           <Button
             size="sm"
             disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting || tooBig || keysOwed}
+            {...(keysHeld !== undefined ? { title: keysHeld } : {})}
             onClick={() => void onRun()}
           >
             <Play aria-hidden className="stg:size-3.5" />
@@ -625,7 +636,7 @@ export function RunEvalsForm({
           <div className="stg:flex stg:flex-col stg:gap-1">
             <span className={LABEL_CLASS}>Keys</span>
             {keysPicker}
-            <p className={HINT_CLASS}>The vaults this run reads, in order. A run never reads your My vault.</p>
+            <p className={HINT_CLASS}>{keysHint}</p>
             {keysLine}
           </div>
         )}

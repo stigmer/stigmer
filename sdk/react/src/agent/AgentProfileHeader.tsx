@@ -9,7 +9,7 @@
 // 2026-12-09"), the form every date on the tabs below it takes.
 // `useAgentFacts` keeps the facts line an embedder may still draw.
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Bot, Cpu, History, MessageSquare, Pencil, Puzzle, Server, Zap } from "lucide-react";
@@ -68,6 +68,13 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, onSaveDescr
   const orgSlug = useKnownOrgSlug()(meta?.org ?? "");
   const maker = makerName(audit?.createdBy);
   const updated = audit?.updatedAt ? timestampDate(audit.updatedAt) : null;
+  // The address only where the person can name its organization: someone with
+  // no tie to it reads the agent's name alone, never an organization's id.
+  const line: readonly { readonly key: string; readonly node: ReactNode }[] = [
+    ...(orgSlug !== undefined && meta?.slug ? [{ key: "slug", node: <span className="stg:font-mono">{`${orgSlug}/${meta.slug}`}</span> }] : []),
+    ...(maker !== "" ? [{ key: "maker", node: <span>Made by {maker}</span> }] : []),
+    ...(updated ? [{ key: "updated", node: <span>Updated {utcDayOf(updated)}</span> }] : []),
+  ];
   const [editing, setEditing] = useState(false);
   const description = spec?.description ?? "";
 
@@ -104,24 +111,16 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, onSaveDescr
             </div>
           )
         )}
-        <p className="stg:m-0 stg:mt-1.5 stg:flex stg:flex-wrap stg:gap-x-1.5 stg:text-xs stg:text-muted-foreground">
-          <span className="stg:font-mono">
-            {orgSlug !== undefined ? `${orgSlug}/` : ""}
-            {meta?.slug}
-          </span>
-          {maker !== "" && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Made by {maker}</span>
-            </>
-          )}
-          {updated && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Updated {utcDayOf(updated)}</span>
-            </>
-          )}
-        </p>
+        {line.length > 0 && (
+          <p className="stg:m-0 stg:mt-1.5 stg:flex stg:flex-wrap stg:gap-x-1.5 stg:text-xs stg:text-muted-foreground">
+            {line.map((part, at) => (
+              <Fragment key={part.key}>
+                {at > 0 && <span aria-hidden="true">·</span>}
+                {part.node}
+              </Fragment>
+            ))}
+          </p>
+        )}
       </div>
     </div>
   );

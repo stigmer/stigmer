@@ -7,8 +7,9 @@
  * asks, what a good answer does, how each try is checked, what it works
  * with (its tools, its stand-ins, the files it brings into its tries:
  * those under its `context.add_dirs`, by their names there), and its last
- * run on this version, try by try with each failure's reason and a link
- * to the try's conversation, saying when the agent's cases changed since
+ * run on this version, try by try with each failure's reason (or, for a
+ * try not graded, why: "Try 3: not graded. The try couldn't start.") and
+ * a link to the try's conversation where it has one, saying when the agent's cases changed since
  * that run. One of the agent's own is read from its files when it opens
  * (`useCaseDetail`); its footer downloads it and, for an editor, removes
  * it (a new version of the evals; its past results stay, the history
@@ -364,7 +365,9 @@ function TriesList({
   readonly runCase: EvalRunCase | undefined;
   readonly onNavigateToRun?: (runId: string) => void;
 }) {
-  const tries = (runCase?.targets[0]?.withPlugin?.tries ?? []).filter((attempt) => attempt.state === EvalRunTryState.graded);
+  const tries = (runCase?.targets[0]?.withPlugin?.tries ?? []).filter(
+    (attempt) => attempt.state === EvalRunTryState.graded || attempt.state === EvalRunTryState.not_graded,
+  );
   if (runCase?.notRunReason) {
     return <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">It didn&apos;t run: {runCase.notRunReason}.</p>;
   }
@@ -374,16 +377,24 @@ function TriesList({
   return (
     <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5")}>
       {tries.map((attempt) => {
-        const passed = tryPassed(attempt);
-        const why = tryFailureOf(attempt);
+        const unscored = attempt.state === EvalRunTryState.not_graded;
+        const passed = !unscored && tryPassed(attempt);
+        const why = unscored ? attempt.notGradedReason : tryFailureOf(attempt);
+        const said = why === "" ? "" : ` ${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/.test(why) ? "" : "."}`;
         return (
           <li key={attempt.index} className="stg:flex stg:items-start stg:gap-2 stg:text-sm">
-            <span
-              aria-hidden
-              className={passed ? "stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full stg:bg-status-ready" : "stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full stg:bg-status-failed"}
-            />
+            {unscored ? (
+              <span aria-hidden className="stg:mt-1.5 stg:flex stg:size-2 stg:shrink-0 stg:overflow-hidden stg:rounded-full stg:border stg:border-muted-foreground">
+                <span className="stg:h-full stg:w-1/2 stg:bg-muted-foreground" />
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className={passed ? "stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full stg:bg-status-ready" : "stg:mt-1.5 stg:size-2 stg:shrink-0 stg:rounded-full stg:bg-status-failed"}
+              />
+            )}
             <span className="stg:min-w-0 stg:flex-1">
-              Try {attempt.index}: {passed ? "passed." : `failed.${why === "" ? "" : ` ${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/.test(why) ? "" : "."}`}`}
+              Try {attempt.index}: {unscored ? `not graded.${said}` : passed ? "passed." : `failed.${said}`}
             </span>
             {onNavigateToRun !== undefined && attempt.runId !== "" && (
               <button

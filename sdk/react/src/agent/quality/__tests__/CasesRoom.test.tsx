@@ -551,6 +551,16 @@ describe("the Cases room", () => {
     expect(reversal?.textContent).toContain("Not graded on version 3: the judge's answer couldn't be read");
     expect(reversal?.textContent).not.toContain("Not run on this version");
     expect(reversal?.textContent).toContain("Passed on version 2");
+    expect(screen.getByRole("button", { name: "Not graded 1" })).toBeTruthy();
+    expect(screen.getByText(/that ran pass, 1 not graded$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Not graded 1" }));
+    expect(rowNames("This agent's own")).toEqual(["Accrual reversal"]);
+  });
+
+  it("offers Not graded among the filters only while a case is", () => {
+    renderRoom();
+    expect(screen.queryByRole("button", { name: /^Not graded/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Not run/ })).toBeTruthy();
   });
 
   it("words each row's result on the current version", () => {
@@ -1069,7 +1079,7 @@ describe("CaseDialog", () => {
     expect(screen.queryByRole("button", { name: "Change its instructions" })).toBeNull();
   });
 
-  it("lists the case's graded tries on this version, each opening its conversation", async () => {
+  it("lists the case's tries on this version, a try not graded with why and no Open without a conversation", async () => {
     const run = ranOn("evr_3", V3);
     const attempt = run.status?.evals[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
     if (attempt !== undefined) attempt.error = "timed out after 300 s";
@@ -1077,7 +1087,8 @@ describe("CaseDialog", () => {
     const dialog = screen.getByRole("dialog", { name: "Late invoice" });
     expect(await within(dialog).findByText("Try 1: failed. Timed out after 300 s.")).toBeTruthy();
     expect(within(dialog).getByText("Last run on this version: 2026-10-10 05:40 UTC")).toBeTruthy();
-    expect(within(dialog).queryByText(/^Try 2/)).toBeNull();
+    expect(within(dialog).getByText("Try 2: not graded. Platform busy.")).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Open try 2" })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_ledger_late-invoice_1");
   });

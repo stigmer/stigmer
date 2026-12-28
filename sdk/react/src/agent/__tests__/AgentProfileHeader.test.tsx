@@ -63,12 +63,12 @@ describe("AgentProfileHeader", () => {
     expect(screen.queryByRole("button", { name: "Edit description" })).toBeNull();
   });
 
-  it("shows the agent's slug alone for an organization the person can't name, never its id", () => {
+  it("shows no address for an organization the person can't name, never its id", () => {
     const agent = agentWith({ description: "Reconciles the books every night." });
     if (agent.metadata !== undefined) agent.metadata.org = "org_01jzzzzzzzzzzzzzzzzzzzzzzz";
-    render(<AgentProfileHeader agent={agent} icon={<span>face</span>} />);
-    expect(screen.getByText("ledger")).toBeTruthy();
-    expect(screen.queryByText(/org_01jz/)).toBeNull();
+    const { container } = render(<AgentProfileHeader agent={agent} icon={<span>face</span>} />);
+    expect(container.textContent).not.toMatch(/org_01jz/);
+    expect(container.querySelector(".stg\\:font-mono")).toBeNull();
   });
 
   it("edits the description in place, from the pencil beside it", async () => {

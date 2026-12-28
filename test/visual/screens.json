@@ -207,6 +207,8 @@
         "agent-quality-case-passing",
         "agent-quality-run",
         "agent-quality-run-more",
+        "agent-quality-run-keys",
+        "agent-quality-public",
         "agent-quality-judge",
         "agent-quality-eval-run",
         "agent-quality-eval-run-versus",

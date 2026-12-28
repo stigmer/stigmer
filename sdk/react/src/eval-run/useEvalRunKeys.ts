@@ -82,9 +82,10 @@ export function useEvalRunKeys(agent: ResourceRef | null, vaults: readonly Resou
 /** "Needs LEDGER_API_TOKEN: no vault you picked holds it", or the same for several. */
 export function missingKeysWords(missing: readonly string[]): string {
   if (missing.length === 0) return "";
-  const listed =
-    missing.length === 1
-      ? missing[0]
-      : `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
-  return `Needs ${listed}: no vault you picked holds ${missing.length === 1 ? "it" : "them"}.`;
+  return `Needs ${keysListWords(missing)}: no vault you picked holds ${missing.length === 1 ? "it" : "them"}.`;
+}
+
+/** What is owed, listed: "A", "A and B", "A, B and C". */
+export function keysListWords(missing: readonly string[]): string {
+  return missing.length <= 1 ? (missing[0] ?? "") : `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`;
 }

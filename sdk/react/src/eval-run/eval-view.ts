@@ -804,6 +804,18 @@ export function failureReasonOf(failure: string): string {
 const UNNAMED_GRADER = /^grader-\d+: /;
 
 /** "1 try", "3 tries". */
+/** A named check's reason ("Posted before approval: …") follows a full stop; any other, a colon. */
+const NAMED_REASON = /^[A-Z][^:]*: /;
+
+/**
+ * How a reason joins the count or status before it: ". Posted before
+ * approval: used post_adjustment at step 3" for one led by its check's own
+ * name, never a second colon; ": put it in April" for any other.
+ */
+export function afterCount(why: string): string {
+  return NAMED_REASON.test(why) ? `. ${why}` : `: ${why}`;
+}
+
 function triesCount(count: number): string {
   return `${count} ${count === 1 ? "try" : "tries"}`;
 }
@@ -844,11 +856,7 @@ function caseLineOf(
     return { status: `Running, ${finished} of ${triesCount(all.length)} finished`, detail: reason };
   }
   const graded = withArm?.gradedTries ?? 0;
-  if (graded === 0) {
-    const notGraded =
-      withTries.map((attempt) => attempt.notGradedReason).find((text) => text !== "") ?? "";
-    return { status: "Not graded", detail: notGraded };
-  }
+  if (graded === 0) return notGradedLineOf(withTries);
   if (passed) return null;
   // Every try counts, as the panel that ran the case counts them: a try not
   // graded did not pass either.
@@ -858,6 +866,27 @@ function caseLineOf(
   return {
     status: `Failed on ${withTries.length - passedTries} of ${triesCount(withTries.length)}`,
     detail: reason,
+  };
+}
+
+/**
+ * A case none of whose tries was graded, with why: "Not graded on all 3
+ * tries" and the one reason they share, or "Not graded" and each reason
+ * with its count ("the judge's answer couldn't be read (2 tries); the try
+ * couldn't start (1 try)").
+ */
+function notGradedLineOf(tries: readonly EvalRunTry[]): EvalCaseLine {
+  const reasons = tries.map((attempt) => attempt.notGradedReason.trim().replace(/\.$/, "")).filter((text) => text !== "");
+  const counted = new Map<string, number>();
+  for (const reason of reasons) counted.set(reason, (counted.get(reason) ?? 0) + 1);
+  if (counted.size === 0) return { status: "Not graded", detail: "" };
+  const [only] = [...counted.keys()];
+  if (counted.size === 1 && only !== undefined && reasons.length === tries.length) {
+    return { status: tries.length > 1 ? `Not graded on all ${triesCount(tries.length)}` : "Not graded", detail: only };
+  }
+  return {
+    status: "Not graded",
+    detail: [...counted].map(([reason, count]) => `${reason} (${triesCount(count)})`).join("; "),
   };
 }
 

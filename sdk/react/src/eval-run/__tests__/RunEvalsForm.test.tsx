@@ -324,8 +324,10 @@ describe("RunEvalsForm in a pop-up", () => {
     expect(within(keys).getByRole("status").textContent).toBe("Needs LEDGER_API_TOKEN: no vault you picked holds it.");
     expect((screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/The agent's connections use the keys you pick; tools a case stands in for touch nothing\./)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBe("Pick a vault that holds LEDGER_API_TOKEN first.");
     fireEvent.click(within(keys).getByRole("button", { name: "Pick ledger-keys" }));
-    expect(within(keys).queryByRole("status")).toBeNull();
+    expect(within(keys).getByRole("status").textContent).toBe("Every key it needs is in a vault you picked.");
+    expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
     await vi.waitFor(() =>
       expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ vaults: [{ org: "org_acme", slug: "ledger-keys" }] })),
@@ -337,7 +339,8 @@ describe("RunEvalsForm in a pop-up", () => {
     renderForm(mock, { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
     expect(screen.queryByRole("group", { name: "Keys" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getByText("The agent needs no key today.")).toBeDefined();
+    expect(screen.getByText("This agent needs no key. Pick shared vaults if a tool of a case asks for one.")).toBeDefined();
+    expect(screen.getByText("None picked.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(1));
     expect((mock.evalrun.create.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty("vaults");
