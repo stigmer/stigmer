@@ -3,21 +3,33 @@
 // server shows against what the record says it must.
 //
 //   npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url>
-//     --database <url> --people <file> [--fixtures <control url>]
-//     [--now <iso>] [--scene <agent slug>]
+//     --database <url> | --database-file <file> --people <file>
+//     [--fixtures <control url>]
+//     [--now <iso>] [--scene <agent slug>] [--model <catalog id>]
+//     [--hold-routines]
 //
 // --scene makes only one scene's missing live acts (conversations, eval
 // runs), for a retake; every scene's are still found, and the structure is
 // always made whole. check completes the structure first (the same apply
 // that finds what exists), then reads; it makes no conversation or eval run.
 //
+// On a stack with a real model (no --fixtures), --model puts every version,
+// eval run and judge on one catalog model and --hold-routines makes every
+// routine held, so a shared stack's seed costs what one cheap model costs
+// and nothing fires after it (mode.ts). check takes the same flags, to list
+// what they change as ways the stack differs from the drawing.
+//
+// --database-file reads the database URL from a file readable by its owner
+// only, so a shared stack's password never sits in a process's arguments.
+//
 // The README beside this file says what each phase writes and why.
 // Domain: development tool (the sample organization).
 import { parseArgs } from "node:util";
 
 import { ScriptedModel } from "./fixtures.js";
+import type { SeedMode } from "./mode.js";
 import { askerOf, restoreJudge, seedLooks, type SeededLook } from "./looks.js";
-import { readPeopleFile, Signers } from "./people.js";
+import { readPeopleFile, readSecretFile, Signers } from "./people.js";
 import { world } from "./record/quality.js";
 import { SCENES } from "./scenes.js";
 import { COMPARED_PLUGIN, seedStructure } from "./structure.js";
@@ -35,7 +47,7 @@ import { checkSample } from "./check.js";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 
 const USAGE =
-  "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> --database <url> --people <file> [--fixtures <control url>] [--now <iso>] [--scene <agent slug>]";
+  "usage: npx tsx scripts/sample-org/main.ts <seed|redate|check> --api <url> [--database <url> | --database-file <file>] --people <file> [--fixtures <control url>] [--now <iso>] [--scene <agent slug>] [--model <catalog id>] [--hold-routines]";
 
 async function main(argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseArgs({
@@ -44,10 +56,13 @@ async function main(argv: readonly string[]): Promise<number> {
     options: {
       api: { type: "string" },
       database: { type: "string" },
+      "database-file": { type: "string" },
       people: { type: "string" },
       fixtures: { type: "string" },
       now: { type: "string" },
       scene: { type: "string" },
+      model: { type: "string" },
+      "hold-routines": { type: "boolean" },
     },
   });
   const [command] = positionals;
@@ -59,12 +74,35 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  if (values.database !== undefined && values["database-file"] !== undefined) {
+    console.error("give --database or --database-file, not both");
+    return 2;
+  }
+  const database =
+    values["database-file"] === undefined
+      ? values.database
+      : readSecretFile(values["database-file"]);
   const file = readPeopleFile(values.people);
-  const api = new Signers({
-    ...file,
-    api: values.api ?? file.api,
-    fixtures: values.fixtures ?? file.fixtures,
-  });
+  const fixtures = values.fixtures ?? file.fixtures;
+  const mode: SeedMode = {
+    scripted: fixtures !== "",
+    model: values.model ?? null,
+    holdRoutines: values["hold-routines"] ?? false,
+  };
+  if (mode.scripted && mode.model !== null) {
+    console.error(
+      "--model is for a stack with a real model: the scripted model answers as the record says, whatever model a run names",
+    );
+    return 2;
+  }
+  const api = new Signers(
+    {
+      ...file,
+      api: values.api ?? file.api,
+      fixtures,
+    },
+    mode,
+  );
   const say = (line: string): void => console.log(line);
   // A redate is a seed that finds everything made: only the dates move, to the new --now.
   if (command === "seed" || command === "redate") {
@@ -72,7 +110,6 @@ async function main(argv: readonly string[]): Promise<number> {
     say(
       `structure: ${Object.keys(made.orgs).length} organizations, ${Object.keys(made.hashes).length} agents`,
     );
-    const fixtures = values.fixtures ?? file.fixtures;
     const model = fixtures === "" ? null : new ScriptedModel(fixtures);
     const looks: SeededLook[] = [];
     // Every scene's acts are found, for the store phase to date; only the --scene one's (or every one's) are made.
@@ -144,9 +181,9 @@ async function main(argv: readonly string[]): Promise<number> {
       evalRuns.push(...runs);
     }
     say(`eval runs: ${evalRuns.length}`);
-    if (values.database === undefined) {
+    if (database === undefined) {
       say(
-        "no --database: the store phase (dates, past weeks, judges' months) was skipped",
+        "no --database or --database-file: the store phase (dates, past weeks, judges' months) was skipped",
       );
       return 0;
     }
@@ -165,7 +202,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const clock = sampleClock(
       values.now === undefined ? new Date() : new Date(values.now),
     );
-    const sample = await openSampleStore(values.database);
+    const sample = await openSampleStore(database);
     try {
       await seedStore(
         sample,
