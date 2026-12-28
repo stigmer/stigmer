@@ -319,6 +319,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   interface Line {
     readonly element: Element;
     readonly rect: Rect;
+    /** The line's height before overflow cuts it, which sets the row's leading. */
+    readonly height: number;
     /** For each side, the element whose overflow cut the line there, if one did. */
     readonly cut: { left?: Element; top?: Element; right?: Element; bottom?: Element };
   }
@@ -333,6 +335,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     range.selectNodeContents(node);
     for (const client of range.getClientRects()) {
       if (client.width < 1 || client.height < 1) continue;
+      const height = client.height;
       const rect: Rect = { left: client.left, top: client.top, right: client.right, bottom: client.bottom };
       const cut: Line["cut"] = {};
       for (let at: Element | null = parent; at !== null && at !== document.documentElement; at = at.parentElement) {
@@ -348,7 +351,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         if (clipsY && rect.bottom > inner.bottom) [rect.bottom, cut.bottom] = [inner.bottom, at];
       }
       if (rect.right - rect.left < 1 || rect.bottom - rect.top < 1) continue;
-      lines.push({ element: parent, rect, cut });
+      lines.push({ element: parent, rect, height, cut });
     }
   }
   range.detach();
@@ -376,7 +379,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     // height, which is what a box's padding is drawn from (a `py-2` row
     // of 14px words on 20px lines sits 8px from its ends, not 10px).
     const leading = Number.parseFloat(styleOf(line.element).lineHeight);
-    const spare = Number.isNaN(leading) ? 0 : Math.max(0, (leading - (line.rect.bottom - line.rect.top)) / 2);
+    const spare = Number.isNaN(leading) ? 0 : Math.max(0, (leading - line.height) / 2);
     let measured: Rect = {
       ...line.rect,
       top: line.cut.top === undefined ? line.rect.top - spare : line.rect.top,
