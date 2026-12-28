@@ -22,6 +22,10 @@
 // rejects with exit code 1 and saves nothing, and saves a key Anthropic did not
 // answer for with a line saying so; the interactive path asks again.
 //
+// `--standalone` refuses setup before reading stdin, checking a key or asking
+// anything: standalone mode ignores the saved config, so saving would overwrite
+// it (oss#3847).
+//
 // Setup deliberately has NO model concept: the platform model registry owns
 // the execution default, and per-run overrides belong to `stigmer run
 // --model`. A setup-level pin would look authoritative and reach no
@@ -30,6 +34,7 @@
 import type { Command } from "commander";
 import { homedir } from "node:os";
 import { type OutputFlags, CommandResult, renderResult } from "../output/index.js";
+import { refuseStandaloneWrite } from "./config/write.js";
 import { addResultFlags, resultFormat } from "./shared.js";
 
 export interface SetupFlags extends OutputFlags {
@@ -54,6 +59,7 @@ export function registerSetup(program: Command): void {
 }
 
 async function runSetup(flags: SetupFlags): Promise<void> {
+  refuseStandaloneWrite();
   const options = await withStdinKey(flags);
   const { load, save } = await import("../config/config.js");
   const { PROVIDER_CHOICES, applyChoice, applyOperatorIdentity, runInteractiveWizard } =
