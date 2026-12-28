@@ -40,7 +40,7 @@ import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthConfig } from "./config.js";
 import type { BackendTarget } from "./domains/client.js";
 import { collectionBoundMessage, crossedCollectionBound } from "./collection-bound.js";
-import { log } from "./logger.js";
+import { handlerLogger, log } from "./logger.js";
 import { routedServerFactory, type RouteServerFactory } from "./server.js";
 import { trimTrailing } from "./trim.js";
 
@@ -66,6 +66,8 @@ export type BearerVerdict = "accepted" | "refused" | "unavailable";
 
 /** Settings shared by every handler, whatever builds its route's servers. */
 export interface McpHttpHandlerSettings {
+  /** Receives all levels for this handler, bypassing the default stderr logger. */
+  readonly logger?: typeof log;
   /**
    * Whether a request must carry `Authorization: Bearer <token>`, which then
    * becomes that request's credential. Off is the trusted-proxy mode: the
@@ -106,7 +108,8 @@ export type McpHttpHandler = (req: IncomingMessage, res: ServerResponse) => Prom
  * host answers its own probes; every other request may be handed here.
  */
 export function createMcpHttpHandler(options: McpHttpHandlerOptions): McpHttpHandler {
-  return createRoutedHandler(routedServerFactory(withoutLocalFiles(options.target)), options);
+  const factory = handlerLogger.run(options.logger, () => routedServerFactory(withoutLocalFiles(options.target)));
+  return createRoutedHandler(factory, options);
 }
 
 /**
@@ -133,7 +136,7 @@ export function createRoutedHandler(
     throw new Error(`maxBodyBytes must be a positive finite number of bytes, got ${String(settings.maxBodyBytes)}`);
   }
 
-  return async (req, res) => {
+  const handle: McpHttpHandler = async (req, res) => {
     try {
       await serveRequest(req, res, makeServer, settings, maxBodyBytes);
     } catch (err) {
@@ -145,6 +148,7 @@ export function createRoutedHandler(
       }
     }
   };
+  return (req, res) => handlerLogger.run(settings.logger, handle, req, res);
 }
 
 async function serveRequest(

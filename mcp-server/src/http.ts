@@ -17,8 +17,8 @@
 //   they still match it.
 // - The target is the server address and a startup key: a host over HTTP
 //   never hands the handler a token provider or local files.
-// - The bundle carries its own copy of the package's logger, so the logger
-//   that governs this handler is the one this entry exports.
+// - Each handler can use its host's logger. The exported logger switch
+//   configures only the default stderr output.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -44,6 +44,11 @@ export interface McpHttpOAuth {
 
 /** Options for {@link createMcpHttpHandler}. */
 export interface McpHttpHandlerOptions {
+  /** Receives all levels for this handler instead of the default stderr output. */
+  readonly logger?: Record<
+    "debug" | "info" | "warn" | "error",
+    (message: string, fields?: Record<string, unknown>) => void
+  >;
   /**
    * The stigmer-server every tool dials (a gRPC address such as
    * `127.0.0.1:7234`), and the credential used when a request brings none

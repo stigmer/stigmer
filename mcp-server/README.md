@@ -221,6 +221,11 @@ const handler = createMcpHttpHandler({
 createServer((req, res) => void handler(req, res)).listen(8080);
 ```
 
+Pass `logger` to route one handler’s messages to your application. Supply
+`debug`, `info`, `warn` and `error` methods that accept a message and optional
+fields. Your logger decides which levels to keep. Without it, the handler
+continues to use the package’s stderr logger.
+
 ## Development
 
 ```bash
