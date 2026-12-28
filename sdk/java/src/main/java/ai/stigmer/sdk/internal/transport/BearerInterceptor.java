@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  */
 final class BearerInterceptor implements ClientInterceptor {
 
-    private static final Metadata.Key<String> AUTH_KEY =
+    static final Metadata.Key<String> AUTH_KEY =
             Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER);
 
     private final Supplier<String> token;
