@@ -363,4 +363,10 @@ export const STACK_DIFFERENCES: readonly string[] = [
   "Eval runs cost what the fake model's answers cost, not the drawn amounts.",
   "An answer that needs a look opens for the person who asked it: a conversation is its asker's own, so Grace does not see the reader's \"Anything odd in travel this month?\" the drawing lets her open, and Ada sees none of them.",
   "Routines are on, as drawn, so each one that fires adds a real run to its agent's counts: check names the drift.",
+  "The agents list shows when each agent was made: Acme's ledger reviewer reads \"Made by ada lovelace\" on its version 1's day, months back, and sorts last, where the drawing's list has it first, \"3 days ago\" (the drawing's list and its versions disagree; the row's day is its making).",
+  "Every agent shows the default picture: a picture is a public image URL, and the sample sets none.",
+  'The ledger reviewer\'s badge reads "Child organizations", not "Organization": Acme shares it with its child organizations so Globex can see it.',
+  "Needs a look counts every answer with a problem, the counted history's included (\"20+\" where the drawing has 3), and those have no conversation: only the record's answers open.",
+  'The run drawn "2 tests from ledger-tools" reads "Vendor lookup typo and Reconcile bank feed only": ledger-tools holds a third case, so the run picks its two by name. Runs of five cases on the agent that holds a sixth read "All 5 cases it had then": its sixth came after them.',
+  'Moving a subagent from "its version 2" to "latest" pins it to its newest version: the server saves "latest" as the version it is at that moment, so receipt-matcher has a version 3 and version 7 of the ledger reviewer names it.',
 ];

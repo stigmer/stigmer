@@ -12,11 +12,7 @@ import yaml from "js-yaml";
 import { writeArchive } from "../../src/archive/write.js";
 import { promptFile } from "../../src/domain/eval/case-files.js";
 import { LIBRARY, LOADED } from "./record/agents.js";
-import {
-  TESTS,
-  type RecordCase,
-  type RecordEvalRun,
-} from "./record/quality.js";
+import { TESTS, type RecordCase } from "./record/quality.js";
 
 const encoder = new TextEncoder();
 const zip = (files: Record<string, string>): Uint8Array =>
@@ -291,22 +287,13 @@ function suiteFiles(
 }
 
 /**
- * An agent's own eval suite, its cases at the archive's root, each tagged
- * with the record eval runs that held it, so a run selects its own cases.
+ * An agent's own eval suite, its cases at the archive's root. A record eval
+ * run picks its cases as a person does (`runFilterOf` in evals.ts), so no
+ * case carries a tag the run is chosen by.
  */
 export function evalArchive(
   names: readonly string[],
   tests: Readonly<Record<string, RecordCase>> = TESTS,
-  ran: readonly RecordEvalRun[] = [],
 ): Uint8Array {
-  const tags = Object.fromEntries(
-    names.map((n) => [
-      n,
-      ran
-        .filter((r) => r.r[n] !== undefined)
-        .map((r) => r.id)
-        .reverse(),
-    ]),
-  );
-  return zip(suiteFiles("", names, tests, tags));
+  return zip(suiteFiles("", names, tests));
 }
