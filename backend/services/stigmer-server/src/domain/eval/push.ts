@@ -319,7 +319,12 @@ export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = 
   noun: EVAL_NOUN,
   visibilityOf: (ctx) => defaultVisibilityFor(ctx.apiResourceKind),
   digestOf: (evalResource) => evalResource.status?.digest ?? "",
-  alreadyAsRequested: (existing, ctx) => ctx.input.tag === "" || existing.spec?.tag === ctx.input.tag,
+  alreadyAsRequested: (existing, ctx) => {
+    if (ctx.input.tag !== "" && existing.spec?.tag !== ctx.input.tag) return false;
+    // A re-push of identical bytes can fill in file checks missing from an older summary.
+    const summary = summariseEvalSuite(ctx.get(EVAL_SUITE_KEY) as EvalSuite);
+    return summary.cases.every((c, index) => c.checksFiles === existing.status?.cases[index]?.checksFiles);
+  },
 };
 
 /**
@@ -435,6 +440,7 @@ export function statusOf(suite: EvalSuite, digest: string): EvalStatus {
         path: c.dir,
         caseTags: [...c.tags],
         unsupported: c.unsupported ?? "",
+        checksFiles: c.checksFiles,
       }),
     ),
     findings: summary.findings.map((finding) =>

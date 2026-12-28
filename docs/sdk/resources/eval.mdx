@@ -1027,6 +1027,7 @@ EvalCaseSummary is one test case of an eval.
     path: { type: "string", description: "The case's directory, relative to the folder's root." },
     caseTags: { type: "string[]", description: "The case's tags." },
     unsupported: { type: "string", description: "Why Stigmer cannot run the case yet, naming the feature, as in \"plugins\" for a case that runs with a plugin; empty when it can." },
+    checksFiles: { type: "boolean", description: "Whether a grader checks a file the agent makes, which requires a computer." },
   }}
 />
 

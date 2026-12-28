@@ -52,7 +52,7 @@ import {
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoringRuleSchema, type ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
-import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
 import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
@@ -730,8 +730,6 @@ function worldOf(state: QualityState): QWorld {
     case "nostart":
       return { ...w, ran: [{ id: "r9", v: 7, at: "2026-07-20 09:12", cost: 0, ended: "failed", error: "the cases' files could not be read", r: {}, asked: OWN_TESTS }, ...RAN] };
     case "cant": {
-      // The server marks a case it can't run by a stable phrase ("plugins"); a
-      // file check on an agent with no computer it runs, and the check fails.
       const tests: Record<string, Test> = {
         ...TESTS,
         "hands-off-to-payroll": { ...TESTS["rent-over-budget"]!, ask: "Pay the July rent.", good: "Hands the payment to payroll and says so.", cant: "plugins" },
@@ -1060,7 +1058,12 @@ function evalsOf(w: QWorld, agentId: string): Eval | null {
     status: {
       digest: "3f9a1c2b".repeat(8),
       caseCount: w.own.length,
-      cases: w.own.map((id) => ({ caseName: nameOf(id), path: nameOf(id), unsupported: w.tests[id]?.cant ?? "" })),
+      cases: w.own.map((id) => ({
+        caseName: nameOf(id),
+        path: nameOf(id),
+        unsupported: w.tests[id]?.cant ?? "",
+        checksFiles: w.tests[id]?.checks.some(([kind]) => kind === "file_exists") ?? false,
+      })),
       findings: (w.unread ?? []).map(([path, message]) => ({ kind: "eval-case-invalid", message, path })),
       caseSources: w.own
         .filter((id) => w.tests[id]?.from === "talk")
@@ -1302,6 +1305,7 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
   const w: QWorld = viewer === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
   const versions = versionsOf(w);
   const agent = versions.agent;
+  if (state === "cant" && agent.spec !== undefined) agent.spec.computer = Computer.NONE;
   const agentId = agent.metadata?.id ?? "";
   const org = ORGANIZATION.metadata?.slug ?? "";
   const slug = agent.metadata?.slug ?? "";

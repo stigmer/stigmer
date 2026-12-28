@@ -216,6 +216,8 @@ describe("planMatrix", () => {
     const agent = (computer: boolean) => ({ harness: Harness.STIGMER, modelName: "m1", computer });
     const without = planMatrix(suiteOf(...fileCases, traced), specOf(), catalog, agent(false));
     expect(without.cases.map((planned) => planned.notRunReason)).toEqual([NEEDS_A_COMPUTER_REASON, NEEDS_A_COMPUTER_REASON, NEEDS_A_COMPUTER_REASON, undefined]);
+    expect(without.cells.map((cell) => cell.caseIndex)).toEqual([3, 3]);
+    expect(sizeOfMatrix(suiteOf(...fileCases, traced), specOf(), catalog, agent(false))).toEqual({ cases: 4, tries: 2 });
     expect(planMatrix(suiteOf(...fileCases, traced), specOf(), catalog, agent(true)).cases.every((planned) => planned.notRunReason === undefined)).toBe(true);
   });
 

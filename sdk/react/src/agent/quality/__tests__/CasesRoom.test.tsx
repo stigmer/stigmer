@@ -42,20 +42,21 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code } from "@connectrpc/connect";
 import { zipSync } from "fflate";
 import { StigmerError } from "@stigmer/client";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
-import { EvalFindingSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import { type EvalCaseSummarySchema, EvalFindingSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { ApiResourceAuditSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { EvalVersionEntrySchema, ListEvalVersionsResponseSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunCaseSchema, EvalRunPartialReason, EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { PluginEvalSuiteCaseSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import type { EvalCase } from "@stigmer/plugin-package";
 import { agentHasNoEvals } from "../../../eval/__tests__/no-evals";
 import type { UseAgentEvalsReturn } from "../../../eval/useAgentEvals";
@@ -173,7 +174,7 @@ function agentOf(): Agent {
   return create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "ledger", name: "ledger" }, status: { versionHash: V3 } });
 }
 
-function evalsOf(cases: readonly (string | { readonly caseName: string; readonly unsupported: string })[]): Eval {
+function evalsOf(cases: readonly (string | MessageInitShape<typeof EvalCaseSummarySchema>)[]): Eval {
   return create(EvalSchema, {
     metadata: { id: "evs_1", org: ACME_ID },
     status: {
@@ -334,6 +335,7 @@ function rowNames(region: string): string[] {
 
 describe("caseRowsOf", () => {
   const input = {
+    agent: agentOf(),
     evals: evalsOf(OWN_CASES),
     plugins: [PAYROLL],
     results: RESULTS,
@@ -501,6 +503,20 @@ describe("filterOf", () => {
 });
 
 describe("the Cases room", () => {
+  it("counts a file check as not run only when the agent has no computer", () => {
+    const evals = evalsOf([{ caseName: "late-invoice", checksFiles: true }, "two-currencies"]);
+    const { unmount } = renderRoom({ evals: evalsReturn(evals) });
+    expect(rowsIn("This agent's own")[0]?.textContent).toContain("Failed 2 of 3");
+    unmount();
+
+    const agent = create(AgentSchema, { spec: { computer: Computer.NONE } });
+    renderRoom({ agent, evals: evalsReturn(evals) });
+    const [file, reply] = rowsIn("This agent's own");
+    expect(file?.textContent).toContain("Can't run. It checks a file the agent makes, and this agent has no computer to make one on.");
+    expect(reply?.textContent).toContain("Passed 3 of 3");
+    expect(within(screen.getByRole("region", { name: "This agent's own" })).getByText("1 of 1 that ran pass")).toBeTruthy();
+  });
+
   it("says what a case is and how many are its own and its plugins'", () => {
     renderRoom();
     expect(screen.getByText("Each is one question with what a good answer does. 4 are this agent\u2019s own; 3 came with its plugins, counted apart.")).toBeTruthy();

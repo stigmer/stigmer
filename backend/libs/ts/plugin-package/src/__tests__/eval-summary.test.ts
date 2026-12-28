@@ -35,6 +35,22 @@ function suiteOf(files: Readonly<Record<string, string>>): EvalSuite {
 }
 
 describe("summariseEvalSuite", () => {
+  it("distinguishes file targets and focuses from checks on the conversation", () => {
+    const suite = suiteOf({
+      "evals/content/prompt.md": "Write a report.",
+      "evals/content/graders/check.md": "---\ntype: regex\ntarget: { source: file, path: report.md }\npattern: Total\n---\n",
+      "evals/paths/prompt.md": "Make the reports.",
+      "evals/paths/graders/check.md": "---\ntype: llm\nfocus: files\n---\nPASS if both reports exist.",
+      "evals/reply/prompt.md": "Explain the report.",
+      "evals/reply/graders/check.md": LLM_GRADER,
+    });
+    expect(summariseEvalSuite(suite).cases.map((c) => [c.name, c.checksFiles])).toEqual([
+      ["content", true],
+      ["paths", true],
+      ["reply", false],
+    ]);
+  });
+
   it("lists the first 200 cases, counting every one and tagging the listed ones", () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 250; i += 1) {
@@ -45,7 +61,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suiteOf(files));
     expect(summary.caseCount).toBe(250);
     expect(summary.cases).toHaveLength(EVAL_SUMMARY_MAX_CASES);
-    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"] });
+    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"], checksFiles: false });
     expect(summary.cases.at(-1)?.name).toBe("c199");
     expect(summary.caseTags).toEqual(["tearly", "tlate"]);
   });
@@ -99,7 +115,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suite);
     const cut = (text: string): string => `${text.slice(0, EVAL_SUMMARY_MAX_TEXT)}…`;
     const kept = tags.slice(0, EVAL_SUMMARY_MAX_CASE_TAGS).map(cut);
-    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept }]);
+    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept, checksFiles: false }]);
     expect(summary.caseTags).toEqual(kept);
     expect(summary.findings).toEqual([
       { kind: "eval-case-invalid", path: "evals/c", message: `evals/c: ${"m".repeat(EVAL_SUMMARY_MAX_MESSAGE - "evals/c: ".length)}…` },
@@ -116,6 +132,6 @@ describe("summariseEvalSuite", () => {
     });
     const summary = summariseEvalSuite(suite);
     expect(summary.findings).toEqual(suite.findings);
-    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins" }]);
+    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins", checksFiles: false }]);
   });
 });

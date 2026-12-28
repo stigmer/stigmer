@@ -219,6 +219,25 @@ describe("Eval push", () => {
     expect(await versionCount(pushed.metadata!.id)).toBe(1);
   });
 
+  it("refreshes a legacy file check on re-push without creating another version", async () => {
+    const agent = await newAgent("legacy");
+    const artifact = folder({
+      "report/prompt.md": "Write a report.",
+      "report/graders/output.md": "---\ntype: file_exists\npath: report.md\n---\n",
+    });
+    const first = await evals.push({ agent: agent.ref, artifact, tag: "stable" });
+    const id = first.metadata!.id;
+    await server.store.updateResource(ApiResourceKind.eval, id, EvalSchema, (stored) => {
+      stored.status!.cases[0]!.checksFiles = false;
+    });
+    const again = await evals.push({ agent: agent.ref, artifact, replaces: first.status!.digest });
+    expect(again.status?.cases[0]?.checksFiles).toBe(true);
+    expect((await evalQuery.get({ value: id })).status?.cases[0]?.checksFiles).toBe(true);
+    expect(again.metadata?.version).toEqual(first.metadata?.version);
+    expect(again.spec?.tag).toBe("stable");
+    expect(await versionCount(id)).toBe(1);
+  });
+
   it("returns the stored evals unchanged for a re-push of the same bytes", async () => {
     const agent = await newAgent("same");
     const first = await evals.push({ agent: agent.ref, artifact: supportCases() });

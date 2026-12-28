@@ -112,4 +112,15 @@ public interface EvalCaseSummaryOrBuilder extends
    */
   com.google.protobuf.ByteString
       getUnsupportedBytes();
+
+  /**
+   * <pre>
+   * Whether a grader checks a file the agent makes, which requires a
+   * computer. Older summaries read as false until the next push.
+   * </pre>
+   *
+   * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+   * @return The checksFiles.
+   */
+  boolean getChecksFiles();
 }

@@ -51,6 +51,7 @@ import { evalRunVersionOf, formatUsd } from "../../eval-run/eval-view.js";
 import { useCancelEvalRun } from "../../eval-run/useCancelEvalRun.js";
 import { caseKeyOf, caseResultOf, runsAsTheVersion, type VersionCaseResult, type VersionEval } from "../../score/quality-view.js";
 import type { VersionNamer } from "../../score/useVersionName.js";
+import { agentHasComputer } from "../computer.js";
 import { CaseDialog, type OpenedCase } from "./CaseDialog.js";
 import { AddCaseDialog, AddCaseWays, CasesHistoryDialog, UploadCasesDialog, WriteCaseDialog } from "./CaseEditDialogs.js";
 import {
@@ -127,15 +128,16 @@ export function findingCaseDirOf(path: string): string {
   return /\.[a-z0-9]+$/i.test(tail) && last > 0 ? path.slice(0, last) : path;
 }
 
-/** Why a case can't run, in words: the server's phrase names a feature Stigmer doesn't run yet. */
-export function cantRunWordsOf(unsupported: string): string {
-  if (unsupported === "") return "";
+/** The planner checks unsupported features before it checks the agent's computer. */
+export function cantRunWordsOf(unsupported: string, needsComputer = false): string {
+  if (unsupported === "") return needsComputer ? "It checks a file the agent makes, and this agent has no computer to make one on." : "";
   if (unsupported === "plugins") return "It runs with another plugin, which Stigmer doesn\u2019t do yet.";
   return `Stigmer doesn\u2019t run ${unsupported} yet.`;
 }
 
 /** The rows of every case, the agent's own first, failing first within each set. */
 export function caseRowsOf(input: {
+  readonly agent: Agent;
   readonly evals: UseAgentEvalsReturn["evals"];
   readonly plugins: UsePluginCasesReturn["plugins"];
   readonly results: ReadonlyMap<string, VersionEval>;
@@ -178,17 +180,19 @@ export function caseRowsOf(input: {
   };
   const rows: CaseRow[] = [];
   const sources = evals?.status?.caseSources ?? [];
+  const hasComputer = agentHasComputer(input.agent.spec);
   const ownInGoing = goingCaseOf("agent");
   // A going run's finished cases are the version's results only when it runs the version as it is.
   const goingCounts = going !== undefined && runsAsTheVersion(going);
   for (const summary of evals?.status?.cases ?? []) {
     const key = caseKeyOf("agent", "", summary.caseName);
+    const needsComputer = summary.checksFiles && !hasComputer;
     const test = ownInGoing(summary.caseName);
     // Before the run lists its cases, every case may be in it; after, only those it lists.
     const ownListed = (going?.status?.evals ?? []).some((source) => source.cases.length > 0);
-    const isRunningNow = going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
+    const isRunningNow = !needsComputer && going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
     const fresh = goingCounts && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
-    const result = fresh ?? resultOf(current, key);
+    const result = needsComputer ? undefined : fresh ?? resultOf(current, key);
     rows.push({
       key,
       set: "agent",
@@ -196,7 +200,7 @@ export function caseRowsOf(input: {
       pluginId: "",
       pluginSlug: "",
       from: ownCaseFromWords(summary.caseName, sources),
-      cant: cantRunWordsOf(summary.unsupported),
+      cant: cantRunWordsOf(summary.unsupported, needsComputer),
       unreadable: "",
       result,
       older: result === undefined ? olderOf(key) : undefined,
@@ -337,7 +341,7 @@ export function CasesRoom({
   const [menuOpen, setMenuOpen] = useState(false);
   const downloader = useDownloadAgentEvals(agentId);
   const going = isRunning(latest);
-  const rows = caseRowsOf({ evals: evals.evals, plugins: plugins.plugins, results: results ?? new Map(), versions, current, running: going ? latest : undefined });
+  const rows = caseRowsOf({ agent, evals: evals.evals, plugins: plugins.plugins, results: results ?? new Map(), versions, current, running: going ? latest : undefined });
   const own = rows.filter((row) => row.set === "agent");
   const theirs = rows.filter((row) => row.set === "plugin");
 
