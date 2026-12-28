@@ -58,11 +58,11 @@ describe("printedHandover", () => {
   it("prints one install for a Next.js app, and one per file for a backend and its React app", () => {
     const text = printedHandover(signIn, "sign-in");
     expect(text.match(/^# install/gm)).toEqual(["# install"]);
-    expect(text).toContain("# install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node");
+    expect(text).toContain("# install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node");
     const node = buildAppHandover({ mode: "sign-in", stack: "node", baseUrl: "https://api.stigmer.ai", org: "acme", agent: "invoice-matcher" });
     expect(printedHandover(node, "sign-in").match(/^# install: .*/gm)).toEqual([
       "# install: npm install @stigmer/client @connectrpc/connect-node",
-      "# install: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf",
+      "# install: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react",
     ]);
   });
   it("says first that a server signs people in, before the route", () => {
@@ -86,7 +86,7 @@ describe("writeHandover", () => {
     expect(result.hints).toContain(
       "Replace currentUser in the route with your app's own sign-in: return only a user your backend has verified, never an ID from a cookie or token it hasn't checked.",
     );
-    expect(result.hints).toContain("Install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node");
+    expect(result.hints).toContain("Install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node");
     expect(result.hints.filter((hint) => hint.startsWith("For "))).toEqual([]);
     expect(result.hints).toContain(notSet(join(root, ".env.local")));
   });

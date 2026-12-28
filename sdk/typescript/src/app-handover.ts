@@ -727,7 +727,7 @@ ${CURRENT_USER_NOTE.map((l) => `    // ${l}`).join("\n")}
 }
 
 /** The chat's install: browser code only, so no Node transport. */
-const CHAT_INSTALL = "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf";
+const CHAT_INSTALL = "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react";
 
 /** A Next.js app's one install: the chat's, and the transport its route runs on `@stigmer/client/node`. */
 const NEXT_APP_INSTALL = `${CHAT_INSTALL} @connectrpc/connect-node`;
