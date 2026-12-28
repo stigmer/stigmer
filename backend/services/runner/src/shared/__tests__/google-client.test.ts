@@ -10,6 +10,9 @@
  *    (`streamEvents`, v3). Google signs each function call and refuses a
  *    conversation that sends one back unsigned; the fake does the same, so
  *    the second step completes only when the signature survived the stream.
+ *  - Two calls in one reply, streamed as Google streams them, a frame each:
+ *    both tools run, each with its own arguments, and both calls go back
+ *    signed. The client's chunk path hands over both too.
  *  - An approval pause: the tool-calling message is checkpointed (serialized
  *    and read back) before the tool runs, and the step after it is still
  *    signed.
@@ -29,12 +32,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MemorySaver } from "@langchain/langgraph-checkpoint";
 import { Command } from "@langchain/langgraph";
-import { HumanMessage, type BaseMessage } from "@langchain/core/messages";
+import { HumanMessage, type AIMessageChunk, type BaseMessage } from "@langchain/core/messages";
 import { createAgent, humanInTheLoopMiddleware, tool } from "langchain";
 import { z } from "zod";
 import {
   anthropicText,
   anthropicToolUse,
+  anthropicToolUses,
   MockLlmProxy,
   type AnthropicMessageBody,
 } from "@stigmer/test-support/mock-llm";
@@ -103,6 +107,18 @@ const lookup = tool(async ({ city }: { city: string }) => `${city}: 21 degrees`,
   schema: z.object({ city: z.string() }),
 });
 
+const localTime = tool(async ({ city }: { city: string }) => `${city}: noon`, {
+  name: "local_time",
+  description: "Tell the local time in a city.",
+  schema: z.object({ city: z.string() }),
+});
+
+/** One reply that calls both tools; the fake streams each call in a frame of its own. */
+const TWO_CALLS = anthropicToolUses([
+  { toolCallId: "call_weather", toolName: "lookup_weather", toolInput: { city: "Paris" } },
+  { toolCallId: "call_time", toolName: "local_time", toolInput: { city: "Oslo" } },
+]);
+
 function withThinking(body: AnthropicMessageBody): AnthropicMessageBody {
   return { ...body, content: [{ type: "thinking", thinking: "the person asked for the weather" }, ...body.content] };
 }
@@ -146,6 +162,33 @@ describe("the Google client as the runner builds it", () => {
     expect(bodies).toHaveLength(2);
     expect(sentCalls(bodies[1]!)).toEqual([{ name: "lookup_weather", signature: mockThoughtSignature("call_weather") }]);
     expect(lastText(state)).toBe("It is 21 degrees in Paris.");
+  });
+
+  it("runs both calls of one reply, each with its own arguments, and sends both back signed", async () => {
+    mock.enqueue(TWO_CALLS).enqueue(anthropicText("21 degrees in Paris, noon in Oslo."));
+    const agent = createAgent({ model: await gemini(), tools: [lookup, localTime] });
+
+    const run = await agent.streamEvents({ messages: [new HumanMessage("The weather in Paris, and the time in Oslo?")] }, { version: "v3" });
+    await streamAll(run as AsyncIterable<unknown>);
+    const state = await (run as { output: Promise<{ messages: BaseMessage[] }> }).output;
+
+    expect(state.messages.filter((message) => message.type === "tool").map((message) => message.text)).toEqual(["Paris: 21 degrees", "Oslo: noon"]);
+    expect(sentCalls(loopBodies()[1]!)).toEqual([
+      { name: "lookup_weather", signature: mockThoughtSignature("call_weather") },
+      { name: "local_time", signature: mockThoughtSignature("call_time") },
+    ]);
+  });
+
+  it("hands over both calls of one reply on the chunk path too", async () => {
+    mock.enqueue(TWO_CALLS);
+
+    let message: AIMessageChunk | undefined;
+    for await (const chunk of await (await gemini()).stream("The weather in Paris, and the time in Oslo?")) message = message?.concat(chunk) ?? chunk;
+
+    expect(message?.tool_calls?.map((call) => ({ name: call.name, args: call.args }))).toEqual([
+      { name: "lookup_weather", args: { city: "Paris" } },
+      { name: "local_time", args: { city: "Oslo" } },
+    ]);
   });
 
   it("carries the signature across an approval pause: checkpointed, resumed, still signed", async () => {
