@@ -72,7 +72,10 @@ describe("the eval score", () => {
       scoring: scoringOf(graders, true),
       verdicts: [
         { passed: true, reason: "the pattern was found" },
-        { passed: false, reason: "0 call(s) to 'Skill'" },
+        {
+          passed: false,
+          reason: "never used Skill; it must be used at least once",
+        },
       ],
     });
     expect(score.metadata?.org).toBe("acme");
@@ -85,7 +88,7 @@ describe("the eval score", () => {
       ["skill-fired", CriterionResult.not_applicable],
     ]);
     expect(score.spec?.criteria[1]?.reason).toBe(
-      `${INDICATOR_ONLY_REASON}; failed: 0 call(s) to 'Skill'`,
+      `${INDICATOR_ONLY_REASON}; failed: never used Skill; it must be used at least once`,
     );
   });
 
@@ -134,7 +137,10 @@ describe("the eval score", () => {
         graders,
         scoring,
         verdicts: [
-          { passed: false, reason: "0 call(s) to 'Skill'" },
+          {
+            passed: false,
+            reason: "never used Skill; it must be used at least once",
+          },
           { passed: true, reason: "found" },
           { passed: false, reason: " it never wrote the report " },
           { passed: false, reason: "second" },

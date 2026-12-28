@@ -24,7 +24,7 @@ vi.mock("../../models/useModelRegistry.js", () => ({
 }));
 
 vi.mock("../../organization/useOrgRefs.js", () => ({
-  useOrgSlugForId: () => (id: string) => (id === "org_acme" ? "acme" : id),
+  useKnownOrgSlug: () => (id: string) => (id === "org_acme" ? "acme" : undefined),
 }));
 
 afterEach(cleanup);
@@ -61,6 +61,14 @@ describe("AgentProfileHeader", () => {
     expect(screen.getByText("Updated 2026-12-09")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "What the agent is made of" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit description" })).toBeNull();
+  });
+
+  it("shows the agent's slug alone for an organization the person can't name, never its id", () => {
+    const agent = agentWith({ description: "Reconciles the books every night." });
+    if (agent.metadata !== undefined) agent.metadata.org = "org_01jzzzzzzzzzzzzzzzzzzzzzzz";
+    render(<AgentProfileHeader agent={agent} icon={<span>face</span>} />);
+    expect(screen.getByText("ledger")).toBeTruthy();
+    expect(screen.queryByText(/org_01jz/)).toBeNull();
   });
 
   it("edits the description in place, from the pencil beside it", async () => {

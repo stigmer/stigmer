@@ -15,7 +15,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Bot, Cpu, History, MessageSquare, Pencil, Puzzle, Server, Zap } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import { useModelRegistry } from "../models/useModelRegistry.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useKnownOrgSlug } from "../organization/useOrgRefs.js";
 import { IconButton } from "../button/IconButton.js";
 import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
 import { makerName } from "../internal/maker-name.js";
@@ -63,7 +63,9 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, onSaveDescr
   const meta = agent.metadata;
   const spec = agent.spec;
   const audit = agent.status?.audit?.specAudit;
-  const slugForOrg = useOrgSlugForId();
+  // An organization the person can't name (a public share from an unrelated
+  // one) leaves the agent's slug alone: never an organization's id.
+  const orgSlug = useKnownOrgSlug()(meta?.org ?? "");
   const maker = makerName(audit?.createdBy);
   const updated = audit?.updatedAt ? timestampDate(audit.updatedAt) : null;
   const [editing, setEditing] = useState(false);
@@ -104,7 +106,8 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, onSaveDescr
         )}
         <p className="stg:m-0 stg:mt-1.5 stg:flex stg:flex-wrap stg:gap-x-1.5 stg:text-xs stg:text-muted-foreground">
           <span className="stg:font-mono">
-            {slugForOrg(meta?.org ?? "")}/{meta?.slug}
+            {orgSlug !== undefined ? `${orgSlug}/` : ""}
+            {meta?.slug}
           </span>
           {maker !== "" && (
             <>

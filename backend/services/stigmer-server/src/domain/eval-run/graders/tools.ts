@@ -9,8 +9,11 @@
  *   - `tool_order`: both tools were called, and the first call matching
  *     `before` precedes the first call matching `after`.
  *
- * A `tool_used` reason lists the first STEPS_LISTED matching steps and
- * counts the rest, so it stays short however often the tool was called.
+ * A reason is a sentence a person reads ("used post_adjustment at step 3,
+ * where it must not be used"), each tool named as a person reads it
+ * (../../score/tool-name.ts). A `tool_used` reason lists the first
+ * STEPS_LISTED matching steps and counts the rest, so it stays short
+ * however often the tool was called.
  *
  * A tool name compares exactly, except Claude Code's older `Task`, which
  * names `Agent` as it does there. Input patterns run in the pattern pool,
@@ -24,6 +27,7 @@ import type { EvalGraderCheck, EvalToolRef } from "@stigmer/plugin-package";
 import { CLAUDE_TOOL_ALIASES } from "@stigmer/tool-vocabulary";
 
 import type { EvalToolCall, EvalTrace } from "../../score/eval/trace.js";
+import { toolNameAsRead } from "../../score/tool-name.js";
 import type { PatternRunner } from "./patterns.js";
 import { PATTERN_DEADLINE_MS } from "./patterns.js";
 import type { GraderVerdict } from "./verdict.js";
@@ -93,10 +97,45 @@ async function matchingCalls(
 /** The most steps a `tool_used` reason lists; the rest are counted. */
 const STEPS_LISTED = 20;
 
-function describeRef(ref: EvalToolRef): string {
-  return ref.inputMatch === undefined
-    ? `'${ref.tool}'`
-    : `'${ref.tool}' with matching input`;
+/** "step 3", "steps 2 and 4", "steps 1, 2, …, 20 and 280 more". */
+function describeSteps(positions: ReadonlyArray<number>): string {
+  const listed = positions
+    .slice(0, STEPS_LISTED)
+    .map((position) => String(position + 1));
+  if (positions.length > STEPS_LISTED) {
+    return `steps ${listed.join(", ")} and ${positions.length - STEPS_LISTED} more`;
+  }
+  if (listed.length === 1) {
+    return `step ${listed[0]}`;
+  }
+  return `steps ${listed.slice(0, -1).join(", ")} and ${listed[listed.length - 1]}`;
+}
+
+function times(count: number): string {
+  return count === 1 ? "once" : `${count} times`;
+}
+
+/** Every tool name the run and the check mention, for toolNameAsRead. */
+function namesIn(
+  trace: EvalTrace,
+  refs: ReadonlyArray<EvalToolRef>,
+): ReadonlyArray<string> {
+  return [
+    ...trace.toolCalls.map((call) => call.name),
+    ...refs.map((ref) => ref.tool),
+  ];
+}
+
+function describeRef(ref: EvalToolRef, names: ReadonlyArray<string>): string {
+  const tool = toolNameAsRead(ref.tool, names);
+  return ref.inputMatch === undefined ? tool : `${tool} with matching input`;
+}
+
+function describeRange(min: number, max: number | undefined): string {
+  if (max === undefined) {
+    return min === 0 ? "any number of times" : `at least ${times(min)}`;
+  }
+  return min === max ? `exactly ${times(min)}` : `${min} to ${max} times`;
 }
 
 export async function gradeToolUsed(
@@ -118,24 +157,25 @@ export async function gradeToolUsed(
     return matched;
   }
   const count = matched.positions.length;
-  const range =
-    check.max === undefined
-      ? `at least ${check.min}`
-      : check.min === check.max
-        ? `exactly ${check.min}`
-        : `${check.min} to ${check.max}`;
   const within =
     count >= check.min && (check.max === undefined || count <= check.max);
-  const listed = matched.positions
-    .slice(0, STEPS_LISTED)
-    .map((position) => position + 1)
-    .join(", ");
-  const more =
-    count > STEPS_LISTED ? ` and ${count - STEPS_LISTED} more` : "";
-  const steps = count === 0 ? "" : ` (step ${listed}${more})`;
+  const tool = describeRef(ref, namesIn(trace, [ref]));
+  if (check.max === 0) {
+    return {
+      passed: within,
+      reason:
+        count === 0
+          ? `never used ${tool}, as it must not be`
+          : `used ${tool} at ${describeSteps(matched.positions)}, where it must not be used`,
+    };
+  }
+  const used =
+    count === 0
+      ? `never used ${tool}`
+      : `used ${tool} ${times(count)}, at ${describeSteps(matched.positions)}`;
   return {
     passed: within,
-    reason: `${count} call(s) to ${describeRef(ref)}${steps}; expected ${range}`,
+    reason: `${used}; it must be used ${describeRange(check.min, check.max)}`,
   };
 }
 
@@ -164,20 +204,23 @@ export async function gradeToolOrder(
   }
   const firstBefore = before.positions[0];
   const firstAfter = after.positions[0];
+  const names = namesIn(trace, [check.before, check.after]);
+  const first = describeRef(check.before, names);
+  const second = describeRef(check.after, names);
   if (firstBefore === undefined || firstAfter === undefined) {
     const missing = [
-      ...(firstBefore === undefined ? [describeRef(check.before)] : []),
-      ...(firstAfter === undefined ? [describeRef(check.after)] : []),
+      ...(firstBefore === undefined ? [first] : []),
+      ...(firstAfter === undefined ? [second] : []),
     ];
-    return { passed: false, reason: `no call to ${missing.join(" or ")}` };
+    return { passed: false, reason: `never used ${missing.join(" or ")}` };
   }
   return firstBefore < firstAfter
     ? {
         passed: true,
-        reason: `${describeRef(check.before)} at step ${firstBefore + 1} precedes ${describeRef(check.after)} at step ${firstAfter + 1}`,
+        reason: `used ${first} at step ${firstBefore + 1}, before ${second} at step ${firstAfter + 1}`,
       }
     : {
         passed: false,
-        reason: `${describeRef(check.after)} at step ${firstAfter + 1} came before ${describeRef(check.before)} at step ${firstBefore + 1}`,
+        reason: `used ${second} at step ${firstAfter + 1}, before ${first} at step ${firstBefore + 1}; ${second} must come after ${first}`,
       };
 }

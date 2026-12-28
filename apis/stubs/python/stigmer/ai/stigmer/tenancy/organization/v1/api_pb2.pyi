@@ -25,7 +25,7 @@ class Organization(_message.Message):
     def __init__(self, api_version: _Optional[str] = ..., kind: _Optional[str] = ..., metadata: _Optional[_Union[_metadata_pb2.ApiResourceMetadata, _Mapping]] = ..., spec: _Optional[_Union[_spec_pb2.OrganizationSpec, _Mapping]] = ..., status: _Optional[_Union[OrganizationStatus, _Mapping]] = ...) -> None: ...
 
 class OrganizationStatus(_message.Message):
-    __slots__ = ("audit", "embedding_vault_attachers")
+    __slots__ = ("audit", "embedding_vault_attachers", "parent")
     class EmbeddingVaultAttachersEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -35,6 +35,16 @@ class OrganizationStatus(_message.Message):
         def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
     AUDIT_FIELD_NUMBER: _ClassVar[int]
     EMBEDDING_VAULT_ATTACHERS_FIELD_NUMBER: _ClassVar[int]
+    PARENT_FIELD_NUMBER: _ClassVar[int]
     audit: _status_pb2.ApiResourceAudit
     embedding_vault_attachers: _containers.ScalarMap[str, str]
-    def __init__(self, audit: _Optional[_Union[_status_pb2.ApiResourceAudit, _Mapping]] = ..., embedding_vault_attachers: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    parent: OrganizationParent
+    def __init__(self, audit: _Optional[_Union[_status_pb2.ApiResourceAudit, _Mapping]] = ..., embedding_vault_attachers: _Optional[_Mapping[str, str]] = ..., parent: _Optional[_Union[OrganizationParent, _Mapping]] = ...) -> None: ...
+
+class OrganizationParent(_message.Message):
+    __slots__ = ("slug", "name")
+    SLUG_FIELD_NUMBER: _ClassVar[int]
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    slug: str
+    name: str
+    def __init__(self, slug: _Optional[str] = ..., name: _Optional[str] = ...) -> None: ...

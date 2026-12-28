@@ -218,7 +218,9 @@ export function QualityRoomsView({
       ? { kind: "failed" }
       : evals.isLoading
         ? { kind: "loading" }
-        : {
+        : latestRead.error !== null
+          ? { kind: "results-failed", retry: latestRead.refetch }
+          : {
             kind: "ready",
             own: (evals.evals?.status?.cases ?? []).map((summary) => summary.caseName),
             plugins: plugins.plugins.length > 0,
@@ -376,6 +378,7 @@ export function QualityRoomsView({
                   evals={evals}
                   plugins={plugins}
                   results={latestRead.isLoading ? null : latestRead.latest}
+                  {...(latestRead.error !== null ? { resultsFailed: { error: latestRead.error, retry: latestRead.refetch } } : {})}
                   versions={hashes}
                   current={current}
                   labelOf={labelOf}
@@ -453,7 +456,7 @@ export function QualityRoomsView({
       >
         {runForm !== null && (
           <RunEvalsForm
-            subject={{ kind: "agent", id: agentId, org }}
+            subject={{ kind: "agent", id: agentId, org, slug }}
             attached={attached}
             ownCaseCount={evals.caseCount > 0 ? evals.caseCount : null}
             variant="dialog"

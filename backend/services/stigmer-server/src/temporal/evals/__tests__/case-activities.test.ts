@@ -1389,7 +1389,7 @@ describe("grade-try over a plugin's MCP server and skills", () => {
     expect(grade.outcomes).toEqual([
       {
         passed: true,
-        reason: "1 call(s) to 'mcp__plugin_thermos_My_Server__search' (step 1); expected at least 1",
+        reason: "used search once, at step 1; it must be used at least once",
       },
     ]);
   });
@@ -1435,7 +1435,7 @@ describe("grade-try over a plugin's MCP server and skills", () => {
     expect(grade.outcomes).toEqual([
       {
         passed: true,
-        reason: "1 call(s) to 'Skill' with matching input (step 1); expected at least 1",
+        reason: "used Skill with matching input once, at step 1; it must be used at least once",
       },
     ]);
   });

@@ -141,6 +141,9 @@ export function couldntRead(what: string): string {
 /** The second line under every failed read. */
 export const NOTHING_LOST = "Nothing was lost: only this read failed.";
 
+/** What the picture says when the cases were read but their results weren't: never "not run". */
+export const RESULTS_UNREAD = "The results couldn\u2019t be read just now.";
+
 /** Why a guest sees no cases: "This agent's cases belong to Acme, so they aren't shown in Globex." */
 export function guestCasesWords(owner: string | undefined, here: string | undefined): string {
   return `This agent\u2019s cases belong to ${owner ?? "the organization that owns it"}, so they aren\u2019t shown in ${here ?? "your organization"}.`;

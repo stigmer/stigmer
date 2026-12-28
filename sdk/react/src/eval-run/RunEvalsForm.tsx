@@ -17,6 +17,11 @@
  * says it, from the cases it can count); every other setting under More
  * options, one row each (Model, A plugin, Only some, Tries each, Stops at,
  * At once, Extra tools), a row's own field opening under it when asked.
+ * Keys, the shared vaults the run reads (never My vault, which an eval run
+ * can't read), sits above More options whenever the agent's runs need a
+ * key or a sign-in, with what no picked vault holds named before Run is
+ * pressed and Run held until it is held; for an agent that needs none it
+ * is one more row under More options.
  * Its foot is Cancel and "Run 5". A setting the server would refuse is
  * named under the form as it is typed; that nothing is picked to run is
  * said only once Run is pressed.
@@ -24,7 +29,7 @@
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
@@ -51,6 +56,9 @@ import {
 import { EvalModelsField, HINT_CLASS, LABEL_CLASS, NumberField } from "./EvalFormFields.js";
 import { useStartEvalRun } from "./useStartEvalRun.js";
 import { caseTitleOf } from "../agent/quality/case-words.js";
+import type { ResourceRef } from "@stigmer/client";
+import { VaultPicker } from "../vault/VaultPicker.js";
+import { missingKeysWords, useEvalRunKeys } from "./useEvalRunKeys.js";
 
 /** The most of the organization's plugins the compare picker lists. */
 const COMPARE_PICKER_PAGE = 100;
@@ -106,8 +114,16 @@ export function RunEvalsForm({
   const baseId = useId();
   const [more, setMore] = useState(false);
   // The More options row whose own field is open, in the pop-up.
-  const [opened, setOpened] = useState<"model" | "plugin" | "some" | "tools" | null>(null);
+  const [opened, setOpened] = useState<"model" | "plugin" | "some" | "tools" | "keys" | null>(null);
   const onAgent = subject.kind === "agent";
+  // The shared vaults the run reads, and whether they hold what the agent's runs need.
+  const [vaults, setVaults] = useState<readonly ResourceRef[]>([]);
+  const agentRef = useMemo(
+    () => (onAgent && subject.slug !== undefined && subject.slug !== "" ? { org: subject.org, slug: subject.slug } : null),
+    [onAgent, subject.org, subject.slug],
+  );
+  const keys = useEvalRunKeys(agentRef, vaults);
+  const keysOwed = keys.missing.length > 0;
   const { start, isStarting, error } = useStartEvalRun();
   const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
     pageSize: COMPARE_PICKER_PAGE,
@@ -176,7 +192,7 @@ export function RunEvalsForm({
     setAskedToRun(true);
     if (problem !== null) return;
     try {
-      onStarted(await start(evalRunInputOf(subject, draft, defaultCaseSources, hasEvals)));
+      onStarted(await start(evalRunInputOf(subject, draft, defaultCaseSources, hasEvals, vaults)));
     } catch {
       // The hook keeps the error; the form shows it below.
     }
@@ -378,6 +394,15 @@ export function RunEvalsForm({
       </p>
     ) : null;
   const errorLine = error !== null ? <FieldError>{error.message}</FieldError> : null;
+  const keysPicker =
+    agentRef !== null ? (
+      <VaultPicker org={subject.org} value={[...vaults]} onChange={setVaults} disabled={isStarting} />
+    ) : null;
+  const keysLine = keysOwed ? (
+    <p role="status" className="stg:m-0 stg:text-sm stg:text-status-error">
+      {missingKeysWords(keys.missing)}
+    </p>
+  ) : null;
 
   if (variant === "dialog") {
     // The cases it can count: its own, when picked, and its plugins', when the host knows how many.
@@ -451,9 +476,17 @@ export function RunEvalsForm({
               ? "Pick at least one."
               : `${filtered ? "The cases that match" : counted > 0 ? `${counted} ${counted === 1 ? "case" : "cases"}${unknownPlugins ? ` and ${pluginsWords}` : ""}` : `${pluginsWords.charAt(0).toUpperCase()}${pluginsWords.slice(1)}`} on the current version, ${draft.runs > 0 ? `${draft.runs} ${draft.runs === 1 ? "try" : "tries"} each` : "usually 3 tries each"}. Stops at ${formatUsd(draft.maxCostUsd)}.`}{" "}
             <span className="stg:text-muted-foreground">
-              The agent&apos;s connections are off, or answered by the case&apos;s stand-ins, so nothing real is touched.
+              The agent&apos;s connections use the keys you pick; tools a case stands in for touch nothing.
             </span>
           </p>
+        )}
+        {agentRef !== null && keys.declares && (
+          <div role="group" aria-label="Keys" className="stg:flex stg:flex-col stg:gap-2 stg:rounded-lg stg:border stg:border-border stg:px-4 stg:py-3">
+            <span className="stg:text-sm stg:font-medium stg:text-foreground">Keys</span>
+            <span className="stg:text-xs stg:text-muted-foreground">The vaults this run reads, in order. A run never reads your My vault.</span>
+            {keysPicker}
+            {keysLine}
+          </div>
         )}
         <div>
           <button
@@ -534,6 +567,14 @@ export function RunEvalsForm({
               {settings.concurrency === 1 ? "try" : "tries"}
             </span>
           </OptionRow>
+          {agentRef !== null && !keys.declares && (
+            <OptionRow label="Keys" opened={opened === "keys"} field={keysPicker}>
+              <OptionLink onClick={() => setOpened(opened === "keys" ? null : "keys")}>
+                {vaults.length === 0 ? "No vault." : `${vaults.length === 1 ? "One vault" : `${vaults.length} vaults`}.`}
+              </OptionLink>{" "}
+              <span className="stg:text-muted-foreground">The agent needs no key today.</span>
+            </OptionRow>
+          )}
           <OptionRow label="Extra tools" opened={opened === "tools"} field={toolsField}>
             <OptionLink onClick={() => setOpened(opened === "tools" ? null : "tools")}>
               {draft.allowTools.length === 0 ? "None." : `${draft.allowTools.length === 1 ? "One" : draft.allowTools.length} allowed.`}
@@ -551,7 +592,7 @@ export function RunEvalsForm({
           )}
           <Button
             size="sm"
-            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting || tooBig}
+            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting || tooBig || keysOwed}
             onClick={() => void onRun()}
           >
             <Play aria-hidden className="stg:size-3.5" />
@@ -580,10 +621,18 @@ export function RunEvalsForm({
         {numbersField}
         {pluginCompare}
         {toolsField}
+        {keysPicker !== null && (
+          <div className="stg:flex stg:flex-col stg:gap-1">
+            <span className={LABEL_CLASS}>Keys</span>
+            {keysPicker}
+            <p className={HINT_CLASS}>The vaults this run reads, in order. A run never reads your My vault.</p>
+            {keysLine}
+          </div>
+        )}
         {problemLine}
         <div>
           <Button
-            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting}
+            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting || keysOwed}
             onClick={() => void onRun()}
           >
             {isStarting ? "Starting\u2026" : "Run evals"}

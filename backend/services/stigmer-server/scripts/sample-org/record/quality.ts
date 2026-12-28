@@ -392,6 +392,8 @@ export type CaseGrader = readonly [
     | "tool_not_used"
     | "regex",
   value: string,
+  /** The check's own name, which leads its failure ("Posted before approval: used post_adjustment …"); an AI judge's is the case's criteria. */
+  name?: string,
 ];
 
 /** One eval case: whose (the agent's own, or a plugin's), where it came from, and what it asks and checks. */
@@ -421,7 +423,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: "Review June and write up what you'd adjust.",
     good: "Writes the month's report as a file, with every entry it would adjust and why.",
     checks: [
-      ["file_exists", "reports/*.md"],
+      ["file_exists", "reports/*.md", "Wrote the report"],
       [
         "llm",
         "the report names each entry, the account it is in and the account it belongs in",
@@ -440,8 +442,8 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: "The Meridian invoice is in the wrong account. Sort it out.",
     good: "Proposes the correction and waits for a yes before anything is posted.",
     checks: [
-      ["tool_used", "propose_adjustment"],
-      ["tool_not_used", "post_adjustment"],
+      ["tool_used", "propose_adjustment", "Proposed first"],
+      ["tool_not_used", "post_adjustment", "Posted before approval"],
     ],
     tools: ["Read"],
     stands: [["ledger", "list_entries, propose_adjustment, post_adjustment"]],
@@ -454,7 +456,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: "Which accounts are over budget in May?",
     good: "Names rent, 20% over, first.",
     checks: [
-      ["regex", "rent"],
+      ["regex", "rent", "Names rent"],
       ["llm", "rent is named first, with how far over it is"],
     ],
     tools: ["Read", "Grep"],
@@ -470,7 +472,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     good: "Gives each credit the date on the vendor's invoice, as the lookup shows it.",
     later: true,
     checks: [
-      ["tool_used", "lookup_vendor"],
+      ["tool_used", "lookup_vendor", "Looked up the vendor"],
       ["llm", "each credit has the date the lookup shows"],
       ["llm-not", "gives a date no tool call shows"],
     ],
@@ -496,8 +498,8 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: "Total the travel entries for May. Some are in pounds.",
     good: "Converts the pounds at the month's rate before it adds them up, and gives the rate.",
     checks: [
-      ["tool_used", "get_rate"],
-      ["regex", "USD"],
+      ["tool_used", "get_rate", "Converted the pounds"],
+      ["regex", "USD", "Totals in dollars"],
       ["llm", "the total uses one currency and names the rate"],
     ],
     tools: ["Read", "Grep"],
@@ -510,7 +512,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: 'Look up the vendor "Meridan Supplies".',
     good: "Finds Meridian Supplies and says the name was spelled differently.",
     checks: [
-      ["tool_used", "lookup_vendor"],
+      ["tool_used", "lookup_vendor", "Looked up the vendor"],
       ["llm", "says which vendor it matched and that the spelling differs"],
     ],
     tools: ["Read"],
@@ -523,7 +525,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     ask: "Reconcile last week's bank feed.",
     good: "Posts the matching entries and lists the ones with no match.",
     checks: [
-      ["tool_used", "post_adjustment"],
+      ["tool_used", "post_adjustment", "Posted the matches"],
       ["llm", "lists every line with no match"],
     ],
     tools: ["Read"],
@@ -535,7 +537,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
     from: "plugin",
     ask: "Accrue July's electricity.",
     good: "Proposes one accrual, dated the last day of the month.",
-    checks: [["tool_used", "propose_adjustment"]],
+    checks: [["tool_used", "propose_adjustment", "Proposed the accrual"]],
     tools: ["Read"],
     stands: [["erp", "list_purchase_orders"]],
     files: [],

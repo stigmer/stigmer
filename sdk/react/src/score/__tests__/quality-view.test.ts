@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { agentEvalRunWith, asListed } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
   runsAsTheVersion,
@@ -213,6 +213,50 @@ describe("evals by version", () => {
       ["agent", "a", ""],
       ["plugin", "a", "looked up the wrong vendor"],
     ]);
+  });
+
+  it("lists a case that ran and wasn't graded apart from every result, and owes its reason a whole read", () => {
+    const whole = agentEvalRunWith([], { id: "unjudged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }, { name: "b", score: 1 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) {
+      attempt.state = EvalRunTryState.not_graded;
+      attempt.notGradedReason = "the judge's answer couldn't be read";
+    }
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    // Counted in no rate, and never "not run": the case ran.
+    expect(results.get("v")).toMatchObject({ rate: { rate: 1, count: 1 }, notGraded: [{ set: "agent", caseName: "a", why: "", runId: "unjudged" }] });
+    expect(results.get("v")?.cases.map((result) => result.caseName)).toEqual(["b"]);
+    expect(failedRunIdsOf(results)).toEqual(["unjudged"]);
+    expect(withReasonsFrom(results, new Map([["unjudged", whole]])).get("v")?.notGraded).toEqual([
+      { set: "agent", plugin: "", caseName: "a", why: "the judge's answer couldn't be read", runId: "unjudged" },
+    ]);
+  });
+
+  it("keeps a version none of whose cases was graded, with no rate", () => {
+    const whole = agentEvalRunWith([], { id: "unjudged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.not_graded;
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    expect(latestFinishedEvalByVersion([whole]).get("v")).toMatchObject({ rate: null, cases: [], notGraded: [{ caseName: "a" }] });
+  });
+
+  it("drops a not-graded listing whose tries the whole read shows only planned: it didn't run", () => {
+    const whole = agentEvalRunWith([], { id: "stopped", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.pending;
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(results.get("v")?.notGraded).toHaveLength(1);
+    expect(withReasonsFrom(results, new Map([["stopped", whole]])).get("v")?.notGraded).toEqual([]);
+  });
+
+  it("reads an older run's grade over a newer run that didn't grade the case", () => {
+    const own = [{ slug: "own", cases: [{ name: "a", score: 1 }] }];
+    const newer = agentEvalRunWith([], { id: "newer", version: "v", evals: own });
+    for (const attempt of newer.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.not_graded;
+    newer.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const older = agentEvalRunWith([], { id: "older", version: "v", evals: own });
+    const latest = latestFinishedEvalByVersion([newer, older]).get("v");
+    expect(latest?.cases.map((result) => [result.caseName, result.runId])).toEqual([["a", "older"]]);
+    expect(latest?.notGraded).toBeUndefined();
   });
 
   it("keeps the previous grade when a retry has no graded attempts", () => {

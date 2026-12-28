@@ -462,6 +462,15 @@ describe("caseRowsOf", () => {
     expect(caseRowsOf({ ...input, running: going }).some((row) => row.set === "plugin" && row.running)).toBe(false);
   });
 
+  it("marks no plugin case running when the going run lists that plugin as not selected", () => {
+    const going = ranOn("evr_4", V3, { phase: EvalRunPhase.running });
+    for (const source of going.status?.plugins ?? []) {
+      source.notRunReason = "not selected";
+      source.cases = [];
+    }
+    expect(caseRowsOf({ ...input, running: going }).some((row) => row.set === "plugin" && row.running)).toBe(false);
+  });
+
   it("marks nothing running for a run on another version, or none", () => {
     expect(caseRowsOf({ ...input, running: ranOn("evr_4", V2, { phase: EvalRunPhase.running }) }).some((row) => row.running)).toBe(false);
     expect(caseRowsOf(input).some((row) => row.running)).toBe(false);
@@ -961,6 +970,17 @@ describe("the Cases room", () => {
     expect(alert.textContent).toContain("the server is away");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(evals.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the results couldn't be read, never that the cases didn't run, with Try again", () => {
+    const retry = vi.fn();
+    renderRoom({ results: new Map(), resultsFailed: { error: new Error("the server is away"), retry } });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Couldn\u2019t read the cases\u2019 results.");
+    expect(alert.textContent).toContain("Nothing was lost: only this read failed.");
+    expect(screen.queryByText(/Not run on this version/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });
 

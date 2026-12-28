@@ -851,6 +851,17 @@
         },
         "description": "Who attached each of the embedding settings' vaults, by vault id: the\n account whose permission to use the vault each app user's run checks.",
         "required": false
+      },
+      {
+        "name": "Parent",
+        "jsonName": "parent",
+        "protoField": "parent",
+        "type": {
+          "kind": "message",
+          "messageType": "OrganizationParent"
+        },
+        "description": "The organization this one is a child of, named as people read it;\n empty for an organization that has no parent.",
+        "required": false
       }
     ]
   },
@@ -999,6 +1010,34 @@
             "kind": "string"
           },
           "description": "Type of the last event (e.g., \"created\", \"updated\").",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "OrganizationParent",
+      "description": "The parent of a child organization: its slug and its name.",
+      "protoType": "ai.stigmer.tenancy.organization.v1.OrganizationParent",
+      "protoFile": "apis/ai/stigmer/tenancy/organization/v1/api.proto",
+      "fields": [
+        {
+          "name": "Slug",
+          "jsonName": "slug",
+          "protoField": "slug",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The parent's slug, the name people type in URLs and --org.",
+          "required": false
+        },
+        {
+          "name": "Name",
+          "jsonName": "name",
+          "protoField": "name",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The parent's human-readable name.",
           "required": false
         }
       ]

@@ -43,6 +43,7 @@ import type { VersionNamer } from "../../score/useVersionName.js";
 import {
   GRID_ALL_UP_TO,
   GRID_CUT,
+  RESULTS_UNREAD,
   caseRankOf,
   guestCasesWords,
   ofWords,
@@ -67,6 +68,8 @@ export type PictureReportState =
 export type PictureCasesState =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
+  /** The cases were read, but not their results: no version is drawn as never run. */
+  | { readonly kind: "results-failed"; readonly retry: () => void }
   | {
       readonly kind: "ready";
       /** The agent's own cases, by name, in the evals' order. */
@@ -300,6 +303,8 @@ export function QualityPicture({
     ? guestCasesWords(viewer.owner, viewer.here)
     : cases.kind === "failed"
       ? "The cases couldn\u2019t be read just now."
+      : cases.kind === "results-failed"
+        ? RESULTS_UNREAD
       : cases.kind === "ready" && cases.own.length === 0
         ? `No cases of its own yet.${cases.plugins ? " Its plugins\u2019 cases are under Cases." : ""}`
         : "";
@@ -428,6 +433,18 @@ export function QualityPicture({
       ) : gridNote !== "" ? (
         <p className="stg:border-t stg:border-border stg:px-0 stg:py-3 stg:text-sm stg:text-muted-foreground">
           {gridNote}
+          {!viewer.guest && cases.kind === "results-failed" && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={cases.retry}
+                className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+              >
+                Try again
+              </button>
+            </>
+          )}
           {!viewer.guest && cases.kind === "ready" && cases.own.length === 0 && editable && onAddCase !== undefined && (
             <>
               {" "}

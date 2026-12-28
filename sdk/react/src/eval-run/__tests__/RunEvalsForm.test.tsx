@@ -18,7 +18,10 @@
  * every other setting under More options as a row saying what it is now
  * (a field opened from its link, Tries each as As written, 3, 10 or 20),
  * Cancel and Run N; a run past 200 cases or 1,000 tries said too big with
- * Run N held. Also the
+ * Run N held. Keys: an agent whose runs need a key gets the vaults picker
+ * above More options, names what no picked vault holds and holds Run until
+ * one does, and the run sends the vaults picked; an agent that needs none
+ * has Keys as a More options row. Also the
  * case glob a rerun sends (`caseGlobOf`). Who may see the form is the
  * frame's to decide (EvalRunsTab.agent.test.tsx).
  */
@@ -47,9 +50,31 @@ vi.mock("../../plugin/usePluginList.js", () => ({
   }),
 }));
 
+// What the agent's runs need, as the composer's rule judges it over the vaults picked.
+const keysNeed = { declares: false, key: "" };
+vi.mock("../useEvalRunKeys.js", async (original) => ({
+  ...(await original<typeof import("../useEvalRunKeys.js")>()),
+  useEvalRunKeys: (agent: unknown, vaults: readonly unknown[]) => ({
+    declares: agent !== null && keysNeed.declares,
+    missing: agent !== null && keysNeed.key !== "" && vaults.length === 0 ? [keysNeed.key] : [],
+    judging: false,
+  }),
+}));
+
+// The vaults picker: one button picking the vault that holds the key.
+vi.mock("../../vault/VaultPicker.js", () => ({
+  VaultPicker: ({ onChange }: { readonly onChange: (refs: { org: string; slug: string }[]) => void }) => (
+    <button type="button" onClick={() => onChange([{ org: "org_acme", slug: "ledger-keys" }])}>
+      Pick ledger-keys
+    </button>
+  ),
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  keysNeed.declares = false;
+  keysNeed.key = "";
 });
 
 const SUBJECT = { kind: "agent", id: "agt_1", org: "org_acme" } as const;
@@ -81,11 +106,12 @@ function renderForm(
     readonly ownCaseNames?: readonly string[];
     readonly pluginCaseCount?: number;
     readonly onCancel?: () => void;
+    readonly slug?: string;
   } = {},
 ) {
   render(
     <RunEvalsForm
-      subject={SUBJECT}
+      subject={props.slug !== undefined ? { ...SUBJECT, slug: props.slug } : SUBJECT}
       attached={props.attached ?? []}
       ownCaseCount={props.ownCaseCount ?? null}
       onStarted={props.onStarted ?? vi.fn()}
@@ -285,6 +311,36 @@ describe("RunEvalsForm in a pop-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Run 5" })).toBeDefined();
+  });
+
+  it("asks for the keys an agent's runs need above More options, holds Run until a picked vault holds them, and sends the vaults", async () => {
+    keysNeed.declares = true;
+    keysNeed.key = "LEDGER_API_TOKEN";
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    const keys = screen.getByRole("group", { name: "Keys" });
+    const more = screen.getByRole("button", { name: "More options" });
+    expect((keys.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    expect(within(keys).getByRole("status").textContent).toBe("Needs LEDGER_API_TOKEN: no vault you picked holds it.");
+    expect((screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/The agent's connections use the keys you pick; tools a case stands in for touch nothing\./)).toBeDefined();
+    fireEvent.click(within(keys).getByRole("button", { name: "Pick ledger-keys" }));
+    expect(within(keys).queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() =>
+      expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ vaults: [{ org: "org_acme", slug: "ledger-keys" }] })),
+    );
+  });
+
+  it("keeps Keys under More options for an agent that needs none, and sends no vaults unless picked", async () => {
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    expect(screen.queryByRole("group", { name: "Keys" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByText("The agent needs no key today.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(1));
+    expect(mock.evalrun.create.mock.calls[0]?.[0]).not.toHaveProperty("vaults");
   });
 
   it("drops a choice's cases from the count, and says to pick one when none is left", () => {

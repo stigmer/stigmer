@@ -160,11 +160,14 @@ export function caseRowsOf(input: {
           );
     return (caseName: string) => sources.flatMap((source) => source.cases).find((test) => test.caseName === caseName);
   };
-  // Whether the going run runs this plugin's cases at all.
+  // Whether the going run runs this plugin's cases at all. The server lists every attached
+  // plugin, and one the run didn't pick carries a not-run reason, so a listing alone isn't running.
   const runsPlugin = (plugin: { readonly pluginId: string; readonly slug: string }) =>
     going !== undefined &&
     (going.status?.plugins ?? []).some(
-      (source) => (plugin.pluginId !== "" && source.pluginId === plugin.pluginId) || source.pluginSlug === plugin.slug,
+      (source) =>
+        source.notRunReason === "" &&
+        ((plugin.pluginId !== "" && source.pluginId === plugin.pluginId) || source.pluginSlug === plugin.slug),
     );
   const resultOf = (hash: string, key: string) =>
     results.get(hash)?.cases.find((entry) => caseKeyOf(entry.set, entry.plugin, entry.caseName) === key);
@@ -281,6 +284,8 @@ export interface CasesRoomProps {
   readonly plugins: UsePluginCasesReturn;
   /** Each version's latest result per case; `null` while read. */
   readonly results: ReadonlyMap<string, VersionEval> | null;
+  /** Why the results couldn't be read, with a way to read them again; the cases are then never drawn as not run. */
+  readonly resultsFailed?: { readonly error: Error; readonly retry: () => void };
   /** Every version with results, newest first. */
   readonly versions: readonly string[];
   readonly current: string;
@@ -315,6 +320,7 @@ export function CasesRoom({
   evals,
   plugins,
   results,
+  resultsFailed,
   versions,
   current,
   labelOf,
@@ -451,6 +457,19 @@ export function CasesRoom({
           title={couldntRead("the cases")}
           comfort={`${NOTHING_LOST} The rest of Quality doesn\u2019t depend on it.`}
           retry={evals.refetch}
+        />
+      </>
+    );
+  }
+  if (resultsFailed !== undefined) {
+    return (
+      <>
+        {head}
+        <ErrorMessage
+          error={resultsFailed.error}
+          title={couldntRead("the cases\u2019 results")}
+          comfort={`${NOTHING_LOST} The rest of Quality doesn\u2019t depend on it.`}
+          retry={resultsFailed.retry}
         />
       </>
     );

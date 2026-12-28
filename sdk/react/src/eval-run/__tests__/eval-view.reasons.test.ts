@@ -195,4 +195,14 @@ describe("failureReasonOf", () => {
     expect(failureReasonOf("timed out after 300s")).toBe("timed out after 300s");
     expect(failureReasonOf("")).toBe("");
   });
+
+  it("leads with a check's own name, and reads an unnamed check's reason alone", () => {
+    expect(failureReasonOf("Posted before approval: used post_adjustment at step 3, where it must not be used")).toBe(
+      "Posted before approval: used post_adjustment at step 3, where it must not be used",
+    );
+    expect(failureReasonOf("grader-2: used post_adjustment at step 3, where it must not be used")).toBe(
+      "used post_adjustment at step 3, where it must not be used",
+    );
+    expect(failureReasonOf("grader-2b: kept")).toBe("grader-2b: kept");
+  });
 });

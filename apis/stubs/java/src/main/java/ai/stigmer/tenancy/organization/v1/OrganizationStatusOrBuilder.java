@@ -95,4 +95,34 @@ java.lang.String defaultValue);
    */
   java.lang.String getEmbeddingVaultAttachersOrThrow(
       java.lang.String key);
+
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   * @return Whether the parent field is set.
+   */
+  boolean hasParent();
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   * @return The parent.
+   */
+  ai.stigmer.tenancy.organization.v1.OrganizationParent getParent();
+  /**
+   * <pre>
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   * </pre>
+   *
+   * <code>.ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2 [json_name = "parent"];</code>
+   */
+  ai.stigmer.tenancy.organization.v1.OrganizationParentOrBuilder getParentOrBuilder();
 }

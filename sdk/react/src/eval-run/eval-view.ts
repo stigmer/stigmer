@@ -68,6 +68,7 @@ import {
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { ApiResourceAudit } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
+import type { ResourceRef } from "@stigmer/client";
 import {
   evalRunTargetLabel,
   type EvalRunInput,
@@ -216,6 +217,8 @@ export interface EvalSubjectRef {
   readonly kind: EvalSubjectKind;
   readonly id: string;
   readonly org: string;
+  /** An agent's slug, for reading what its runs need; a plugin's run leaves it out. */
+  readonly slug?: string;
 }
 
 /**
@@ -234,6 +237,7 @@ export function evalRunInputOf(
   settings: EvalFormSettings,
   defaultCaseSources: readonly string[] = [],
   agentHasEvals = false,
+  vaults: readonly ResourceRef[] = [],
 ): EvalRunInput {
   const ablation = settings.compare
     ? EvalRunAblation.with_without
@@ -248,6 +252,7 @@ export function evalRunInputOf(
     caseGlob: settings.caseGlob.trim(),
     caseTags: [...settings.caseTags],
     allowTools: [...settings.allowTools],
+    ...(vaults.length > 0 ? { vaults: vaults.map((ref) => ({ org: ref.org, slug: ref.slug })) } : {}),
   };
   if (subject.kind === "plugin") {
     return { ...shared, pluginId: subject.id, ablation };
@@ -776,15 +781,27 @@ export const CASE_RUBRIC_GRADER = "criteria";
  * from an answer grades with that rubric, and "criteria:" before its reason
  * reads as an internal word ("criteria: 0 of 3 votes passed: no figure for
  * March" reads "no figure for March"). Any other grader on the case keeps
- * its name, so the two still read apart. The wire keeps the name and the
+ * its name, so the two still read apart, and a check's name leads its
+ * reason ("Posted before approval: used post_adjustment at step 3, where it
+ * must not be used"); a check its author left unnamed reads the reason
+ * alone, without the server's "grader-2" place-holder. The wire keeps the name and the
  * tally, and the downloaded result document carries them whole. Exported
  * for the kit's other views of a try's result.
  */
 export function failureReasonOf(failure: string): string {
   const reason = failure.replace(JUDGE_FAILURE, "$1: ");
   const rubric = `${CASE_RUBRIC_GRADER}: `;
-  return reason.startsWith(rubric) ? reason.slice(rubric.length) : reason;
+  if (reason.startsWith(rubric)) return reason.slice(rubric.length);
+  // A check its author left unnamed reads the plain fact, never the server's place-holder.
+  return reason.replace(UNNAMED_GRADER, "");
 }
+
+/**
+ * The name the server gives a check its author left unnamed (stigmer-server
+ * `domain/eval-run/score-writer.ts`, `criterionNames`: "grader-<n>"), then
+ * the ": " before its reason.
+ */
+const UNNAMED_GRADER = /^grader-\d+: /;
 
 /** "1 try", "3 tries". */
 function triesCount(count: number): string {

@@ -71,6 +71,15 @@ function renderPicture(props: Partial<QualityPictureProps> = {}, results: Readon
 }
 
 describe("QualityPicture", () => {
+  it("says the results couldn't be read, draws no version as never run, and reads them again on Try again", () => {
+    const retry = vi.fn();
+    renderPicture({ cases: { kind: "results-failed", retry } });
+    expect(screen.getByText(/The results couldn\u2019t be read just now\./)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Compare two versions" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it("says how many versions were used when it shows only the newest five, and opens Versions from that line", () => {
     const { onOpenVersions } = renderPicture();
     expect(screen.getByText(/^The 5 newest of/).textContent).toBe(

@@ -1158,7 +1158,13 @@ const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email
 const atOf = (at: string) => new Date(`${at.replace(" ", "T")}:00.000Z`);
 
 /** One eval run, as `evalrun.listByAgent` and `evalrun.get` answer it. */
-function evalRunOf(ran: Ran, w: QWorld, agentId: string, pluginIdOf: (slug: string) => string): EvalRun {
+function evalRunOf(
+  ran: Ran,
+  w: QWorld,
+  agentId: string,
+  pluginIdOf: (slug: string) => string,
+  attached: readonly string[],
+): EvalRun {
   const asked = ran.asked ?? Object.keys(ran.r);
   const cases = (ids: readonly string[]) =>
     ids.map((id) => {
@@ -1233,6 +1239,10 @@ function evalRunOf(ran: Ran, w: QWorld, agentId: string, pluginIdOf: (slug: stri
           cases: cases(ids),
           aggregates: totalsOf(ids),
         })),
+        // The server lists every attached plugin; one the run didn't pick says so and holds no cases.
+        ...attached
+          .filter((slug) => !bySet.has(slug))
+          .map((slug) => ({ pluginId: pluginIdOf(slug), pluginSlug: slug, attached: true, compared: false, notRunReason: "not selected", cases: [] })),
         ...(ran.versus !== undefined ? [{ pluginId: "plg_payroll_tools", pluginSlug: ran.versus, attached: false, compared: true, cases: [] }] : []),
       ],
       startedAt: timestampFromDate(atOf(ran.at)),
@@ -1319,13 +1329,14 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
     return names.length > 0 ? pluginWithCases(plugin, slugOf, names) : plugin;
   });
   const pluginIdOf = (slug: string) => plugins.find((plugin) => plugin.metadata?.slug === slug)?.metadata?.id ?? `plg_${slug}`;
-  const evalRuns = w.ran.map((ran) => evalRunOf(ran, w, agentId, pluginIdOf));
+  const attached = plugins.map((plugin) => plugin.metadata?.slug ?? "").filter((slug) => slug !== "");
+  const evalRuns = w.ran.map((ran) => evalRunOf(ran, w, agentId, pluginIdOf, attached));
   const options: AgentPage = {
     agent,
     versions: create(ListAgentVersionsResponseSchema, { entries: [...versions.entries] }),
     parts: { ...LOADED_READS, plugins },
     may: (relation) => viewer === "editor" || relation === "can_view",
-    ...(viewer === "guest" ? { orgs: [GUEST_ORG, ORGANIZATION] } : {}),
+    ...(viewer === "guest" ? { orgs: [GUEST_ORG] } : {}),
   };
   const routes = agentRoutes(viewer === "editor" ? "owner" : "reader", options);
   const hangs = <T,>() => new Promise<T>(() => undefined);

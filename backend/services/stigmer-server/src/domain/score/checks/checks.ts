@@ -3,7 +3,8 @@
  * run, asking no model. Each is a pure function over the run's actions
  * (actions.ts) and answers passed, failed or not applicable, with a reason
  * built from counts, tool names and step numbers only: a reason never
- * quotes what anyone typed.
+ * quotes what anyone typed. A tool is named as a person reads it
+ * (../tool-name.ts).
  *
  * The score's value is passed exactly when every applicable check passed.
  * `RUN_HEALTH_EVALUATOR_VERSION` is the SHA-256 of the check identifiers
@@ -15,6 +16,7 @@ import { createHash } from "node:crypto";
 
 import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 
+import { toolNameAsRead } from "../tool-name.js";
 import type { RunAction, RunActions } from "./actions.js";
 
 /** How many equal calls in a row count as stuck. */
@@ -70,12 +72,16 @@ export const noRepeatedCalls: Check = ({ actions }) => {
       const first = current.step - streak + 1;
       return failed(
         NO_REPEATED_CALLS,
-        `${current.name} was called ${REPEATED_CALLS_THRESHOLD} times in a row with the same inputs and the same result (steps ${first} to ${current.step})`,
+        `${toolNameAsRead(current.name, namesOf(actions))} was called ${REPEATED_CALLS_THRESHOLD} times in a row with the same inputs and the same result (steps ${first} to ${current.step})`,
       );
     }
   }
   return passed(NO_REPEATED_CALLS);
 };
+
+function namesOf(actions: ReadonlyArray<RunAction>): ReadonlyArray<string> {
+  return actions.map((action) => action.name);
+}
 
 function sameCall(a: RunAction, b: RunAction): boolean {
   return (
@@ -92,7 +98,7 @@ export const lastActionSucceeded: Check = ({ actions }) => {
   if (last.status === "failed" || last.status === "stopped") {
     return failed(
       LAST_ACTION_SUCCEEDED,
-      `ended on a failed action: ${last.name} (step ${last.step})`,
+      `ended on a failed action: ${toolNameAsRead(last.name, namesOf(actions))} (step ${last.step})`,
     );
   }
   return passed(LAST_ACTION_SUCCEEDED);

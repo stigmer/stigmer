@@ -47,7 +47,7 @@ import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
-import { ACME_ID, GLOBEX_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { ACME_ID, GLOBEX_ID, GUEST_ORGS, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
 
 vi.mock("../../models/ModelSelector.js", () => ({
@@ -239,7 +239,8 @@ function renderTab(setup: Setup = {}) {
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
         grant: { checkMyPermission },
       },
-      undefined,
+      // Globex's agent is a guest's: the person belongs to Acme, Globex's child.
+      org === GLOBEX_ID ? GUEST_ORGS : undefined,
       true,
     ),
   });

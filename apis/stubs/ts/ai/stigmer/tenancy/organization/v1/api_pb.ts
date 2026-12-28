@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/tenancy/organization/v1/api.proto.
  */
 export const file_ai_stigmer_tenancy_organization_v1_api: GenFile = /*@__PURE__*/
-  fileDesc("CixhaS9zdGlnbWVyL3RlbmFuY3kvb3JnYW5pemF0aW9uL3YxL2FwaS5wcm90bxIiYWkuc3RpZ21lci50ZW5hbmN5Lm9yZ2FuaXphdGlvbi52MSK/AgoMT3JnYW5pemF0aW9uEjEKC2FwaV92ZXJzaW9uGAEgASgJQhy6SBlyFwoVdGVuYW5jeS5zdGlnbWVyLmFpL3YxEiEKBGtpbmQYAiABKAlCE7pIEHIOCgxPcmdhbml6YXRpb24STQoIbWV0YWRhdGEYAyABKAsyMy5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VNZXRhZGF0YUIGukgDyAEBEkIKBHNwZWMYBCABKAsyNC5haS5zdGlnbWVyLnRlbmFuY3kub3JnYW5pemF0aW9uLnYxLk9yZ2FuaXphdGlvblNwZWMSRgoGc3RhdHVzGAUgASgLMjYuYWkuc3RpZ21lci50ZW5hbmN5Lm9yZ2FuaXphdGlvbi52MS5Pcmdhbml6YXRpb25TdGF0dXMijQIKEk9yZ2FuaXphdGlvblN0YXR1cxI/CgVhdWRpdBhjIAEoCzIwLmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0EnYKGWVtYmVkZGluZ192YXVsdF9hdHRhY2hlcnMYASADKAsyUy5haS5zdGlnbWVyLnRlbmFuY3kub3JnYW5pemF0aW9uLnYxLk9yZ2FuaXphdGlvblN0YXR1cy5FbWJlZGRpbmdWYXVsdEF0dGFjaGVyc0VudHJ5Gj4KHEVtYmVkZGluZ1ZhdWx0QXR0YWNoZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4AWIGcHJvdG8z", [file_ai_stigmer_commons_apiresource_metadata, file_ai_stigmer_commons_apiresource_status, file_ai_stigmer_tenancy_organization_v1_spec, file_buf_validate_validate]);
+  fileDesc("CixhaS9zdGlnbWVyL3RlbmFuY3kvb3JnYW5pemF0aW9uL3YxL2FwaS5wcm90bxIiYWkuc3RpZ21lci50ZW5hbmN5Lm9yZ2FuaXphdGlvbi52MSK/AgoMT3JnYW5pemF0aW9uEjEKC2FwaV92ZXJzaW9uGAEgASgJQhy6SBlyFwoVdGVuYW5jeS5zdGlnbWVyLmFpL3YxEiEKBGtpbmQYAiABKAlCE7pIEHIOCgxPcmdhbml6YXRpb24STQoIbWV0YWRhdGEYAyABKAsyMy5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VNZXRhZGF0YUIGukgDyAEBEkIKBHNwZWMYBCABKAsyNC5haS5zdGlnbWVyLnRlbmFuY3kub3JnYW5pemF0aW9uLnYxLk9yZ2FuaXphdGlvblNwZWMSRgoGc3RhdHVzGAUgASgLMjYuYWkuc3RpZ21lci50ZW5hbmN5Lm9yZ2FuaXphdGlvbi52MS5Pcmdhbml6YXRpb25TdGF0dXMi1QIKEk9yZ2FuaXphdGlvblN0YXR1cxI/CgVhdWRpdBhjIAEoCzIwLmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0EnYKGWVtYmVkZGluZ192YXVsdF9hdHRhY2hlcnMYASADKAsyUy5haS5zdGlnbWVyLnRlbmFuY3kub3JnYW5pemF0aW9uLnYxLk9yZ2FuaXphdGlvblN0YXR1cy5FbWJlZGRpbmdWYXVsdEF0dGFjaGVyc0VudHJ5EkYKBnBhcmVudBgCIAEoCzI2LmFpLnN0aWdtZXIudGVuYW5jeS5vcmdhbml6YXRpb24udjEuT3JnYW5pemF0aW9uUGFyZW50Gj4KHEVtYmVkZGluZ1ZhdWx0QXR0YWNoZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIwChJPcmdhbml6YXRpb25QYXJlbnQSDAoEc2x1ZxgBIAEoCRIMCgRuYW1lGAIgASgJYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_metadata, file_ai_stigmer_commons_apiresource_status, file_ai_stigmer_tenancy_organization_v1_spec, file_buf_validate_validate]);
 
 /**
  * Organization is the top-level container for all Stigmer resources.
@@ -97,6 +97,14 @@ export type OrganizationStatus = Message<"ai.stigmer.tenancy.organization.v1.Org
    * @generated from field: map<string, string> embedding_vault_attachers = 1;
    */
   embeddingVaultAttachers: { [key: string]: string };
+
+  /**
+   * The organization this one is a child of, named as people read it;
+   * empty for an organization that has no parent.
+   *
+   * @generated from field: ai.stigmer.tenancy.organization.v1.OrganizationParent parent = 2;
+   */
+  parent?: OrganizationParent;
 };
 
 /**
@@ -105,4 +113,32 @@ export type OrganizationStatus = Message<"ai.stigmer.tenancy.organization.v1.Org
  */
 export const OrganizationStatusSchema: GenMessage<OrganizationStatus> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_tenancy_organization_v1_api, 1);
+
+/**
+ * The parent of a child organization: its slug and its name.
+ *
+ * @generated from message ai.stigmer.tenancy.organization.v1.OrganizationParent
+ */
+export type OrganizationParent = Message<"ai.stigmer.tenancy.organization.v1.OrganizationParent"> & {
+  /**
+   * The parent's slug, the name people type in URLs and --org.
+   *
+   * @generated from field: string slug = 1;
+   */
+  slug: string;
+
+  /**
+   * The parent's human-readable name.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message ai.stigmer.tenancy.organization.v1.OrganizationParent.
+ * Use `create(OrganizationParentSchema)` to create a new message.
+ */
+export const OrganizationParentSchema: GenMessage<OrganizationParent> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_tenancy_organization_v1_api, 2);
 
