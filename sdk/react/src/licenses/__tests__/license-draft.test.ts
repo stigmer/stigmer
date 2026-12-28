@@ -1,8 +1,10 @@
-// The issue form's arithmetic: the derived name, the UTC calendar presets
-// (a renewal continues the coverage it renews), the draft-to-input mapping
-// (expiry at 00:00 UTC after the last covered day, the empty org, absent
-// limits for unlimited, no features) and the customer id minter's shape. Instants are
-// fixed and the arithmetic is UTC-only, so the suite passes in any zone.
+// The issue form's arithmetic: the derived name, the shortened slug when a
+// long customer name would exceed the 63-character slug limit, the UTC
+// calendar presets (a renewal continues the coverage it renews), the
+// draft-to-input mapping (expiry at 00:00 UTC after the last covered day, the
+// empty org, absent limits for unlimited, no features) and the customer id
+// minter's shape. Instants are fixed and the arithmetic is UTC-only, so the
+// suite passes in any zone.
 
 import { describe, it, expect } from "vitest";
 import { LicenseTerm } from "@stigmer/apis/ai/stigmer/platform/v1/license_pb";
@@ -106,6 +108,97 @@ describe("toLicenseInput", () => {
     const input = toLicenseInput({ ...draft, maxUsers: undefined, notes: "" });
     expect(input.entitlements).toEqual({});
     expect(input.notes).toBeUndefined();
+  });
+
+  it("omits slug when the server-derived slug fits in 63 characters", () => {
+    const shortInput = toLicenseInput(draft);
+    expect(shortInput.slug).toBeUndefined();
+    expect("slug" in shortInput).toBe(false);
+
+    // "trial-license-for-" (18) + 28 chars + "-until-2027-01-27" (17) = 63 chars exactly.
+    const atLimit = toLicenseInput({
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: { ...draft.customer, displayName: "a".repeat(28) },
+    });
+    expect(atLimit.slug).toBeUndefined();
+    expect("slug" in atLimit).toBe(false);
+  });
+
+  it("derives a deterministic <=63-character slug cut at a hyphen for long customer names", () => {
+    const longDraft: LicenseDraft = {
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: {
+        ...draft.customer,
+        id: "cus_01jx00000000000000k7m2qr9a",
+        displayName: "Contoso Pharmaceuticals International",
+      },
+    };
+
+    const first = toLicenseInput(longDraft);
+    const second = toLicenseInput(longDraft);
+
+    expect(first.name).toBe("Trial license for Contoso Pharmaceuticals International until 2027-01-27");
+    expect(first.slug).toBe("trial-license-for-contoso-k7m2qr9a-until-2027-01-27");
+    expect(first.slug?.length).toBeLessThanOrEqual(63);
+    expect(second.slug).toBe(first.slug);
+  });
+
+  it("disambiguates two customers with the same long name via the cleaned last 8 id characters", () => {
+    const base: LicenseDraft = {
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: {
+        ...draft.customer,
+        displayName: "Contoso Pharmaceuticals International",
+      },
+    };
+
+    const first = toLicenseInput({
+      ...base,
+      customer: { ...base.customer, id: "cus_01JX-0000_K7M2QR9A" },
+    });
+    const second = toLicenseInput({
+      ...base,
+      customer: { ...base.customer, id: "cus_01jx00000000000000z9n4ps2b" },
+    });
+
+    expect(first.slug).toBe("trial-license-for-contoso-k7m2qr9a-until-2027-01-27");
+    expect(second.slug).toBe("trial-license-for-contoso-z9n4ps2b-until-2027-01-27");
+    expect(first.slug).not.toBe(second.slug);
+  });
+
+  it("keeps a word that ends exactly at character 37 and handles a single unbroken long word", () => {
+    // "trial-license-for-" (18) + 19 chars = 37, followed by "-international" (total derived slug > 63).
+    const exactBoundary = toLicenseInput({
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: {
+        ...draft.customer,
+        id: "cus_01jx00000000000000k7m2qr9a",
+        displayName: `${"a".repeat(19)} international holdings`,
+      },
+    });
+    expect(exactBoundary.slug).toBe(`trial-license-for-${"a".repeat(19)}-k7m2qr9a-until-2027-01-27`);
+    expect(exactBoundary.slug?.length).toBe(63);
+
+    const unbroken = toLicenseInput({
+      ...draft,
+      term: LicenseTerm.trial,
+      lastCoveredDay: "2027-01-27",
+      customer: {
+        ...draft.customer,
+        id: "cus_01jx00000000000000k7m2qr9a",
+        displayName: "a".repeat(40),
+      },
+    });
+    expect(unbroken.slug).toBe("trial-license-for-k7m2qr9a-until-2027-01-27");
+    expect(unbroken.slug?.length).toBeLessThanOrEqual(63);
   });
 });
 
