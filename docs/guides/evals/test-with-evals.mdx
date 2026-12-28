@@ -274,14 +274,15 @@ tag), **Tries each** (**As written**, 3, 10 or 20), **Stops at**, **At once**
 and **Extra tools** (tools a case may use beyond the ones it lists). **Which
 ones?** is asked first, above **More options**.
 
-**Keys** names the shared vaults an eval run reads, in order; the first picked
-that holds a key wins. An eval run never reads anyone's My vault, so it isn't
-offered. When the Agent needs a key or a sign-in, **Keys** sits in view above
-**More options** and says what no picked vault holds ("Needs LEDGER_API_TOKEN:
-no vault you picked holds it."), and **Run** waits until every one is held: the
-Agent's connections use the keys you pick, and a tool a case stands in for
-touches nothing. An Agent that needs no key keeps **Keys** under **More
-options**. From the CLI, name the vaults with `--vault`.
+**Keys** lists the organization's shared vaults, each saying which of the
+Agent's keys it holds; an eval run reads the ones you tick in the order you
+ticked them, and the first that holds a key wins. An eval run never reads
+anyone's My vault, so it isn't offered. When the Agent needs a key or a sign-in,
+**Keys** sits in view above **More options** and says what no picked vault holds
+("Needs LEDGER_API_TOKEN: no vault you picked holds it."), and **Run** waits
+until every one is held: the Agent's connections use the keys you pick, and a
+tool a case stands in for touches nothing. An Agent that needs no key keeps
+**Keys** under **More options**. From the CLI, name the vaults with `--vault`.
 
 An eval run runs at most 200 cases and 1000 tries, counting each case on each
 model in each arm for each try. A larger eval run is refused when you start it;

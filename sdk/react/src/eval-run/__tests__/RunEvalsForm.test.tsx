@@ -355,7 +355,9 @@ describe("RunEvalsForm in a pop-up", () => {
     expect(screen.queryByRole("group", { name: "Keys" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
     expect(screen.getByText("This agent needs no key. Pick shared vaults if a tool of a case asks for one.")).toBeDefined();
-    expect(screen.getByText("None picked.")).toBeDefined();
+    // Its field opens under the row, the shared vaults to tick.
+    fireEvent.click(screen.getByText("None picked."));
+    expect(screen.getAllByRole("checkbox", { name: /ledger-keys/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(1));
     expect((mock.evalrun.create.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty("vaults");

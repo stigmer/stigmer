@@ -100662,8 +100662,8 @@
       ],
       "sample": {
         "word needs new data": "The drawing's note to its builder that the squares need new data from the server; it is not a word on the screen, and the squares it marks are drawn.",
-        "word Made by Ada Lovelace · Updated 2026-07-09": "A public share from an organization the person has no tie to: the header leaves the address line out, since the kit can't name the owner and never shows an id (q-public); who made it and when it changed are there, each a part of its own, with the separator dots hidden from assistive technology.",
-        "word Its cases belong to the organization that owns it, so they aren't shown in Brightwater.": "The kit says one sentence for a guest's cases in every room, \"This agent's cases belong to …\", the Cases room's drawn words (drawing 23); the drawing's Overview shortens it to \"Its\". For an organization the person can't name it reads \"the organization that owns it\", as ruled (q-public)."
+        "word Made by Ada Lovelace · Updated 2026-07-09": "A public share from an organization the person has no tie to: the header leaves the address line out, since the kit can't name the owner and never shows an id, as ruled; who made it and when it changed are there, each a part of its own, with the separator dots hidden from assistive technology.",
+        "word Its cases belong to the organization that owns it, so they aren't shown in Brightwater.": "The kit says one sentence for a guest's cases in every room, \"This agent's cases belong to …\", the Cases room's drawn words (drawing 23); the drawing's Overview shortens it to \"Its\". For an organization the person can't name it reads \"the organization that owns it\", as ruled."
       },
       "ruled": {
         "type Real answers": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
@@ -100980,8 +100980,8 @@
       ],
       "sample": {
         "word needs new data": "The drawing's note to its builder that the squares need new data from the server; it is not a word on the screen, and the squares it marks are drawn.",
-        "word Made by Ada Lovelace · Updated 2026-07-09": "A public share from an organization the person has no tie to: the header leaves the address line out, since the kit can't name the owner and never shows an id (q-public); who made it and when it changed are there, each a part of its own, with the separator dots hidden from assistive technology.",
-        "word Its cases belong to the organization that owns it, so they aren't shown in Brightwater.": "The kit says one sentence for a guest's cases in every room, \"This agent's cases belong to …\", the Cases room's drawn words (drawing 23); the drawing's Overview shortens it to \"Its\". For an organization the person can't name it reads \"the organization that owns it\", as ruled (q-public)."
+        "word Made by Ada Lovelace · Updated 2026-07-09": "A public share from an organization the person has no tie to: the header leaves the address line out, since the kit can't name the owner and never shows an id, as ruled; who made it and when it changed are there, each a part of its own, with the separator dots hidden from assistive technology.",
+        "word Its cases belong to the organization that owns it, so they aren't shown in Brightwater.": "The kit says one sentence for a guest's cases in every room, \"This agent's cases belong to …\", the Cases room's drawn words (drawing 23); the drawing's Overview shortens it to \"Its\". For an organization the person can't name it reads \"the organization that owns it\", as ruled."
       },
       "ruled": {
         "type Version 7 · current": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",

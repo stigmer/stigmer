@@ -6,12 +6,19 @@
  * (`missingKeysWords`) for one, two and three things owed; and what a
  * vault's row says it holds of what the agent needs (`heldWordsOf`): its
  * keys by name, a sign-in by the login saved at the server's address,
- * "no key this agent needs", and nothing for an agent needing none.
+ * "no key this agent needs", and nothing for an agent needing none; and
+ * that the hook keeps everything the agent needs, judged with no vault
+ * picked, while a pick changes what is still missing.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { renderHook } from "@testing-library/react";
 import type { AgentSetupState } from "../../agent/useAgentSetup.js";
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
-import { heldWordsOf, missingKeysWords, owedBy } from "../useEvalRunKeys.js";
+import { heldWordsOf, missingKeysWords, owedBy, useEvalRunKeys } from "../useEvalRunKeys.js";
+
+// The composer's rule, as the test sets it: what the agent owes over the vaults picked.
+const setup = vi.hoisted(() => ({ state: { status: "idle", error: null } as unknown, resolveAgent: async () => {} }));
+vi.mock("../../agent/useAgentSetup.js", () => ({ useAgentSetup: () => setup }));
 
 const REF = { org: "org_acme", slug: "ledger-reviewer" };
 
@@ -83,5 +90,29 @@ describe("heldWordsOf", () => {
 
   it("says nothing of a vault when the agent needs no key", () => {
     expect(heldWordsOf(vault(["LEDGER_API_TOKEN"]), [])).toBe("");
+  });
+});
+
+describe("useEvalRunKeys", () => {
+  const owing = (keys: readonly string[]) =>
+    ({
+      status: "needsEnvVars",
+      agentRef: REF,
+      agentName: "Ledger reviewer",
+      missingVariables: keys.map((key) => ({ key, isSecret: true })),
+      pendingSignIns: [],
+      signInVaults: { kind: "nowhere", listed: [] },
+      error: null,
+    }) as unknown as AgentSetupState;
+
+  it("keeps what the agent needs, judged with no vault picked, while a pick changes what is missing", () => {
+    setup.state = owing(["LEDGER_API_TOKEN", "BANK_CLIENT_SECRET"]);
+    const { result, rerender } = renderHook(({ vaults }) => useEvalRunKeys(REF, vaults), { initialProps: { vaults: [] as { org: string; slug: string }[] } });
+    expect(result.current.needs.map((need) => need.words)).toEqual(["LEDGER_API_TOKEN", "BANK_CLIENT_SECRET"]);
+    setup.state = owing(["BANK_CLIENT_SECRET"]);
+    rerender({ vaults: [{ org: "org_acme", slug: "ledger-keys" }] });
+    expect(result.current.missing).toEqual(["BANK_CLIENT_SECRET"]);
+    expect(result.current.needs.map((need) => need.words)).toEqual(["LEDGER_API_TOKEN", "BANK_CLIENT_SECRET"]);
+    expect(result.current.declares).toBe(true);
   });
 });

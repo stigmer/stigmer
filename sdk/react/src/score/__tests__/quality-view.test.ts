@@ -21,7 +21,9 @@ import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/
 import { agentEvalRunWith, asListed } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
   runsAsTheVersion,
+  caseNotGradedOf,
   caseResultOf,
+  casesNotGradedIn,
   criterionNamesOf,
   failedRunIdsOf,
   withReasonsFrom,
@@ -246,6 +248,60 @@ describe("evals by version", () => {
     const results = latestFinishedEvalByVersion([asListed(whole)]);
     expect(results.get("v")?.notGraded).toHaveLength(1);
     expect(withReasonsFrom(results, new Map([["stopped", whole]])).get("v")?.notGraded).toEqual([]);
+  });
+
+  it("lists an own case and a plugin's that weren't graded, own first, the plugin's reason from that plugin's cases", () => {
+    const whole = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "p", score: 0 }] }], { id: "both", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const source of [whole.status!.plugins[0]!, whole.status!.evals[0]!]) {
+      const side = source.cases[0]!.targets[0]!.withPlugin!;
+      side.gradedTries = 0;
+      for (const attempt of side.tries) {
+        attempt.state = EvalRunTryState.not_graded;
+        attempt.notGradedReason = source === whole.status!.evals[0] ? "the judge's answer couldn't be read" : "the try couldn't start";
+      }
+    }
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(results.get("v")?.notGraded?.map((unscored) => [unscored.set, unscored.caseName])).toEqual([
+      ["agent", "a"],
+      ["plugin", "p"],
+    ]);
+    expect(withReasonsFrom(results, new Map([["both", whole]])).get("v")?.notGraded?.map((unscored) => unscored.why)).toEqual([
+      "the judge's answer couldn't be read",
+      "the try couldn't start",
+    ]);
+  });
+
+  it("keeps a not-graded case's reason once known, and the list's word for a run not read whole", () => {
+    const known = { set: "agent" as const, plugin: "", caseName: "a", why: "the try couldn't start", runId: "read" };
+    const unread = { set: "agent" as const, plugin: "", caseName: "b", why: "", runId: "unread" };
+    const results = new Map([["v", { rate: null, cases: [], notGraded: [known, unread] }]]);
+    const other = agentEvalRunWith([], { id: "read", version: "v" });
+    expect(withReasonsFrom(results as never, new Map([["read", other]])).get("v")?.notGraded).toEqual([known, unread]);
+  });
+
+  it("calls a case not graded only when it ran: never one a run didn't reach, or one some try graded", () => {
+    const source = { set: "agent" as const, plugin: "", slug: "own" };
+    const run = agentEvalRunWith([], { id: "r", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    const test = run.status!.evals[0]!.cases[0]!;
+    test.notRunReason = "the run was cancelled first";
+    expect(caseNotGradedOf(test, source, "r")).toBeUndefined();
+    test.notRunReason = "";
+    test.targets[0]!.notRunReason = "not selected";
+    expect(caseNotGradedOf(test, source, "r")).toBeUndefined();
+    test.targets[0]!.notRunReason = "";
+    const listed = asListed(run).status!.evals[0]!.cases[0]!;
+    listed.targets[0]!.withPlugin!.gradedTries = 1;
+    expect(caseNotGradedOf(listed, source, "r")).toBeUndefined();
+  });
+
+  it("counts no case of a source that didn't run as not graded", () => {
+    const run = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "p", score: 0 }] }], { id: "r", version: "v" });
+    const side = run.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    for (const attempt of side.tries) attempt.state = EvalRunTryState.not_graded;
+    expect(casesNotGradedIn(run)).toBe(1);
+    run.status!.plugins[0]!.notRunReason = "not selected";
+    expect(casesNotGradedIn(run)).toBe(0);
   });
 
   it("reads an older run's grade over a newer run that didn't grade the case", () => {

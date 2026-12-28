@@ -3,7 +3,8 @@
  * `listMine` with and without a directory, and `listChildOrgs`) against the deleting rule: an organization being deleted
  * is left out of every list, its row still standing, and a deletion table
  * that cannot be read answers INTERNAL with the lane's fixed copy, never a
- * list that might hold it. The registered handlers run on an in-process
+ * list that might hold it; and a parent whose row cannot be read, when a
+ * child is named with it, answers INTERNAL too. The registered handlers run on an in-process
  * router over a real SQLite store; the directory is a fake.
  */
 import { create } from "@bufbuild/protobuf";
@@ -137,5 +138,13 @@ describe("the organization lists, with an organization being deleted", () => {
       Code.Internal,
       "failed to list child organizations",
     ]);
+  });
+
+  it("answers INTERNAL, never a child without its parent's name, when the parent's row cannot be read", async () => {
+    const read = temp.store.getResource.bind(temp.store);
+    vi.spyOn(temp.store, "getResource").mockImplementation(((kind, id, ...rest) =>
+      id === PARENT ? Promise.reject(new Error("store down")) : read(kind, id, ...rest)) as typeof temp.store.getResource);
+    const mine = await codeOf(() => query().listMine({}));
+    expect([mine.code, mine.rawMessage]).toEqual([Code.Internal, "failed to read the parent organization"]);
   });
 });
