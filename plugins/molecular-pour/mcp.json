@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "molecular-pour": {
-      "type": "http",
-      "url": "https://molecularpour.com/mcp"
-    }
-  }
-}
