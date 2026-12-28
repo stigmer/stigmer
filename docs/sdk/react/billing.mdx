@@ -523,7 +523,7 @@ mode) and the org-not-selected state.
   type={{
     className: { type: "string", description: "Additional CSS class names." },
     onResumeHandled: { type: "() => void", description: "Called once the resumed plan choice is taken up, so the host can clear its query." },
-    redirect: { type: "BillingRedirect", description: "The host's seam for Stripe-hosted pages (card setup and the billing portal). Absent, this window navigates to them and Stripe returns to this origin's `/settings/billing`. A desktop host opens the system browser and names the web console's billing page instead; its reads refresh when the window regains focus.", typeDescriptionLink: "#billingredirect" },
+    redirect: { type: "BillingRedirect | null", description: "The host's seam for Stripe-hosted pages (card setup and the billing portal). Absent, this window navigates to them and Stripe returns to this origin's `/settings/billing`. A desktop host opens the system browser and names the web console's billing page instead; its reads refresh when the window regains focus. `null` when this host knows no page Stripe can return to (a desktop app connected to a server whose web console it does not know): the plan, the period's cost and the card still show, and each act that would leave for Stripe is replaced by where to do it." },
     resumePlanId: { type: "string", description: "The plan the person was choosing when they left to save a card: the `plan` query Stripe returns with after `?setup=success`. The plan section reopens that choice for an explicit confirm." },
   }}
 />
@@ -554,7 +554,7 @@ nothing. Without a saved card it offers the card page first.
     isSubmitting: { type: "boolean", description: "`true` while the move, or the card page, is in flight.", required: true },
     losing: { type: "readonly OfferedFeature[]", description: "For a switch, what the plan being left offers that the new one does not (`featuresLost`). Empty, as for an upgrade, the dialog says nothing is lost." },
     move: { type: "PlanMove | null", description: "The move to confirm; the dialog is open while it is set.", required: true },
-    onAddPaymentMethod: { type: "() => void", description: "Leave to save a card, returning to this choice.", required: true },
+    onAddPaymentMethod: { type: "(() => void) | null", description: "Leave to save a card, returning to this choice. `null` when the host knows no page Stripe can return to: the dialog then says where to add one instead.", required: true },
     onClose: { type: "() => void", description: "Close without moving.", required: true },
     onConfirm: { type: "() => void", description: "Make the move.", required: true },
     planName: { type: "(planId: string) => string", description: "The display name of a plan by id, for the plan being left.", required: true },
@@ -581,7 +581,7 @@ add, update, or remove payment methods.
     isAdding: { type: "boolean", description: "`true` while the card page is being opened." },
     isPortalLoading: { type: "boolean", description: "`true` while the portal session is being created." },
     onAdd: { type: "() => void", description: "Called when the user clicks \"Add payment method\" with none on file: the host opens Stripe's page to save a card without a charge. Absent, the card has no add action." },
-    onManage: { type: "() => void", description: "Called when the user clicks \"Manage payment methods\".", required: true },
+    onManage: { type: "(() => void) | null", description: "Called when the user clicks \"Manage payment methods\". `null` when the host knows no page Stripe can return to: the card then has no action, adding included, and says where to change it.", required: true },
     paymentMethod: { type: "PaymentMethodSummary", description: "The saved payment method, or undefined if none is on file." },
   }}
 />
@@ -667,7 +667,7 @@ an edition that serves no subscriptions.
     onRefreshAccount: { type: "() => void", description: "Re-read the billing account, so a card saved on Stripe's page shows." },
     onResumeHandled: { type: "() => void", description: "Called once the resumed choice has been taken up, so the host can clear its query." },
     org: { type: "string", description: "The organization whose plan is shown.", required: true },
-    redirect: { type: "BillingRedirect", description: "The host's seam for Stripe-hosted pages (see BillingRedirect).", typeDescriptionLink: "#billingredirect" },
+    redirect: { type: "BillingRedirect | null", description: "The host's seam for Stripe-hosted pages (see BillingRedirect). `null` when the host knows no page Stripe can return to: a plan change that needs a card then says where to add one instead of offering to." },
     resumePlanId: { type: "string", description: "The plan the person was choosing when they left to save a card (the `plan` query Stripe returns with). The section reopens that choice for an explicit confirm; it never subscribes on its own." },
   }}
 />

@@ -590,6 +590,23 @@ describe("ChannelsPanel", () => {
     expect(screen.queryByText(/pick a Slack workspace/i)).toBeNull();
   });
 
+  it("offers no Connect on a listed Slack channel, and Slack as unavailable, when the host has nowhere to hand off to", async () => {
+    // On cloud, where an install would otherwise run in this window: the
+    // host said it can open no popup, so the card must not fall back to one.
+    const client = createMockStigmer({ channels: [makeChannel({ installState: 1 })] });
+    render(
+      <Providers client={client}>
+        <ChannelsPanel agent={makeAgent()} onConnectExternal={null} />
+      </Providers>,
+    );
+
+    await openMenu(await screen.findByRole("button", { name: /add channel/i }));
+    expect(addItem("Slack").textContent).toContain("Needs your server's web console");
+    expect(addItem("Slack").getAttribute("aria-disabled")).toBe("true");
+    expect(addItem("WhatsApp").getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.queryByRole("button", { name: "Connect", hidden: true })).toBeNull();
+  });
+
   it("replaces connect affordances with the cloud notice in local mode", async () => {
     const client = createMockStigmer({
       channels: [makeChannel({ installState: 1, name: "Pending Slack" })],

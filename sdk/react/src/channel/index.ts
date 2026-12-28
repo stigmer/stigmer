@@ -46,6 +46,7 @@ export {
   useAddChannelOptions,
   ADD_CHANNEL_NEEDS_CLOUD,
   ADD_CHANNEL_NEEDS_PERMISSION,
+  ADD_CHANNEL_NEEDS_WEB_CONSOLE,
 } from "./useAddChannelOptions.js";
 export type {
   AddChannelOption,

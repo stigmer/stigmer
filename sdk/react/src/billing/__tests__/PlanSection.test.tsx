@@ -2,7 +2,8 @@
 // (only what Cloud offers today, Free's own terms from the SDK's description
 // of it, Enterprise Cloud as a "Talk to us" link drawn as a button), a viewer's
 // read-only view, the card door (leaving through the host's openUrl with
-// the plan to come back to), a subscribe that names the plan's fee and its
+// the plan to come back to, or where the host knows no page to come back to,
+// saying where to add a card instead), a subscribe that names the plan's fee and its
 // hourly price, an active plan's estimate (the plan's line at weight 500,
 // the footnote saying what is counted) and
 // its switch and cancel copy (child organizations beyond those included
@@ -183,6 +184,29 @@ describe("PlanSection", () => {
       cancelUrl: "https://app.stigmer.ai/settings/billing",
     });
     expect(client.subscription.changePlan).not.toHaveBeenCalled();
+  });
+
+  it("says where to add a card, and offers no way to Stripe, when the host knows no page to come back to", async () => {
+    const client = mockClient();
+    renderSection(client, { hasPaymentMethod: false, redirect: null });
+    await userEvent.click(within(await planOption("Team")).getByRole("button", { name: "Subscribe" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        /This app doesn't know your server's web console\. Open it in a browser to change your plan or card\.$/,
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Add a payment method" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Subscribe" })).toBeNull();
+    expect(client.billing.createPaymentMethodSetupSession).not.toHaveBeenCalled();
+  });
+
+  it("still changes the plan on a saved card when the host knows no page to come back to", async () => {
+    const client = mockClient();
+    renderSection(client, { redirect: null });
+    await userEvent.click(within(await planOption("Team")).getByRole("button", { name: "Subscribe" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Subscribe" }));
+    await waitFor(() => expect(client.subscription.changePlan).toHaveBeenCalledTimes(1));
   });
 
   it("subscribes on an explicit confirm that states the monthly fee and says nothing is charged today", async () => {

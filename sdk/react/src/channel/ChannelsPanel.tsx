@@ -60,9 +60,12 @@ export interface ChannelsPanelProps {
    * id (`metadata.id`, the one identity a link carries). The host owns
    * URL construction: its configured public origin may differ from the
    * rendering origin (e.g. the desktop app). When omitted, links fall back
-   * to the relative `/chat/<channel id>`.
+   * to the relative `/chat/<channel id>`. `null` when this host knows no
+   * address a link opens at (a desktop app connected to a server whose web
+   * console it does not know): chat links are still made, edited and
+   * switched on and off here, but no link is shown or copied.
    */
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   /**
    * When provided, connect actions for redirect-style providers (Slack)
    * delegate to the host instead of running the in-app popup flow. For
@@ -71,9 +74,11 @@ export interface ChannelsPanelProps {
    * Called with the channel being (re)connected, or `null` for a
    * brand-new connection. Direct-install providers (WhatsApp) always
    * connect in-app — their flow is a plain API call with nothing for a
-   * popup to do — so they never invoke the delegate.
+   * popup to do — so they never invoke the delegate. `null` when this host
+   * can open no popup and knows no web console to hand off to: Slack is
+   * then offered as unavailable, and a listed Slack channel has no Connect.
    */
-  readonly onConnectExternal?: (channel: Channel | null) => void;
+  readonly onConnectExternal?: ((channel: Channel | null) => void) | null;
   /**
    * Where the host manages Channel Apps (the console passes
    * `/settings/channel-apps`). Threaded to the connect dialog's
@@ -295,11 +300,13 @@ export function ChannelsPanel({
 
   // Whether a vendor card's Connect/Reconnect is actionable here: installs
   // need the hosted runtime, but redirect-style providers can still hand
-  // off to the host (the desktop → system-browser path).
+  // off to the host (the desktop → system-browser path). A host with
+  // nowhere to hand off to (`null`) can't run the popup either.
   const connectAvailableFor = useCallback(
     (provider: ChannelProviderDescriptor) =>
-      installsAvailable ||
-      (provider.installStyle === "redirect" && !!onConnectExternal),
+      provider.installStyle === "redirect" && onConnectExternal !== undefined
+        ? onConnectExternal !== null
+        : installsAvailable,
     [installsAvailable, onConnectExternal],
   );
 

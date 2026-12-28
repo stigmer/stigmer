@@ -4,7 +4,8 @@
 // measures as text, or Paused, an omitted audience read as the
 // organization's), its Conversations (on a public link the edition serves) and Copy link, what Copy link copies (the tokened URL on a
 // public link, the clean URL on an organization link, the relative
-// /chat/<channel id> when the host builds no URL), that its switch
+// /chat/<channel id> when the host builds no URL, and no Copy link at all
+// when the host knows no address), that its switch
 // changes `spec.enabled` alone on the card's own channel, that Reset link
 // rotates the card's own channel and only on a public link, that off
 // Stigmer Cloud a public link made earlier says its visitors can't get in,
@@ -284,6 +285,13 @@ describe("ChatLinkCard", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Copy link for Support Agent" }));
       await waitFor(() => expect(writeText).toHaveBeenCalledWith("/chat/chn_1?k=tok123"));
+    });
+
+    it("is not offered when the host knows no address for the link", () => {
+      renderCard(createMockStigmer(), makeChatLink({ linkToken: "tok123" }), { buildChatLinkUrl: null });
+
+      expect(screen.getByRole("switch", { name: "Turn Support Agent off" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Copy link/ })).toBeNull();
     });
   });
 

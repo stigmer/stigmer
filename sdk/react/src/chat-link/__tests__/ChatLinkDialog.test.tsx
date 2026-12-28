@@ -8,7 +8,9 @@
 // Create asks which version the link runs. Off Stigmer Cloud, where nothing
 // can let a public link's visitors in (stigmer/stigmer#3071), a link is for
 // people signed in, with no Embed tab, and an old public link says so with
-// the one act that makes it work.
+// the one act that makes it work. A host that knows no address for the link
+// (`null`) gets no link, Copy or embed line, and where to copy it instead,
+// with every other setting still working.
 
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { sentRefs, sentUpdate } from "../../internal/__tests__/sent-update";
@@ -304,6 +306,40 @@ describe("ChatLinkDialog", () => {
     });
 
     expect(screen.getByText("/chat/chn_1")).toBeTruthy();
+  });
+
+  describe("when the host knows no address for the link (buildChatLinkUrl is null)", () => {
+    const WORDS =
+      "This app doesn't know your server's web console. Open this agent there in a browser to copy its chat link.";
+
+    it("says where to copy the link instead of showing one, and still turns it off", async () => {
+      const update = vi.fn().mockResolvedValue(makeChatLink({ enabled: false }));
+      renderOpenDialog(createMockStigmer({ update }), {
+        channel: makeChatLink({ enabled: true }),
+        buildChatLinkUrl: null,
+      });
+
+      expect(screen.getByText(WORDS)).toBeTruthy();
+      expect(screen.queryByText(/\/chat\/chn_1/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Copy", hidden: true })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Open", hidden: true })).toBeNull();
+
+      fireEvent.click(screen.getByRole("switch", { hidden: true }));
+      await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    });
+
+    it("gives no embed line of either kind, and keeps the allowed origins editable", () => {
+      renderOpenDialog(createMockStigmer(), {
+        channel: makeChatLink({ enabled: true }),
+        buildChatLinkUrl: null,
+      });
+      fireEvent.click(screen.getByRole("tab", { name: /Embed/, hidden: true }));
+
+      expect(screen.getByText(WORDS)).toBeTruthy();
+      expect(screen.queryByText("Embed on your site")).toBeNull();
+      expect(screen.queryByRole("button", { name: "No-JavaScript alternative", hidden: true })).toBeNull();
+      expect(screen.getByRole("textbox", { hidden: true })).toBeTruthy();
+    });
   });
 
   describe("create mode (no channel prop)", () => {

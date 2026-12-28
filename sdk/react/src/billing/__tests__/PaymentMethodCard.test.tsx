@@ -2,7 +2,9 @@
  * PaymentMethodCard: the card a plan's invoices are charged to. With none on
  * file it says a saved card is needed to subscribe and offers to add one,
  * refused while the account is suspended; with one on file it names the
- * card and opens the portal to manage it.
+ * card and opens the portal to manage it. Where the host knows no page
+ * Stripe can return to (`onManage` is `null`), it still names the card and
+ * says where to change it, with nothing to press.
  */
 import { create } from "@bufbuild/protobuf";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -69,5 +71,24 @@ describe("PaymentMethodCard", () => {
     expect(container.textContent).toMatch(/Visa.*4242.*Expires 03\/31/);
     fireEvent.click(screen.getByRole("button", { name: /Manage/ }));
     expect(onManage).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["with a card on file", { paymentMethodId: "pm_1", brand: "visa", last4: "4242", expMonth: 3, expYear: 2031 }, /Visa.*4242/],
+    ["with none", undefined, /No payment method on file/],
+  ])("%s, says where to change it when no page can be returned to", (_case, card, words) => {
+    const { container } = render(
+      <PaymentMethodCard
+        paymentMethod={card && create(PaymentMethodSummarySchema, card)}
+        accountStatus={BillingAccountStatus.billing_account_active}
+        onManage={null}
+        onAdd={() => {}}
+      />,
+    );
+    expect(container.textContent).toMatch(words);
+    expect(
+      screen.getByText("This app doesn't know your server's web console. Open it in a browser to change your plan or card."),
+    ).toBeDefined();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

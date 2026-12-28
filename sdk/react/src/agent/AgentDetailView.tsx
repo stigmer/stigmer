@@ -215,9 +215,12 @@ export interface AgentDetailViewProps {
    * configured public origin may differ from the rendering origin (e.g.
    * the desktop app). It receives the channel's id (`metadata.id`), the
    * one identity a link carries. When omitted, chat links fall back to
-   * the relative `/chat/<channel id>` path.
+   * the relative `/chat/<channel id>` path. `null` when this host knows no
+   * address a chat link opens at (a desktop app connected to a server whose
+   * web console it does not know): no link is shown or copied, and the chat
+   * link's dialog sends the person to that server's web console.
    */
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   /**
    * Where the host manages Channel Apps (the console passes
    * `/settings/channel-apps`), for Where it runs → Channels' Slack and WhatsApp
@@ -249,8 +252,10 @@ export interface AgentDetailViewProps {
    * Where it runs → Channels, for a host whose webview cannot open the OAuth popup
    * (the desktop app opens the web console in the system browser). Called
    * with the channel being reconnected, or `null` for a new connection.
+   * Pass `null` itself when the host can open no popup and knows no web
+   * console to hand off to: Slack is then offered as unavailable.
    */
-  readonly onConnectExternal?: (channel: Channel | null) => void;
+  readonly onConnectExternal?: ((channel: Channel | null) => void) | null;
   /**
    * Called with a run id when the user opens one of an eval's tries, or an
    * answer that needs a look, from the Quality tab; the host

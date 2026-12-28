@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { BillingSection, type BillingRedirect } from "@stigmer/react-sdk";
-import { CONSOLE_URL } from "../../config";
+import { useWebConsoleUrl } from "../../journey/web-console";
 
 /**
  * Billing settings. The Tauri webview cannot host Stripe's pages (its
@@ -12,14 +12,23 @@ import { CONSOLE_URL } from "../../config";
  * needs no web sign-in and reopens the app through
  * `stigmer://billing/return`; `useDesktopBillingReturn` routes here with
  * the outcome, so a saved card reopens the plan being chosen. This page's
- * reads also refresh when the window regains focus.
+ * reads also refresh when the window regains focus. Connected to a server
+ * whose web console the app does not know, there is no page to return to:
+ * the kit's `null` leaves the plan and card readable and says where to
+ * change them.
  */
-const redirect: BillingRedirect = {
-  openUrl: (url) => invoke("open_auth_in_browser", { authUrl: url }),
-  returnUrl: `${CONSOLE_URL}/desktop/billing`,
-};
-
 export default function BillingPage() {
+  const consoleUrl = useWebConsoleUrl();
+  const redirect = useMemo<BillingRedirect | null>(
+    () =>
+      consoleUrl === null
+        ? null
+        : {
+            openUrl: (url) => invoke("open_auth_in_browser", { authUrl: url }),
+            returnUrl: `${consoleUrl}/desktop/billing`,
+          },
+    [consoleUrl],
+  );
   const [searchParams, setSearchParams] = useSearchParams();
 
   const resumePlanId = useMemo(

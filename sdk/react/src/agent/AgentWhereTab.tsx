@@ -65,10 +65,10 @@ export interface AgentWhereTabProps {
   /** Opens a listing agent's page. */
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
   readonly renderLink?: RenderLink;
-  readonly buildChatLinkUrl?: (channelId: string) => string;
+  readonly buildChatLinkUrl?: ((channelId: string) => string) | null;
   readonly channelAppsHref?: string;
   readonly sessionHref?: (sessionId: string) => string;
-  readonly onConnectExternal?: (channel: Channel | null) => void;
+  readonly onConnectExternal?: ((channel: Channel | null) => void) | null;
 }
 
 /** The docs page on putting an agent's chat in your own app, for a host that hands over no setup of its own. */
