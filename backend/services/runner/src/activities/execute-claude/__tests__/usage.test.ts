@@ -13,12 +13,16 @@
  * cache buckets) and the price is the shared table's over the disjoint ones.
  * A model priced by prompt length (stigmer#3131) prices each call at its own
  * prompt, and a result's remainder at the longest prompt since the last one.
+ * A sub-agent on a model of its own (stigmer#1121) is priced at that model's
+ * rates, its calls' input by the type its messages name and its output by the
+ * model a result lists it under, while every report names the turn's model.
+ * `__tests__/hermetic/sub-agent-price.test.ts` shows the same on the engine.
  */
 
 import { describe, it, expect } from "vitest";
 import type { SDKMessage, SDKPartialAssistantMessage } from "@anthropic-ai/claude-agent-sdk";
 
-import { ClaudeUsage } from "../usage.js";
+import { ClaudeUsage, type SubagentModel } from "../usage.js";
 import type { ModelPricing } from "../../../shared/model-pricing.js";
 
 const PRICING: ModelPricing = {
@@ -29,6 +33,17 @@ const PRICING: ModelPricing = {
   outputPricePerMillion: 15,
   cacheWritePricePerMillion: 3.75,
   cacheReadPricePerMillion: 0.3,
+};
+
+/** Ten times {@link PRICING}, for a sub-agent's own model: a wrong rate cannot pass by being close. */
+const DEAR: ModelPricing = {
+  model: "claude-opus-4-6",
+  displayName: "Claude Opus 4.6",
+  costTier: "premium",
+  inputPricePerMillion: 30,
+  outputPricePerMillion: 150,
+  cacheWritePricePerMillion: 37.5,
+  cacheReadPricePerMillion: 3,
 };
 
 type StreamEvent = SDKPartialAssistantMessage["event"];
@@ -166,6 +181,37 @@ describe("ClaudeUsage", () => {
     expect(usage.observe(resultWith({ "claude-sonnet-4-6": 47, "claude-haiku-4-5": 5 })), "summed over every model, cumulative over the run").toMatchObject({ outputTokens: 15 });
   });
 
+  describe("a sub-agent on a model of its own (#1121)", () => {
+    const OWN: ReadonlyMap<string, SubagentModel> = new Map([
+      ["reviewer", { apiId: "claude-opus-4-6", pricing: DEAR }],
+      ["planner", { apiId: "claude-opus-4-6", pricing: DEAR }],
+    ]);
+
+    it("prices its call at its model's rates by the type the message names, any other at the turn's, and names the turn's model on both", () => {
+      const usage = new ClaudeUsage(PRICING, "m", OWN);
+      const counts = { input: 100, cacheWrite: 20, cacheRead: 300 };
+      expect(usage.observe(subagentMessage("msg_own", counts, "reviewer"))).toMatchObject({ estimatedCostUsd: (100 * 30 + 20 * 37.5 + 300 * 3) / 1_000_000, model: "m" });
+      expect(usage.observe(subagentMessage("msg_inherits", counts, "helper"))).toMatchObject({ estimatedCostUsd: (100 * 3 + 20 * 3.75 + 300 * 0.3) / 1_000_000, model: "m" });
+      expect(usage.observe(subagentMessage("msg_unnamed", counts))).toMatchObject({ estimatedCostUsd: (100 * 3 + 20 * 3.75 + 300 * 0.3) / 1_000_000, model: "m" });
+    });
+
+    it("splits a result's remainder by model, each at its own rates, the main loop's output counted once", () => {
+      const usage = new ClaudeUsage(PRICING, "m", OWN);
+      usage.observe(start({ input: 10, cacheWrite: 0, cacheRead: 0, output: 0 }));
+      usage.observe(delta(3));
+      usage.observe(stop());
+      const report = usage.observe(resultWith({ "claude-sonnet-4-6": 13, "claude-opus-4-6[1m]": 40 }));
+      expect(report).toMatchObject({ inputTokens: 0, outputTokens: 50, model: "m" });
+      expect(report?.estimatedCostUsd).toBeCloseTo((10 * 15 + 40 * 150) / 1_000_000, 12);
+      expect(usage.observe(resultWith({ "claude-sonnet-4-6": 13, "claude-opus-4-6[1m]": 45 })), "cumulative for each model").toMatchObject({ outputTokens: 5, estimatedCostUsd: (5 * 150) / 1_000_000 });
+    });
+
+    it("prices the output of a model no sub-agent was given at the turn's rates", () => {
+      const usage = new ClaudeUsage(PRICING, "m", OWN);
+      expect(usage.observe(resultWith({ "claude-sonnet-4-6": 10, "claude-haiku-4-5": 5 }))).toMatchObject({ outputTokens: 15, estimatedCostUsd: (15 * 15) / 1_000_000 });
+    });
+  });
+
   describe("a model priced by prompt length (#3131)", () => {
     const STEPPED: ModelPricing = {
       ...PRICING,
@@ -202,6 +248,13 @@ describe("ClaudeUsage", () => {
       expect(usage.observe(resultWith({ m: 1_400 }))?.estimatedCostUsd, "only short calls since: the base rate").toBeCloseTo((400 * 15) / 1_000_000, 12);
     });
 
+    it("prices each model's remainder at the longest prompt of its own calls", () => {
+      const usage = new ClaudeUsage(STEPPED, "m", new Map([["reviewer", { apiId: "own", pricing: { ...STEPPED, outputPricePerMillion: 150 } }]]));
+      usage.observe(subagentMessage("msg_inherits", { input: 150_000, cacheWrite: 0, cacheRead: 0 }, "helper"));
+      usage.observe(subagentMessage("msg_own", { input: 2_000, cacheWrite: 0, cacheRead: 0 }, "reviewer"));
+      expect(usage.observe(resultWith({ m: 1_000, own: 1_000 }))?.estimatedCostUsd, "the step for the turn's model, the base rate for the sub-agent's").toBeCloseTo((1_000 * 22.5 + 1_000 * 150) / 1_000_000, 12);
+    });
+
     it("forgets a long call at a result that had no remainder to price", () => {
       const usage = new ClaudeUsage(STEPPED, "m");
       usage.observe(start({ input: 150_000, cacheWrite: 0, cacheRead: 0, output: 0 }));
@@ -214,10 +267,11 @@ describe("ClaudeUsage", () => {
   });
 });
 
-function subagentMessage(id: string, usage: { input: number; cacheWrite: number; cacheRead: number }): SDKMessage {
+function subagentMessage(id: string, usage: { input: number; cacheWrite: number; cacheRead: number }, type?: string): SDKMessage {
   return {
     type: "assistant",
     parent_tool_use_id: "toolu_agent",
+    subagent_type: type,
     message: { id, usage: { input_tokens: usage.input, cache_creation_input_tokens: usage.cacheWrite, cache_read_input_tokens: usage.cacheRead, output_tokens: 0 }, content: [] },
     uuid: "00000000-0000-4000-8000-000000000003",
     session_id: "s",

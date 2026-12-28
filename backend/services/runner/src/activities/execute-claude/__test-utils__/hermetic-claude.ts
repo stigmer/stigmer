@@ -190,12 +190,15 @@ export interface ClaudeScenarioFile {
  * @param localOrigins the origins of servers the scenario runs itself (its
  *   MCP servers), which the registry stub lets through, as it lets through
  *   the runner's own proxy (the http transcript store calls it).
+ * @param registryDocument the model registry served instead of the shared
+ *   fixture's (`stubRegistryFetch`), for a scenario on more than one model.
  */
 export function claudeScenarioFile(
   env: HermeticEnvironment,
   clock: ScriptedClock,
   overrides: Partial<Config> = {},
   localOrigins: readonly string[] = [],
+  registryDocument?: object,
 ): ClaudeScenarioFile {
   const config = hermeticClaudeConfig(env, overrides);
   let wire: ClaudeWire | undefined;
@@ -217,7 +220,7 @@ export function claudeScenarioFile(
     registryUrls: () => registry?.urls ?? [],
     async start() {
       wire = await startClaudeWire(config, () => anthropicText(""));
-      registry = stubRegistryFetch({ localOrigins: [...localOrigins, new URL(wire.proxy.endpoint).origin] });
+      registry = stubRegistryFetch({ localOrigins: [...localOrigins, new URL(wire.proxy.endpoint).origin], document: registryDocument });
       clock.install();
     },
     async stop() {

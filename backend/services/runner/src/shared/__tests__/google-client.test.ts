@@ -49,6 +49,7 @@ import {
 import { buildChatModel } from "../model-client.js";
 import { _resetRegistryCache } from "../model-registry.js";
 import { stubRegistryFetch } from "../../__test-utils__/model-registry-fixture.js";
+import { ModelCalls } from "../../activities/execute-deep-agent/model-calls.js";
 import { usageOf, type V3UsagePayload } from "../../activities/execute-deep-agent/translator.js";
 import type { V3ProtocolEvent } from "../../activities/execute-deep-agent/v3-event-recorder.js";
 import { ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
@@ -204,7 +205,7 @@ describe("the Google client as the runner builds it", () => {
 
     const events = await streamAll((await agent.streamEvents({ messages: [new HumanMessage("Weather in Rome?")] }, { version: "v3" })) as AsyncIterable<unknown>);
 
-    const finishes = events.map(usageOf).filter((one): one is V3UsagePayload => one !== undefined);
+    const finishes = events.map((event) => usageOf(event, new ModelCalls())).filter((one): one is V3UsagePayload => one !== undefined);
     expect(finishes).toHaveLength(2);
     expect(finishes[0]).toMatchObject({ input_tokens: 70, output_tokens: 9 + MOCK_THOUGHT_TOKENS_PER_BLOCK });
     expect(finishes[1]).toMatchObject({ input_tokens: 70, output_tokens: 9 });

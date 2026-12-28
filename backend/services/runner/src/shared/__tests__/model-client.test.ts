@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 
 // Capture constructor args without pulling in the real SDKs. vi.hoisted lets the
 // hoisted vi.mock factories reference these spies safely.
@@ -156,6 +157,23 @@ describe("buildChatModel", () => {
 
     await buildChatModel({ modelName: "claude-haiku-4.5", maxTokens: 4096 });
     expect(lastAnthropicArgs()).toMatchObject({ maxTokens: 4096 });
+  });
+
+  it("hands each constructor the caller's callbacks, and none when the caller passes none", async () => {
+    mockRegistryResponse([
+      { id: "claude-haiku-4.5", apiModelId: "claude-haiku-4-5-20251001", provider: "anthropic" },
+      { id: "gpt-4.1", apiModelId: "gpt-4.1", provider: "openai" },
+    ]);
+    const callbacks = [BaseCallbackHandler.fromMethods({})];
+
+    await buildChatModel({ modelName: "claude-haiku-4.5", callbacks });
+    expect(lastAnthropicArgs().callbacks).toBe(callbacks);
+
+    await buildChatModel({ modelName: "gpt-4.1", callbacks });
+    expect((mockOpenAICtor.mock.calls.at(-1)?.[0] as Record<string, unknown>).callbacks).toBe(callbacks);
+
+    await buildChatModel({ modelName: "claude-haiku-4.5" });
+    expect(lastAnthropicArgs()).not.toHaveProperty("callbacks");
   });
 
   it("pins temperature 0 by default, and sends none when the caller passes null", async () => {

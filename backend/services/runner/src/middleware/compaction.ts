@@ -41,8 +41,9 @@
  *    stream ({@link CONTEXT_COMPACTED_EVENT}, through the runtime's writer)
  *    just before deepagents' next call to the model, so the marker lands
  *    ahead of the first reply that read the summary. It carries the
- *    summary's token usage: the stream does not show the call, and the
- *    Stigmer harness's loop's one usage writer reads it from this event instead
+ *    summary's token usage and the model that wrote it, whose rates it is
+ *    priced at (stigmer#1121): the stream does not show the call, and the
+ *    Stigmer harness's loop's one usage writer reads them from this event instead
  *    (`execute-deep-agent/translator.ts` `usageOf`). One event per summary
  *    call: deepagents' re-summary after an overflow is a second one.
  *
@@ -59,6 +60,7 @@ import type { ModelProfile } from "@langchain/core/language_models/profile";
 import { Runnable, type RunnableConfig } from "@langchain/core/runnables";
 import { createSummarizationMiddleware, type AnyBackendProtocol } from "deepagents";
 
+import { chatModelFacts } from "../shared/model-facts.js";
 import { windowOf } from "../shared/model-window.js";
 import { SUMMARY_PROMPT } from "./compaction-prompt.js";
 import { customStreamWriterOf } from "./tool-scope.js";
@@ -66,9 +68,10 @@ import { customStreamWriterOf } from "./tool-scope.js";
 /** The custom-stream event of one summary: the Stigmer harness's translator folds it into a compaction row, the loop prices its usage. */
 export const CONTEXT_COMPACTED_EVENT = "stigmer.context_compacted";
 
-/** What {@link CONTEXT_COMPACTED_EVENT} carries: the summary call's usage, when the model reported one. */
+/** What {@link CONTEXT_COMPACTED_EVENT} carries: the registry id of the model that wrote the summary, when the runner built it, and the call's usage, when the model reported one. */
 export interface ContextCompactedPayload {
   readonly name: typeof CONTEXT_COMPACTED_EVENT;
+  readonly model?: string;
   readonly usage?: UsageMetadata;
 }
 
@@ -115,11 +118,14 @@ export function createCompactionMiddleware(config: CompactionConfig): Summarizat
   const summarize = summarization.wrapModelCall!;
   const wrapModelCall: WrapModelCall = (request, handler) => {
     const model = request.model;
+    const writtenBy = chatModelFacts(model)?.requestModel;
     const summaries: Array<UsageMetadata | undefined> = [];
     const write = customStreamWriterOf<ContextCompactedPayload>(request.runtime);
     const summarizer = new Summarizer(model, (usage) => summaries.push(usage));
     return summarize({ ...request, model: summarizer }, (next) => {
-      for (const usage of summaries.splice(0)) write?.({ name: CONTEXT_COMPACTED_EVENT, ...(usage ? { usage } : {}) });
+      for (const usage of summaries.splice(0)) {
+        write?.({ name: CONTEXT_COMPACTED_EVENT, ...(writtenBy ? { model: writtenBy } : {}), ...(usage ? { usage } : {}) });
+      }
       return handler({ ...next, model });
     });
   };

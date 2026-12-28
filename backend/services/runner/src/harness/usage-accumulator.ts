@@ -8,7 +8,8 @@
  * vendor's rate table and variant semantics (`execute-claude/usage.ts`,
  * `execute-deep-agent/turn-stream.ts`); the RUNTIME accounts and enforces, because the cap and the
  * summary are the platform's, the same for every engine. A delta therefore
- * arrives already priced, naming the basis it was priced against (`model`,
+ * arrives already priced, at the rates of the model that made the call,
+ * naming the one the turn runs on (`model`,
  * `requestedModelParams`), and this class adds — it never multiplies. The
  * tier and thinking mode it records are the runtime's own effective
  * preferences (`TurnInput.model`), the audit trail that the account default
@@ -48,7 +49,7 @@ export interface UsageSnapshot {
   readonly totalTokens: bigint;
   readonly turnCount: number;
   readonly estimatedCostUsd: number;
-  /** The basis the adapter last priced against (its catalog-validated model id); `""` until a delta names one. */
+  /** The model the turn runs on, as the adapter last named it (its catalog-validated id); `""` until a delta names one. */
   readonly model: string;
   readonly observedAt: string;
   /** Tier the runner requested — always explicit post-translation (#357). */
@@ -92,7 +93,7 @@ export class UsageAccumulator {
     private readonly requestedThinkingMode: ThinkingMode = ThinkingMode.UNSPECIFIED,
   ) {}
 
-  /** Add one priced delta. A delta without a basis inherits the previous one; a missing count is zero. */
+  /** Add one priced delta. A delta that names no model inherits the previous one's; a missing count is zero. */
   addTurn(delta: UsageDelta): void {
     this.inputTokens += delta.inputTokens ?? 0;
     this.outputTokens += delta.outputTokens ?? 0;
@@ -107,8 +108,8 @@ export class UsageAccumulator {
 
   /**
    * Start from the run's summary so far, before any delta of this
-   * invocation: the counts, the turns, the cost and the basis last priced
-   * against. Call once, on a fresh accumulator (the module header).
+   * invocation: the counts, the turns, the cost and the model last named.
+   * Call once, on a fresh accumulator (the module header).
    */
   seed(summary: StreamingUsageSummary): void {
     this.inputTokens = Number(summary.inputTokens);

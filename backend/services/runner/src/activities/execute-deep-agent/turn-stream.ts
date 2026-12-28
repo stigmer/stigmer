@@ -8,8 +8,8 @@
  * `recordActivity()` per event (with the tool name on a tool start), so the
  * runtime's stall watchdog measures the engine; `reportUsage()` per
  * `message_finish`, a sub-agent's included (`usageOf`, translator.ts), priced
- * here at the registry's rates for the model the
- * turn runs on (`shared/model-pricing.ts`), so the runtime accounts and
+ * here at the registry's rates for the model that made the call
+ * (`shared/model-pricing.ts`), so the runtime accounts and
  * enforces the cost cap and writes `streamingUsage`; `requestPersist()`
  * where a discrete change or the streaming cadence says so
  * (`shared/persist-decision.ts` over the builder's one dirty flag), AWAITED,
@@ -126,14 +126,14 @@ export function createDeepAgentTranscript(engine: DeepAgentEngine): DeepAgentTra
 }
 
 /**
- * Price one `message-finish`'s usage at the engine's rates and report it to
+ * Price one `message-finish`'s usage and report it to
  * the sink, which accounts, enforces the cost cap and writes `streamingUsage`
  * (one writer of the summary). LangChain's `input_tokens` already INCLUDES the cache buckets
  * (the Anthropic adapter folds them in; the cost advisory reads them the same
  * way), so the counts are reported as delivered and the price is computed
- * over the disjoint buckets. A sub-agent on its own model is priced at the
- * parent's rate, as the in-graph cost cap always did (per-sub-agent pricing
- * is #1121).
+ * over the disjoint buckets. The rates are those of the model that made the
+ * call, so a sub-agent on its own model is priced at that model's
+ * (stigmer#1121); the summary's `model` stays the one the turn runs on.
  */
 function reportUsage(sink: TurnSink, engine: DeepAgentEngine, usage: V3UsagePayload): void {
   const inputTokens = usage.input_tokens ?? 0;
@@ -146,7 +146,7 @@ function reportUsage(sink: TurnSink, engine: DeepAgentEngine, usage: V3UsagePayl
     outputTokens,
     cacheReadTokens,
     cacheWriteTokens,
-    estimatedCostUsd: computeTurnCost(engine.pricing, uncachedInput, outputTokens, cacheWriteTokens, cacheReadTokens),
+    estimatedCostUsd: computeTurnCost(engine.pricingOf(usage.model), uncachedInput, outputTokens, cacheWriteTokens, cacheReadTokens),
     model: engine.modelName,
   });
 }
@@ -253,7 +253,7 @@ export async function consumeDeepAgentStream(deps: DeepAgentStreamDeps): Promise
           builder.apply(normalized);
           if (normalized.kind === "tool_started") detail = normalized.name;
         }
-        const usage = usageOf(event);
+        const usage = usageOf(event, engine.modelCalls);
         if (usage) reportUsage(sink, engine, usage);
         eventsProcessed++;
         sink.recordActivity(detail);

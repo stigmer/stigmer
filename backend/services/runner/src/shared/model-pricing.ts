@@ -27,7 +27,9 @@
  * whose first fetch failed prices at catalog rates once the registry answers,
  * and a long-lived runner takes the catalog's price changes within the hour.
  * A turn reads its pricing once, at setup, so a refresh never changes a
- * running turn's rates.
+ * running turn's rates: {@link turnPricing} answers from the table as it
+ * stood then, for the turn's own model and for any other model one of its
+ * calls ran on (a sub-agent's, stigmer#1121).
  */
 
 import { catalogName } from "./catalog-name.js";
@@ -69,12 +71,24 @@ function pricedName(map: Map<string, ModelPricing>, model: string): string {
   });
 }
 
-export function getModelPricing(model: string): ModelPricing {
-  const map = getMap();
+function pricingIn(map: Map<string, ModelPricing>, model: string): ModelPricing {
   const listed = map.get(pricedName(map, model));
   if (listed !== undefined) return listed;
   reportUnpriced(model);
   return { ...DEFAULT_PRICING, model };
+}
+
+export function getModelPricing(model: string): ModelPricing {
+  return pricingIn(getMap(), model);
+}
+
+/** The rates a turn prices one call at: those of the model that made it, or of the turn's own model when none is named. */
+export type TurnPricing = (model?: string) => ModelPricing;
+
+/** The rates of a turn on `turnModel`, from the pricing table as it stands now, for as long as the turn runs. */
+export function turnPricing(turnModel: string): TurnPricing {
+  const map = getMap();
+  return (model = turnModel) => pricingIn(map, model);
 }
 
 /** Name, once per model, the default rate an unpriced model is counted at. */

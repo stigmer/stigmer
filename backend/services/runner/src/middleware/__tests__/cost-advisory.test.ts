@@ -24,7 +24,8 @@
  *
  * How a call is priced (stigmer#3131): through `computeTurnCost`, the cap's
  * own pricer, over disjoint buckets, so cache writes pay their own rate and a
- * long prompt pays its step.
+ * long prompt pays its step. The rates are those of the request's own model,
+ * so a sub-agent's calls are priced at the model it runs on (stigmer#1121).
  */
 
 import { describe, it, expect } from "vitest";
@@ -33,6 +34,7 @@ import { Command } from "@langchain/langgraph";
 import { createCostAdvisoryMiddleware } from "../cost-advisory.js";
 import { ADVISORY_LEAD_IN } from "../advisory-message.js";
 import type { ModelCallRequest, StigmerMiddleware } from "../types.js";
+import { recordChatModelFacts } from "../../shared/model-facts.js";
 import { computeTurnCost } from "../../shared/model-pricing.js";
 import type { ModelPricing } from "../../shared/model-pricing-data.js";
 
@@ -53,9 +55,9 @@ function responseWithUsage(inputTokens: number, outputTokens: number, cacheRead 
 }
 
 /** One model call through `mw` answered with `response`; returns the request the handler was handed. */
-async function callModel(mw: StigmerMiddleware, response: AIMessage): Promise<ModelCallRequest> {
+async function callModel(mw: StigmerMiddleware, response: AIMessage, asked: ModelCallRequest = REQUEST): Promise<ModelCallRequest> {
   let seen: ModelCallRequest | undefined;
-  await mw.wrapModelCall!(REQUEST, async (request) => {
+  await mw.wrapModelCall!(asked, async (request) => {
     seen = request;
     return response;
   });
@@ -89,7 +91,7 @@ const RATES: ModelPricing = {
 
 const BASE_CONFIG = {
   maxCostUsd: 1.0,
-  pricing: RATES,
+  pricingOf: () => RATES,
   warningPct: 80,
 };
 
@@ -133,7 +135,7 @@ describe("CostAdvisoryMiddleware", () => {
     };
     // $0.10 cap, warning at $0.08. One 150k-token prompt: $0.075 stepped
     // ($0.015 at the base rates); the second takes the total to $0.15.
-    const mw = createCostAdvisoryMiddleware({ maxCostUsd: 0.1, pricing: stepped, warningPct: 80 });
+    const mw = createCostAdvisoryMiddleware({ maxCostUsd: 0.1, pricingOf: () => stepped, warningPct: 80 });
     expect(advisoryOf(await callModel(mw, responseWithUsage(150_000, 0)))).toBeUndefined();
     expect(mw.runningCost).toBeCloseTo(0.075, 9);
     await callModel(mw, responseWithUsage(150_000, 0));
@@ -208,6 +210,18 @@ describe("CostAdvisoryMiddleware", () => {
       const parent = createCostAdvisoryMiddleware(BASE_CONFIG);
       await callModel(parent.forSubAgent(), responseWithUsage(1000, 500));
       expect(parent.runningCost).toBeCloseTo(0.0105, 4);
+    });
+
+    it("prices a sub-agent's call at the model its request names, and the parent's at the turn's (#1121)", async () => {
+      const helperModel = {};
+      recordChatModelFacts(helperModel, { providerName: "anthropic", requestModel: "helper-model", responseModel: "helper-model-api" });
+      const tenfold: ModelPricing = { ...RATES, model: "helper-model", inputPricePerMillion: 30, outputPricePerMillion: 150 };
+      const parent = createCostAdvisoryMiddleware({ ...BASE_CONFIG, pricingOf: (model) => (model === "helper-model" ? tenfold : RATES) });
+
+      await callModel(parent, responseWithUsage(1000, 500));
+      expect(parent.runningCost).toBeCloseTo(0.0105, 9);
+      await callModel(parent.forSubAgent(), responseWithUsage(1000, 500), { ...REQUEST, model: helperModel });
+      expect(parent.runningCost, "ten times the parent's call, for the same tokens").toBeCloseTo(0.0105 + 0.105, 9);
     });
 
     it("does not reset the total when the sub-agent starts", async () => {

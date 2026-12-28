@@ -4,8 +4,8 @@
  * the fallback pricing for an unknown model and the one log line naming its
  * rate (stigmer#2548), a prefixed name priced by the row it names
  * (`catalog-name.ts`), the pricing table's failure caching, the lookup
- * following the table past a failed first fetch, and how the table parses a
- * step.
+ * following the table past a failed first fetch, one turn's rates by model,
+ * held for the turn (stigmer#1121), and how the table parses a step.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeTurnCost, getModelPricing } from "../model-pricing.js";
@@ -205,6 +205,58 @@ describe("getModelPricing over a loaded table", () => {
     data._resetPricingCache();
     await pricer.ensureLoaded();
     expect(pricer.getModelPricing("gemini-4-hydrogen").outputPricePerMillion).toBe(7.5);
+  });
+});
+
+describe("turnPricing: one turn's rates, by model (#1121)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  const row = (id: string, inputPricePerMillion: number) => ({
+    id,
+    displayName: id,
+    provider: "anthropic",
+    costTier: "standard",
+    pricing: { inputPricePerMillion, outputPricePerMillion: inputPricePerMillion * 5, cacheWritePricePerMillion: inputPricePerMillion, cacheReadPricePerMillion: 0 },
+  });
+
+  const registryPricing = (parent: number, helper: number) =>
+    new Response(JSON.stringify({ models: [row("parent-model", parent), row("helper-model", helper)] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("prices a call that names no model at the turn's own, one that does at that model's, and an unlisted one at the default", async () => {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(registryPricing(1, 10));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const pricer = await import("../model-pricing.js");
+    await pricer.ensureLoaded();
+
+    const pricingOf = pricer.turnPricing("parent-model");
+    expect(pricingOf().inputPricePerMillion).toBe(1);
+    expect(pricingOf("parent-model").inputPricePerMillion).toBe(1);
+    expect(pricingOf("helper-model").inputPricePerMillion).toBe(10);
+    expect(pricingOf("openai:llama-3.3-70b").inputPricePerMillion).toBe(DEFAULT_PRICING.inputPricePerMillion);
+  });
+
+  it("keeps a running turn's rates when the table refreshes, the models it has not priced yet included", async () => {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(registryPricing(1, 10)).mockResolvedValueOnce(registryPricing(2, 20));
+    const pricer = await import("../model-pricing.js");
+    const data = await import("../model-pricing-data.js");
+    await pricer.ensureLoaded();
+    const running = pricer.turnPricing("parent-model");
+
+    // The table's hour lapses, and another turn's setup refreshes it.
+    data._resetPricingCache();
+    await pricer.ensureLoaded();
+
+    const next = pricer.turnPricing("parent-model");
+    expect([running(), running("helper-model")].map((rates) => rates.inputPricePerMillion)).toEqual([1, 10]);
+    expect([next(), next("helper-model")].map((rates) => rates.inputPricePerMillion)).toEqual([2, 20]);
   });
 });
 

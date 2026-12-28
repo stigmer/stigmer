@@ -50,6 +50,10 @@
  *     graph on each stamped model offers no `delete` and lists no sub-agent
  *     of deepagents' own, as `gemini-graph-profile.test.ts` pins for
  *     production's Google model.
+ * 10. A hermetic build says which model it is, as production's does
+ *     (stigmer#1121): a `named` clone runs the build's callbacks and keeps
+ *     them through `bindTools`, and the module records the build's facts
+ *     (`shared/model-facts.ts`) under the id it was asked for.
  */
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -61,6 +65,7 @@ import {
   ToolMessage,
   type BaseMessage,
 } from "@langchain/core/messages";
+import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { MemorySaver } from "@langchain/langgraph";
@@ -68,6 +73,7 @@ import { createDeepAgent, StateBackend } from "deepagents";
 
 import { createCompactionMiddleware } from "../../../middleware/compaction.js";
 import { SUMMARY_PROMPT_OPENING } from "../../../middleware/compaction-prompt.js";
+import { chatModelFacts } from "../../../shared/model-facts.js";
 import {
   SCRIPTED_SUMMARY,
   ScriptedModel,
@@ -535,6 +541,25 @@ describe("ScriptedModel — a hermetic build states its provider:model name", ()
     );
     expect(names).toEqual(["anthropic:claude-haiku-4.5", "openai:gpt-5-mini", "google:gemini-3-flash", "google:gemini-3-flash"]);
     expect(() => profileNameOf("openai", "ft:gpt-5-mini:acme")).toThrow(/holds a colon/);
+  });
+
+  it("runs a build's callbacks through bindTools, and never the original's callers'", async () => {
+    const runs: string[] = [];
+    const recorder = BaseCallbackHandler.fromMethods({ handleChatModelStart: (_llm, _messages, runId) => void runs.push(runId) });
+    const base = new ScriptedModel(() => ({ turns: [{ text: "hi" }] }));
+
+    await base.named("anthropic:claude-haiku-4.5", [recorder]).bindTools([CALL_TOOL]).invoke([new HumanMessage("go")]);
+    expect(runs).toHaveLength(1);
+    await base.invoke([new HumanMessage("go")]);
+    expect(runs, "the original carries none").toHaveLength(1);
+  });
+
+  it("records each build's facts, by the id it was asked for", async () => {
+    bindScriptedModel(new ScriptedModel(() => ({ turns: [{ text: "hi" }] })));
+    const { buildChatModel } = scriptedModelClientModule();
+    const factsOf = async (modelName: string) => chatModelFacts((await buildChatModel({ modelName })).model);
+    expect(await factsOf("claude-haiku-4.5")).toEqual({ providerName: "anthropic", requestModel: "claude-haiku-4.5", responseModel: "claude-haiku-4.5" });
+    expect(await factsOf("google:gemini-3-flash")).toEqual({ providerName: "gcp.gemini", requestModel: "google:gemini-3-flash", responseModel: "gemini-3-flash" });
   });
 
   for (const modelName of ["claude-haiku-4.5", "gpt-5-mini", "gemini-3-flash"]) {

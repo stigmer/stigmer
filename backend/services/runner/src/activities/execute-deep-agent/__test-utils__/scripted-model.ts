@@ -84,6 +84,7 @@
 
 import { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { BaseChatModelCallOptions } from "@langchain/core/language_models/chat_models";
+import type { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { CallbackManagerForLLMRun } from "@langchain/core/callbacks/manager";
 import {
   AIMessage,
@@ -272,6 +273,12 @@ export interface ScriptedModelOptions {
    * profile.
    */
   readonly modelName?: string;
+  /**
+   * The LangChain callbacks of this model's runs, held by its constructor as
+   * a provider's model holds them (`shared/model-client.ts`), so a
+   * `bindTools` clone keeps them. The hermetic module stamps the build's own.
+   */
+  readonly callbacks?: BaseCallbackHandler[];
 }
 
 /** What the double answers every summary call with. */
@@ -310,7 +317,7 @@ export class ScriptedModel extends BaseChatModel {
   private readonly options: ScriptedModelOptions;
 
   constructor(select: ScriptSelector, boundTools: unknown[] = [], options: ScriptedModelOptions = {}) {
-    super({});
+    super({ callbacks: options.callbacks });
     this.select = select;
     this.boundTools = boundTools;
     this.options = options;
@@ -333,12 +340,13 @@ export class ScriptedModel extends BaseChatModel {
   }
 
   /**
-   * This model under a `provider:model` name: a clone sharing the script,
+   * This model as one build hands it over, under its `provider:model` name
+   * and with its callbacks: a clone sharing the script,
    * the bound tools and every hook, as a `bindTools` clone does, so a test
    * holding the original still sees what the named one bound and issued.
    */
-  named(modelName: string): ScriptedModel {
-    return new ScriptedModel(this.select, this.boundTools, { ...this.options, modelName });
+  named(modelName: string, callbacks?: BaseCallbackHandler[]): ScriptedModel {
+    return new ScriptedModel(this.select, this.boundTools, { ...this.options, modelName, callbacks });
   }
 
   bindTools(tools: unknown[]): this {

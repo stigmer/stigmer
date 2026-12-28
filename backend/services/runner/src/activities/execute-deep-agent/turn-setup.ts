@@ -64,7 +64,7 @@ import { buildMiddlewareStack } from "../../middleware/index.js";
 import type { ApprovalGateConfig, PersonRefusal } from "../../middleware/approval-gate.js";
 import { WEB_FETCH_TOOL_NAME, createWebFetchTool, resolveGuardPosture } from "../../tools/index.js";
 import { executionFingerprintKey } from "../../shared/fingerprint-secret.js";
-import { getModelPricing, ensureLoaded as ensurePricingLoaded, type ModelPricing } from "../../shared/model-pricing.js";
+import { ensureLoaded as ensurePricingLoaded, turnPricing, type TurnPricing } from "../../shared/model-pricing.js";
 import { getDefaultModel, getRequestProfile } from "../../shared/model-registry.js";
 import { buildChatModel } from "../../shared/model-client.js";
 import { recordModelWindow, windowLogLines } from "../../shared/model-window.js";
@@ -103,6 +103,7 @@ import { RUN_STAMP_KEY, createRunStampMiddleware, stampedRunOf } from "./run-sta
 import { createTurnInputMiddleware } from "./turn-input-middleware.js";
 import { createImageRefMiddleware } from "./image-ref-middleware.js";
 import { InputBarriers } from "./input-barrier.js";
+import { ModelCalls } from "./model-calls.js";
 import { resumedMessages, threadIsEmpty } from "./resumed-history.js";
 import { buildEnhancedSystemPrompt, composeUserMessage, renderSkillsSection } from "./prompt-builder.js";
 import { readRootInstructions, renderRepositoryInstructions, workspaceRoots } from "./repository-instructions.js";
@@ -194,7 +195,9 @@ export interface DeepAgentEngine {
   readonly langgraphConfig: Record<string, unknown>;
   /** The registry id the turn runs on (pricing and sub-agent inheritance key on it). */
   readonly modelName: string;
-  readonly pricing: ModelPricing;
+  readonly pricingOf: TurnPricing;
+  /** Which model each of the turn's calls ran on, a sub-agent's included. */
+  readonly modelCalls: ModelCalls;
   readonly gate: DeepAgentGateState;
   readonly hasStructuredOutput: boolean;
   /** The barriers the input middleware crosses before it takes a person's messages (`input-barrier.ts`). */
@@ -592,7 +595,11 @@ export async function buildEngine(
   // Each model's context window is recorded on it for the summarizer
   // (`shared/model-window.ts`: the library on the first-party id, then the
   // row's `contextWindowTokens`), and said once per model in the turn's log.
+  //
+  // Each model also records the calls it makes, so every call of the turn is
+  // priced at the rates of the model that made it (`model-calls.ts`).
   const windowLines = new Set<string>();
+  const modelCalls = new ModelCalls();
   const buildFor = async (name: string) => {
     const profile = await getRequestProfile(name, "stigmer");
     const built = await buildChatModel({
@@ -605,6 +612,7 @@ export async function buildEngine(
       maxTokens: profile?.maxOutputTokens,
       streaming: true,
       thinking: { mode: input.model.thinkingMode, profile: profile?.thinking },
+      callbacks: [modelCalls.recorderFor(name)],
     });
     const windowFacts = { provider: built.provider, apiModelId: built.apiModelId, catalogTokens: profile?.contextWindowTokens };
     recordModelWindow(built.model, windowFacts);
@@ -625,7 +633,7 @@ export async function buildEngine(
   sink.setupTiming.mark("build_model");
 
   await ensurePricingLoaded();
-  const pricing = getModelPricing(modelName);
+  const pricingOf = turnPricing(modelName);
   const isPlanMode = interactionMode === InteractionMode.PLAN;
   // Whether this turn may run commands: never in plan mode, and never in a
   // conversation without a computer (`shared/computer.ts`). The
@@ -800,7 +808,7 @@ export async function buildEngine(
     costAdvisory: maxCostUsd > 0
       ? {
           maxCostUsd,
-          pricing,
+          pricingOf,
           warningPct: 80,
         }
       : null,
@@ -947,7 +955,8 @@ export async function buildEngine(
     checkpointer,
     langgraphConfig,
     modelName,
-    pricing,
+    pricingOf,
+    modelCalls,
     gate,
     hasStructuredOutput: input.structuredOutputSchema !== undefined,
     inputBarriers,

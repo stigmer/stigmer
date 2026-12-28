@@ -8,8 +8,9 @@
  *    runtime's `langgraphConfig` carried whole, the loop's own abort signal);
  *  - what each event becomes (the translator feeds the builder; the sink
  *    learns of activity per event, with the tool's name as the detail);
- *  - what the sink is told and when (usage priced per `message_finish`;
- *    a persist requested on the shared cadence rule, a tool start forcing it);
+ *  - what the sink is told and when (usage priced per `message_finish`, at
+ *    the rates of the model that made the call; a persist requested on the
+ *    shared cadence rule, a tool start forcing it);
  *  - how the loop ends: `completed` with the run's output, `interrupted` when
  *    the runtime stops it — taken at the NEXT event, the engine's own step
  *    boundary, and before the first if the stop came
@@ -43,10 +44,13 @@ import type { ModelPricing } from "../../../shared/model-pricing.js";
 import type { DeepAgentEngine, DeepAgentGateState, DeepAgentGraphInput } from "../turn-setup.js";
 import { consumeDeepAgentStream, createDeepAgentTranscript, type StreamableRun } from "../turn-stream.js";
 import type { V3ProtocolEvent } from "../v3-event-recorder.js";
+import { CONTEXT_COMPACTED_EVENT } from "../../../middleware/compaction.js";
 import { TurnBoundaryHalt } from "../../../middleware/turn-boundary.js";
 import {
   makeMessageFinish,
   makeMessageStart,
+  makeModelCalls,
+  makeProtocolEvent,
   makeTextDelta,
   makeToolFinished,
   makeToolStarted,
@@ -64,6 +68,9 @@ const PRICING: ModelPricing = {
   cacheWritePricePerMillion: 1.25,
   cacheReadPricePerMillion: 0.1,
 };
+
+/** A sub-agent's own model, ten times the turn's rates. */
+const HELPER_PRICING: ModelPricing = { ...PRICING, model: "claude-opus-4.6", inputPricePerMillion: 10, outputPricePerMillion: 50 };
 
 function openGate(overrides: Partial<DeepAgentGateState> = {}): DeepAgentGateState {
   return {
@@ -112,7 +119,7 @@ interface Harness {
   run(run: StreamableRun): ReturnType<typeof consumeDeepAgentStream>;
 }
 
-function harness(options: { gate?: DeepAgentGateState } = {}): Harness {
+function harness(options: { gate?: DeepAgentGateState; modelByRun?: Record<string, string> } = {}): Harness {
   const input = turnInputFixture({ message: "Say hello." });
   const sink = new RecordingTurnSink();
   const streamEvents = vi.fn();
@@ -121,7 +128,8 @@ function harness(options: { gate?: DeepAgentGateState } = {}): Harness {
     checkpointer: new MemorySaver(),
     langgraphConfig: { configurable: { thread_id: "thread-fixture" }, recursionLimit: 40 },
     modelName: PRICING.model,
-    pricing: PRICING,
+    pricingOf: (model) => (model === HELPER_PRICING.model ? HELPER_PRICING : PRICING),
+    modelCalls: makeModelCalls(options.modelByRun),
     gate: options.gate ?? openGate(),
     hasStructuredOutput: false,
   };
@@ -206,6 +214,24 @@ describe("consumeDeepAgentStream — what each event becomes", () => {
     // 1,000 in at $1/M + 100 out at $5/M.
     expect(deltas[0].estimatedCostUsd).toBeCloseTo(0.0015, 10);
     expect(deltas[1].estimatedCostUsd).toBeCloseTo(0.003, 10);
+  });
+
+  it("prices each call at the model that made it, a summary's included, and names the turn's model on every delta (#1121)", async () => {
+    const h = harness({ modelByRun: { "run-1": PRICING.model, "run-sub": HELPER_PRICING.model } });
+    const usage = { input_tokens: 1_000, output_tokens: 100 };
+    await h.run(
+      scriptedRun([
+        ...textTurn("run-1", "one", usage),
+        ...textTurn("run-sub", "from the sub-agent", usage),
+        makeProtocolEvent("custom", { name: CONTEXT_COMPACTED_EVENT, model: HELPER_PRICING.model, usage }),
+        ...textTurn("run-unrecorded", "two", usage),
+      ]),
+    );
+
+    const deltas = h.sink.usageDeltas;
+    // 1,000 in and 100 out: $0.0015 at $1 and $5 per million, $0.015 at $10 and $50.
+    expect(deltas.map((delta) => delta.estimatedCostUsd?.toFixed(6))).toEqual(["0.001500", "0.015000", "0.015000", "0.001500"]);
+    expect(deltas.map((delta) => delta.model)).toEqual([PRICING.model, PRICING.model, PRICING.model, PRICING.model]);
   });
 
   it("requests a persist on the shared cadence rule — a tool start forces one — and clears the force flag", async () => {

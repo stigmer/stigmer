@@ -23,9 +23,10 @@
  * became the one place a turn is stopped.
  *
  * wrapModelCall — after the model answers, reads `usage_metadata` off its
- *   response, prices the call at the parent's rates (a sub-agent on its own
- *   model is priced the same way the enforcement prices it; per-sub-agent
- *   pricing is #1121), and accumulates the running total. The price is
+ *   response, prices the call at the rates of the model that made it (the
+ *   request's own, so a sub-agent on its own model is priced at that model's,
+ *   as the enforcement prices it, stigmer#1121), and accumulates the running
+ *   total. The price is
  *   `computeTurnCost`'s, the one pricer the cap's estimate uses, over the
  *   same disjoint buckets `turn-stream.ts` reports: so the warning and the
  *   cap read one formula, a long prompt's step included (stigmer#3131).
@@ -65,6 +66,7 @@
 import { AIMessage } from "@langchain/core/messages";
 import type { StigmerMiddleware, CostAdvisoryConfig, ModelCallRequest } from "./types.js";
 import { withAdvisories } from "./advisory-message.js";
+import { chatModelFacts } from "../shared/model-facts.js";
 import { computeTurnCost } from "../shared/model-pricing.js";
 
 const DEFAULT_WARNING_PCT = 80;
@@ -101,7 +103,7 @@ function extractUsage(response: AIMessage): {
 }
 
 export function createCostAdvisoryMiddleware(config: CostAdvisoryConfig): CostAdvisoryMiddleware {
-  const { maxCostUsd, pricing } = config;
+  const { maxCostUsd, pricingOf } = config;
   const warningPct = config.warningPct ?? DEFAULT_WARNING_PCT;
 
   if (maxCostUsd <= 0) throw new Error(`maxCostUsd must be positive, got ${maxCostUsd}`);
@@ -126,14 +128,14 @@ export function createCostAdvisoryMiddleware(config: CostAdvisoryConfig): CostAd
     );
   }
 
-  /** Prices one model response into the running total; marks the run crossed when this call takes it past the threshold. */
-  function priceResponse(response: unknown): void {
+  /** Prices one response of `model` into the running total; marks the run crossed when this call takes it past the threshold. */
+  function priceResponse(response: unknown, model: unknown): void {
     if (!AIMessage.isInstance(response)) return;
 
     const { input, output, cacheWrite, cacheRead } = extractUsage(response);
     if (input + cacheWrite + cacheRead === 0 && output === 0) return;
 
-    runningCost += computeTurnCost(pricing, input, output, cacheWrite, cacheRead);
+    runningCost += computeTurnCost(pricingOf(chatModelFacts(model)?.requestModel), input, output, cacheWrite, cacheRead);
     modelCallCount++;
 
     const warningThreshold = maxCostUsd * warningPct / 100;
@@ -159,7 +161,7 @@ export function createCostAdvisoryMiddleware(config: CostAdvisoryConfig): CostAd
         const advise = crossed && !told;
         if (advise) told = true;
         const response = await handler(withAdvisories(request, advise ? [createWarningText()] : []));
-        priceResponse(response);
+        priceResponse(response, request.model);
         return response;
       },
       reset() {
