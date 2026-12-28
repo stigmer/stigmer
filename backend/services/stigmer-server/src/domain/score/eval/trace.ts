@@ -68,12 +68,14 @@
  * Proven by __tests__/trace.test.ts, over a Stigmer and a Claude transcript,
  * and ../__tests__/transcript-from-events.test.ts.
  */
+import { posix } from "node:path";
+
 import type { JsonObject, JsonValue } from "@bufbuild/protobuf";
 
 import { claudeNameOf } from "@stigmer/tool-vocabulary";
 import type { ToolEngine } from "@stigmer/tool-vocabulary";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
-import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { FileChangeKind, FileReviewBlockReason } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { CapturedFileChange } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import type { EvalFile } from "@stigmer/apis/ai/stigmer/agentic/run/v1/eval_case_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -343,7 +345,8 @@ function skillReadOf(path: string, deps: EvalTraceDeps): string | undefined {
   return byDigest === undefined ? `${deps.pluginName}:${own}` : own;
 }
 
-function pathArgumentOf(args: JsonObject): string | undefined {
+/** The path a file tool's call names, whichever argument carries it; undefined when none does. */
+export function pathArgumentOf(args: JsonObject): string | undefined {
   for (const key of PATH_ARGUMENTS) {
     const value = args[key];
     if (typeof value === "string" && value !== "") {
@@ -388,6 +391,25 @@ async function filesOf(run: Run, deps: EvalTraceDeps): Promise<EvalFiles> {
     contents.set(path, await contentOf(changes, path, deps, reported.get(path)));
   }
   return { kind: "recorded", created: [...created], contents };
+}
+
+/**
+ * The files `run` changed and left in its workspace, normalised, by its file
+ * record; undefined when it kept none, as for {@link filesOf}. A file it
+ * changed counts as one it created: a try starts without it. One whose bytes
+ * the runner withheld as a secret does not, since a try's write of it may be
+ * refused and is not recorded as created.
+ */
+export function filesLeftBy(run: Run): ReadonlySet<string> | undefined {
+  const sets = run.status?.fileChanges ?? [];
+  if (sets.length === 0) return undefined;
+  const left = new Set<string>();
+  for (const change of sets.flatMap((set) => set.changes)) {
+    left.delete(posix.normalize(change.pathBefore));
+    if (change.pathAfter === "" || change.blockedReason === FileReviewBlockReason.SECRET_WITHHELD) continue;
+    left.add(posix.normalize(change.pathAfter));
+  }
+  return left;
 }
 
 /** One path's content after the run: its last change, read back when offloaded. */
