@@ -87,6 +87,7 @@ import { agentRefOf, makeAgent, makeAgentRef } from "../support/agents";
 import {
   AGENT_EXECUTION_API_VERSION,
   AGENT_EXECUTION_KIND,
+  ONE_PIXEL_PNG_BASE64,
   awaitPhase,
   awaitTerminal,
   makeAgentExecution,
@@ -1260,12 +1261,8 @@ describe("Run conformance — a message's Files (#285)", () => {
     const { org } = await target.provisionTenancy();
     const agent = await provisionAgent(org, uniqueName("agent-vision"));
 
-    // A real (sniffable) PNG: correct magic bytes, arbitrary payload.
     const filename = "photo-vision.png";
-    const pngBytes = Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      Buffer.alloc(120, 0xab),
-    ]);
+    const pngBytes = Buffer.from(ONE_PIXEL_PNG_BASE64, "base64");
     const image = await uploadOwnFile(org, filename, pngBytes);
 
     mock.enqueue(anthropicText("I can see the image."));

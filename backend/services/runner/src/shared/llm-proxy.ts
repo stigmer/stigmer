@@ -54,12 +54,19 @@ export interface LlmProviderRow {
    * (`execute-deep-agent/image-ref-middleware.ts`).
    */
   readonly imagesInToolResults: boolean;
+  /**
+   * Whether the provider refuses the whole request for an image over 8,000
+   * pixels a side (`attachment-vision.ts` `MAX_IMAGE_SIDE_PIXELS`), as
+   * Anthropic does. OpenAI's limit is on the whole image, about 30 million
+   * pixels, and Google states none.
+   */
+  readonly refusesLongImages: boolean;
 }
 
 export const LLM_PROVIDERS: Readonly<Record<LlmProvider, LlmProviderRow>> = Object.freeze({
-  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY", imagesInToolResults: true },
-  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY", imagesInToolResults: false },
-  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY", imagesInToolResults: false },
+  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY", imagesInToolResults: true, refusesLongImages: true },
+  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY", imagesInToolResults: false, refusesLongImages: false },
+  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY", imagesInToolResults: false, refusesLongImages: false },
 });
 
 const PROVIDER_NAMES = Object.keys(LLM_PROVIDERS) as LlmProvider[];

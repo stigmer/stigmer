@@ -305,6 +305,31 @@ describe("VisionBudget — model vision capability gate", () => {
   });
 });
 
+describe("VisionBudget — an image too long for the model's provider", () => {
+  const page = (width: number, height: number): Buffer => pngFixture(64, { width, height });
+
+  it("accepts a side of exactly the limit and degrades one pixel over it, which costs the budget nothing", () => {
+    const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { refusesLongImages: true, maxImages: 1 });
+    for (const long of [page(8001, 1), page(1, 8001)]) {
+      expect(budget.offer("file_test", "page.png", "image/png", long)).toEqual({ kind: "degraded", reason: "too_long" });
+    }
+    expect(budget.offer("file_test", "page.png", "image/png", page(8000, 8000)).kind).toBe("accepted");
+  });
+
+  it("degrades one that states no size it can read, which could be too long", () => {
+    const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { refusesLongImages: true });
+    const cutShort = page(1280, 720).subarray(0, 20);
+    expect(budget.offer("file_test", "page.png", "image/png", cutShort)).toEqual({ kind: "degraded", reason: "type_mismatch" });
+  });
+
+  it("accepts any size where the provider refuses none, or the engine makes a large image smaller itself", () => {
+    const resizing: VisionProfile = { ...DEEP_AGENT_VISION_PROFILE, resizesImages: true };
+    for (const budget of [new VisionBudget(DEEP_AGENT_VISION_PROFILE), new VisionBudget(resizing, { refusesLongImages: true })]) {
+      expect(budget.offer("file_test", "page.png", "image/png", page(1280, 9000)).kind).toBe("accepted");
+    }
+  });
+});
+
 describe("VisionBudget — size and count budgets", () => {
   it("accepts exactly at the per-image cap and degrades one byte over it", () => {
     const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, {
@@ -496,12 +521,14 @@ describe("visionDisclosureLines", () => {
       [],
       [
         { path: ".stigmer/inputs/big.png", reason: "too_large" },
+        { path: ".stigmer/inputs/page.png", reason: "too_long" },
         { path: ".stigmer/inputs/pic.webp", reason: "unsupported_format" },
         { path: ".stigmer/inputs/broken.jpg", reason: "type_mismatch" },
       ],
     );
     expect(lines[0]).toBe(
       "NOT VIEWABLE INLINE: `.stigmer/inputs/big.png` (too large), " +
+        "`.stigmer/inputs/page.png` (over 8000 pixels a side), " +
         "`.stigmer/inputs/pic.webp` (unsupported format), " +
         "`.stigmer/inputs/broken.jpg` (unreadable image format).",
     );
