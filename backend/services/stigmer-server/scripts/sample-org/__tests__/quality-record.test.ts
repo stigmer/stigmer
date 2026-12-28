@@ -1,8 +1,8 @@
 // The ported quality record against the approved design's own sums: for
 // every Quality state, the window's tally, each version's tally, the looks,
 // the cases and their last results, and the judge, as the design's script
-// computes them (read once from the approved page, version 1797852704-c883,
-// into __fixtures__/page-sums.json). A port that drifts from the drawing
+// computes them (read once from the approved page, whose hash the fixture
+// keeps, into __fixtures__/page-sums.json). A port that drifts from the drawing
 // fails here before any row is written.
 // Domain: development tool (the sample organization).
 import { readFileSync } from "node:fs";
