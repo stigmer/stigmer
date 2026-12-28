@@ -108,6 +108,7 @@ export type QualityState =
   | "failjudge"
   | "failresults"
   | "unjudged"
+  | "keyless"
   | "toomany";
 
 /** Who is looking: a person who may edit the agent, one who may only read it, or a guest from Globex, where Acme shared it. */
@@ -462,8 +463,8 @@ interface Ran {
   readonly r: Readonly<Record<string, Result>>;
   /** The cases it was asked to run, when some didn't finish. */
   readonly asked?: readonly string[];
-  /** Cases that ran and weren't graded on any try, with the reason each try gave. */
-  readonly unjudged?: Readonly<Record<string, string>>;
+  /** Cases that ran and weren't graded on any try, with the reason all three gave, or each try's own. */
+  readonly unjudged?: Readonly<Record<string, string | readonly [string, string, string]>>;
 }
 
 const RAN: readonly Ran[] = [
@@ -495,7 +496,7 @@ const RAN: readonly Ran[] = [
     at: "2026-07-10 11:15",
     cost: 0.58,
     plugin: "ledger-tools",
-    r: { "vendor-lookup-typo": [3, 3], "reconcile-bank-feed": [1, 3, "proposed the entries and asked first, instead of posting them"] },
+    r: { "vendor-lookup-typo": [3, 3], "reconcile-bank-feed": [1, 3, "never used post_adjustment, which it must use"] },
   },
   {
     id: "r2",
@@ -843,8 +844,10 @@ function worldOf(state: QualityState): QWorld {
           ...RAN,
         ],
       };
+    case "keyless":
+      return w;
     case "unjudged":
-      // Version 8's run with the judge's answer unread on four cases: two were graded, four weren't.
+      // Version 8's run with the judge's answer unread on four cases: two were graded and passed, four weren't.
       return {
         ...w,
         versions: "fixed",
@@ -857,11 +860,11 @@ function worldOf(state: QualityState): QWorld {
             v: 8,
             at: "2026-07-20 10:40",
             cost: 1.94,
-            r: { "wrong-invoice-date": [3, 3], "posted-without-asking": [0, 3, "used post_adjustment at step 3, where it must not be used"] },
+            r: { "wrong-invoice-date": [3, 3], "posted-without-asking": [3, 3] },
             unjudged: {
               "never-wrote-the-report": "the judge's answer couldn't be read",
               "rent-over-budget": "the judge's answer couldn't be read",
-              "late-invoice": "the judge's answer couldn't be read",
+              "late-invoice": ["the judge's answer couldn't be read", "the judge's answer couldn't be read", "the try couldn't start"],
               "two-currencies": "the judge's answer couldn't be read",
             },
           },
@@ -1209,8 +1212,13 @@ function caseOf(name: string, result: Result | undefined, part: number | undefin
   });
 }
 
-/** A case that ran three tries and none was graded: each try says why, as the server writes it. */
-function unjudgedCaseOf(name: string, why: string): EvalRunCase {
+/**
+ * A case that ran three tries and none was graded: each try says why, as
+ * the server writes it. A try that couldn't start has no conversation.
+ */
+function unjudgedCaseOf(name: string, why: string | readonly [string, string, string]): EvalRunCase {
+  const whyOf = (i: number) => (typeof why === "string" ? why : why[i]!);
+  const started = (i: number) => !/couldn't start/.test(whyOf(i));
   return create(EvalRunCaseSchema, {
     caseName: name,
     path: name,
@@ -1222,16 +1230,27 @@ function unjudgedCaseOf(name: string, why: string): EvalRunCase {
           perfectRuns: 0,
           tries: Array.from({ length: 3 }, (_, i) => ({
             index: i + 1,
-            runId: `run_try_${name}_${i + 1}`,
-            sessionId: `ses_try_${name}_${i + 1}`,
+            runId: started(i) ? `run_try_${name}_${i + 1}` : "",
+            sessionId: started(i) ? `ses_try_${name}_${i + 1}` : "",
             state: EvalRunTryState.not_graded,
-            notGradedReason: why,
+            notGradedReason: whyOf(i),
             costUsd: 0.1,
           })),
         },
       },
     ],
   });
+}
+
+/** The agent with nothing a run needs a key or a sign-in for. */
+function keylessOf(agent: Agent): Agent {
+  const copy = clone(AgentSchema, agent);
+  if (copy.spec !== undefined) {
+    copy.spec.env = {};
+    copy.spec.mcpServers = [];
+    copy.spec.subagents = [];
+  }
+  return copy;
 }
 
 /** Ada Lovelace, who starts every eval run. */
@@ -1398,7 +1417,8 @@ export function agentQualityScene(state: QualityState, viewer: QualityViewer = "
   const seen: QualityViewer = viewer === "public" ? "guest" : viewer;
   const w: QWorld = seen === "guest" ? { ...base, ...GUEST_WORLD, v: 7 } : base;
   const versions = versionsOf(w);
-  const agent = versions.agent;
+  // An agent that needs no key: no settings, no servers, no subagents, so Run evals keeps Keys under More options.
+  const agent = state === "keyless" ? keylessOf(versions.agent) : versions.agent;
   const agentId = agent.metadata?.id ?? "";
   const org = ORGANIZATION.metadata?.slug ?? "";
   const slug = agent.metadata?.slug ?? "";

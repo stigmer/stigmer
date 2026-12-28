@@ -18,7 +18,8 @@
  * options, one row each (Model, A plugin, Only some, Tries each, Stops at,
  * At once, Extra tools), a row's own field opening under it when asked.
  * Keys, the shared vaults the run reads (never My vault, which an eval run
- * can't read), sits above More options whenever the agent's runs need a
+ * can't read) as a list to tick, each saying what it holds of what the
+ * agent needs and numbered in the order it is read, sits above More options whenever the agent's runs need a
  * key or a sign-in, with what no picked vault holds named before Run is
  * pressed and Run held until it is held; for an agent that needs none it
  * is one more row under More options.
@@ -57,8 +58,8 @@ import { EvalModelsField, HINT_CLASS, LABEL_CLASS, NumberField } from "./EvalFor
 import { useStartEvalRun } from "./useStartEvalRun.js";
 import { caseTitleOf } from "../agent/quality/case-words.js";
 import type { ResourceRef } from "@stigmer/client";
-import { VaultPicker } from "../vault/VaultPicker.js";
-import { keysListWords, missingKeysWords, useEvalRunKeys } from "./useEvalRunKeys.js";
+import { RunEvalsVaults } from "./RunEvalsVaults.js";
+import { heldWordsOf, keysListWords, missingKeysWords, useEvalRunKeys } from "./useEvalRunKeys.js";
 import { useKnownOrgs } from "../organization/OrgProvider.js";
 
 /** The most of the organization's plugins the compare picker lists. */
@@ -398,7 +399,7 @@ export function RunEvalsForm({
   const errorLine = error !== null ? <FieldError>{error.message}</FieldError> : null;
   const keysPicker =
     agentRef !== null ? (
-      <VaultPicker org={subject.org} value={[...vaults]} onChange={setVaults} disabled={isStarting} />
+      <RunEvalsVaults org={subject.org} value={vaults} onChange={setVaults} heldOf={(vault) => heldWordsOf(vault, keys.needs)} disabled={isStarting} />
     ) : null;
   // Said before Run is pressed, the conversation's own rule: what no picked vault holds, or that every key is held.
   const keysLine = keysOwed ? (
@@ -406,7 +407,7 @@ export function RunEvalsForm({
       {missingKeysWords(keys.missing)}
     </p>
   ) : keys.declares && vaults.length > 0 ? (
-    <p role="status" className="stg:m-0 stg:text-sm">
+    <p role="status" className="stg:m-0 stg:text-sm stg:font-medium">
       Every key it needs is in a vault you picked.
     </p>
   ) : null;

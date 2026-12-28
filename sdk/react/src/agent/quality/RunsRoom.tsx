@@ -403,10 +403,12 @@ function RunRow({ run, ownNow, onOpen }: { readonly run: EvalRun; readonly ownNo
   // Cases that ran and weren't graded are said apart, never counted as failed or "none ran".
   const unscored = going ? 0 : casesNotGradedIn(run);
   const notGraded = unscored > 0 ? `${plural(unscored, "case")} not graded` : "";
+  // Counted against every case that ran, graded or not: "2 of 6", with "4 cases not graded" beside it.
+  const ranCases = (aggregates?.casesTotal ?? 0) + unscored;
   const count = going
     ? `${ofWords(run.status?.triesFinished ?? 0, run.status?.triesTotal ?? 0)} tries`
-    : (aggregates?.casesTotal ?? 0) > 0
-      ? ofWords(aggregates?.casesPassed ?? 0, aggregates?.casesTotal ?? 0)
+    : ranCases > 0
+      ? ofWords(aggregates?.casesPassed ?? 0, ranCases)
       : "none ran";
   return (
     <li className="stg:border-t stg:border-border stg:first:border-t-0">

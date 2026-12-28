@@ -204,6 +204,8 @@ describe("a run whose cases weren't graded", () => {
     const marked = screen.getAllByRole("button").find((row) => (row.textContent ?? "").includes("1 case not graded"));
     expect(marked?.querySelector(".lucide-triangle-alert")).not.toBeNull();
     expect(marked?.querySelector(".lucide-x")).toBeNull();
+    // Counted against every case that ran, the one not graded among them.
+    expect(marked?.textContent).toContain("1 of 2");
   });
 });
 

@@ -205,7 +205,7 @@ async function growWhole(page: Page, size: { readonly width: number; readonly he
   throw new Error(`still scrolling after ${GROW_ROUNDS} rounds of growing to ${height}px`);
 }
 
-/** Performs one act as a reader would: presses a control by its role and name, types into a field by its label, or chooses a select's option by its words. */
+/** Performs one act as a reader would: presses a control by its role and name, or types into a field by its label. */
 async function perform(page: Page, act: Act): Promise<void> {
   if (typeof act === "string") await page.getByRole("button", { name: act }).click();
   else if ("press" in act) {
@@ -215,7 +215,6 @@ async function perform(page: Page, act: Act): Promise<void> {
   else if ("see" in act) await page.getByText(act.see).first().waitFor({ state: "visible" });
   else if ("gone" in act) await page.getByText(act.gone, { exact: true }).first().waitFor({ state: "detached" });
   else if ("hover" in act) await page.getByRole(act.role, { name: act.hover }).last().hover();
-  else if ("choose" in act) await page.getByLabel(act.in, { exact: true }).selectOption({ label: act.choose });
   else if (act.whole === true) {
     // Everything selected by the editor's own select-all, then replaced as typed.
     await page.getByLabel(act.fill, { exact: act.exact }).click();

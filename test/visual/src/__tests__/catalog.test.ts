@@ -78,9 +78,7 @@ function blankActs(scenes: readonly Scene[]): string[] {
             ? act.gone.trim() === ""
             : "hover" in act
             ? act.hover.trim() === ""
-            : "choose" in act
-              ? act.choose.trim() === "" || act.in.trim() === ""
-              : act.fill.trim() === "" || act.with.trim() === "";
+            : act.fill.trim() === "" || act.with.trim() === "";
   return scenes.flatMap((scene) =>
     [scene.opens ?? []].flat().flatMap((act, index) => (blank(act) ? [`${scene.id} act ${index + 1}`] : [])),
   );

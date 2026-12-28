@@ -17,7 +17,20 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ResourceRef } from "@stigmer/client";
+import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { useAgentSetup, type AgentSetupState } from "../agent/useAgentSetup.js";
+import { vaultLoginServes } from "../vault/address.js";
+
+/** One thing the agent's runs read from a vault: a key by its name, or a sign-in to a server. */
+export interface EvalRunKeyNeed {
+  /** How it is said: the key's name, or "a sign-in to <server>". */
+  readonly words: string;
+  /** The key's name, for a key. */
+  readonly key?: string;
+  /** The server, for a sign-in. */
+  readonly server?: McpServerEntry;
+}
 
 /** {@link useEvalRunKeys}'s answer. */
 export interface EvalRunKeys {
@@ -25,22 +38,41 @@ export interface EvalRunKeys {
   readonly declares: boolean;
   /** What no picked vault holds yet: key names, and "a sign-in to <server>"; empty when nothing is owed. */
   readonly missing: readonly string[];
+  /** Everything the agent's runs read from a vault, judged with none picked: what each vault's row says it holds of. */
+  readonly needs: readonly EvalRunKeyNeed[];
   /** Whether the answer is still being worked out (the agent and the vaults read). */
   readonly judging: boolean;
 }
 
 /** What a setup state owes, or `undefined` while it isn't judged yet. */
-export function owedBy(state: AgentSetupState): { readonly declares: boolean; readonly missing: readonly string[] } | undefined {
+export function owedBy(
+  state: AgentSetupState,
+): { readonly declares: boolean; readonly missing: readonly string[]; readonly owed: readonly EvalRunKeyNeed[] } | undefined {
   if (state.status === "needsEnvVars" || state.status === "submitting") {
-    const missing = [
-      ...state.missingVariables.filter((variable) => variable.optional !== true).map((variable) => variable.key),
-      ...state.pendingSignIns.map((signIn) => `a sign-in to ${signIn.name}`),
+    const owed: EvalRunKeyNeed[] = [
+      ...state.missingVariables.filter((variable) => variable.optional !== true).map((variable) => ({ words: variable.key, key: variable.key })),
+      ...state.pendingSignIns.map((signIn) => ({ words: `a sign-in to ${signIn.name}`, server: signIn.server })),
     ];
-    return { declares: missing.length > 0, missing };
+    return { declares: owed.length > 0, missing: owed.map((need) => need.words), owed };
   }
   // "saved": the picked vaults hold what it declares; "direct": it needs nothing of them.
-  if (state.status === "ready") return { declares: state.resolution.mode === "saved", missing: [] };
+  if (state.status === "ready") return { declares: state.resolution.mode === "saved", missing: [], owed: [] };
   return undefined;
+}
+
+/**
+ * What one vault holds of what the agent's runs need, as its row says it:
+ * "Holds LEDGER_API_TOKEN and a sign-in to ledger", "Holds no key this
+ * agent needs", or nothing when the agent needs none.
+ */
+export function heldWordsOf(vault: Vault, needs: readonly EvalRunKeyNeed[]): string {
+  if (needs.length === 0) return "";
+  const secrets = vault.spec?.secrets ?? {};
+  const connections = vault.spec?.connections ?? {};
+  const held = needs.filter((need) =>
+    need.key !== undefined ? Object.hasOwn(secrets, need.key) : vaultLoginServes(connections, need.server),
+  );
+  return held.length === 0 ? "Holds no key this agent needs" : `Holds ${keysListWords(held.map((need) => need.words))}`;
 }
 
 /**
@@ -64,7 +96,18 @@ export function useEvalRunKeys(agent: ResourceRef | null, vaults: readonly Resou
     resolveAgent({ org, slug }).catch(() => undefined);
   }, [org, slug, resolveAgent]);
 
-  const owed = agent === null ? { declares: false, missing: [] } : owedBy(setup.state);
+  const owed = agent === null ? { declares: false, missing: [], owed: [] } : owedBy(setup.state);
+  // What it needs with no vault picked is everything it needs; the form opens with none,
+  // so the first answer judged with none is kept for the rows' "Holds".
+  const [needs, setNeeds] = useState<readonly EvalRunKeyNeed[]>([]);
+  const owedNow = owed?.owed;
+  // The words name each need, so the list is kept again only when what it says changes.
+  const owedKey = owedNow === undefined || vaults.length > 0 ? null : owedNow.map((need) => need.words).join("\n");
+  const owedRef = useRef(owedNow);
+  owedRef.current = owedNow;
+  useEffect(() => {
+    if (owedKey !== null && owedRef.current !== undefined) setNeeds(owedRef.current);
+  }, [owedKey]);
   // Once known, whether it declares keys holds while a new vault pick is judged,
   // so the row doesn't fold away and back.
   const [declared, setDeclared] = useState(false);
@@ -75,6 +118,7 @@ export function useEvalRunKeys(agent: ResourceRef | null, vaults: readonly Resou
   return {
     declares: declaresNow ?? declared,
     missing: owed?.missing ?? [],
+    needs,
     judging: owed === undefined && setup.state.status === "resolving" && setup.state.error === null,
   };
 }

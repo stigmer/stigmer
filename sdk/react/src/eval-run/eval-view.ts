@@ -875,7 +875,7 @@ function caseLineOf(
  * with its count ("the judge's answer couldn't be read (2 tries); the try
  * couldn't start (1 try)").
  */
-function notGradedLineOf(tries: readonly EvalRunTry[]): EvalCaseLine {
+export function notGradedLineOf(tries: readonly EvalRunTry[]): EvalCaseLine {
   const reasons = tries.map((attempt) => attempt.notGradedReason.trim().replace(/\.$/, "")).filter((text) => text !== "");
   const counted = new Map<string, number>();
   for (const reason of reasons) counted.set(reason, (counted.get(reason) ?? 0) + 1);

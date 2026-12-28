@@ -57,17 +57,22 @@ vi.mock("../useEvalRunKeys.js", async (original) => ({
   useEvalRunKeys: (agent: unknown, vaults: readonly unknown[]) => ({
     declares: agent !== null && keysNeed.declares,
     missing: agent !== null && keysNeed.key !== "" && vaults.length === 0 ? [keysNeed.key] : [],
+    needs: agent !== null && keysNeed.key !== "" ? [{ words: keysNeed.key, key: keysNeed.key }] : [],
     judging: false,
   }),
 }));
 
-// The vaults picker: one button picking the vault that holds the key.
-vi.mock("../../vault/VaultPicker.js", () => ({
-  VaultPicker: ({ onChange }: { readonly onChange: (refs: { org: string; slug: string }[]) => void }) => (
-    <button type="button" onClick={() => onChange([{ org: "org_acme", slug: "ledger-keys" }])}>
-      Pick ledger-keys
-    </button>
-  ),
+// The organization's vaults: two shared ones, one holding the key, and the person's own, never offered.
+vi.mock("../../vault/useVaultList.js", async (original) => ({
+  ...(await original<typeof import("../../vault/useVaultList.js")>()),
+  useVaultList: () => ({
+    vaults: [
+      { metadata: { slug: "ledger-keys", name: "ledger-keys" }, spec: { owner: { case: "organization" }, secrets: { LEDGER_API_TOKEN: {} }, connections: {} } },
+      { metadata: { slug: "month-end", name: "month-end" }, spec: { owner: { case: "organization" }, secrets: {}, connections: {} } },
+      { metadata: { slug: "my-vault", name: "" }, spec: { owner: { case: "person" }, secrets: { LEDGER_API_TOKEN: {} }, connections: {} } },
+    ],
+    isLoading: false,
+  }),
 }));
 
 afterEach(() => {
@@ -325,7 +330,17 @@ describe("RunEvalsForm in a pop-up", () => {
     expect((screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/The agent's connections use the keys you pick; tools a case stands in for touch nothing\./)).toBeDefined();
     expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBe("Pick a vault that holds LEDGER_API_TOKEN first.");
-    fireEvent.click(within(keys).getByRole("button", { name: "Pick ledger-keys" }));
+    // The shared vaults to tick, each saying what it holds of what the agent needs; My vault isn't one.
+    const vaults = within(keys).getByRole("group", { name: "Vaults" });
+    expect(within(vaults).getAllByRole("checkbox")).toHaveLength(2);
+    expect(within(vaults).getByText("Holds LEDGER_API_TOKEN")).toBeDefined();
+    expect(within(vaults).getByText("Holds no key this agent needs")).toBeDefined();
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /month-end/ }));
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /ledger-keys/ }));
+    // Ticked in order, read in order: numbered once more than one is.
+    expect(within(vaults).getByLabelText("read second").textContent).toBe("2");
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /month-end/ }));
+    expect(within(vaults).queryByLabelText(/^read /)).toBeNull();
     expect(within(keys).getByRole("status").textContent).toBe("Every key it needs is in a vault you picked.");
     expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Run 2" }));

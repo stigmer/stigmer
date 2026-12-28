@@ -231,6 +231,10 @@ export type SceneId =
   | "agent-quality-failed-results"
   | "agent-quality-not-graded"
   | "agent-quality-not-graded-cases"
+  | "agent-quality-not-graded-runs"
+  | "agent-quality-not-graded-run"
+  | "agent-quality-not-graded-case"
+  | "agent-quality-run-no-keys"
   | "agent-quality-too-many"
   | "agent-quality-make"
   | "agent-quality-make-thumbs"
@@ -459,9 +463,6 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  *   name, and leaves it there for the picture and the audit: a part shown
  *   only while it is hovered (the row of actions under an answer). Only a
  *   scene's last act hovers, since any act after it moves the pointer.
- * - `{ choose, in }` picks the option worded `choose` in the select whose
- *   label is exactly `in`: a native list the page draws closed, so it has
- *   no option to press (Run evals' Add vault).
  *
  * A name matches as a part of the control's or label's, as Playwright's
  * locators do (a label that wraps its hint names the field with both),
@@ -477,8 +478,7 @@ export type Act =
   | { readonly fill: string; readonly with: string; readonly exact?: boolean; readonly whole?: boolean }
   | { readonly see: string }
   | { readonly gone: string }
-  | { readonly hover: string; readonly role: AriaRole }
-  | { readonly choose: string; readonly in: string };
+  | { readonly hover: string; readonly role: AriaRole };
 
 /** One scene and how it is pictured. */
 export interface Scene {
@@ -2671,8 +2671,26 @@ const LISTED: readonly Scene[] = [
   {
     id: "agent-quality-not-graded-cases",
     title: "Agent page, Quality, Cases: a case not graded on version 8, and why",
-    widths: ["desktop"],
+    widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-runs",
+    title: "Agent page, Quality, Runs: version 8's run says four cases weren't graded, with a warning, not a cross",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-run",
+    title: "Agent page, Quality, version 8's eval run opened: four cases not graded on all three tries, and why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Runs", role: "button", first: true }, { press: "All 6 of its own cases", role: "button", first: true }],
+  },
+  {
+    id: "agent-quality-not-graded-case",
+    title: "Agent page, Quality, the case late-invoice opened: each try not graded, and why",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Late invoice", role: "button" }],
   },
   {
     id: "agent-quality-failed-judge",
@@ -2714,18 +2732,25 @@ const LISTED: readonly Scene[] = [
     id: "agent-quality-run",
     title: "Agent page, Quality, Run evals: whose cases run, on which version",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Cases", role: "button", first: true }, { press: "Run evals", role: "button", first: true }],
-  },
-  {
-    id: "agent-quality-run-keys",
-    title: "Agent page, Quality, Run evals, with a vault that holds its keys: Run is offered",
-    widths: ["desktop"],
     opens: [
       { press: "Quality", role: "tab" },
       { press: "Cases", role: "button", first: true },
       { press: "Run evals", role: "button", first: true },
-      { choose: "finance-team", in: "Add vault" },
+      // Scrolled to More options: Keys whole above the pop-up's foot, as a person reading on reaches it.
+      { hover: "More options", role: "button" },
+    ],
+  },
+  {
+    id: "agent-quality-run-keys",
+    title: "Agent page, Quality, Run evals, with a vault that holds its keys: Run is offered",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      { press: "finance-team", role: "checkbox" },
       { see: "Every key it needs is in a vault you picked." },
+      { hover: "More options", role: "button" },
     ],
   },
   {
@@ -3106,6 +3131,20 @@ const LISTED: readonly Scene[] = [
       { press: EVALS_EXAMPLE.casesLabel, role: "button", first: true },
       { press: EVALS_EXAMPLE.runLabel, role: "button", first: true },
       { see: EVALS_EXAMPLE.whichLabel },
+    ],
+  },
+  {
+    id: "agent-quality-run-no-keys",
+    title: "Agent page, Quality: Run evals for an agent that needs no key, More options open, Keys a row among them",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Quality", role: "tab" },
+      { press: "Cases", role: "button", first: true },
+      { press: "Run evals", role: "button", first: true },
+      { press: "More options", role: "button" },
+      { see: "This agent needs no key." },
+      // Scrolled to the last row, as Run evals, more options is: only there does the pop-up's foot cover no row.
+      { hover: "None.", role: "button" },
     ],
   },
   {
