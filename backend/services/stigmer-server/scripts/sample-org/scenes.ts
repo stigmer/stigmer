@@ -386,6 +386,11 @@ export function stackDifferencesOf(mode: SeedMode): string[] {
       : []),
     ...STACK_DIFFERENCES,
     `Eval runs cost what ${cost}'s answers cost, not the drawn amounts.`,
+    ...(mode.scripted
+      ? []
+      : [
+          "A run the drawing stops at its cost limit runs under a limit set from the scripted model's costs, so on a real model it stops after another number of tries than drawn.",
+        ]),
     ...(mode.model === null
       ? []
       : [

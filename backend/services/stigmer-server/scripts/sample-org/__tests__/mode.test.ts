@@ -91,6 +91,11 @@ describe("a seed on one model", () => {
     ).toBe(true);
     expect(dev.some((d) => d.startsWith("Every routine is held"))).toBe(true);
     expect(dev.some((d) => d.includes("lowercase"))).toBe(false);
+    expect(
+      dev.some((d) =>
+        d.startsWith("A run the drawing stops at its cost limit"),
+      ),
+    ).toBe(true);
     const local = stackDifferencesOf(RECORD_MODE);
     expect(local.some((d) => d.includes("on claude-haiku"))).toBe(false);
     expect(local.some((d) => d.startsWith("Routines are on, as drawn"))).toBe(
