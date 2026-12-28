@@ -77,9 +77,11 @@
  *     file tool: a `file_exists` check by the file's path in the workspace
  *     ({@link writtenFilesOf}), so "the file was written" never rests on
  *     what the reply says. A file a try's record of created files could not
- *     hold (one in the outputs folder, or moved or deleted later in the
- *     turn) gets none, since its check would fail every try; nor does a
- *     file a shell command made, which that record does not hold either.
+ *     hold (one in the outputs folder, or gone by the turn's end) gets
+ *     none, since its check would fail every try; nor does a file only a
+ *     shell command made. What was gone is read from the run's own file
+ *     record, or from its commands' text when it kept none (file review
+ *     was off for the conversation).
  *
  * Every way the case differs from the run is a note: an answer kept from
  * the first of several, an answer longer than the session keeps inline,
@@ -134,7 +136,7 @@ import { toolApprovalCategory } from "../run/approval/tool-category.js";
 import { sessionIdOf } from "../run/target.js";
 import { EVAL_METRIC, FEEDBACK_METRIC, JUDGE_METRIC } from "../score/constants.js";
 import { EVAL_ENGINES } from "../eval-run/matrix.js";
-import { evalTraceOf, pathArgumentOf } from "../score/eval/trace.js";
+import { evalTraceOf, filesLeftBy, pathArgumentOf } from "../score/eval/trace.js";
 import { listRunScores } from "../score/queries.js";
 import { toolUsesOf, turnOfTranscript } from "../score/turn.js";
 import { readSessionEvents } from "../session/events/run-events.js";
@@ -258,7 +260,7 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   if (input.skill !== "") {
     texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
-  const written = writtenFilesOf(toolUsesOf(turn), harness, sessionId, notes);
+  const written = writtenFilesOf(toolUsesOf(turn), filesLeftBy(run), harness, sessionId, notes);
   const checked = written.slice(0, EVAL_MAX_GRADERS - (input.skill !== "" ? 2 : 1));
   if (checked.length < written.length) {
     notes.push(`the answer wrote ${written.length} files; the case checks the first ${checked.length}, as many as a case may hold`);
@@ -634,33 +636,58 @@ const FILE_WRITE_TOOLS: ReadonlySet<string> = new Set(["write_file", "Write"]);
 /** How the Stigmer harness's file tool answers a write that failed, which the log records as a result like any other. */
 const WRITE_FAILED = /^(?:Error|Cannot write)\b/;
 
+/** A command's part that moves or deletes files, by a shell's own words or a script's (an option such as `--rm` is none). */
+const REMOVES = /(?<![-\w])(?:rm|rmdir|mv|unlink|remove|rmtree)\b|\s-delete\b|\bgit\s+clean\b/;
+
+/** One whose text does not say which files: a glob, a variable, or names found as it runs. */
+const REMOVES_UNNAMED = /[*?[$]|\s-delete\b|\bgit\s+clean\b|\bxargs\b/;
+
+/**
+ * Whether a removing command's part may take the file at `path`: it names
+ * the file or a folder that holds it, or does not say what it takes.
+ */
+function mayRemove(part: string, path: string): boolean {
+  if (REMOVES_UNNAMED.test(part) || part.includes(posix.basename(path))) return true;
+  const named = new Set(part.split(/[\s"'`(),]+/).map((word) => posix.basename(word)));
+  return path.split("/").slice(0, -1).some((folder) => named.has(folder));
+}
+
 /**
  * The files the turn wrote with a file tool and left in the workspace, by
  * their path there, each once, in the order first written: what a try that
  * does the same has on its record of created files (../score/eval/trace.ts),
  * which holds only files a file tool wrote. A write that failed is no file.
  * One that record could not hold is noted instead: written where it does
- * not look ({@link workspacePathOf}), at a path no glob can carry, or named
- * by a later command that moves or deletes. That last reading is of the
- * command's text, so it may leave out a file that is still there, never
- * check for one it saw go.
+ * not look ({@link workspacePathOf}), at a path no glob can carry, or gone
+ * by the turn's end. `left`, the run's own record, says which are gone. A
+ * run with no record has only its commands' text, of every command that may
+ * have run, a failed or stopped one included: that reading may leave out a
+ * file that is still there, and cannot see what a script it ran deletes.
  */
-function writtenFilesOf(uses: ReadonlyArray<ToolUse>, harness: Harness, sessionId: string, notes: string[]): string[] {
+function writtenFilesOf(
+  uses: ReadonlyArray<ToolUse>,
+  left: ReadonlySet<string> | undefined,
+  harness: Harness,
+  sessionId: string,
+  notes: string[],
+): string[] {
   const written = new Set<string>();
   const gone = new Set<string>();
   const unplaced = new Set<string>();
   for (const use of uses) {
-    if (use.mcpServerName !== "" || use.state !== "completed") continue;
+    if (use.mcpServerName !== "" || use.state === "denied") continue;
     if (toolApprovalCategory(use.name) === "shell") {
+      if (left !== undefined) continue;
       const command = typeof use.input["command"] === "string" ? use.input["command"] : "";
-      const removing = command.split(/[;&|\n]/).filter((part) => /\b(?:rm|mv|unlink)\b/.test(part));
+      const removing = command.split(/[;&|\n]/).filter((part) => REMOVES.test(part));
       for (const path of written) {
-        if (!removing.some((part) => part.includes(posix.basename(path)))) continue;
+        if (!removing.some((part) => mayRemove(part, path))) continue;
         written.delete(path);
         gone.add(path);
       }
       continue;
     }
+    if (use.state !== "completed") continue;
     const raw = FILE_WRITE_TOOLS.has(use.name) && !WRITE_FAILED.test(use.result?.text ?? "") ? pathArgumentOf(use.input) : undefined;
     if (raw === undefined) continue;
     const path = workspacePathOf(raw, harness, sessionId);
@@ -671,13 +698,16 @@ function writtenFilesOf(uses: ReadonlyArray<ToolUse>, harness: Harness, sessionI
     gone.delete(path);
     written.add(path);
   }
+  const unrecorded = left === undefined ? [] : [...written].filter((path) => !left.has(path));
+  for (const path of unrecorded) written.delete(path);
   const uncheckedNote = (names: ReadonlyArray<string>, why: string): void => {
     if (names.length === 0) return;
     const [were, them] = names.length === 1 ? ["was", "it"] : ["were", "them"];
     notes.push(`${names.join(", ")} ${were} ${why}, so the case does not check for ${them}`);
   };
   uncheckedNote([...unplaced], "written at a path no try records a created file at");
-  uncheckedNote([...gone], "moved or deleted later in the turn");
+  uncheckedNote(unrecorded, "not kept in the run's file record when the turn ended");
+  uncheckedNote([...gone], "named or covered by a later command that moves or deletes files");
   return [...written];
 }
 
@@ -686,15 +716,22 @@ function writtenFilesOf(uses: ReadonlyArray<ToolUse>, harness: Harness, sessionI
  * folder's, one outside it or one under `.stigmer/`, whose outputs folder
  * comes back as Files and is never recorded as created. A conversation's
  * own workspace is `<root>/sessions/<session id>` (the runner's
- * shared/workspace/session-root.ts), which this must follow; any other
- * absolute path is the workspace's own to the Stigmer harness, whose `/` is
- * its root, and cannot be placed for Claude, which names real paths.
+ * shared/workspace/session-root.ts), which this must follow. Claude names
+ * real paths, so one there is placed in it and any other absolute path
+ * cannot be; to the Stigmer harness `/` is the workspace's own root, so the
+ * same path is a folder tree inside it. A path left holding the session's
+ * id is no try's: each has a session of its own.
  */
 function workspacePathOf(raw: string, harness: Harness, sessionId: string): string | undefined {
-  const [root = "", own] = raw.split(`/sessions/${sessionId}/`, 2);
-  const inOwn = own !== undefined && !root.endsWith("/.stigmer");
-  if (!inOwn && harness === Harness.CLAUDE && raw.startsWith("/")) return undefined;
-  const path = posix.normalize((inOwn ? own : raw).replace(/^\/+/, ""));
+  const own = `/sessions/${sessionId}/`;
+  let inside = raw;
+  if (harness === Harness.CLAUDE && raw.startsWith("/")) {
+    const at = raw.indexOf(own);
+    if (at === -1 || raw.slice(0, at).endsWith("/.stigmer")) return undefined;
+    inside = raw.slice(at + own.length);
+  }
+  const path = posix.normalize(inside.replace(/^\/+/, ""));
+  if (`/${path}`.includes(own)) return undefined;
   return /^(?:\s*|\.{1,2}|\.\.\/.*|\.stigmer\/.*|.*\/)$/s.test(path) ? undefined : path;
 }
 

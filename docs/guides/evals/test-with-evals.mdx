@@ -696,7 +696,8 @@ The case holds:
   tools: a `file_exists` grader for each, by its path in the Workspace, so a try
   passes for writing the file, not for saying it did. A file the run moved or
   deleted afterwards, or saved outside the Workspace, is named beside the case
-  instead.
+  instead. With file review off, the run keeps no record of its files, so any
+  file a later command may have moved or deleted is left out the same way.
 
 ```md
 ---

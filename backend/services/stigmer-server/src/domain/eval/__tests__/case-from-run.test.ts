@@ -39,7 +39,10 @@
  *     always made. A path holding glob or YAML characters is matched as
  *     written; a write that failed is no file; a file moved or deleted
  *     since, one outside the workspace (the outputs folder included) and
- *     those past the format's graders are left out with a note;
+ *     those past the format's graders are left out with a note. What was
+ *     moved or deleted is the run's own file record's to say, whatever its
+ *     commands read like; with no record, any command that may have run and
+ *     may have taken the file leaves it out;
  *   - the conversation's files, this turn's and the earlier turns', go
  *     under `files/` once each with `context.add_dirs` (beside the history
  *     when there is one), smallest first within the budget, a repeated name
@@ -63,10 +66,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { parseTranscript } from "@stigmer/eval-runtime";
 import { inMemoryPluginFiles, readEvalFolder } from "@stigmer/plugin-package";
-import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import { RunSchema, RunStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
-import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { FileChangeKind, FileReviewBlockReason } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { CapturedFileChangeSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
+import type { FileChangeSet } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { CriterionResult, ScoreSource } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
@@ -675,12 +679,19 @@ describe("a case checks the files its answer wrote", () => {
   });
   const shell = (id: string, command: string): FixtureCall => ({ id, name: "execute", input: { command }, result: "" });
 
-  /** The case of an answer that made `calls`. */
-  async function caseOf(calls: ReadonlyArray<FixtureCall>, options: { readonly harness?: Harness; readonly skill?: string } = {}): Promise<BuiltCase> {
+  const added = (path: string) => create(CapturedFileChangeSchema, { id: path, pathAfter: path, kind: FileChangeKind.ADD });
+
+  /** The case of an answer that made `calls`, its run holding `record` as its file record (none when absent). */
+  async function caseOf(
+    calls: ReadonlyArray<FixtureCall>,
+    options: { readonly harness?: Harness; readonly skill?: string; readonly record?: FileChangeSet[] } = {},
+  ): Promise<BuiltCase> {
     await seedSession(options.harness);
+    const row = runRow("run_3", "Write the variance report.");
+    row.status = create(RunStatusSchema, { fileChanges: options.record ?? [] });
     const run = await seedRun(
-      runRow("run_3", "Write the variance report."),
-      new RunEventsBuilder("run_3").user("Write the variance report.").turnMessage("Writing.", calls).turnMessage("Done."),
+      row,
+      new RunEventsBuilder("run_3").user("Write the variance report.").turnMessage("Writing.", calls).turnMessage("Done.").runStatus("completed"),
     );
     return buildCaseFromRun(temp.store, logger, { run, caseName: "report", skill: options.skill ?? "", callerId: CALLER, ...PLAIN, passWhen: "it writes variance-report.md" });
   }
@@ -696,7 +707,7 @@ describe("a case checks the files its answer wrote", () => {
 
   /** Whether each file check of `built` passes a try that says `message` and whose file record holds `created`. */
   async function fileChecks(built: BuiltCase, message: string, created: ReadonlyArray<string>): Promise<boolean[]> {
-    const changes = created.map((path) => create(CapturedFileChangeSchema, { id: path, pathAfter: path, kind: FileChangeKind.ADD }));
+    const changes = created.map(added);
     const run = create(RunSchema, { metadata: { id: "run_try", org: ORG }, status: { fileChanges: [capturedSet("run_try:0", changes)] } });
     const trace = await evalTraceOf(
       { run, events: new RunEventsBuilder("run_try").user("Write the variance report.").turnMessage(message).build() },
@@ -788,7 +799,95 @@ describe("a case checks the files its answer wrote", () => {
       write("c6", "again.md"),
     ]);
     expect(pathsOf(built)).toEqual(["variance-report.md", "again.md"]);
-    expect(built.notes).toEqual(["draft.md, build.py were moved or deleted later in the turn, so the case does not check for them"]);
+    expect(built.notes).toEqual(["draft.md, build.py were named or covered by a later command that moves or deletes files, so the case does not check for them"]);
+  });
+
+  /** Each way a turn's own command takes a file it wrote: the file's path, and the command as the log holds it. */
+  const taken: ReadonlyArray<readonly [string, string, Partial<FixtureCall> & { readonly command: string }]> = [
+    ["a move whose command then failed", "draft.md", { command: "mv draft.md final.md && false", isError: true }],
+    ["a move whose command was stopped", "draft.md", { command: "mv draft.md final.md; sleep 900", result: undefined }],
+    ["its folder's removal", "tmp/notes.md", { command: "rm -rf ./tmp/" }],
+    ["its folder's move", "out/deep/notes.md", { command: "mv out final" }],
+    ["a glob", "draft.md", { command: "rm *.md" }],
+    ["find -delete", "draft.md", { command: "find . -name 'dr*' -delete" }],
+    ["find piped to rm", "draft.md", { command: "find . -newer start | xargs rm" }],
+    ["git clean", "draft.md", { command: "git clean -fd" }],
+    ["a script's os.remove", "draft.md", { command: `python3 -c "import os; os.remove('draft.md')"` }],
+  ];
+  const takenBy = (path: string, { command, ...extra }: (typeof taken)[number][2]): FixtureCall[] => [
+    write("c1", path),
+    { ...shell("c2", command), ...extra },
+    write("c3", "kept.md"),
+  ];
+
+  it.each(taken)("leaves out a file its run's record no longer holds: %s", async (_how, path, call) => {
+    const built = await caseOf(takenBy(path, call), { record: [capturedSet("run_3:0", [added("kept.md"), added("final.md")])] });
+    expect(pathsOf(built)).toEqual(["kept.md"]);
+    expect(built.notes).toEqual([`${path} was not kept in the run's file record when the turn ended, so the case does not check for it`]);
+  });
+
+  it.each(taken)("leaves out a file a command may have taken when its run kept no record: %s", async (_how, path, call) => {
+    const built = await caseOf(takenBy(path, call));
+    expect(pathsOf(built)).toEqual(["kept.md"]);
+    expect(built.notes).toEqual([`${path} was named or covered by a later command that moves or deletes files, so the case does not check for it`]);
+  });
+
+  it("reads the run's record and not its commands: a script's deletion is seen, and a file a command only names is checked", async () => {
+    const built = await caseOf([write("c1", "draft.md"), write("c2", "./notes/../report.md"), shell("c3", "python3 tidy.py; rm -f report.md.bak *.tmp")], {
+      record: [capturedSet("run_3:0", [added("notes/../report.md")])],
+    });
+    expect(pathsOf(built)).toEqual(["report.md"]);
+    expect(built.notes).toEqual(["draft.md was not kept in the run's file record when the turn ended, so the case does not check for it"]);
+  });
+
+  it("checks no file of a turn whose record holds no change, as one that deleted all it wrote leaves it", async () => {
+    const built = await caseOf([write("c1", "draft.md"), shell("c2", "python3 tidy.py")], { record: [capturedSet("run_3:0", [], false)] });
+    expect(pathsOf(built)).toEqual([]);
+    expect(built.notes).toEqual(["draft.md was not kept in the run's file record when the turn ended, so the case does not check for it"]);
+  });
+
+  it("counts a file the turn rewrote as left, and not one it deleted, later deleted or had withheld as a secret", async () => {
+    const change = (path: string, kind: FileChangeKind, blockedReason = FileReviewBlockReason.UNSPECIFIED) =>
+      create(CapturedFileChangeSchema, { id: path, pathBefore: path, pathAfter: kind === FileChangeKind.DELETE ? "" : path, kind, blockedReason });
+    const paths = ["rewritten.md", "deleted.md", "later.md", ".env"];
+    const built = await caseOf(paths.map((path, index) => write(`c${index}`, path)), {
+      record: [
+        capturedSet("run_3:0", [
+          change("rewritten.md", FileChangeKind.MODIFY),
+          change("deleted.md", FileChangeKind.DELETE),
+          added("later.md"),
+          change(".env", FileChangeKind.MODIFY, FileReviewBlockReason.SECRET_WITHHELD),
+        ]),
+        capturedSet("run_3:1", [change("later.md", FileChangeKind.DELETE)]),
+      ],
+    });
+    expect(pathsOf(built)).toEqual(["rewritten.md"]);
+    expect(built.notes).toEqual(["deleted.md, later.md, .env were not kept in the run's file record when the turn ended, so the case does not check for them"]);
+  });
+
+  it("still checks a file when a command that names it was denied, or takes others, and its run kept no record", async () => {
+    const built = await caseOf([
+      write("c1", "tmp/notes.md"),
+      { ...shell("c2", "rm -rf tmp/notes.md"), denied: true, result: undefined },
+      shell("c3", "rm -rf node_modules; mv tmp/scratch.txt done.txt"),
+      shell("c4", "docker run --rm -v $PWD:/work lint tmp/notes.md && ls *.md"),
+    ]);
+    expect(pathsOf(built)).toEqual(["tmp/notes.md"]);
+    expect(built.notes).toEqual([]);
+  });
+
+  it("leaves out, with a note, a path that holds the conversation's own id, which no try's workspace has", async () => {
+    const own = `/data/workspace/sessions/${SESSION}`;
+    const stigmer = await caseOf([write("c1", `${own}/report.md`), write("c2", "/data/summary.md")]);
+    expect(pathsOf(stigmer)).toEqual(["data/summary.md"]);
+    expect(stigmer.notes).toEqual(["report.md was written at a path no try records a created file at, so the case does not check for it"]);
+  });
+
+  it("does not cut a Claude path short where the conversation's folder repeats in it", async () => {
+    const own = `/data/workspace/sessions/${SESSION}`;
+    const built = await caseOf([{ ...write("c1", `${own}/copy${own}/report.md`), name: "Write" }, { ...write("c2", `${own}/report.md`), name: "Write" }], { harness: Harness.CLAUDE });
+    expect(pathsOf(built)).toEqual(["report.md"]);
+    expect(built.notes).toEqual(["report.md was written at a path no try records a created file at, so the case does not check for it"]);
   });
 
   it("checks as many files as a case may hold graders, and notes the rest", async () => {
