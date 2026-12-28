@@ -41,6 +41,12 @@ All of these hold, or it is not a starter issue:
   maintainer has not made, make the choice first or pick other work.
 - **Free**: no assignee and no open pull request naming it.
 
+For an issue in `sdk/react` or another package the gallery draws
+(`test/visual/README.md`), check whether the change moves a scene. It still fits
+if the fix itself needs only Node, because CI renders the screenshots and the
+contributor can copy them from the run's artifact; note that requirement under
+"Set up and test" (section 3).
+
 Most good candidates are open issues the team filed for itself. Their text is
 written for the team, so the starter issue is a new issue written from the old
 one's work, not a label on the old one (section 4).
@@ -93,6 +99,19 @@ command's summary line, in the issue ("Checked from a fresh clone on 15 December
 2026: about 4 minutes") and wherever the batch's work is logged. An issue whose
 walk fails is fixed or not labelled. Each issue gets its own fresh container, so
 no walk is faster for another's cache.
+
+If the issue changes `sdk/react` or another package the gallery draws, check
+whether it moves a scene. Under "Set up and test", name the screenshots that
+will change. If the site shows the scene, include its picture too. Explain both
+ways to update them:
+
+- Without Docker, download every `visual-differences-*` artifact from the failed
+  run. Check the project in each result folder. Copy the gallery's
+  `*-actual.png` files to `test/visual/tests/__screenshots__/` and the `shown`
+  project's files to `test/visual/tests/__shown__/`. Drop `-actual` from each
+  filename. A shown picture uses its name, not the scene id (for example,
+  `approval-actual.png` becomes `test/visual/tests/__shown__/approval.png`).
+- With Docker, run `make test-visual UPDATE=1` to redraw both sets.
 
 ## 4. File it
 
