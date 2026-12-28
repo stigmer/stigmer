@@ -7,7 +7,7 @@
  * model instance; the Stigmer harness's middleware reads them from the
  * request's model: the spans (`middleware/otel-spans.ts`), the two that
  * price a call at its own model's rates (`middleware/cost-advisory.ts`,
- * `middleware/compaction.ts`), and the one that shows it a tool's images
+ * `middleware/compaction.ts`), and the one that sends it the thread's images
  * (`execute-deep-agent/image-ref-middleware.ts`). So one middleware serves the
  * parent's graph and every sub-agent's, each on the model it runs, with no
  * per-stack configuration and no guess from a model's name. A module of its

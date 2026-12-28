@@ -14,7 +14,9 @@
  *  - the budget asks the registry about the model the turn's resolved
  *    settings name, or the registry's default when they name none, never
  *    the model the request asked for, and asks nothing when the message
- *    carries no image.
+ *    carries no image;
+ *  - an image too long for that model's provider is held back, and for no
+ *    other provider's, nor on an engine that makes it smaller itself.
  *
  * The registry module is doubled at its boundary: this test is about WHICH
  * model is asked and what the phase does with the answer; the budget's
@@ -46,19 +48,20 @@ vi.mock("../../shared/model-registry.js", async (importOriginal) => ({
 }));
 
 import { getDefaultModel, getModelVisionCapability } from "../../shared/model-registry.js";
-import { DEEP_AGENT_VISION_PROFILE } from "../../shared/attachment-vision.js";
+import { DEEP_AGENT_VISION_PROFILE, type VisionProfile } from "../../shared/attachment-vision.js";
 import { TimingRecorder } from "../../shared/cold-start-timing.js";
 import { getPlatformDir } from "../../shared/workspace/platform-dir.js";
 import { newTurnInputs } from "../../shared/inputs-reader.js";
 import type { StigmerClient } from "../../client/stigmer-client.js";
 import { mockStigmerClient } from "../../__test-utils__/mock-client.js";
 import { testConfig } from "../../__test-utils__/config-fixture.js";
+import { pngFixture } from "../../__test-utils__/png-fixture.js";
 import { TranscriptBuilder } from "../transcript/builder.js";
 import { mountMessageFiles, mountTurnFiles, readTurnFiles, type ResolutionDeps } from "../turn-context.js";
 import type { TurnInput } from "../types.js";
 import { TurnRowsSchema } from "../../gen/turn/ai/stigmer/runner/turn/v1/rows_pb.js";
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const PNG = pngFixture(64);
 const SESSION_ID = "ses_turn_files";
 
 const served = new Map<string, Buffer>();
@@ -157,13 +160,19 @@ function execution(opts: { readonly messageFiles?: readonly [string, string][]; 
   });
 }
 
-async function run(client: StigmerClient, session: Session, exec: Run, harness: Exclude<Harness, Harness.UNSPECIFIED> = Harness.STIGMER) {
+async function run(
+  client: StigmerClient,
+  session: Session,
+  exec: Run,
+  harness: Exclude<Harness, Harness.UNSPECIFIED> = Harness.STIGMER,
+  visionProfile: VisionProfile = DEEP_AGENT_VISION_PROFILE,
+) {
   return mountTurnFiles(deps(client), {
     execution: exec,
     session,
     sessionId: SESSION_ID,
     primaryDir: workspace,
-    capabilities: { harness, visionProfile: DEEP_AGENT_VISION_PROFILE },
+    capabilities: { harness, visionProfile },
   });
 }
 
@@ -263,6 +272,26 @@ describe("mountTurnFiles", () => {
     expect(getDefaultModel).toHaveBeenLastCalledWith("claude");
     await run(client, sessionHolding(["file_img"]), execution({ messageFiles: [["image", "file_img"]] }), Harness.STIGMER);
     expect(getDefaultModel).toHaveBeenLastCalledWith("stigmer");
+  });
+
+  it("holds back an image too long for the provider of the model the turn runs on, and for no other", async () => {
+    const page = file("file_img", "page.png", pngFixture(64, { height: 9000 }), "image/png");
+    const client = mockStigmerClient({ mountRunFiles: vi.fn().mockResolvedValue([page]) });
+    /** Why the page is not shown on `model`, or `undefined` where it is. */
+    const heldBackOn = async (model: string | undefined, visionProfile?: VisionProfile): Promise<string | undefined> => {
+      const files = await run(client, sessionHolding([]), execution({ model, messageFiles: [["image", "file_img"]] }), Harness.STIGMER, visionProfile);
+      expect(files.visionImages).toHaveLength(files.visionNotViewable.length === 0 ? 1 : 0);
+      return files.visionNotViewable[0]?.reason;
+    };
+
+    expect(await heldBackOn("claude-haiku-4.5")).toBe("too_long");
+    expect(await heldBackOn("anthropic:our-own-name")).toBe("too_long");
+    vi.mocked(getDefaultModel).mockResolvedValueOnce("claude-sonnet-4-6");
+    expect(await heldBackOn(undefined), "the registry's default").toBe("too_long");
+    for (const model of ["gpt-5.6", "gemini-4-carbon", "a-model-of-no-known-provider"]) {
+      expect(await heldBackOn(model), model).toBeUndefined();
+    }
+    expect(await heldBackOn("claude-haiku-4.5", { ...DEEP_AGENT_VISION_PROFILE, resizesImages: true }), "an engine that makes it smaller").toBeUndefined();
   });
 
   it("asks nothing of the registry when the message carries no image", async () => {

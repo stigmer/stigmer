@@ -67,7 +67,7 @@ import {
   storedOf,
 } from "../support/managed-agents";
 import { uniqueName } from "../support/naming";
-import { awaitPhase, awaitTerminal, pushFixturePlugin, requireLlmProxy, requireMcpFixture } from "../support/runs";
+import { ONE_PIXEL_PNG_BASE64, awaitPhase, awaitTerminal, pushFixturePlugin, requireLlmProxy, requireMcpFixture } from "../support/runs";
 import { makeSession, type SessionSpecOptions } from "../support/sessions";
 import { createTarget, type TargetProfile } from "../targets";
 import { modelToolName } from "../support/plugins";
@@ -139,10 +139,6 @@ async function newSession(org: string, options: Omit<SessionSpecOptions, "agentR
 function message(text: string): { type: "user.message"; content: Array<{ type: "text"; text: string }> } {
   return { type: "user.message", content: [{ type: "text", text }] };
 }
-
-/** A valid one-pixel PNG: the runner reads an image's header before it shows it to the model. */
-const ONE_PIXEL_PNG_BASE64 =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** Whether a captured request is a Messages call (it carries messages). */
 function isChatRequest(body: unknown): boolean {

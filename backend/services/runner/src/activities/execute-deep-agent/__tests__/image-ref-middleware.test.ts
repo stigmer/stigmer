@@ -6,9 +6,11 @@
  * assistant's or a tool's text that quotes a pointer, a thread saved
  * before pointers with its data URL); a File the mount does not hold, or
  * whose bytes are no longer an image the cap admits, becomes the removed
- * line; a hit is held for the graph's later calls and a miss is not, so a
- * File mounted later is still found. The end-to-end proof through
- * `createDeepAgent` and both checkpointers is vision-input.test.ts.
+ * line; an image too long for the request's own provider becomes the line
+ * that says why; a hit is held for the graph's later calls and a miss is
+ * not, so a File mounted later is still found. The end-to-end proof through
+ * `createDeepAgent` and both checkpointers is vision-input.test.ts, and
+ * through the activity hermetic/attached-images.test.ts.
  *
  * And its half for the images tools return: each pointer in a tool's message
  * becomes the image it names or the line that says why not (gone, not the
@@ -33,7 +35,7 @@ import * as fileMount from "../../../shared/file-mount.js";
 import { imageRefText, MAX_VISION_IMAGE_BYTES, toLangChainImageBlock } from "../../../shared/attachment-vision.js";
 import { recordChatModelFacts } from "../../../shared/model-facts.js";
 import * as modelRegistry from "../../../shared/model-registry.js";
-import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware } from "../image-ref-middleware.js";
+import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware, imageTooLongText } from "../image-ref-middleware.js";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG_BLOCK = { type: "image_url", image_url: { url: `data:image/png;base64,${PNG.toString("base64")}` } };
@@ -157,6 +159,32 @@ describe("createImageRefMiddleware", () => {
     }
     expect(read).toHaveBeenCalledTimes(2);
     expect(read).toHaveBeenCalledWith(SESSION, "file_late");
+  });
+
+  it("says why in place of an image too long for the request's provider, and sends it to any other", async () => {
+    const files = {
+      page: pngFixture(200, { width: 1280, height: 8001 }),
+      wide: pngFixture(200, { width: 8001, height: 720 }),
+      fits: pngFixture(200, { width: 8000, height: 8000 }),
+      cutShort: pngFixture(20),
+    };
+    vi.spyOn(fileMount, "readMountedFile").mockImplementation(async (_session, fileId) => files[fileId as keyof typeof files]);
+    const sentTo = async (model?: object): Promise<unknown[]> => {
+      const sent = await wrapperOf(undefined, model)(Object.keys(files).map((fileId) => pointerMessage(fileId)));
+      return sent.map((message) => (message.content as unknown[])[1]);
+    };
+
+    expect(await sentTo(builtModel("anthropic"))).toEqual([
+      text(imageTooLongText({ width: 1280, height: 8001 })),
+      text(imageTooLongText({ width: 8001, height: 720 })),
+      inline(files.fits),
+      text(imageTooLongText(undefined)),
+    ]);
+    for (const model of [builtModel("openai"), undefined]) {
+      expect(await sentTo(model)).toEqual(Object.values(files).map(inline));
+    }
+    expect(imageTooLongText({ width: 1280, height: 8001 })).toContain("it is 1280 by 8001 pixels, over the limit of 8000 a side");
+    expect(imageTooLongText(undefined)).toContain("its size in pixels could not be read");
   });
 });
 
