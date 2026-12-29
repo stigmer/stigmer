@@ -152,6 +152,24 @@ async function refusal(promise: Promise<unknown>): Promise<ConnectError> {
 }
 
 describe("eval run with the agent's own evals: create", () => {
+  it("marks file checks on push and plans tries only for the reply case on an agent without a computer", async () => {
+    const agent = await agentWith();
+    const artifact = writeArchive([
+      { path: "reply/prompt.md", bytes: encoder.encode("Explain the refund policy.") },
+      { path: "reply/graders/judge.md", bytes: encoder.encode(JUDGE) },
+      { path: "report/prompt.md", bytes: encoder.encode("Explain the policy and write a report.") },
+      { path: "report/graders/judge.md", bytes: encoder.encode(JUDGE) },
+      { path: "report/graders/output.md", bytes: encoder.encode("---\ntype: file_exists\npath: report.md\n---\n") },
+    ]);
+    const pushed = await pushes.push({ agent: { kind: ApiResourceKind.agent, id: agent.metadata!.id }, artifact });
+    expect(pushed.status?.cases.map((c) => [c.caseName, c.checksFiles])).toEqual([
+      ["reply", false],
+      ["report", true],
+    ]);
+    const created = await evalRuns.create(evalRunOf(agent, { runs: 3 }));
+    expect(created.status?.triesTotal).toBe(3);
+  });
+
   it("stamps the evals' current version and plans their cases on an agent with no plugin, by default or named", async () => {
     const agent = await agentWith();
     const v1 = folder(2);

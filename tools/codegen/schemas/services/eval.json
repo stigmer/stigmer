@@ -1421,6 +1421,16 @@
           },
           "description": "Why Stigmer cannot run the case yet, naming the feature, as in\n \"plugins\" for a case that runs with a plugin; empty when it can.",
           "required": false
+        },
+        {
+          "name": "ChecksFiles",
+          "jsonName": "checksFiles",
+          "protoField": "checks_files",
+          "type": {
+            "kind": "bool"
+          },
+          "description": "Whether a grader checks a file the agent makes, which requires a\n computer. Older summaries read as false until the next push.",
+          "required": false
         }
       ]
     },

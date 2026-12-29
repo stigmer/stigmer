@@ -28733,9 +28733,7 @@
         "word Passed on the one from Jul 9": "The owner's ruling of 2026-12-25: Cases names an older version by its number (Failed on version 6), as the picture, Versions and every other tab name one, not by its day.",
         "word Failed on the one from Jul 9": "The owner's ruling of 2026-12-25: Cases names an older version by its number (Failed on version 6), as the picture, Versions and every other tab name one, not by its day."
       },
-      "pending": {
-        "word Can't run. It checks a file the agent makes, and this agent has no computer to make one on.": "When the server marks a case that checks a file the agent makes as one it can't run on an agent with no computer, and the room says why (stigmer#4138)."
-      }
+      "pending": {}
     },
     {
       "caption": "An agent: Quality, Cases, only a plugin's",

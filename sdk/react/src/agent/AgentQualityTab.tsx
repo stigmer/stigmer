@@ -228,6 +228,7 @@ export function QualityRoomsView({
           };
 
   const rows = caseRowsOf({
+    agent,
     evals: evals.evals,
     plugins: plugins.plugins,
     results: latestRead.latest,

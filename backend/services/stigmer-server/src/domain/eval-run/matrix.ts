@@ -46,7 +46,7 @@
  *
  * Proven by __tests__/matrix.test.ts.
  */
-import { evalCaseUnsupportedOn, type EvalCase, type EvalEngine, type EvalSuite } from "@stigmer/plugin-package";
+import { evalCaseChecksFiles, evalCaseUnsupportedOn, type EvalCase, type EvalEngine, type EvalSuite } from "@stigmer/plugin-package";
 import type { EvalRunSpec, EvalRunTarget } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -55,7 +55,6 @@ import type { ModelCatalogProvider } from "../../modelcatalog/model-catalog-prov
 import { harnessName } from "../../modelcatalog/pin-validation.js";
 import { HARNESSES } from "../session/harness.js";
 import { compileGlob } from "./glob.js";
-import { readsFiles } from "./graders/verdict.js";
 import { subjectOf } from "./subject.js";
 
 /** Tries per arm when neither the spec nor the case names a count. */
@@ -97,7 +96,7 @@ export type MatrixSpec = Pick<EvalRunSpec, "caseGlob" | "caseTags" | "runs" | "s
 export interface AgentTarget {
   readonly harness: Harness;
   readonly modelName: string;
-  /** Whether the agent's conversations have a computer: without one, a case with a scaffold does not run. */
+  /** Whether the agent can run scaffolds and produce files for grading. */
   readonly computer: boolean;
 }
 
@@ -151,7 +150,7 @@ export function unsupportedFeatureReason(feature: string): string {
 /** The not-run copy for a case with a scaffold in an eval that skips scaffolds. */
 export const SCAFFOLD_SKIPPED_REASON = "not run: scaffold skipped";
 
-/** The not-run copy for a case with a scaffold in an eval run of an agent without a computer. */
+/** The not-run copy for a scaffold or file check on an agent without a computer. */
 export const NEEDS_A_COMPUTER_REASON = "not run: needs a computer";
 
 /** The not-run copy for a target whose harness cannot run one of the case's features. */
@@ -226,7 +225,7 @@ function walkMatrix(
       cases.push({ evalCase, notRunReason: SCAFFOLD_SKIPPED_REASON, targets: [] });
       continue;
     }
-    if (agentTarget?.computer === false && (evalCase.context.scaffoldScript !== undefined || readsFiles(evalCase.graders))) {
+    if (agentTarget?.computer === false && (evalCase.context.scaffoldScript !== undefined || evalCaseChecksFiles(evalCase))) {
       cases.push({ evalCase, notRunReason: NEEDS_A_COMPUTER_REASON, targets: [] });
       continue;
     }

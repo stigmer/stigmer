@@ -44,16 +44,18 @@ class EvalCaseSource(_message.Message):
     def __init__(self, case_name: _Optional[str] = ..., run_id: _Optional[str] = ..., session_id: _Optional[str] = ..., added_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class EvalCaseSummary(_message.Message):
-    __slots__ = ("case_name", "path", "case_tags", "unsupported")
+    __slots__ = ("case_name", "path", "case_tags", "unsupported", "checks_files")
     CASE_NAME_FIELD_NUMBER: _ClassVar[int]
     PATH_FIELD_NUMBER: _ClassVar[int]
     CASE_TAGS_FIELD_NUMBER: _ClassVar[int]
     UNSUPPORTED_FIELD_NUMBER: _ClassVar[int]
+    CHECKS_FILES_FIELD_NUMBER: _ClassVar[int]
     case_name: str
     path: str
     case_tags: _containers.RepeatedScalarFieldContainer[str]
     unsupported: str
-    def __init__(self, case_name: _Optional[str] = ..., path: _Optional[str] = ..., case_tags: _Optional[_Iterable[str]] = ..., unsupported: _Optional[str] = ...) -> None: ...
+    checks_files: bool
+    def __init__(self, case_name: _Optional[str] = ..., path: _Optional[str] = ..., case_tags: _Optional[_Iterable[str]] = ..., unsupported: _Optional[str] = ..., checks_files: bool = ...) -> None: ...
 
 class EvalFinding(_message.Message):
     __slots__ = ("kind", "message", "path")

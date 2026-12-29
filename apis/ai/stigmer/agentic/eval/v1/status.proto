@@ -99,6 +99,10 @@ message EvalCaseSummary {
   // Why Stigmer cannot run the case yet, naming the feature, as in
   // "plugins" for a case that runs with a plugin; empty when it can.
   string unsupported = 4;
+
+  // Whether a grader checks a file the agent makes, which requires a
+  // computer. Older summaries read as false until the next push.
+  bool checks_files = 5;
 }
 
 // EvalFinding is one problem a push found reading an eval's folder and did

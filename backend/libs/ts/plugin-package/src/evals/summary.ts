@@ -1,7 +1,8 @@
 /**
- * The eval suite as a plugin stores it: what the plugin page and the CLI
- * list before anyone runs it, bounded so the plugin's row stays within one
- * API message.
+ * The bounded summary of a plugin's suite or an agent's pushed evals.
+ * Each listed case records whether a grader checks a file the agent makes
+ * (`checksFiles`). Quality uses this flag for the agent's own cases so
+ * it can explain why a case needs a computer before the first run.
  *
  * An archive may hold up to its entry limit of files with long names, and
  * every case and finding would otherwise ride on the plugin's status. So
@@ -25,7 +26,7 @@
  */
 
 import { cutText, excerpt, QUOTED_TEXT_LIMIT } from "./fields.js";
-import type { EvalSuite, EvalSuiteFinding } from "./types.js";
+import type { EvalCase, EvalSuite, EvalSuiteFinding } from "./types.js";
 
 /** The most cases a stored summary lists. */
 export const EVAL_SUMMARY_MAX_CASES = 200;
@@ -53,6 +54,8 @@ export interface EvalSuiteSummaryCase {
   readonly name: string;
   readonly dir: string;
   readonly tags: readonly string[];
+  /** Whether a grader needs the paths or contents of files the agent creates. */
+  readonly checksFiles: boolean;
   /** The feature Stigmer does not run yet; absent when the case runs. */
   readonly unsupported?: string;
 }
@@ -68,6 +71,15 @@ export interface EvalSuiteSummary {
   readonly findings: readonly EvalSuiteFinding[];
 }
 
+/** Push and run planning must agree on which cases need a workspace for grading. */
+export function evalCaseChecksFiles(evalCase: EvalCase): boolean {
+  return evalCase.graders.some(({ check }) => {
+    if (check.type === "file_exists") return true;
+    const focus = check.type === "regex" ? check.target : check.type === "llm" ? check.focus : undefined;
+    return focus?.kind === "file" || focus?.kind === "files";
+  });
+}
+
 /** The suite, bounded for storage on the plugin. */
 export function summariseEvalSuite(suite: EvalSuite): EvalSuiteSummary {
   const listed = suite.cases.slice(0, EVAL_SUMMARY_MAX_CASES);
@@ -79,6 +91,7 @@ export function summariseEvalSuite(suite: EvalSuite): EvalSuiteSummary {
       name: excerpt(c.name),
       dir: excerpt(c.dir),
       tags: keptTags(c),
+      checksFiles: evalCaseChecksFiles(c),
       ...(c.unsupported !== undefined && { unsupported: c.unsupported }),
     })),
     findings: suite.findings.slice(0, EVAL_SUMMARY_MAX_FINDINGS).map(cutFinding),

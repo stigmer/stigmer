@@ -223,7 +223,10 @@ type EvalCaseSummary struct {
 	CaseTags []string `protobuf:"bytes,3,rep,name=case_tags,json=caseTags,proto3" json:"case_tags,omitempty"`
 	// Why Stigmer cannot run the case yet, naming the feature, as in
 	// "plugins" for a case that runs with a plugin; empty when it can.
-	Unsupported   string `protobuf:"bytes,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
+	Unsupported string `protobuf:"bytes,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
+	// Whether a grader checks a file the agent makes, which requires a
+	// computer. Older summaries read as false until the next push.
+	ChecksFiles   bool `protobuf:"varint,5,opt,name=checks_files,json=checksFiles,proto3" json:"checks_files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -284,6 +287,13 @@ func (x *EvalCaseSummary) GetUnsupported() string {
 		return x.Unsupported
 	}
 	return ""
+}
+
+func (x *EvalCaseSummary) GetChecksFiles() bool {
+	if x != nil {
+		return x.ChecksFiles
+	}
+	return false
 }
 
 // EvalFinding is one problem a push found reading an eval's folder and did
@@ -372,12 +382,13 @@ const file_ai_stigmer_agentic_eval_v1_status_proto_rawDesc = "" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x03 \x01(\tR\tsessionId\x125\n" +
-	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"\x81\x01\n" +
+	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"\xa4\x01\n" +
 	"\x0fEvalCaseSummary\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +
 	"\tcase_tags\x18\x03 \x03(\tR\bcaseTags\x12 \n" +
-	"\vunsupported\x18\x04 \x01(\tR\vunsupported\"O\n" +
+	"\vunsupported\x18\x04 \x01(\tR\vunsupported\x12!\n" +
+	"\fchecks_files\x18\x05 \x01(\bR\vchecksFiles\"O\n" +
 	"\vEvalFinding\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x12\n" +

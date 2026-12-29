@@ -30,7 +30,7 @@ import { testCallerIdentity } from "../../../pipeline/__tests__/support.js";
 import { RequestContext } from "../../../pipeline/request-context.js";
 import { EXISTING_PUSHED_RESOURCE_KEY } from "../../../pipeline/steps/archive-push.js";
 import { EVAL_MAX_LISTED_MOCK_SERVERS, EVAL_PUSH_DENIED, evalReplacesStaleMessage } from "../constants.js";
-import { EVAL_AGENT_KEY, evalPushBinding, newHoldToReplacedStep, noCaseRefusal, statusOf, writeTargetsOf } from "../push.js";
+import { EVAL_AGENT_KEY, EVAL_SUITE_KEY, evalPushBinding, newHoldToReplacedStep, noCaseRefusal, statusOf, writeTargetsOf } from "../push.js";
 
 const CURRENT = "c".repeat(64);
 const OLDER = "a".repeat(64);
@@ -53,6 +53,7 @@ function ctxFor(
     ApiResourceKind.eval,
   );
   ctx.set(EVAL_AGENT_KEY, agent);
+  ctx.set(EVAL_SUITE_KEY, { dir: "", cases: [], findings: [], servers: [] } satisfies EvalSuite);
   ctx.set(EXISTING_PUSHED_RESOURCE_KEY, stored);
   return ctx;
 }

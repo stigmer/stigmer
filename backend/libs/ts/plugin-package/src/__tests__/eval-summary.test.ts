@@ -6,7 +6,8 @@
  * name, directory and tags, a finding's path) cut to 200 characters and an
  * ellipsis, a finding's path also at the start of its message, and its
  * message to 1000; at most 32 tags per case, the suite's tags drawn from those;
- * short text left alone.
+ * short text left alone. The checksFiles flag is set when any grader
+ * checks file existence, file contents or the list of created files.
  */
 
 import { describe, expect, it } from "vitest";
@@ -35,6 +36,32 @@ function suiteOf(files: Readonly<Record<string, string>>): EvalSuite {
 }
 
 describe("summariseEvalSuite", () => {
+  it("marks file checks even alongside a reply grader and leaves conversation checks unmarked", () => {
+    const suite = suiteOf({
+      "evals/content/prompt.md": "Write a report.",
+      "evals/content/graders/check.md": "---\ntype: regex\ntarget: { source: file, path: report.md }\npattern: Total\n---\n",
+      "evals/exists/prompt.md": "Write and summarize a report.",
+      "evals/exists/graders/answer.md": LLM_GRADER,
+      "evals/exists/graders/output.md": "---\ntype: file_exists\npath: report.md\n---\n",
+      "evals/paths/prompt.md": "Make the reports.",
+      "evals/paths/graders/check.md": "---\ntype: llm\nfocus: files\n---\nPASS if both reports exist.",
+      "evals/reply/prompt.md": "Explain the report.",
+      "evals/reply/graders/check.md": LLM_GRADER,
+      "evals/tool/prompt.md": "Read the report.",
+      "evals/tool/graders/check.md": "---\ntype: tool_used\ntool: Read\n---\n",
+      "evals/trace/prompt.md": "Explain the report.",
+      "evals/trace/graders/check.md": "---\ntype: regex\ntarget: trace\npattern: Total\n---\n",
+    });
+    expect(summariseEvalSuite(suite).cases.map((c) => [c.name, c.checksFiles])).toEqual([
+      ["content", true],
+      ["exists", true],
+      ["paths", true],
+      ["reply", false],
+      ["tool", false],
+      ["trace", false],
+    ]);
+  });
+
   it("lists the first 200 cases, counting every one and tagging the listed ones", () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 250; i += 1) {
@@ -45,7 +72,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suiteOf(files));
     expect(summary.caseCount).toBe(250);
     expect(summary.cases).toHaveLength(EVAL_SUMMARY_MAX_CASES);
-    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"] });
+    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"], checksFiles: false });
     expect(summary.cases.at(-1)?.name).toBe("c199");
     expect(summary.caseTags).toEqual(["tearly", "tlate"]);
   });
@@ -99,7 +126,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suite);
     const cut = (text: string): string => `${text.slice(0, EVAL_SUMMARY_MAX_TEXT)}…`;
     const kept = tags.slice(0, EVAL_SUMMARY_MAX_CASE_TAGS).map(cut);
-    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept }]);
+    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept, checksFiles: false }]);
     expect(summary.caseTags).toEqual(kept);
     expect(summary.findings).toEqual([
       { kind: "eval-case-invalid", path: "evals/c", message: `evals/c: ${"m".repeat(EVAL_SUMMARY_MAX_MESSAGE - "evals/c: ".length)}…` },
@@ -116,6 +143,6 @@ describe("summariseEvalSuite", () => {
     });
     const summary = summariseEvalSuite(suite);
     expect(summary.findings).toEqual(suite.findings);
-    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins" }]);
+    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins", checksFiles: false }]);
   });
 });
