@@ -25,7 +25,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
-import type { ToolUse, Turn, TurnPhase } from "@stigmer/client";
+import { NO_ONE_COULD_ANSWER, type ToolUse, type Turn, type TurnPhase } from "@stigmer/client";
 import type { UseSessionConversationReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { SessionView, type TurnEndContext } from "../app/SessionView.js";
@@ -501,7 +501,7 @@ describe("INK-04 SessionView off a terminal", () => {
     await settle();
     rerender(<SessionView sessionId="ses_1" org="acme" canAnswer={false} />);
     await settle();
-    expect(answers).toEqual([[ask.id, "deny", "No one could answer: the session ran without a terminal."]]);
+    expect(answers).toEqual([[ask.id, "deny", NO_ONE_COULD_ANSWER]]);
     expect(lastFrame()).toContain('Denied write_file — nobody at a terminal to approve it. Use approveDefault: "approve" to allow.');
     // The same ask in a new list (the conversation re-read) is not settled again.
     conversation = makeConversation({ ...conversation, asks: [ask] });

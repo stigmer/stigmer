@@ -32,7 +32,7 @@
 // Proven by __tests__/session-view.test.tsx and session-frames.test.tsx.
 import React, { useState, useEffect, useRef, useContext, useCallback, useMemo } from "react";
 import { Box, Static, Text, useApp, useInput, useStdin } from "ink";
-import { resolvedSubject, type FileReviewSet, type Turn, type ToolUse, type TurnPhase } from "@stigmer/client";
+import { NO_ONE_COULD_ANSWER, resolvedSubject, type FileReviewSet, type Turn, type ToolUse, type TurnPhase } from "@stigmer/client";
 import { useSessionConversation, useStigmer } from "@stigmer/react-core";
 import { CHANGE_WORDS } from "../file-review.js";
 import { MessageThread } from "../components/MessageThread.js";
@@ -328,7 +328,7 @@ function SessionViewBody({
       settling.current.add(ask.id);
       const approved = approveDefault === "approve";
       setSettled((list) => [...list, { id: ask.id, name: askName(ask), approved }]);
-      void answerToolUse(ask.id, approved ? "allow" : "deny", approved ? undefined : NO_TERMINAL_DENIAL).catch(() => {
+      void answerToolUse(ask.id, approved ? "allow" : "deny", approved ? undefined : NO_ONE_COULD_ANSWER).catch(() => {
         // The answer's failure shows as the conversation's answerError below.
       });
     }
@@ -577,9 +577,6 @@ function SessionViewBody({
 function keyHint(mode: InteractionMode): string {
   return `Enter send · \\⏎ newline · Shift+Tab ${mode === "plan" ? "agent" : "plan"} mode · Ctrl+C leave · ? keys`;
 }
-
-/** What the agent reads when an ask is denied because no one could answer. */
-const NO_TERMINAL_DENIAL = "No one could answer: the session ran without a terminal.";
 
 /** A tool use's name as the line about it says it: its MCP server's, when it has one. */
 function askName(ask: ToolUse): string {

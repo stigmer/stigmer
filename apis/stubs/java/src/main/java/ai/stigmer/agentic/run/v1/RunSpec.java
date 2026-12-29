@@ -40,6 +40,7 @@ private static final long serialVersionUID = 0L;
     disallowedTools_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     appendSystemPrompt_ = "";
+    approvalMode_ = 0;
     workspaceFileRefs_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     supersedesRunId_ = "";
@@ -791,6 +792,62 @@ private static final long serialVersionUID = 0L;
     return autoApproveAll_;
   }
 
+  public static final int APPROVAL_MODE_FIELD_NUMBER = 30;
+  private int approvalMode_ = 0;
+  /**
+   * <pre>
+   * Says up front that nobody will answer this turn's approvals, so the
+   * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+   * instead of waiting, and the model is told no approval is available.
+   *
+   * Only UNATTENDED may be asked for. A request can make its own turn
+   * stricter, never looser: it cannot make a lane that is unattended
+   * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+   * run came through. The mode the turn ran under is recorded on
+   * RunStatus.approval_mode.
+   *
+   * Use case: a script or CI job with no person to answer and no
+   * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+   * can be asked and no --approve-default is given.
+   *
+   * A server older than this field skips it (an unknown field on the
+   * binary wire), and the turn runs interactive.
+   * </pre>
+   *
+   * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for approvalMode.
+   */
+  @java.lang.Override public int getApprovalModeValue() {
+    return approvalMode_;
+  }
+  /**
+   * <pre>
+   * Says up front that nobody will answer this turn's approvals, so the
+   * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+   * instead of waiting, and the model is told no approval is available.
+   *
+   * Only UNATTENDED may be asked for. A request can make its own turn
+   * stricter, never looser: it cannot make a lane that is unattended
+   * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+   * run came through. The mode the turn ran under is recorded on
+   * RunStatus.approval_mode.
+   *
+   * Use case: a script or CI job with no person to answer and no
+   * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+   * can be asked and no --approve-default is given.
+   *
+   * A server older than this field skips it (an unknown field on the
+   * binary wire), and the turn runs interactive.
+   * </pre>
+   *
+   * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+   * @return The approvalMode.
+   */
+  @java.lang.Override public ai.stigmer.agentic.run.v1.ApprovalMode getApprovalMode() {
+    ai.stigmer.agentic.run.v1.ApprovalMode result = ai.stigmer.agentic.run.v1.ApprovalMode.forNumber(approvalMode_);
+    return result == null ? ai.stigmer.agentic.run.v1.ApprovalMode.UNRECOGNIZED : result;
+  }
+
   public static final int WORKSPACE_FILE_REFS_FIELD_NUMBER = 10;
   @SuppressWarnings("serial")
   private com.google.protobuf.LazyStringArrayList workspaceFileRefs_ =
@@ -1394,6 +1451,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < queuedMessageIds_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 29, queuedMessageIds_.getRaw(i));
     }
+    if (approvalMode_ != ai.stigmer.agentic.run.v1.ApprovalMode.APPROVAL_MODE_UNSPECIFIED.getNumber()) {
+      output.writeEnum(30, approvalMode_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -1499,6 +1559,10 @@ private static final long serialVersionUID = 0L;
       size += dataSize;
       size += 2 * getQueuedMessageIdsList().size();
     }
+    if (approvalMode_ != ai.stigmer.agentic.run.v1.ApprovalMode.APPROVAL_MODE_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(30, approvalMode_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -1537,6 +1601,7 @@ private static final long serialVersionUID = 0L;
         .equals(other.getAppendSystemPrompt())) return false;
     if (getAutoApproveAll()
         != other.getAutoApproveAll()) return false;
+    if (approvalMode_ != other.approvalMode_) return false;
     if (!getWorkspaceFileRefsList()
         .equals(other.getWorkspaceFileRefsList())) return false;
     if (!getSupersedesRunId()
@@ -1611,6 +1676,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + AUTO_APPROVE_ALL_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getAutoApproveAll());
+    hash = (37 * hash) + APPROVAL_MODE_FIELD_NUMBER;
+    hash = (53 * hash) + approvalMode_;
     if (getWorkspaceFileRefsCount() > 0) {
       hash = (37 * hash) + WORKSPACE_FILE_REFS_FIELD_NUMBER;
       hash = (53 * hash) + getWorkspaceFileRefsList().hashCode();
@@ -1819,6 +1886,7 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.LazyStringArrayList.emptyList();
       appendSystemPrompt_ = "";
       autoApproveAll_ = false;
+      approvalMode_ = 0;
       workspaceFileRefs_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       supersedesRunId_ = "";
@@ -1912,36 +1980,39 @@ private static final long serialVersionUID = 0L;
         result.autoApproveAll_ = autoApproveAll_;
       }
       if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.approvalMode_ = approvalMode_;
+      }
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         workspaceFileRefs_.makeImmutable();
         result.workspaceFileRefs_ = workspaceFileRefs_;
       }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
+      if (((from_bitField0_ & 0x00002000) != 0)) {
         result.supersedesRunId_ = supersedesRunId_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         result.conversationCatchup_ = conversationCatchupBuilder_ == null
             ? conversationCatchup_
             : conversationCatchupBuilder_.build();
         to_bitField0_ |= 0x00000004;
       }
-      if (((from_bitField0_ & 0x00004000) != 0)) {
+      if (((from_bitField0_ & 0x00008000) != 0)) {
         result.evalCase_ = evalCaseBuilder_ == null
             ? evalCase_
             : evalCaseBuilder_.build();
         to_bitField0_ |= 0x00000008;
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
+      if (((from_bitField0_ & 0x00010000) != 0)) {
         result.reconcileFileReview_ = reconcileFileReview_;
       }
-      if (((from_bitField0_ & 0x00010000) != 0)) {
+      if (((from_bitField0_ & 0x00020000) != 0)) {
         excludedPluginIds_.makeImmutable();
         result.excludedPluginIds_ = excludedPluginIds_;
       }
-      if (((from_bitField0_ & 0x00020000) != 0)) {
+      if (((from_bitField0_ & 0x00040000) != 0)) {
         fileIds_.makeImmutable();
         result.fileIds_ = fileIds_;
       }
-      if (((from_bitField0_ & 0x00040000) != 0)) {
+      if (((from_bitField0_ & 0x00080000) != 0)) {
         queuedMessageIds_.makeImmutable();
         result.queuedMessageIds_ = queuedMessageIds_;
       }
@@ -2014,10 +2085,13 @@ private static final long serialVersionUID = 0L;
       if (other.getAutoApproveAll() != false) {
         setAutoApproveAll(other.getAutoApproveAll());
       }
+      if (other.approvalMode_ != 0) {
+        setApprovalModeValue(other.getApprovalModeValue());
+      }
       if (!other.workspaceFileRefs_.isEmpty()) {
         if (workspaceFileRefs_.isEmpty()) {
           workspaceFileRefs_ = other.workspaceFileRefs_;
-          bitField0_ |= 0x00000800;
+          bitField0_ |= 0x00001000;
         } else {
           ensureWorkspaceFileRefsIsMutable();
           workspaceFileRefs_.addAll(other.workspaceFileRefs_);
@@ -2026,7 +2100,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getSupersedesRunId().isEmpty()) {
         supersedesRunId_ = other.supersedesRunId_;
-        bitField0_ |= 0x00001000;
+        bitField0_ |= 0x00002000;
         onChanged();
       }
       if (other.hasConversationCatchup()) {
@@ -2041,7 +2115,7 @@ private static final long serialVersionUID = 0L;
       if (!other.excludedPluginIds_.isEmpty()) {
         if (excludedPluginIds_.isEmpty()) {
           excludedPluginIds_ = other.excludedPluginIds_;
-          bitField0_ |= 0x00010000;
+          bitField0_ |= 0x00020000;
         } else {
           ensureExcludedPluginIdsIsMutable();
           excludedPluginIds_.addAll(other.excludedPluginIds_);
@@ -2051,7 +2125,7 @@ private static final long serialVersionUID = 0L;
       if (!other.fileIds_.isEmpty()) {
         if (fileIds_.isEmpty()) {
           fileIds_ = other.fileIds_;
-          bitField0_ |= 0x00020000;
+          bitField0_ |= 0x00040000;
         } else {
           ensureFileIdsIsMutable();
           fileIds_.addAll(other.fileIds_);
@@ -2061,7 +2135,7 @@ private static final long serialVersionUID = 0L;
       if (!other.queuedMessageIds_.isEmpty()) {
         if (queuedMessageIds_.isEmpty()) {
           queuedMessageIds_ = other.queuedMessageIds_;
-          bitField0_ |= 0x00040000;
+          bitField0_ |= 0x00080000;
         } else {
           ensureQueuedMessageIdsIsMutable();
           queuedMessageIds_.addAll(other.queuedMessageIds_);
@@ -2131,7 +2205,7 @@ private static final long serialVersionUID = 0L;
             } // case 82
             case 98: {
               supersedesRunId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00001000;
+              bitField0_ |= 0x00002000;
               break;
             } // case 98
             case 106: {
@@ -2145,7 +2219,7 @@ private static final long serialVersionUID = 0L;
               input.readMessage(
                   internalGetConversationCatchupFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00004000;
               break;
             } // case 114
             case 146: {
@@ -2191,12 +2265,12 @@ private static final long serialVersionUID = 0L;
               input.readMessage(
                   internalGetEvalCaseFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00004000;
+              bitField0_ |= 0x00008000;
               break;
             } // case 202
             case 208: {
               reconcileFileReview_ = input.readBool();
-              bitField0_ |= 0x00008000;
+              bitField0_ |= 0x00010000;
               break;
             } // case 208
             case 218: {
@@ -2214,6 +2288,11 @@ private static final long serialVersionUID = 0L;
               queuedMessageIds_.add(input.readStringRequireUtf8());
               break;
             } // case 234
+            case 240: {
+              approvalMode_ = input.readEnum();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 240
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4151,13 +4230,160 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
+    private int approvalMode_ = 0;
+    /**
+     * <pre>
+     * Says up front that nobody will answer this turn's approvals, so the
+     * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+     * instead of waiting, and the model is told no approval is available.
+     *
+     * Only UNATTENDED may be asked for. A request can make its own turn
+     * stricter, never looser: it cannot make a lane that is unattended
+     * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+     * run came through. The mode the turn ran under is recorded on
+     * RunStatus.approval_mode.
+     *
+     * Use case: a script or CI job with no person to answer and no
+     * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+     * can be asked and no --approve-default is given.
+     *
+     * A server older than this field skips it (an unknown field on the
+     * binary wire), and the turn runs interactive.
+     * </pre>
+     *
+     * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+     * @return The enum numeric value on the wire for approvalMode.
+     */
+    @java.lang.Override public int getApprovalModeValue() {
+      return approvalMode_;
+    }
+    /**
+     * <pre>
+     * Says up front that nobody will answer this turn's approvals, so the
+     * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+     * instead of waiting, and the model is told no approval is available.
+     *
+     * Only UNATTENDED may be asked for. A request can make its own turn
+     * stricter, never looser: it cannot make a lane that is unattended
+     * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+     * run came through. The mode the turn ran under is recorded on
+     * RunStatus.approval_mode.
+     *
+     * Use case: a script or CI job with no person to answer and no
+     * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+     * can be asked and no --approve-default is given.
+     *
+     * A server older than this field skips it (an unknown field on the
+     * binary wire), and the turn runs interactive.
+     * </pre>
+     *
+     * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+     * @param value The enum numeric value on the wire for approvalMode to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setApprovalModeValue(int value) {
+      approvalMode_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Says up front that nobody will answer this turn's approvals, so the
+     * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+     * instead of waiting, and the model is told no approval is available.
+     *
+     * Only UNATTENDED may be asked for. A request can make its own turn
+     * stricter, never looser: it cannot make a lane that is unattended
+     * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+     * run came through. The mode the turn ran under is recorded on
+     * RunStatus.approval_mode.
+     *
+     * Use case: a script or CI job with no person to answer and no
+     * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+     * can be asked and no --approve-default is given.
+     *
+     * A server older than this field skips it (an unknown field on the
+     * binary wire), and the turn runs interactive.
+     * </pre>
+     *
+     * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+     * @return The approvalMode.
+     */
+    @java.lang.Override
+    public ai.stigmer.agentic.run.v1.ApprovalMode getApprovalMode() {
+      ai.stigmer.agentic.run.v1.ApprovalMode result = ai.stigmer.agentic.run.v1.ApprovalMode.forNumber(approvalMode_);
+      return result == null ? ai.stigmer.agentic.run.v1.ApprovalMode.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * Says up front that nobody will answer this turn's approvals, so the
+     * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+     * instead of waiting, and the model is told no approval is available.
+     *
+     * Only UNATTENDED may be asked for. A request can make its own turn
+     * stricter, never looser: it cannot make a lane that is unattended
+     * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+     * run came through. The mode the turn ran under is recorded on
+     * RunStatus.approval_mode.
+     *
+     * Use case: a script or CI job with no person to answer and no
+     * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+     * can be asked and no --approve-default is given.
+     *
+     * A server older than this field skips it (an unknown field on the
+     * binary wire), and the turn runs interactive.
+     * </pre>
+     *
+     * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+     * @param value The approvalMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setApprovalMode(ai.stigmer.agentic.run.v1.ApprovalMode value) {
+      if (value == null) { throw new NullPointerException(); }
+      bitField0_ |= 0x00000800;
+      approvalMode_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Says up front that nobody will answer this turn's approvals, so the
+     * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+     * instead of waiting, and the model is told no approval is available.
+     *
+     * Only UNATTENDED may be asked for. A request can make its own turn
+     * stricter, never looser: it cannot make a lane that is unattended
+     * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+     * run came through. The mode the turn ran under is recorded on
+     * RunStatus.approval_mode.
+     *
+     * Use case: a script or CI job with no person to answer and no
+     * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+     * can be asked and no --approve-default is given.
+     *
+     * A server older than this field skips it (an unknown field on the
+     * binary wire), and the turn runs interactive.
+     * </pre>
+     *
+     * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearApprovalMode() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      approvalMode_ = 0;
+      onChanged();
+      return this;
+    }
+
     private com.google.protobuf.LazyStringArrayList workspaceFileRefs_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     private void ensureWorkspaceFileRefsIsMutable() {
       if (!workspaceFileRefs_.isModifiable()) {
         workspaceFileRefs_ = new com.google.protobuf.LazyStringArrayList(workspaceFileRefs_);
       }
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
     }
     /**
      * <pre>
@@ -4328,7 +4554,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureWorkspaceFileRefsIsMutable();
       workspaceFileRefs_.set(index, value);
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4367,7 +4593,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureWorkspaceFileRefsIsMutable();
       workspaceFileRefs_.add(value);
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4406,7 +4632,7 @@ private static final long serialVersionUID = 0L;
       ensureWorkspaceFileRefsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, workspaceFileRefs_);
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4442,7 +4668,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearWorkspaceFileRefs() {
       workspaceFileRefs_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000800);;
+      bitField0_ = (bitField0_ & ~0x00001000);;
       onChanged();
       return this;
     }
@@ -4482,7 +4708,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensureWorkspaceFileRefsIsMutable();
       workspaceFileRefs_.add(value);
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4566,7 +4792,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       supersedesRunId_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -4588,7 +4814,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSupersedesRunId() {
       supersedesRunId_ = getDefaultInstance().getSupersedesRunId();
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       onChanged();
       return this;
     }
@@ -4614,7 +4840,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       supersedesRunId_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -4637,7 +4863,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the conversationCatchup field is set.
      */
     public boolean hasConversationCatchup() {
-      return ((bitField0_ & 0x00002000) != 0);
+      return ((bitField0_ & 0x00004000) != 0);
     }
     /**
      * <pre>
@@ -4682,7 +4908,7 @@ private static final long serialVersionUID = 0L;
       } else {
         conversationCatchupBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -4706,7 +4932,7 @@ private static final long serialVersionUID = 0L;
       } else {
         conversationCatchupBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -4725,7 +4951,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeConversationCatchup(ai.stigmer.agentic.run.v1.ConversationCatchup value) {
       if (conversationCatchupBuilder_ == null) {
-        if (((bitField0_ & 0x00002000) != 0) &&
+        if (((bitField0_ & 0x00004000) != 0) &&
           conversationCatchup_ != null &&
           conversationCatchup_ != ai.stigmer.agentic.run.v1.ConversationCatchup.getDefaultInstance()) {
           getConversationCatchupBuilder().mergeFrom(value);
@@ -4736,7 +4962,7 @@ private static final long serialVersionUID = 0L;
         conversationCatchupBuilder_.mergeFrom(value);
       }
       if (conversationCatchup_ != null) {
-        bitField0_ |= 0x00002000;
+        bitField0_ |= 0x00004000;
         onChanged();
       }
       return this;
@@ -4755,7 +4981,7 @@ private static final long serialVersionUID = 0L;
      * <code>.ai.stigmer.agentic.run.v1.ConversationCatchup conversation_catchup = 14 [json_name = "conversationCatchup"];</code>
      */
     public Builder clearConversationCatchup() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00004000);
       conversationCatchup_ = null;
       if (conversationCatchupBuilder_ != null) {
         conversationCatchupBuilder_.dispose();
@@ -4778,7 +5004,7 @@ private static final long serialVersionUID = 0L;
      * <code>.ai.stigmer.agentic.run.v1.ConversationCatchup conversation_catchup = 14 [json_name = "conversationCatchup"];</code>
      */
     public ai.stigmer.agentic.run.v1.ConversationCatchup.Builder getConversationCatchupBuilder() {
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return internalGetConversationCatchupFieldBuilder().getBuilder();
     }
@@ -4844,7 +5070,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the evalCase field is set.
      */
     public boolean hasEvalCase() {
-      return ((bitField0_ & 0x00004000) != 0);
+      return ((bitField0_ & 0x00008000) != 0);
     }
     /**
      * <pre>
@@ -4881,7 +5107,7 @@ private static final long serialVersionUID = 0L;
       } else {
         evalCaseBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -4901,7 +5127,7 @@ private static final long serialVersionUID = 0L;
       } else {
         evalCaseBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -4916,7 +5142,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeEvalCase(ai.stigmer.agentic.run.v1.EvalCaseContext value) {
       if (evalCaseBuilder_ == null) {
-        if (((bitField0_ & 0x00004000) != 0) &&
+        if (((bitField0_ & 0x00008000) != 0) &&
           evalCase_ != null &&
           evalCase_ != ai.stigmer.agentic.run.v1.EvalCaseContext.getDefaultInstance()) {
           getEvalCaseBuilder().mergeFrom(value);
@@ -4927,7 +5153,7 @@ private static final long serialVersionUID = 0L;
         evalCaseBuilder_.mergeFrom(value);
       }
       if (evalCase_ != null) {
-        bitField0_ |= 0x00004000;
+        bitField0_ |= 0x00008000;
         onChanged();
       }
       return this;
@@ -4942,7 +5168,7 @@ private static final long serialVersionUID = 0L;
      * <code>.ai.stigmer.agentic.run.v1.EvalCaseContext eval_case = 25 [json_name = "evalCase"];</code>
      */
     public Builder clearEvalCase() {
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       evalCase_ = null;
       if (evalCaseBuilder_ != null) {
         evalCaseBuilder_.dispose();
@@ -4961,7 +5187,7 @@ private static final long serialVersionUID = 0L;
      * <code>.ai.stigmer.agentic.run.v1.EvalCaseContext eval_case = 25 [json_name = "evalCase"];</code>
      */
     public ai.stigmer.agentic.run.v1.EvalCaseContext.Builder getEvalCaseBuilder() {
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return internalGetEvalCaseFieldBuilder().getBuilder();
     }
@@ -5034,7 +5260,7 @@ private static final long serialVersionUID = 0L;
     public Builder setReconcileFileReview(boolean value) {
 
       reconcileFileReview_ = value;
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00010000;
       onChanged();
       return this;
     }
@@ -5049,7 +5275,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReconcileFileReview() {
-      bitField0_ = (bitField0_ & ~0x00008000);
+      bitField0_ = (bitField0_ & ~0x00010000);
       reconcileFileReview_ = false;
       onChanged();
       return this;
@@ -5061,7 +5287,7 @@ private static final long serialVersionUID = 0L;
       if (!excludedPluginIds_.isModifiable()) {
         excludedPluginIds_ = new com.google.protobuf.LazyStringArrayList(excludedPluginIds_);
       }
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
     }
     /**
      * <pre>
@@ -5142,7 +5368,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureExcludedPluginIdsIsMutable();
       excludedPluginIds_.set(index, value);
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -5163,7 +5389,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureExcludedPluginIdsIsMutable();
       excludedPluginIds_.add(value);
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -5184,7 +5410,7 @@ private static final long serialVersionUID = 0L;
       ensureExcludedPluginIdsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, excludedPluginIds_);
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -5202,7 +5428,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearExcludedPluginIds() {
       excludedPluginIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00010000);;
+      bitField0_ = (bitField0_ & ~0x00020000);;
       onChanged();
       return this;
     }
@@ -5224,7 +5450,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensureExcludedPluginIdsIsMutable();
       excludedPluginIds_.add(value);
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -5235,7 +5461,7 @@ private static final long serialVersionUID = 0L;
       if (!fileIds_.isModifiable()) {
         fileIds_ = new com.google.protobuf.LazyStringArrayList(fileIds_);
       }
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
     }
     /**
      * <pre>
@@ -5341,7 +5567,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureFileIdsIsMutable();
       fileIds_.set(index, value);
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -5367,7 +5593,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureFileIdsIsMutable();
       fileIds_.add(value);
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -5393,7 +5619,7 @@ private static final long serialVersionUID = 0L;
       ensureFileIdsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, fileIds_);
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -5416,7 +5642,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearFileIds() {
       fileIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00020000);;
+      bitField0_ = (bitField0_ & ~0x00040000);;
       onChanged();
       return this;
     }
@@ -5443,7 +5669,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensureFileIdsIsMutable();
       fileIds_.add(value);
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -5454,7 +5680,7 @@ private static final long serialVersionUID = 0L;
       if (!queuedMessageIds_.isModifiable()) {
         queuedMessageIds_ = new com.google.protobuf.LazyStringArrayList(queuedMessageIds_);
       }
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
     }
     /**
      * <pre>
@@ -5535,7 +5761,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureQueuedMessageIdsIsMutable();
       queuedMessageIds_.set(index, value);
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
       onChanged();
       return this;
     }
@@ -5556,7 +5782,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       ensureQueuedMessageIdsIsMutable();
       queuedMessageIds_.add(value);
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
       onChanged();
       return this;
     }
@@ -5577,7 +5803,7 @@ private static final long serialVersionUID = 0L;
       ensureQueuedMessageIdsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, queuedMessageIds_);
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
       onChanged();
       return this;
     }
@@ -5595,7 +5821,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearQueuedMessageIds() {
       queuedMessageIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00040000);;
+      bitField0_ = (bitField0_ & ~0x00080000);;
       onChanged();
       return this;
     }
@@ -5617,7 +5843,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensureQueuedMessageIdsIsMutable();
       queuedMessageIds_.add(value);
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
       onChanged();
       return this;
     }

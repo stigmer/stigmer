@@ -20,7 +20,7 @@ import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { SendMessageResponse } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
-import type { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import type { ApprovalMode, InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { RunConfigSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/invocation_pb";
 import type { JsonObject } from "@bufbuild/protobuf";
 import { SessionSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/spec_pb";
@@ -63,6 +63,10 @@ export interface AgentExecutionOptions {
   // gates apply; true = the run never pauses for approval. The top of the
   // approval-policy chain.
   autoApproveAll?: boolean;
+  // The request's own approval mode (spec.approval_mode): UNATTENDED says
+  // nobody will answer, so a call that would ask is skipped. Omitted = the
+  // lane decides.
+  approvalMode?: ApprovalMode;
   // Whether the new conversation uses each sender's My vault, first
   // (session_spec.include_my_vault). Only a turn that starts a
   // conversation carries it; a later change is a session update.
@@ -101,6 +105,7 @@ export function makeAgentExecution(opts: AgentExecutionOptions): InitShape<typeo
       ...executionTarget(opts),
       message: opts.message ?? "Say hello.",
       ...(opts.autoApproveAll !== undefined ? { autoApproveAll: opts.autoApproveAll } : {}),
+      ...(opts.approvalMode !== undefined ? { approvalMode: opts.approvalMode } : {}),
       ...(opts.runConfig !== undefined ? { runConfig: opts.runConfig } : {}),
       ...(opts.interactionMode !== undefined ? { interactionMode: opts.interactionMode } : {}),
       ...(opts.buildFromPlan !== undefined ? { buildFromPlan: opts.buildFromPlan } : {}),

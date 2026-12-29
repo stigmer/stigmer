@@ -447,6 +447,14 @@ export {
   isInformativePolicySource,
 } from "./run/approval-provenance.js";
 export {
+  NO_ONE_COULD_ANSWER,
+  refusedCalls,
+  toolUseLabel,
+  type RefusedBy,
+  type RefusedCall,
+  type RefusedCallsOptions,
+} from "./run/refused-calls.js";
+export {
   HOOK_FORMAT_LABELS,
   hookEventLabel,
   hookFormatName,

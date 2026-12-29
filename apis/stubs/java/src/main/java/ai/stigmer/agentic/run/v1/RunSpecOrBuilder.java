@@ -527,6 +527,55 @@ public interface RunSpecOrBuilder extends
 
   /**
    * <pre>
+   * Says up front that nobody will answer this turn's approvals, so the
+   * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+   * instead of waiting, and the model is told no approval is available.
+   *
+   * Only UNATTENDED may be asked for. A request can make its own turn
+   * stricter, never looser: it cannot make a lane that is unattended
+   * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+   * run came through. The mode the turn ran under is recorded on
+   * RunStatus.approval_mode.
+   *
+   * Use case: a script or CI job with no person to answer and no
+   * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+   * can be asked and no --approve-default is given.
+   *
+   * A server older than this field skips it (an unknown field on the
+   * binary wire), and the turn runs interactive.
+   * </pre>
+   *
+   * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for approvalMode.
+   */
+  int getApprovalModeValue();
+  /**
+   * <pre>
+   * Says up front that nobody will answer this turn's approvals, so the
+   * turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+   * instead of waiting, and the model is told no approval is available.
+   *
+   * Only UNATTENDED may be asked for. A request can make its own turn
+   * stricter, never looser: it cannot make a lane that is unattended
+   * interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+   * run came through. The mode the turn ran under is recorded on
+   * RunStatus.approval_mode.
+   *
+   * Use case: a script or CI job with no person to answer and no
+   * auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+   * can be asked and no --approve-default is given.
+   *
+   * A server older than this field skips it (an unknown field on the
+   * binary wire), and the turn runs interactive.
+   * </pre>
+   *
+   * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 30 [json_name = "approvalMode", (.buf.validate.field) = { ... }</code>
+   * @return The approvalMode.
+   */
+  ai.stigmer.agentic.run.v1.ApprovalMode getApprovalMode();
+
+  /**
+   * <pre>
    * Workspace-relative file paths the user wants the agent to focus on.
    *
    * When users reference files that exist inside the session's workspace,
