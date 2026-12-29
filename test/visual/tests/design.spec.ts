@@ -326,6 +326,11 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 
+  test("a scroll area cutting a line does not make its padding look smaller on the other side", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;height:100px;overflow-y:auto"><div style="height:84px"></div><div style="border:1px solid #ddd;padding:12px;font:12px/16px sans-serif"><p style="margin:0">First short line</p><p style="margin:0">Second short line</p></div></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
   test("a truncated name reads only what shows, so its hidden end is not on the border", async ({ page }) => {
     await page.setContent(boxed("8px 12px", `<p style="margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${"a-very-long-agent-name-".repeat(8)}</p>`));
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
