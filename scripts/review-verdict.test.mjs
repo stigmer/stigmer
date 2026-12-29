@@ -10,7 +10,8 @@
 // beside the name, the threads, the words); that a fix-check answers exactly
 // the open findings, in the threads they were posted in; that settling never
 // changes the state; how a permission lookup fails and how a posted verdict
-// makes the check judge again; and, through throwaway git repositories, that
+// makes the check judge again, in every run of the head that did not pass;
+// and, through throwaway git repositories, that
 // the change id survives a merge of the base, moves with any edit to the change
 // (whitespace included), and does not move with a user's diff settings.
 // GitHub's side of posting is review-posting.test.mjs's.
@@ -1003,22 +1004,105 @@ function fakeGh(answers) {
 }
 
 test("a posted verdict reruns the head's newest check run once it has finished", () => {
-  const done = fakeGh({ "run list": JSON.stringify([{ databaseId: 42, status: "completed" }]) });
-  assert.match(rejudge("stigmer/stigmer", HEAD, done.api), /reran ci\.review\.yaml run 42/);
+  const done = fakeGh({ "run list": JSON.stringify([{ databaseId: 42, status: "completed", conclusion: "failure" }]) });
+  assert.match(rejudge("stigmer/stigmer", HEAD, done.api), /^reran ci\.review\.yaml run 42 for aaaaaaaaaa$/);
   assert.deepEqual(done.calls, ["run list", "run rerun"]);
-  const running = fakeGh({ "run list": JSON.stringify([{ databaseId: 43, status: "in_progress" }]) });
+  const running = fakeGh({ "run list": JSON.stringify([{ databaseId: 43, status: "in_progress", conclusion: "" }]) });
   rejudge("stigmer/stigmer", HEAD, running.api);
   assert.deepEqual(running.calls, ["run list", "run watch", "run rerun"]);
-  const failedWatch = fakeGh({ "run list": JSON.stringify([{ databaseId: 44, status: "queued" }]), "run watch": new Error("run failed") });
+  const failedWatch = fakeGh({ "run list": JSON.stringify([{ databaseId: 44, status: "queued", conclusion: "" }]), "run watch": new Error("run failed") });
   rejudge("stigmer/stigmer", HEAD, failedWatch.api);
   assert.deepEqual(failedWatch.calls, ["run list", "run watch", "run rerun"], "a failed run is still finished, and is rerun");
+  // The newest run is rerun even when it passed: a verdict that asks for changes has to turn it red.
+  const passed = fakeGh({ "run list": JSON.stringify([{ databaseId: 46, status: "completed", conclusion: "success" }]) });
+  assert.match(rejudge("stigmer/stigmer", HEAD, passed.api), /reran ci\.review\.yaml run 46/);
+  assert.deepEqual(passed.calls, ["run list", "run rerun"]);
+});
+
+/** A `gh` that answers `run list` with the given runs and records every other call whole. */
+function ghWithRuns(runs, fail = {}) {
+  const calls = [];
+  const api = (args) => {
+    if (args[1] === "list") return JSON.stringify(runs);
+    calls.push(`${args[1]} ${args[2]}`);
+    const error = fail[`${args[1]} ${args[2]}`];
+    if (error) {
+      const thrown = new Error("Command failed");
+      thrown.stderr = error;
+      throw thrown;
+    }
+    return "";
+  };
+  return { api, calls };
+}
+
+test("every older run of the head that did not pass is rerun too, and one that passed is left alone (#1666)", () => {
+  // stigmer#3995: the review's run is the newest, and three older runs stayed red.
+  const head = ghWithRuns([
+    { databaseId: 51047416852, status: "completed", conclusion: "failure" },
+    { databaseId: 51047416590, status: "completed", conclusion: "failure" },
+    { databaseId: 51040000000, status: "completed", conclusion: "success" },
+    { databaseId: 51032546830, status: "completed", conclusion: "cancelled" },
+    { databaseId: 51032544177, status: "completed", conclusion: "action_required" },
+  ]);
+  assert.equal(
+    rejudge("stigmer/stigmer", HEAD, head.api),
+    "reran ci.review.yaml runs 51047416852, 51047416590, 51032546830 and 51032544177 for aaaaaaaaaa",
+  );
+  assert.deepEqual(head.calls, ["rerun 51047416852", "rerun 51047416590", "rerun 51032546830", "rerun 51032544177"]);
+
+  const two = ghWithRuns([
+    { databaseId: 2, status: "completed", conclusion: "success" },
+    { databaseId: 1, status: "completed", conclusion: "failure" },
+  ]);
+  assert.equal(rejudge("stigmer/stigmer", HEAD, two.api), "reran ci.review.yaml runs 2 and 1 for aaaaaaaaaa");
+});
+
+test("an older run still going is waited for and rerun: it may have read the reviews before this one", () => {
+  const head = ghWithRuns([
+    { databaseId: 3, status: "completed", conclusion: "failure" },
+    { databaseId: 2, status: "in_progress", conclusion: "" },
+    { databaseId: 1, status: "completed", conclusion: "success" },
+  ]);
+  rejudge("stigmer/stigmer", HEAD, head.api);
+  assert.deepEqual(head.calls, ["rerun 3", "watch 2", "rerun 2"]);
+});
+
+test("the head's runs are all asked for, not one", () => {
+  const asked = [];
+  rejudge("stigmer/stigmer", HEAD, (args) => {
+    asked.push(args);
+    return args[1] === "list" ? "[]" : "";
+  });
+  const limit = Number(asked[0][asked[0].indexOf("-L") + 1]);
+  assert.ok(limit >= 100, `run list reads ${limit} runs`);
+  assert.ok(asked[0].at(-1).split(",").includes("conclusion"), "and each run's conclusion");
+});
+
+test("a run GitHub refuses to rerun does not stop the others, and is named", () => {
+  const head = ghWithRuns(
+    [
+      { databaseId: 3, status: "completed", conclusion: "failure" },
+      { databaseId: 2, status: "completed", conclusion: "failure" },
+      { databaseId: 1, status: "completed", conclusion: "failure" },
+    ],
+    { "rerun 2": "run 2 cannot be rerun; This workflow run cannot be retried" },
+  );
+  assert.throws(
+    () => rejudge("stigmer/stigmer", HEAD, head.api),
+    (error) => error.message === "run 2 was not rerun: run 2 cannot be rerun; This workflow run cannot be retried",
+  );
+  assert.deepEqual(head.calls, ["rerun 3", "rerun 2", "rerun 1"]);
+
+  const only = ghWithRuns([{ databaseId: 9, status: "completed", conclusion: "failure" }], { "rerun 9": "HTTP 403" });
+  assert.throws(() => rejudge("stigmer/stigmer", HEAD, only.api), (error) => error.message === "run 9 was not rerun: HTTP 403");
 });
 
 test("the run reread is the head's newest of any event, a review's included", () => {
   const asked = [];
   rejudge("stigmer/stigmer", HEAD, (args) => {
     asked.push(args);
-    return args[1] === "list" ? JSON.stringify([{ databaseId: 45, status: "completed" }]) : "";
+    return args[1] === "list" ? JSON.stringify([{ databaseId: 45, status: "completed", conclusion: "failure" }]) : "";
   });
   assert.ok(!asked[0].includes("-e") && !asked[0].includes("--event"), `run list filters no event: ${asked[0].join(" ")}`);
   assert.deepEqual(asked[0].slice(0, 8), ["run", "list", "-R", "stigmer/stigmer", "-w", "ci.review.yaml", "-c", HEAD]);

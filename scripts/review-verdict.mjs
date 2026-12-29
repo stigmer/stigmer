@@ -660,13 +660,27 @@ export function statusExit(result) {
  * posted review starts a run itself (`pull_request_review`); the newest run for
  * the head is also rerun once it has finished, so the verdict is read even when
  * GitHub is slow to start that run, or in a repository whose workflow does not
- * run on reviews. A repository without the workflow has nothing to rerun
- * (whatever guards its merges reads the verdict at merge time).
+ * run on reviews.
+ *
+ * A head can have more runs than that one: a push and a body edit each start
+ * one, and so does every review. Each reports its own `Review verdict` check,
+ * and GitHub holds the merge while any of them is not green, whatever the
+ * newest says (#1666). So every older run that did not pass is rerun as well:
+ * one that failed on the verdict before this one, one that was cancelled, and
+ * one GitHub held for approval. An older run that passed is left alone: when
+ * this verdict asks for changes, the newest run alone turns the check red. An
+ * older run still going may have read the reviews before this one was posted,
+ * so it is waited for and rerun like the newest.
+ *
+ * One run that cannot be rerun (GitHub refuses a run more than 30 days old)
+ * does not stop the others; the error names it alone once they are done. A
+ * repository without the workflow has nothing to rerun (whatever guards its
+ * merges reads the verdict at merge time).
  */
 export function rejudge(repo, head, api = gh) {
   let runs;
   try {
-    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-L", "1", "--json", "databaseId,status"]));
+    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-L", String(RUNS_PER_HEAD), "--json", "databaseId,status,conclusion"]));
   } catch (error) {
     const text = errorText(error);
     if (/could not find any workflows|workflow .* not found|HTTP 404/i.test(text)) return `${repo} has no ${CHECK_WORKFLOW}; nothing to rerun`;
@@ -675,16 +689,36 @@ export function rejudge(repo, head, api = gh) {
   if (runs.length === 0) {
     return `no ${CHECK_WORKFLOW} run exists for ${head.slice(0, 10)} yet: the run the posted review starts reads this verdict. If none appears, the pull request conflicts with its base (GitHub runs no workflow then): merge main into the branch and push, or comment \`@dependabot rebase\`, and the new run reads it`;
   }
-  const id = String(runs[0].databaseId);
-  if (runs[0].status !== "completed") {
+  // `gh run list` answers newest first.
+  const stale = runs.filter((run, index) => index === 0 || run.status !== "completed" || run.conclusion !== "success");
+  const reran = [];
+  const refused = [];
+  for (const run of stale) {
+    const id = String(run.databaseId);
+    if (run.status !== "completed") {
+      try {
+        api(["run", "watch", id, "-R", repo, "--interval", "5"]);
+      } catch {
+        // A failed run is still a finished run, and rerunning it is the point.
+      }
+    }
     try {
-      api(["run", "watch", id, "-R", repo, "--interval", "5"]);
-    } catch {
-      // A failed run is still a finished run, and rerunning it is the point.
+      api(["run", "rerun", id, "-R", repo]);
+      reran.push(id);
+    } catch (error) {
+      refused.push(`run ${id} was not rerun: ${errorText(error)}`);
     }
   }
-  api(["run", "rerun", id, "-R", repo]);
-  return `reran ${CHECK_WORKFLOW} run ${id} for ${head.slice(0, 10)}`;
+  if (refused.length > 0) throw new Error(refused.join("; "));
+  return `reran ${CHECK_WORKFLOW} ${reran.length === 1 ? "run" : "runs"} ${listed(reran)} for ${head.slice(0, 10)}`;
+}
+
+/** How many runs of the check are read for one head: far more than a head gathers. */
+const RUNS_PER_HEAD = 100;
+
+/** "1", "1 and 2", "1, 2 and 3". */
+function listed(items) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 // ─── What a person reads ────────────────────────────────────────────────
