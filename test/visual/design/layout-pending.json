@@ -249,7 +249,6 @@
     "type-off-scale th \"Memo\": 14px on 21px lines, its step pairs 20px": "On the scale where its screen is designed and rebuilt"
   },
   "story-in-product": {
-    "edge-inset div \"Read ledger.csv 1s\": bottom 5px from its border": "A run's step cards, stigmer#3564",
     "spacing-off-scale td \"(10,106.30)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(10,106.30)\": paddingTop 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(8,920.40)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
