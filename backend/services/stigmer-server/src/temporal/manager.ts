@@ -1,8 +1,8 @@
 /**
  * TemporalManager: the Temporal
  * connection lifecycle with non-fatal initial connect, a periodic health
- * monitor, automatic reconnection with worker recreation, and reconnect
- * hooks.
+ * monitor, automatic reconnection with worker recreation, worker-start retry
+ * while the connection stays healthy, and reconnect hooks.
  *
  * The ephemeral-dev-server posture is the design driver: in OSS the
  * managed Temporal dev server can restart at any time (often with EMPTY
@@ -37,6 +37,11 @@
  * path, so a late first connect gets its single-flight guard, its
  * post-close re-checks, its worker recreation and its hooks from the same
  * code as every later reconnect.
+ *
+ * A healthy connection is not enough on its own: if its workers never started
+ * (for example, Temporal registered its namespace after the dial succeeded),
+ * each health check retries the worker start without redialing or firing
+ * reconnect hooks.
  *
  * One choke point for connection security: `connection` (TLS, mutual TLS,
  * an API key; `@stigmer/temporal-codecs`' `loadTemporalConnectionConfig`)
@@ -116,7 +121,8 @@ export type WorkerWorkflowSource =
   | { readonly workflowsPath: string }
   | {
       readonly workflowBundle:
-        { readonly code: string } | { readonly codePath: string };
+        | { readonly code: string }
+        | { readonly codePath: string };
     };
 
 /**
@@ -190,11 +196,13 @@ export class TemporalManager {
   private connection: Connection | undefined;
   private nativeConnection: NativeConnection | undefined;
   private workers: RunningWorker[] = [];
+  /** Whether the last worker start completed for the current connection. */
+  private workersRunning = false;
 
   private connected = false;
   private consecutiveFails = 0;
   private lastAttemptMs = 0;
-  /** One reconnection attempt at a time. */
+  /** One connection recovery or worker-start retry at a time. */
   private reconnecting = false;
   private monitor: NodeJS.Timeout | undefined;
   /** The initial schedule's next background attempt, while one is pending. */
@@ -275,16 +283,18 @@ export class TemporalManager {
   /**
    * Creates and starts all workers for the first time.
    * No client → warn and return; a worker-start failure is a warning, not
-   * a boot failure (the health monitor's next reconnect recreates
-   * everything).
+   * a boot failure; the health monitor's next check retries the start while
+   * the connection stays healthy.
    */
   async startWorkers(): Promise<void> {
+    this.workersRunning = false;
     if (this.client === undefined) {
       this.logger.warn("No Temporal client available, workers not started");
       return;
     }
     try {
       await this.createAndRunWorkers();
+      this.workersRunning = true;
       // This exact wording is LOAD-BEARING: scripts/verify-slim-artifact.mjs
       // (the slim-artifact CI/release gate) waits for it. Reword both
       // together or the gate fails as an opaque timeout.
@@ -292,6 +302,7 @@ export class TemporalManager {
         worker_count: this.workers.length,
       });
     } catch (error) {
+      this.workersRunning = false;
       this.logger.warn(
         "Failed to start Temporal workers - health monitor will retry",
         {
@@ -370,6 +381,9 @@ export class TemporalManager {
           this.connected = true;
           this.consecutiveFails = 0;
         }
+        if (!this.workersRunning) {
+          await this.retryWorkerStart();
+        }
         return;
       }
       this.logger.warn(
@@ -377,6 +391,33 @@ export class TemporalManager {
       );
     }
     await this.attemptReconnection();
+  }
+
+  /**
+   * Starts workers on the existing healthy connection after an earlier start
+   * failed. The restart cleanup stops any partially started workers and closes
+   * their connection before starting them all again. Sharing `reconnecting`
+   * prevents overlap with another retry or a connection recovery.
+   */
+  private async retryWorkerStart(): Promise<void> {
+    if (this.closed || this.workersRunning || this.reconnecting) {
+      return;
+    }
+    this.reconnecting = true;
+    try {
+      this.workersRunning = await this.restartWorkers();
+      // close() may have completed while workers were being recreated. Stop
+      // what this retry started; the healthy connection belongs to close().
+      if (this.closed) {
+        await this.shutdownWorkers();
+        if (this.nativeConnection !== undefined) {
+          await closeQuietly(() => this.nativeConnection!.close(), this.logger);
+          this.nativeConnection = undefined;
+        }
+      }
+    } finally {
+      this.reconnecting = false;
+    }
   }
 
   private async testConnection(connection: Connection): Promise<boolean> {
@@ -474,7 +515,7 @@ export class TemporalManager {
       this.connected = true;
       this.logger.info("Temporal reconnected successfully");
 
-      await this.restartWorkers();
+      this.workersRunning = await this.restartWorkers();
 
       // Second closed-recheck: close() may have completed while the
       // workers were being recreated. Tear down everything this attempt
@@ -514,7 +555,7 @@ export class TemporalManager {
     return Math.min(backoff, RECONNECT_BACKOFF_CAP_MS);
   }
 
-  private async restartWorkers(): Promise<void> {
+  private async restartWorkers(): Promise<boolean> {
     this.logger.info("Stopping old workers", {
       worker_count: this.workers.length,
     });
@@ -531,12 +572,14 @@ export class TemporalManager {
       this.logger.info("Workers restarted successfully", {
         worker_count: this.workers.length,
       });
+      return true;
     } catch (error) {
       // A worker failure never breaks the reconnect — the next monitor
-      // tick tries again.
+      // tick tries again, either by reconnecting or by retrying the workers.
       this.logger.warn("Failed to restart workers", {
         error: errorMessage(error),
       });
+      return false;
     }
   }
 
@@ -620,6 +663,7 @@ export class TemporalManager {
     }
     await Promise.all(this.workers.map(({ runPromise }) => runPromise));
     this.workers = [];
+    this.workersRunning = false;
   }
 }
 
