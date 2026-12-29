@@ -6,8 +6,11 @@
  * archive carrying an eval suite. The runner-owned tree's logic runs here
  * as this machine's own user standing in for root (its link, its completion
  * mark, the re-unpack after a wake, the refusal of a folder someone else
- * could write); root's writes and the agent's refusals are proved in a
- * container (`../../__tests__/skill-mount-readonly.container.test.ts`).
+ * could write), and each tree's folder (`dir`) beside the path the agent
+ * reaches it by (`root`); root's writes and the agent's refusals are proved
+ * in a container (`../../__tests__/skill-mount-readonly.container.test.ts`),
+ * and a plugin's hooks run from that folder in another
+ * (`../../__tests__/plugin-hook-root.container.test.ts`).
  */
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";

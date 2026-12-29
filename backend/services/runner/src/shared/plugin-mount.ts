@@ -5,7 +5,7 @@
  * Where it lands, under the session's platform dir:
  *
  *   archives/<digest>.zip  the archive, cached across the session's turns
- *   plugins/<digest>       the tree a hook runs from (`archive-tree.ts`)
+ *   plugins/<digest>       the tree, or the agent's link to it (`archive-tree.ts`)
  *   plugin-data/<slug>/    `${CLAUDE_PLUGIN_DATA}`, kept across turns
  *
  * The cache is content-addressed by the plugin's `status.digest`, the
@@ -19,7 +19,18 @@
  * The tree is out of the agent's reach where the runner separates: the
  * runner unpacks it as root and the agent reaches it through a link, so a
  * command or a hook is refused a write to it (`archive-tree.ts`). Elsewhere
- * it is held to the verified archive before each hook run. A hook that
+ * it is held to the verified archive before each hook run.
+ *
+ * `${CLAUDE_PLUGIN_ROOT}` is the folder the files are in (`ArchiveTree.dir`),
+ * never the agent's link, for two reasons (stigmer#4312). It is a real
+ * folder, as in Claude Code's own install, so a hook script that compares
+ * its own path with the path it was started by (a Node module's
+ * `import.meta.url` against `process.argv[1]`, which Node resolves only on
+ * the first) runs as it does there, instead of quietly deciding nothing.
+ * And where the runner separates it is the runner-owned folder, which no
+ * command the agent runs can change: the agent can replace its link, so a
+ * command left running between the check before a hook run and the hook's
+ * start could otherwise put its own hook in the plugin's place. A hook that
  * wants to write has `${CLAUDE_PLUGIN_DATA}`, the plugin's writable place;
  * its hooks run with Python's bytecode cache off (`hooks/evaluate.ts`).
  *
@@ -69,7 +80,7 @@ export interface MountedPlugin {
   readonly slug: string;
   /** The plugin's own name (its manifest's), as Claude Code names its servers. */
   readonly name: string;
-  /** `${CLAUDE_PLUGIN_ROOT}`. */
+  /** `${CLAUDE_PLUGIN_ROOT}`: the folder the plugin's files are in, never the agent's link to it (the header). */
   readonly root: string;
   /** `${CLAUDE_PLUGIN_DATA}`. */
   readonly data: string;
@@ -140,7 +151,7 @@ export async function mountPlugin(
     id: plugin.metadata?.id ?? "",
     slug,
     name: plugin.metadata?.name || slug,
-    root: tree.root,
+    root: tree.dir,
     data,
     verify: () => tree.verify(),
   };
