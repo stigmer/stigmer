@@ -20,6 +20,14 @@
  * them less room; and where the provider takes no image in a result, a
  * round's go in one user message after it. The end-to-end proof is
  * hermetic/tool-images.test.ts.
+ *
+ * And what holds for both kinds where the provider refuses a long image among
+ * more than twenty: a request carries the newest of them, never more than
+ * twenty, in place of each older one is a line that says so and where the
+ * agent opens it, and the ten images after that only add to the request. A
+ * File held back is not read, and one that is gone or a tool's image over a
+ * limit takes no place. Any other provider is sent all of a person's. The
+ * end-to-end proof is hermetic/attached-images.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,9 +41,10 @@ import { pngFixture } from "../../../__test-utils__/png-fixture.js";
 import { keptImage, keptImageText, type KeptImage } from "../../../middleware/tool-images.js";
 import * as fileMount from "../../../shared/file-mount.js";
 import { imageRefText, MAX_VISION_IMAGE_BYTES, toLangChainImageBlock } from "../../../shared/attachment-vision.js";
+import type { TurnInputFiles } from "../../../shared/inputs-reader.js";
 import { recordChatModelFacts } from "../../../shared/model-facts.js";
 import * as modelRegistry from "../../../shared/model-registry.js";
-import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware, imageTooLongText } from "../image-ref-middleware.js";
+import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware, imageTooLongText, olderImageText } from "../image-ref-middleware.js";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG_BLOCK = { type: "image_url", image_url: { url: `data:image/png;base64,${PNG.toString("base64")}` } };
@@ -338,5 +347,140 @@ describe("createImageRefMiddleware, for the images tools return", () => {
     for (const i of [0, 1, 3]) expect(sent[i]).toBe(thread[i]);
 
     expect((await wrapperOf({ backend: keeping(SHOT).backend }, builtModel("anthropic"))(thread)).map((message) => message.getType())).toEqual(thread.map((message) => message.getType()));
+  });
+});
+
+describe("createImageRefMiddleware, for a provider that refuses a long image among more than twenty", () => {
+  const photo = (n: number): Buffer => pngFixture(200, { seed: `photo ${n}` });
+  const shot = (n: number): Buffer => pngFixture(200, { seed: `shot ${n}` });
+  const numbers = (first: number, last: number): number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+  /** The person's message with the photos `ns`, `inPlace` of each what the thread holds or a request sends. */
+  const photos = (ns: readonly number[], inPlace: (n: number) => object = (n) => text(imageRefText(`file_${n}`))): HumanMessage =>
+    new HumanMessage({ content: [...ns.flatMap((n, i) => [text(`Image ${i + 1}: photo-${n}.png`), inPlace(n)]), text("Look.")] as MessageContent });
+  const shown = (n: number): object => inline(photo(n));
+  const heldBack = (n: number): object => text(olderImageText(`.stigmer/uploads/photo-${n}.png`));
+  const removed = (): object => text(IMAGE_REMOVED_TEXT);
+  /** One message with each of the photos from `first` to `last`. */
+  const each = (first: number, last: number): HumanMessage[] => numbers(first, last).map((n) => photos([n]));
+  /** What a request sends for them, where only those from `newest` on are shown. */
+  const eachSent = (first: number, last: number, newest = first): unknown[] => numbers(first, last).map((n) => photos([n], n < newest ? heldBack : shown).content);
+
+  const contentsOf = (messages: readonly BaseMessage[]): unknown[] => messages.map((message) => message.content);
+  const resultsOf = (messages: readonly BaseMessage[]): unknown[] => contentsOf(messages.filter((message) => ToolMessage.isInstance(message)));
+
+  /** The conversation's photos from `first` to `last` on its mount. */
+  function mounted(last: number, first = 1) {
+    const files = new Map(numbers(first, last).map((n) => [`file_${n}`, n]));
+    const read = vi.spyOn(fileMount, "readMountedFile").mockImplementation(async (_session, fileId) => (files.has(fileId) ? photo(files.get(fileId)!) : undefined));
+    const paths = vi.spyOn(fileMount, "mountedFilePaths").mockResolvedValue(new Map([...files].map(([fileId, n]) => [fileId, `.stigmer/uploads/photo-${n}.png`])));
+    return { read, paths };
+  }
+
+  /** Sends a thread to such a provider, from a graph whose tools returned `images`. */
+  const sendTo = (...images: Buffer[]) => wrapperOf({ sessionId: SESSION, backend: keeping(...images).backend }, builtModel("anthropic"));
+
+  beforeEach(() => {
+    vi.spyOn(modelRegistry, "getModelVisionCapability").mockResolvedValue(true);
+  });
+
+  it("sends the newest ten at the twenty-first and says where each other one is, and sends any other provider all", async () => {
+    const { read, paths } = mounted(21);
+    expect(contentsOf(await sendTo()(each(1, 21)))).toEqual(eachSent(1, 21, 12));
+    expect(read.mock.calls.map(([, fileId]) => fileId), "one held back is not read").toEqual(numbers(12, 21).map((n) => `file_${n}`));
+    expect(olderImageText("the/path.png")).toBe("(This image is no longer shown: only the newest are. To see it again, read_file the/path.png.)");
+
+    paths.mockClear();
+    expect(contentsOf(await sendTo()(each(1, 20)))).toEqual(eachSent(1, 20));
+    for (const model of [builtModel("openai"), undefined]) {
+      expect(contentsOf(await wrapperOf(undefined, model)(each(1, 21)))).toEqual(eachSent(1, 21));
+    }
+    expect(paths, "looked up only where one is held back").not.toHaveBeenCalled();
+  });
+
+  it("only adds to the request for the ten after it, so the provider reads its prompt cache", async () => {
+    mounted(32);
+    const send = sendTo();
+    let before = contentsOf(await send(each(1, 21)));
+    for (const last of numbers(22, 31)) {
+      const sent = contentsOf(await send(each(1, last)));
+      expect(sent).toEqual([...before, ...eachSent(last, last)]);
+      before = sent;
+    }
+    expect(contentsOf(await send(each(1, 32)))).toEqual(eachSent(1, 32, 23));
+  });
+
+  it("counts the tools' images with the person's, those of parallel calls as one round", async () => {
+    mounted(16);
+    const shots = numbers(1, 8).map(shot);
+    const send = sendTo(...shots);
+
+    const shotsFirst = await send([...shots.flatMap((image, i) => round(`c${i}`, pointerTo(image))), ...each(1, 13)]);
+    expect(resultsOf(shotsFirst)).toEqual(shots.map((image) => [text(TOOL_IMAGE_LINE.older(pathOf(image)))]));
+    expect(contentsOf(shotsFirst.slice(16))).toEqual(eachSent(1, 13, 4));
+
+    const parallel = shots.slice(0, 6);
+    const photosFirst = await send([...each(1, 16), new AIMessage("All six."), ...parallel.map((image, i) => result(`p${i}`, pointerTo(image)))]);
+    expect(contentsOf(photosFirst.slice(0, 16))).toEqual(eachSent(1, 16, 13));
+    expect(resultsOf(photosFirst)).toEqual(parallel.map((image) => [inline(image)]));
+  });
+
+  it("keeps the photos of the message the agent works on while its screenshots come in", async () => {
+    mounted(15);
+    const shots = numbers(1, 6).map(shot);
+    const sent = await sendTo(...shots)([photos(numbers(1, 5)), photos(numbers(6, 15)), ...shots.flatMap((image, i) => round(`c${i}`, pointerTo(image)))]);
+    expect(contentsOf(sent.slice(0, 2))).toEqual([photos(numbers(1, 5), heldBack).content, photos(numbers(6, 15), shown).content]);
+    expect(resultsOf(sent)).toEqual(shots.map((image) => [inline(image)]));
+  });
+
+  it("counts an image still inline in the thread as well, and has no path to say for it", async () => {
+    const notKept = numbers(1, 6).flatMap((n) => round(`c${n}`, { type: "image", mimeType: "image/png", data: shot(n).toString("base64") }));
+    const made = new AIMessage({ content: [shown(0)] as MessageContent });
+    const thread = [made, ...numbers(1, 15).map((n) => photos([n], shown)), ...notKept];
+    for (const sessionId of [SESSION, undefined]) {
+      const sent = await wrapperOf({ ...(sessionId !== undefined && { sessionId }) }, builtModel("anthropic"))(thread);
+      expect(sent[0], "the model's own message is not touched").toBe(made);
+      expect(contentsOf(sent.slice(1, 12))).toEqual(numbers(1, 11).map((n) => photos([n], () => text(olderImageText())).content));
+      expect(sent.slice(12), "the newest ten stand as they are").toEqual(thread.slice(12));
+    }
+    expect(olderImageText()).toBe("(This image is no longer shown: only the newest are.)");
+  });
+
+  it("names no path that does not end as an image's, which `read_file` would open as text", () => {
+    for (const path of ["uploads/shot.PNG", "uploads/a.b/photo.jpeg"]) expect(olderImageText(path)).toContain(`read_file ${path}.)`);
+    for (const path of ["uploads/shot", "uploads/photo.jfif", "uploads/a.png/photo"]) expect(olderImageText(path)).toBe(olderImageText());
+  });
+
+  it("gives no place to a File the conversation dropped or a tool's image over a limit, so neither takes one from an image the model can see", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    mounted(10);
+    expect(contentsOf(await sendTo()(each(1, 21)))).toEqual([...eachSent(1, 10), ...numbers(11, 21).map((n) => photos([n], removed).content)]);
+
+    const tall = pngFixture(200, { height: 8_001 });
+    const over = numbers(1, 11).flatMap((n) => round(`c${n}`, pointerTo([tall, PNG][n % 2]!)));
+    const sent = await sendTo()([...each(1, 10), ...over]);
+    expect(contentsOf(sent.slice(0, 10))).toEqual(eachSent(1, 10));
+    expect(resultsOf(sent)).toEqual(numbers(1, 11).map((n) => [text([TOOL_IMAGE_LINE.tooLong({ width: 1_280, height: 8_001 }, 8_000), TOOL_IMAGE_LINE.noSize][n % 2]!)]));
+  });
+
+  it("sends no File the conversation dropped while the turn worked, though an earlier call showed it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    mounted(10);
+    const send = sendTo();
+    expect(contentsOf(await send(each(1, 10)))).toEqual(eachSent(1, 10));
+
+    mounted(26, 11);
+    expect(contentsOf(await send(each(1, 26)))).toEqual([...numbers(1, 10).map((n) => photos([n], removed).content), ...eachSent(11, 26)]);
+  });
+
+  it("says where the turn's own inputs hold an older one, in a conversation without a computer", async () => {
+    const { paths } = mounted(0);
+    const inputs: TurnInputFiles = {
+      list: async () => numbers(1, 21).map((n) => ({ path: `uploads/photo-${n}.png`, size: 200, fileId: `file_${n}`, mimeType: "image/png" })),
+      read: async (path) => photo(Number(/\d+/.exec(path)![0])),
+    };
+    const sent = await wrapperOf({ sessionId: SESSION, inputs }, builtModel("anthropic"))(each(1, 21));
+    expect(contentsOf(sent)).toEqual(eachSent(1, 21, 12));
+    expect(paths).not.toHaveBeenCalled();
   });
 });

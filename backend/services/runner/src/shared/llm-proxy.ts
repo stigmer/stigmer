@@ -56,7 +56,8 @@ export interface LlmProviderRow {
   readonly imagesInToolResults: boolean;
   /**
    * Whether the provider refuses the whole request for an image over 8,000
-   * pixels a side (`attachment-vision.ts` `MAX_IMAGE_SIDE_PIXELS`), as
+   * pixels a side (`attachment-vision.ts` `MAX_IMAGE_SIDE_PIXELS`), and in a
+   * request of more than twenty images for one over 3,000 (`MANY_IMAGES`), as
    * Anthropic does. OpenAI's limit is on the whole image, about 30 million
    * pixels, and Google states none.
    */

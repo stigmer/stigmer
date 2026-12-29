@@ -30,7 +30,10 @@
  * (stigmer/stigmer#3102), made when the tool returns
  * (`middleware/tool-images.ts`) and shown by the same middleware. No message
  * a person sent bounds how many there are, so the limits below hold over the
- * whole thread instead of a turn ({@link shownToolImages}).
+ * whole thread instead of a turn ({@link shownToolImages}). Nor does a turn's
+ * budget bound how many images the messages of a long conversation hold
+ * together: where the provider refuses a long image among many, a request
+ * shows only the newest of both kinds ({@link shownImages}).
  *
  * Trust model: a File's `mime_type` is the uploader's declaration, never
  * verified against the bytes, so the magic-byte sniff here is
@@ -95,7 +98,8 @@ export const MAX_IMAGE_SIDE_PIXELS = 8000;
  * Past this many images in one request, a person's and a tool's alike,
  * Anthropic holds every one of them to a shorter side
  * ({@link MAX_SIDE_PIXELS_AMONG_MANY}) and refuses the request for one that
- * passes it.
+ * passes it, as most photos from a phone do. So a request to a provider that
+ * refuses long images never carries more ({@link shownImages}).
  */
 export const MANY_IMAGES = 20;
 
@@ -429,7 +433,7 @@ export class VisionBudget {
 }
 
 // ---------------------------------------------------------------------------
-// The window over a thread's tool images
+// The windows over a thread's images
 // ---------------------------------------------------------------------------
 
 /** All the window reads of an image. */
@@ -443,7 +447,9 @@ interface SizedImage {
  * carries anyway: how many, and how long a side each may have. They never
  * take a request past {@link MANY_IMAGES}, where an image a person sent could
  * be the one it is refused for, so beside exactly that many there is room for
- * none. In a request already past it, each is held to the shorter side.
+ * none. In a request already past it, each is held to the shorter side. Where
+ * the provider does refuse one, {@link shownImages} has made the room: those
+ * still in the thread's messages by then all have a place.
  */
 export function roomForToolImages(others: number): { readonly count: number; readonly side: number } {
   return others <= MANY_IMAGES
@@ -479,6 +485,48 @@ export function shownToolImages<T extends SizedImage>(rounds: readonly (readonly
     }
     shown = [...older, ...newest];
     while (!within(1, shown)) shown = shown.slice(1);
+  }
+  return new Set(shown);
+}
+
+/** The images of one message a person sent, or of one round of tool results. */
+export interface ImageRound<T> {
+  /** Whether a person sent them. */
+  readonly attached: boolean;
+  readonly images: readonly T[];
+}
+
+/**
+ * The images one request shows, of all in a thread it could show, where the
+ * provider refuses a long one (`llm-proxy.ts` `refusesLongImages`): the
+ * newest, a person's and the tools' together, and never more than
+ * {@link MANY_IMAGES}. `rounds` are in the thread's order. An image that
+ * states its bytes is one the tools' own limits hold for as well, as they do
+ * on every provider ({@link shownToolImages}).
+ *
+ * Older images leave in one go here too, and for the same reason: where the
+ * limit is passed, half of it is left. A conversation that gets a photo with
+ * every message then reads its prompt cache for the next ten; losing its
+ * oldest image with each one, it never would. What the agent works on now
+ * stays through that: the images of the newest message that has any, and
+ * those its tools returned since, or the newest round's alone where these pass
+ * the limit by themselves. Read from the thread alone, so a retry and a later
+ * turn agree.
+ */
+export function shownImages<T extends Partial<SizedImage>>(rounds: readonly ImageRound<T>[]): ReadonlySet<T> {
+  const statesBytes = (image: T): image is T & SizedImage => image.byteSize !== undefined;
+  let shown: readonly T[] = [];
+  /** Those of `shown` the agent works on now. */
+  let current: readonly T[] = [];
+  for (const { attached, images } of rounds) {
+    if (images.length === 0) continue;
+    const tools = shownToolImages([shown.filter(statesBytes), images.filter(statesBytes)], MAX_VISION_IMAGES);
+    const stillShown = (image: T): boolean => !statesBytes(image) || tools.has(image);
+    const newest = images.filter(stillShown);
+    shown = [...shown.filter(stillShown), ...newest];
+    current = attached ? newest : [...current.filter(stillShown), ...newest];
+    if (current.length > MANY_IMAGES) current = newest;
+    if (shown.length > MANY_IMAGES) shown = shown.slice(-Math.min(MANY_IMAGES, Math.max(MANY_IMAGES / 2, current.length)));
   }
   return new Set(shown);
 }

@@ -6,7 +6,9 @@
  * Anthropic refuses the whole request for an image over 8,000 pixels a side,
  * not the image alone. A screenshot of a long page passes that at a megabyte,
  * well under the cap on bytes, and its pointer stays in the thread. So every
- * later message of the conversation failed as well, whatever it asked.
+ * later message of the conversation failed as well, whatever it asked. In a
+ * request of more than twenty images the limit is 3,000 pixels, which most
+ * phone photos pass, so a conversation's twenty-first image did the same.
  *
  * Pinned:
  *  - on such a provider the model is not sent the image and is told so, in
@@ -14,13 +16,17 @@
  *  - on a provider that takes it, the model is sent it whole;
  *  - a thread that already holds one, saved on a model that takes it, goes on
  *    on a model that does not: the model reads a line in the image's place,
- *    and is sent the image again once the conversation is back on the first.
+ *    and is sent the image again once the conversation is back on the first;
+ *  - at a conversation's twenty-first image, on such a provider, the older
+ *    ones leave together. Where each was, the model reads that only the newest
+ *    are shown and the path of its file, and `read_file` opens it from that
+ *    path as it is written. On any other provider the model is sent them all.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import type { BaseMessage } from "@langchain/core/messages";
-import { FileMountSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/run_files_pb";
+import { FileMountSchema, type FileMount } from "@stigmer/apis/ai/stigmer/agentic/file/v1/run_files_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { ContentBlockSchema, ContentSourceSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_content_pb";
 import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -44,6 +50,7 @@ import {
   runDeepAgentTurn,
   type DeepAgentScenario,
 } from "../../__test-utils__/hermetic-deep-agent.js";
+import type { ScriptedTurn } from "../../__test-utils__/scripted-model.js";
 
 /** A model whose provider refuses the request for a long image, and one whose provider takes it. */
 const REFUSES = "claude-haiku-4.5";
@@ -51,6 +58,22 @@ const TAKES = "gpt-5.6";
 
 const PAGE = pngFixture(20_000, { width: 1280, height: 9000 });
 const NOT_SHOWN = "(This image is not shown: it is 1280 by 9000 pixels, over the limit of 8000 a side.";
+
+/** The conversation's File of an image, as the server answers it. */
+function fileOf(mountPath: string, image: Buffer): FileMount {
+  return create(FileMountSchema, { fileId: `file_${mountPath.replace(".png", "")}`, mountPath, filename: mountPath, mimeType: "image/png", ...mintedDownload(image) });
+}
+
+/** A conversation's Files, asked for with a computer and without one. */
+const holding = (files: readonly FileMount[]) => ({
+  mountRunFiles: async () => [...files],
+  mountRunFileSets: async () => ({ entries: [...files], outputs: [] }),
+});
+
+const WITH_AND_WITHOUT_A_COMPUTER = [
+  { where: "with a computer", computer: Computer.UNSPECIFIED },
+  { where: "without one", computer: Computer.NONE },
+];
 
 describe("ExecuteDeepAgent hermetic — an image a person attaches that is too long for a provider", () => {
   let env: HermeticEnvironment;
@@ -71,18 +94,14 @@ describe("ExecuteDeepAgent hermetic — an image a person attaches that is too l
 
   beforeEach(() => clock.reset());
 
-  const { url, sizeBytes } = mintedDownload(PAGE);
-  const upload = create(FileMountSchema, { fileId: "file_page", mountPath: "page.png", filename: "page.png", mimeType: "image/png", sizeBytes, url });
-  /** The conversation's one File, asked for with a computer and without one. */
-  const clientOverrides = { mountRunFiles: async () => [upload], mountRunFileSets: async () => ({ entries: [upload], outputs: [] }) };
+  const page = fileOf("page.png", PAGE);
+  const clientOverrides = holding([page]);
 
-  /** One message of the conversation, on `modelName`; the first carries the page, which is the conversation's File from then on. */
-  function messageOf(number: number, modelName: string, computer = Computer.UNSPECIFIED): ExecutionRecord {
-    const resources = [create(SessionResourceSchema, { resource: { case: "file", value: create(FileResourceSchema, { fileId: "file_page" }) } })];
+  /** One message, on `modelName`, of a conversation whose Files are then `files`; it carries `own` of them, and the page's conversation carries it in the first. */
+  function messageOf(number: number, modelName: string, computer = Computer.UNSPECIFIED, files = [page], own = number === 1 ? files : []): ExecutionRecord {
+    const resources = files.map(({ fileId }) => create(SessionResourceSchema, { resource: { case: "file", value: create(FileResourceSchema, { fileId }) } }));
     const record = deepAgentExecutionRecord({ message: `Message ${number}.`, modelName, computer, resources, executionId: `run_hermetic_000${number}` });
-    if (number === 1) {
-      record.status!.messageFiles = [create(ContentBlockSchema, { type: "image", source: create(ContentSourceSchema, { type: "file", fileId: "file_page" }) })];
-    }
+    record.status!.messageFiles = own.map(({ fileId }) => create(ContentBlockSchema, { type: "image", source: create(ContentSourceSchema, { type: "file", fileId }) }));
     return record;
   }
 
@@ -101,10 +120,7 @@ describe("ExecuteDeepAgent hermetic — an image a person attaches that is too l
 
   const bytesOf = (image: Buffer): string => `data:image/png;base64,${image.toString("base64")}`;
 
-  it.each([
-    { where: "with a computer", computer: Computer.UNSPECIFIED },
-    { where: "without one", computer: Computer.NONE },
-  ])("tells a model whose provider refuses it, and shows it to any other, in a conversation $where", async ({ computer }) => {
+  it.each(WITH_AND_WITHOUT_A_COMPUTER)("tells a model whose provider refuses it, and shows it to any other, in a conversation $where", async ({ computer }) => {
     const first = (modelName: string) => sentIn((script) => beginDeepAgentScenario({ env, clock, record: messageOf(1, modelName, computer), checkpointer: "sqlite", clientOverrides, script }));
 
     const refused = await first(REFUSES);
@@ -131,5 +147,42 @@ describe("ExecuteDeepAgent hermetic — an image a person attaches that is too l
 
     expect(sent.map((call) => call.includes(bytesOf(PAGE)))).toEqual([true, false, true]);
     expect(sent.map((call) => call.includes(NOT_SHOWN))).toEqual([false, true, false]);
+  });
+
+  it.each(WITH_AND_WITHOUT_A_COMPUTER)("shows only the newest of twenty-one to a model whose provider refuses so many, and all to any other, in a conversation $where", async ({ computer }) => {
+    const photos = Array.from({ length: 21 }, (_, i) => pngFixture(2_000, { width: 4032, height: 3024, seed: `photo ${i + 1}` }));
+    const files = photos.map((photo, i) => fileOf(`photo-${i + 1}.png`, photo));
+
+    /** What each call for the third message was sent, as text: the first two carry ten of the photos each. The model opens the first file a line names. */
+    async function sentForTheLast(modelName: string): Promise<string[]> {
+      let scenario: DeepAgentScenario | undefined;
+      let calls: string[] = [];
+      for (const [at, held] of [10, 20, 21].entries()) {
+        calls = [];
+        const script = () => (transcript: readonly BaseMessage[]): ScriptedTurn => {
+          calls.push(JSON.stringify(transcript.map((message) => message.content)));
+          const older = /read_file (\S+)\.\)/.exec(calls[0]!);
+          return older === null || calls.length > 1 ? { text: "Seen." } : { toolCalls: [{ id: "call-open", name: "read_file", args: { file_path: older[1] } }] };
+        };
+        const record = messageOf(at + 1, modelName, computer, files.slice(0, held), files.slice(at * 10, held));
+        const options = { record, clientOverrides: holding(files.slice(0, held)), script };
+        scenario = scenario === undefined ? beginDeepAgentScenario({ env, clock, checkpointer: "sqlite", ...options }) : continueDeepAgentScenario(scenario, options);
+        await runDeepAgentTurn(scenario);
+        expect(scenario.record.persistedPhases.at(-1), scenario.record.lastFullStatus?.error).toBe(RunPhase.RUN_COMPLETED);
+      }
+      return calls;
+    }
+    /** The numbers of the photos a call was sent. */
+    const shownIn = (call: string): number[] => photos.flatMap((photo, i) => (call.includes(bytesOf(photo)) ? [i + 1] : []));
+    const all = photos.map((_, i) => i + 1);
+
+    const [limited, opened] = await sentForTheLast(REFUSES);
+    expect(shownIn(limited!)).toEqual(all.slice(11));
+    expect(all.filter((n) => limited!.includes(`(This image is no longer shown: only the newest are. To see it again, read_file .stigmer/uploads/photo-${n}.png.)`))).toEqual(all.slice(0, 11));
+    expect(shownIn(opened!), "the first one, opened again").toEqual([1, ...all.slice(11)]);
+
+    const unlimited = await sentForTheLast(TAKES);
+    expect(unlimited.map(shownIn)).toEqual([all]);
+    expect(unlimited[0]).not.toContain("no longer shown");
   });
 });
