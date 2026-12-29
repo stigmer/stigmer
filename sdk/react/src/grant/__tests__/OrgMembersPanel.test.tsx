@@ -285,6 +285,17 @@ describe("OrgMembersPanel and who is a member", () => {
 });
 
 describe("OrgMembersPanel and service accounts", () => {
+  it("draws member and service account initials on the theme's avatar colour", () => {
+    state.members = [member("ida_dave", "Dave", "member"), serviceAccount("ida_sa_ci", "ci-deploy")];
+    render(<OrgMembersPanel org="acme" />);
+
+    fireEvent.click(screen.getByRole("button", { name: SERVICE_ACCOUNT_GROUP }));
+    const people = within(screen.getByRole("list", { name: "Organization members" }));
+    const accounts = within(screen.getByRole("list", { name: "Service accounts" }));
+    expect.soft(people.getByText("D").classList).toContain("stg:bg-avatar");
+    expect.soft(accounts.getByText("C").classList).toContain("stg:bg-avatar");
+  });
+
   it("leaves service accounts out of the people and the count, in a collapsed group of their own", () => {
     state.members = [
       member("ida_dave", "Dave", "member"),
