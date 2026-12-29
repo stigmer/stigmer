@@ -35,6 +35,10 @@
  *     only the platform write it). The routine profile, UNATTENDED: nobody
  *     is present at a fire to approve;
  *   - interactive: everything else. No profile, INTERACTIVE.
+ * On every lane a request that asks for UNATTENDED (spec.approval_mode,
+ * nobody will answer) gets it: asking can only make a turn stricter, so it
+ * is honoured even where a lane's settings replace the request's. The
+ * contract lets a request ask for nothing else, and nothing else is read.
  *
  * The step runs right after AuthorizeRunAgent, so the agent read is the
  * one the caller may run, and before the validators and the pre-side-effect
@@ -427,6 +431,7 @@ async function placeLane(
   execution: Run,
 ): Promise<PlacedLane> {
   const edition = await deps.runLanes?.laneOf(caller, execution);
+  const askedUnattended = execution.spec?.approvalMode === ApprovalMode.UNATTENDED;
   if (edition !== undefined) {
     return {
       turn: edition.settings,
@@ -435,7 +440,7 @@ async function placeLane(
       // The status field is never UNSPECIFIED: a driver that answers it
       // gets the enum's own default.
       approvalMode:
-        edition.approvalMode === ApprovalMode.UNATTENDED
+        edition.approvalMode === ApprovalMode.UNATTENDED || askedUnattended
           ? ApprovalMode.UNATTENDED
           : ApprovalMode.INTERACTIVE,
       replacesRequest: true,
@@ -457,7 +462,7 @@ async function placeLane(
     turn,
     turnName: "the request's run_config",
     profile: undefined,
-    approvalMode: ApprovalMode.INTERACTIVE,
+    approvalMode: askedUnattended ? ApprovalMode.UNATTENDED : ApprovalMode.INTERACTIVE,
     replacesRequest: false,
     saved: false,
   };

@@ -68,7 +68,7 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
       "er/agentic/session/v1/spec.proto\032\033buf/va" +
       "lidate/validate.proto\032\034google/protobuf/s" +
       "truct.proto\032\037google/protobuf/timestamp.p" +
-      "roto\"\260\014\n\007RunSpec\022\037\n\nsession_id\030\001 \001(\tH\000R\t" +
+      "roto\"\212\r\n\007RunSpec\022\037\n\nsession_id\030\001 \001(\tH\000R\t" +
       "sessionId\022O\n\014session_spec\030\r \001(\0132*.ai.sti" +
       "gmer.agentic.session.v1.SessionSpecH\000R\013s" +
       "essionSpec\022\030\n\007message\030\003 \001(\tR\007message\022C\n\n" +
@@ -91,37 +91,39 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
       "\017disallowedTools\022;\n\024append_system_prompt" +
       "\030\030 \001(\tB\t\272H\006r\004\030\200\200\002R\022appendSystemPrompt\022(\n" +
       "\020auto_approve_all\030\007 \001(\010R\016autoApproveAll\022" +
-      ".\n\023workspace_file_refs\030\n \003(\tR\021workspaceF" +
-      "ileRefs\022*\n\021supersedes_run_id\030\014 \001(\tR\017supe" +
-      "rsedesRunId\022a\n\024conversation_catchup\030\016 \001(" +
-      "\0132..ai.stigmer.agentic.run.v1.Conversati" +
-      "onCatchupR\023conversationCatchup\022G\n\teval_c" +
-      "ase\030\031 \001(\0132*.ai.stigmer.agentic.run.v1.Ev" +
-      "alCaseContextR\010evalCase\0222\n\025reconcile_fil" +
-      "e_review\030\032 \001(\010R\023reconcileFileReview\022C\n\023e" +
-      "xcluded_plugin_ids\030\033 \003(\tB\023\272H\020\222\001\r\020\010\030\001\"\007r\005" +
-      "\020\001\030\200\001R\021excludedPluginIds\022+\n\010file_ids\030\034 \003" +
-      "(\tB\020\272H\r\222\001\n\020\024\030\001\"\004r\002\020\001R\007fileIds\022?\n\022queued_" +
-      "message_ids\030\035 \003(\tB\021\272H\016\222\001\013\020\350\007\030\001\"\004r\002\020\001R\020qu" +
-      "euedMessageIds:\244\001\272H\240\001\032\235\001\n\024run.message_re" +
-      "quired\0224message is required unless the m" +
-      "essage carries files\032Othis.reconcile_fil" +
-      "e_review || size(this.message) > 0 || si" +
-      "ze(this.file_ids) > 0B\010\n\006target\"h\n\023Conve" +
-      "rsationCatchup\022\026\n\006digest\030\001 \001(\tR\006digest\0229" +
-      "\n\nwindow_end\030\002 \001(\0132\032.google.protobuf.Tim" +
-      "estampR\twindowEnd\"Y\n\023DeclaredPreferences" +
-      "\022\037\n\013org_context\030\001 \001(\tR\norgContext\022!\n\014use" +
-      "r_context\030\002 \001(\tR\013userContext\"q\n\020Recalled" +
-      "Memories\022\030\n\007enabled\030\001 \001(\010R\007enabled\022C\n\005fa" +
-      "cts\030\002 \003(\0132-.ai.stigmer.agentic.run.v1.Re" +
-      "calledMemoryFactR\005facts\"K\n\022RecalledMemor" +
-      "yFact\022\033\n\tmemory_id\030\001 \001(\tR\010memoryId\022\030\n\007co" +
-      "ntent\030\002 \001(\tR\007contentB\224\001B\tSpecProtoP\001\242\002\004A" +
-      "SAR\252\002\031Ai.Stigmer.Agentic.Run.V1\312\002\031Ai\\Sti" +
-      "gmer\\Agentic\\Run\\V1\342\002%Ai\\Stigmer\\Agentic" +
-      "\\Run\\V1\\GPBMetadata\352\002\035Ai::Stigmer::Agent" +
-      "ic::Run::V1b\006proto3"
+      "X\n\rapproval_mode\030\036 \001(\0162\'.ai.stigmer.agen" +
+      "tic.run.v1.ApprovalModeB\n\272H\007\202\001\004\020\001 \001R\014app" +
+      "rovalMode\022.\n\023workspace_file_refs\030\n \003(\tR\021" +
+      "workspaceFileRefs\022*\n\021supersedes_run_id\030\014" +
+      " \001(\tR\017supersedesRunId\022a\n\024conversation_ca" +
+      "tchup\030\016 \001(\0132..ai.stigmer.agentic.run.v1." +
+      "ConversationCatchupR\023conversationCatchup" +
+      "\022G\n\teval_case\030\031 \001(\0132*.ai.stigmer.agentic" +
+      ".run.v1.EvalCaseContextR\010evalCase\0222\n\025rec" +
+      "oncile_file_review\030\032 \001(\010R\023reconcileFileR" +
+      "eview\022C\n\023excluded_plugin_ids\030\033 \003(\tB\023\272H\020\222" +
+      "\001\r\020\010\030\001\"\007r\005\020\001\030\200\001R\021excludedPluginIds\022+\n\010fi" +
+      "le_ids\030\034 \003(\tB\020\272H\r\222\001\n\020\024\030\001\"\004r\002\020\001R\007fileIds\022" +
+      "?\n\022queued_message_ids\030\035 \003(\tB\021\272H\016\222\001\013\020\350\007\030\001" +
+      "\"\004r\002\020\001R\020queuedMessageIds:\244\001\272H\240\001\032\235\001\n\024run." +
+      "message_required\0224message is required un" +
+      "less the message carries files\032Othis.rec" +
+      "oncile_file_review || size(this.message)" +
+      " > 0 || size(this.file_ids) > 0B\010\n\006targe" +
+      "t\"h\n\023ConversationCatchup\022\026\n\006digest\030\001 \001(\t" +
+      "R\006digest\0229\n\nwindow_end\030\002 \001(\0132\032.google.pr" +
+      "otobuf.TimestampR\twindowEnd\"Y\n\023DeclaredP" +
+      "references\022\037\n\013org_context\030\001 \001(\tR\norgCont" +
+      "ext\022!\n\014user_context\030\002 \001(\tR\013userContext\"q" +
+      "\n\020RecalledMemories\022\030\n\007enabled\030\001 \001(\010R\007ena" +
+      "bled\022C\n\005facts\030\002 \003(\0132-.ai.stigmer.agentic" +
+      ".run.v1.RecalledMemoryFactR\005facts\"K\n\022Rec" +
+      "alledMemoryFact\022\033\n\tmemory_id\030\001 \001(\tR\010memo" +
+      "ryId\022\030\n\007content\030\002 \001(\tR\007contentB\224\001B\tSpecP" +
+      "rotoP\001\242\002\004ASAR\252\002\031Ai.Stigmer.Agentic.Run.V" +
+      "1\312\002\031Ai\\Stigmer\\Agentic\\Run\\V1\342\002%Ai\\Stigm" +
+      "er\\Agentic\\Run\\V1\\GPBMetadata\352\002\035Ai::Stig" +
+      "mer::Agentic::Run::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -139,7 +141,7 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_run_v1_RunSpec_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_run_v1_RunSpec_descriptor,
-        new java.lang.String[] { "SessionId", "SessionSpec", "Message", "RunConfig", "InteractionMode", "BuildFromPlan", "StructuredOutputSchema", "Tools", "DisallowedTools", "AppendSystemPrompt", "AutoApproveAll", "WorkspaceFileRefs", "SupersedesRunId", "ConversationCatchup", "EvalCase", "ReconcileFileReview", "ExcludedPluginIds", "FileIds", "QueuedMessageIds", "Target", });
+        new java.lang.String[] { "SessionId", "SessionSpec", "Message", "RunConfig", "InteractionMode", "BuildFromPlan", "StructuredOutputSchema", "Tools", "DisallowedTools", "AppendSystemPrompt", "AutoApproveAll", "ApprovalMode", "WorkspaceFileRefs", "SupersedesRunId", "ConversationCatchup", "EvalCase", "ReconcileFileReview", "ExcludedPluginIds", "FileIds", "QueuedMessageIds", "Target", });
     internal_static_ai_stigmer_agentic_run_v1_ConversationCatchup_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_ai_stigmer_agentic_run_v1_ConversationCatchup_fieldAccessorTable = new

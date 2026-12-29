@@ -8,8 +8,13 @@
 // session's confirmToolUse. Off a terminal that cannot draw the view but can
 // be asked (a dumb terminal), an inline run with no --approve-default hands
 // the driver a line asker, closed when the drive returns or throws; with the
-// flag, in JSON mode, or where no one can be asked, it opens none. The
-// driver, Ink, the terminal probes, the asker and the epilogue are doubles.
+// flag, in JSON mode, or where no one can be asked, it opens none. The view
+// is told who answers: a person here keeps the whole view, flag or not;
+// where nobody can, the flag's allow, else deny with the flag's reason or
+// nobody's, named by the command's way to allow (resume names `stigmer run`'s
+// flag, in the view and the closing lines); after it the epilogue reads the
+// turn from the log.
+// The driver, Ink, the terminal probes, the asker and the epilogue are doubles.
 //
 // How a run ends (CLI-11): `--until` reaches the view with the run to watch;
 // under --download each turn the view sees end is saved as it ends (a turn
@@ -24,8 +29,9 @@ import type {
   ConfirmToolUseInput,
   StreamSessionEventsRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
-import type { Stigmer } from "@stigmer/client";
+import { NO_ONE_COULD_ANSWER, type Stigmer } from "@stigmer/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DENY_REASON, RESUME_ALLOW } from "../../stream/answer.js";
 import type { HeadlessStreamDeps } from "../../stream/headless.js";
 import { NdjsonRenderer } from "../../stream/render-ndjson.js";
 import { PlaintextRenderer } from "../../stream/render-plaintext.js";
@@ -73,6 +79,8 @@ function deps(overrides: Partial<StreamDeps> = {}): StreamDeps {
     org: "acme",
     mode: "plan",
     approveDefault: "allow",
+    // The decision answer.ts makes from the terminal (its own table is answer.test.ts).
+    personCanAnswer: tty.canAsk,
     outputMode: "inline",
     header: { agentName: "Helper", sessionId: "ses_1", model: "", mode: "plan", workspaces: [] },
     ...overrides,
@@ -122,7 +130,7 @@ describe("streamAgentRun", () => {
 
     expect(driverDeps().renderer).toBeInstanceOf(NdjsonRenderer);
     expect(driverDeps().sessionId).toBe("ses_1");
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE);
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)" });
     expect(result).toBe(FINAL);
     expect(ink.runInkSession).not.toHaveBeenCalled();
   });
@@ -140,9 +148,20 @@ describe("streamAgentRun", () => {
     tty.supported = true;
     const result = await streamAgentRun(deps());
 
-    expect(ink.runInkSession).toHaveBeenCalledWith({ client, sessionId: "ses_1", org: "acme", mode: "plan", until: "exit", watchRunId: "run_1" });
+    expect(ink.runInkSession).toHaveBeenCalledWith({
+      client,
+      sessionId: "ses_1",
+      org: "acme",
+      mode: "plan",
+      until: "exit",
+      watchRunId: "run_1",
+      canAnswer: false,
+      approveDefault: "approve",
+      approveSetting: "--approve-default allow",
+      denyReason: NO_ONE_COULD_ANSWER,
+    });
     expect(headless.runHeadlessStream).not.toHaveBeenCalled();
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
     expect(result).toBe(FINAL);
   });
 
@@ -167,11 +186,34 @@ describe("streamAgentRun", () => {
       },
     } as unknown as Stigmer;
     await streamAgentRun(deps({ client: listed }));
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
     // A list that cannot be read, or holds nothing, keeps the run the command started.
     const empty = { ...client, run: { listBySession: async () => ({ entries: [], nextPageToken: "" }) } } as unknown as Stigmer;
     await streamAgentRun(deps({ client: empty }));
-    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
+  });
+
+  it.each([
+    { what: "a person at the terminal answers", personCanAnswer: true, approveDefault: "" as const, want: { canAnswer: true, approveDefault: "deny" } },
+    { what: "a person at the terminal keeps the whole view under a flag", personCanAnswer: true, approveDefault: "allow" as const, want: { canAnswer: true, approveDefault: "approve" } },
+    { what: "--approve-default allow answers for nobody", personCanAnswer: false, approveDefault: "allow" as const, want: { canAnswer: false, approveDefault: "approve" } },
+    { what: "--approve-default allow-all allows each", personCanAnswer: false, approveDefault: "allow-all" as const, want: { canAnswer: false, approveDefault: "approve" } },
+    { what: "--approve-default deny denies with its own reason", personCanAnswer: false, approveDefault: "deny" as const, want: { canAnswer: false, approveDefault: "deny", denyReason: DENY_REASON } },
+    { what: "nobody, no flag: denied as nobody's", personCanAnswer: false, approveDefault: "" as const, want: { canAnswer: false, approveDefault: "deny", denyReason: NO_ONE_COULD_ANSWER } },
+  ])("tells the view who answers (stigmer#4311): $what", async ({ personCanAnswer, approveDefault, want }) => {
+    tty.supported = true;
+    await streamAgentRun(deps({ personCanAnswer, approveDefault }));
+    expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ ...want, approveSetting: "--approve-default allow" }));
+  });
+
+  it("names stigmer run's flag from resume, which does not take it, in the view and the closing lines", async () => {
+    tty.supported = true;
+    await streamAgentRun(deps({ personCanAnswer: false, approveDefault: "", allow: RESUME_ALLOW }));
+    expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ approveSetting: "stigmer run --approve-default allow" }));
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", expect.anything(), {
+      allowHint: "start the run with stigmer run --approve-default allow",
+      readTurn: true,
+    });
   });
 
   it("opens Ink in agent mode for any mode but plan", async () => {
@@ -184,7 +226,7 @@ describe("streamAgentRun", () => {
     const result = await streamAgentRun(deps());
 
     expect(driverDeps().renderer).toBeInstanceOf(PlaintextRenderer);
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE);
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)" });
     expect(result).toBe(FINAL);
     expect(ink.runInkSession).not.toHaveBeenCalled();
   });

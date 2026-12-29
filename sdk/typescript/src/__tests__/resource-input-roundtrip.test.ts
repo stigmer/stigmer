@@ -22,6 +22,7 @@ import {
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import {
+  ApprovalMode,
   InteractionMode,
   ServiceTier,
   ThinkingMode,
@@ -391,6 +392,7 @@ describe("toAgentExecutionInput", () => {
         buildFromPlan: true,
         structuredOutputSchema: { type: "object" },
         autoApproveAll: true,
+        approvalMode: ApprovalMode.UNATTENDED,
         tools: ["Read", "Grep"],
         disallowedTools: ["Skill"],
         appendSystemPrompt: "Answer in one paragraph.",

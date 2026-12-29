@@ -39,8 +39,27 @@ kind for the rest of the turn. `n use the staging database instead` says no and
 tells the agent why. An empty line, Ctrl+D, or anything else says no, and keys
 typed before the question appeared never answer it. Answer from the console or
 `stigmer runs approve` and the question steps aside. Where nobody can be asked
-(piped, in CI, with `-o json`), `--approve-default` answers instead, and an
-unset flag says no.
+(piped, in CI, with `-o json`), `--approve-default` answers instead.
+
+With the flag unset there, the run starts unattended: a call that would ask is
+skipped at once, nothing runs that nobody approved, and the agent is told nobody
+could approve the call, so its answer can say what it could not do. The run's
+closing lines, on stderr beside the rest of the summary, name each call that did
+not run and how to let it run. Stdout stays the agent's answer.
+
+```text
+✓ Completed (1m 18s · ~160k tokens)
+⊘ 3 calls did not run: nobody could approve them.
+    Read recent commits  (2×)
+    Run the tests
+  To let them run, add --approve-default allow (or allow-all).
+
+  To continue:  stigmer resume ses_01jx…
+```
+
+A call that `--approve-default deny` refused, or that you denied yourself, is
+named the same way. A run with refused calls still exits `0` when its turn
+completed.
 
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
@@ -255,7 +274,7 @@ and `/exit`. Type `@` to mention a file in the session's local folder
 | `--model` | Override the LLM model (e.g., `claude-sonnet-4-6`) |
 | `--harness` | Choose the harness for the new session: `"stigmer"` or `"claude"` (Claude Agent) |
 | `--auto-approve` | Approve all tool executions without prompting (bypasses approval policies) |
-| `--approve-default` | Answer every tool call that asks when no one at a terminal can be asked (piped, in CI, with `-o json`): `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; set, it answers instead of asking you; not with `--detach` |
+| `--approve-default` | Answer every tool call that asks when no one at a terminal can be asked (piped, in CI, with `-o json`): `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset, each one is skipped, the agent is told nobody could approve it, and the closing lines name it; set, it answers instead of asking you; not with `--detach` |
 | `--verbose`, `-v` | Show run IDs and phase transitions in the TUI transcript |
 
 ```bash

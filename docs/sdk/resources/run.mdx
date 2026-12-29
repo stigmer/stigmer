@@ -40,7 +40,7 @@ Every example on this page calls a client created as the [SDK overview](/docs/sd
 <SDKTabs>
 <Tab value="TypeScript">
 ```typescript prelude
-import { InteractionMode, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { ApprovalMode, InteractionMode, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { RunSummaryTimeWindow } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
 ```
 ```typescript
@@ -69,6 +69,7 @@ run = client.runs.get("run_01j5q3k7m8r2s4tnz2hfp0q0c3")
 </Tab>
 <Tab value="Java">
 ```java prelude
+import ai.stigmer.agentic.run.v1.ApprovalMode;
 import ai.stigmer.agentic.run.v1.GetAgentUsageReportInput;
 import ai.stigmer.agentic.run.v1.GetAgentUsageReportOutput;
 import ai.stigmer.agentic.run.v1.GetArtifactContentRequest;
@@ -679,6 +680,7 @@ const run = await stigmer.run.create({
   disallowedTools: [],
   appendSystemPrompt: "...",
   autoApproveAll: false,
+  approvalMode: ApprovalMode.INTERACTIVE,
   workspaceFileRefs: [],
   supersedesRunId: "...",
   conversationCatchup: {},
@@ -707,6 +709,7 @@ run, err := client.Run.Create(ctx, &stigmer.RunInput{
   DisallowedTools:        []string{},
   AppendSystemPrompt:     "...",
   AutoApproveAll:         false,
+  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_INTERACTIVE,
   WorkspaceFileRefs:      []string{},
   SupersedesRunId:        "...",
   ConversationCatchup:    &stigmer.ConversationCatchupInput{},
@@ -735,6 +738,7 @@ run = client.runs.create(RunInput(
     disallowed_tools=[],
     append_system_prompt="...",
     auto_approve_all=False,
+    approval_mode=enum_pb2.APPROVAL_MODE_INTERACTIVE,
     workspace_file_refs=[],
     supersedes_run_id="...",
     conversation_catchup=ConversationCatchupInput(),
@@ -763,6 +767,7 @@ Run run = client.run.create(RunInput.builder()
     .disallowedTools(List.of())
     .appendSystemPrompt("...")
     .autoApproveAll(false)
+    .approvalMode(ApprovalMode.APPROVAL_MODE_INTERACTIVE)
     .workspaceFileRefs(List.of())
     .supersedesRunId("...")
     .conversationCatchup(RunInput.ConversationCatchupInput.builder().build())
@@ -1108,6 +1113,7 @@ const sendMessageResponse = await stigmer.run.sendMessage({
   disallowedTools: [],
   appendSystemPrompt: "...",
   autoApproveAll: false,
+  approvalMode: ApprovalMode.INTERACTIVE,
   workspaceFileRefs: [],
   supersedesRunId: "...",
   conversationCatchup: {},
@@ -1136,6 +1142,7 @@ sendMessageResponse, err := client.Run.SendMessage(ctx, &stigmer.RunInput{
   DisallowedTools:        []string{},
   AppendSystemPrompt:     "...",
   AutoApproveAll:         false,
+  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_INTERACTIVE,
   WorkspaceFileRefs:      []string{},
   SupersedesRunId:        "...",
   ConversationCatchup:    &stigmer.ConversationCatchupInput{},
@@ -1164,6 +1171,7 @@ send_message_response = client.runs.send_message(RunInput(
     disallowed_tools=[],
     append_system_prompt="...",
     auto_approve_all=False,
+    approval_mode=enum_pb2.APPROVAL_MODE_INTERACTIVE,
     workspace_file_refs=[],
     supersedes_run_id="...",
     conversation_catchup=ConversationCatchupInput(),
@@ -1192,6 +1200,7 @@ SendMessageResponse sendMessageResponse = client.run.sendMessage(RunInput.builde
     .disallowedTools(List.of())
     .appendSystemPrompt("...")
     .autoApproveAll(false)
+    .approvalMode(ApprovalMode.APPROVAL_MODE_INTERACTIVE)
     .workspaceFileRefs(List.of())
     .supersedesRunId("...")
     .conversationCatchup(RunInput.ConversationCatchupInput.builder().build())
@@ -1232,6 +1241,7 @@ Input for creating or updating a Run.
     disallowedTools: { type: "string[]", description: "Tools this turn may never use, in the same names as tools." },
     appendSystemPrompt: { type: "string", description: "Text appended to the system prompt for this turn, as Claude Code's --append-system-prompt." },
     autoApproveAll: { type: "boolean", description: "Auto-approve all tool executions for this run." },
+    approvalMode: { type: "ApprovalMode", description: "Says up front that nobody will answer this turn's approvals, so the turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped instead of waiting, and the model is told no approval is available.", typeDescriptionLink: "#approvalmode" },
     workspaceFileRefs: { type: "string[]", description: "Workspace-relative file paths the user wants the agent to focus on." },
     supersedesRunId: { type: "string", description: "ID of the run this one supersedes via edit-and-resubmit (optional)." },
     conversationCatchup: { type: "ConversationCatchupInput", description: "Conversation events the agent has not yet seen, composed by the platform for this turn (optional).", typeDescriptionLink: "#conversationcatchupinput" },
@@ -2220,7 +2230,7 @@ ApprovalMode controls how a run resolves HITL approval gates.
 | Value | Description |
 |-------|-------------|
 | `APPROVAL_MODE_INTERACTIVE` | Interactive approval (today's behavior): a gated tool pauses the run (RUN_WAITING_FOR_APPROVAL) until a person answers it through SessionCommandController.confirmToolUse or grantPermission. |
-| `APPROVAL_MODE_UNATTENDED` | Unattended: no approver exists where the run came from (a routine, a channel). |
+| `APPROVAL_MODE_UNATTENDED` | Unattended: no approver exists where the run came from (a routine, a channel, or a request that said so: RunSpec.approval_mode). |
 
 ### FileChangeKind
 

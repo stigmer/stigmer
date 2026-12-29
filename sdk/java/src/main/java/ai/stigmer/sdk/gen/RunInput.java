@@ -2,6 +2,7 @@
 
 package ai.stigmer.sdk.gen;
 
+import ai.stigmer.agentic.run.v1.ApprovalMode;
 import ai.stigmer.agentic.run.v1.ConversationCatchup;
 import ai.stigmer.agentic.run.v1.EvalCaseContext;
 import ai.stigmer.agentic.run.v1.EvalMockAgentHome;
@@ -49,6 +50,7 @@ public final class RunInput {
     private final java.util.List<String> disallowedTools;
     private final String appendSystemPrompt;
     private final boolean autoApproveAll;
+    private final ApprovalMode approvalMode;
     private final java.util.List<String> workspaceFileRefs;
     private final String supersedesRunId;
     private final ConversationCatchupInput conversationCatchup;
@@ -76,6 +78,7 @@ public final class RunInput {
         this.disallowedTools = builder.disallowedTools;
         this.appendSystemPrompt = builder.appendSystemPrompt;
         this.autoApproveAll = builder.autoApproveAll;
+        this.approvalMode = builder.approvalMode;
         this.workspaceFileRefs = builder.workspaceFileRefs;
         this.supersedesRunId = builder.supersedesRunId;
         this.conversationCatchup = builder.conversationCatchup;
@@ -117,6 +120,9 @@ public final class RunInput {
             spec.setAppendSystemPrompt(this.appendSystemPrompt);
         }
         spec.setAutoApproveAll(this.autoApproveAll);
+        if (this.approvalMode != null) {
+            spec.setApprovalMode(this.approvalMode);
+        }
         if (this.workspaceFileRefs != null && !this.workspaceFileRefs.isEmpty()) {
             spec.addAllWorkspaceFileRefs(this.workspaceFileRefs);
         }
@@ -186,6 +192,7 @@ public final class RunInput {
         private java.util.List<String> disallowedTools;
         private String appendSystemPrompt;
         private boolean autoApproveAll;
+        private ApprovalMode approvalMode;
         private java.util.List<String> workspaceFileRefs;
         private String supersedesRunId;
         private ConversationCatchupInput conversationCatchup;
@@ -219,6 +226,7 @@ public final class RunInput {
         public Builder disallowedTools(java.util.List<String> disallowedTools) { this.disallowedTools = disallowedTools; return this; }
         public Builder appendSystemPrompt(String appendSystemPrompt) { this.appendSystemPrompt = appendSystemPrompt; return this; }
         public Builder autoApproveAll(boolean autoApproveAll) { this.autoApproveAll = autoApproveAll; return this; }
+        public Builder approvalMode(ApprovalMode approvalMode) { this.approvalMode = approvalMode; return this; }
         public Builder workspaceFileRefs(java.util.List<String> workspaceFileRefs) { this.workspaceFileRefs = workspaceFileRefs; return this; }
         public Builder supersedesRunId(String supersedesRunId) { this.supersedesRunId = supersedesRunId; return this; }
         public Builder conversationCatchup(ConversationCatchupInput conversationCatchup) { this.conversationCatchup = conversationCatchup; return this; }

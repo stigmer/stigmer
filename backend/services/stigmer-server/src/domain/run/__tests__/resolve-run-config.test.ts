@@ -18,7 +18,8 @@
  * agent version the turn is stamped with (an archived version, not the
  * head); places the turn on its lane (an edition lane first, replacing the
  * request's settings; the schedule label with its profile and UNATTENDED;
- * everything else INTERACTIVE); stamps
+ * everything else INTERACTIVE), where a request's own ask for UNATTENDED
+ * wins on every lane and an ask for INTERACTIVE is never read; stamps
  * status.run_config and status.approval_mode, overwriting anything there;
  * and leaves an unattended turn that names no model at any layer to the
  * engine's own default. reResolveRunConfig resolves again over another
@@ -434,6 +435,37 @@ describe("ResolveRunConfig over a real store", () => {
     };
     const ctx = await resolve(execution({ spec: { message: "hi" } }), { runLanes: lanes });
     expect(ctx.newState.status?.approvalMode).toBe(ApprovalMode.INTERACTIVE);
+  });
+
+  describe("a request that says nobody will answer runs unattended on every lane", () => {
+    const interactiveLane: RunLanes = {
+      laneOf: () =>
+        Promise.resolve({ settingsName: "the share's run_config", approvalMode: ApprovalMode.INTERACTIVE }),
+    };
+    const unattendedLane: RunLanes = {
+      laneOf: () =>
+        Promise.resolve({ settingsName: "the channel's run_config", approvalMode: ApprovalMode.UNATTENDED }),
+    };
+    const routine = { labels: { [ROUTINE_ID_LABEL_KEY]: "rtn_1" } };
+    it.each([
+      { lane: "the core's interactive lane", asked: ApprovalMode.UNATTENDED, want: ApprovalMode.UNATTENDED },
+      { lane: "the core's interactive lane", asked: ApprovalMode.UNSPECIFIED, want: ApprovalMode.INTERACTIVE },
+      { lane: "the core's interactive lane", asked: ApprovalMode.INTERACTIVE, want: ApprovalMode.INTERACTIVE },
+      { lane: "a routine", asked: ApprovalMode.UNATTENDED, want: ApprovalMode.UNATTENDED },
+      { lane: "a routine", asked: ApprovalMode.INTERACTIVE, want: ApprovalMode.UNATTENDED },
+      { lane: "an interactive edition lane", asked: ApprovalMode.UNATTENDED, want: ApprovalMode.UNATTENDED },
+      { lane: "an interactive edition lane", asked: ApprovalMode.UNSPECIFIED, want: ApprovalMode.INTERACTIVE },
+      { lane: "an unattended edition lane", asked: ApprovalMode.INTERACTIVE, want: ApprovalMode.UNATTENDED },
+      { lane: "an unattended edition lane", asked: ApprovalMode.UNSPECIFIED, want: ApprovalMode.UNATTENDED },
+    ])("$lane, asked $asked: stamped $want", async ({ lane, asked, want }) => {
+      const runLanes =
+        lane === "an interactive edition lane" ? interactiveLane : lane === "an unattended edition lane" ? unattendedLane : undefined;
+      const ctx = await resolve(
+        execution({ ...(lane === "a routine" ? { metadata: routine } : {}), spec: { message: "hi", approvalMode: asked } }),
+        { runLanes },
+      );
+      expect(ctx.newState.status?.approvalMode).toBe(want);
+    });
   });
 
   it("an edition lane with no saved settings clears the request's", async () => {

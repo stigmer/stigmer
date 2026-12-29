@@ -273,10 +273,12 @@ export const InteractionModeSchema: GenEnum<InteractionMode> = /*@__PURE__*/
  * would park the run in RUN_WAITING_FOR_APPROVAL forever.
  *
  * The mode is a fact of the lane the run came through, recorded by
- * the server on RunStatus.approval_mode, never chosen by the
- * request or the external user: it is runtime policy owned by the lane,
- * exactly like the bounded execution profile. Every other turn (console,
- * CLI) is INTERACTIVE.
+ * the server on RunStatus.approval_mode: it is runtime policy owned by the
+ * lane, exactly like the bounded execution profile, and an external user
+ * never makes a turn interactive. A request may ask for UNATTENDED for its own turn
+ * (RunSpec.approval_mode), which only makes the turn stricter; nothing a
+ * request sends makes an unattended lane interactive. Every other turn
+ * (console, CLI with a person to answer) is INTERACTIVE.
  *
  * Two different consents, deliberately separated:
  * - Operator consent (this gate) protects the org's tools and data and is
@@ -307,7 +309,7 @@ export enum ApprovalMode {
 
   /**
    * Unattended: no approver exists where the run came from (a routine, a
-   * channel). A gated tool is
+   * channel, or a request that said so: RunSpec.approval_mode). A gated tool is
    * resolved as an automatic SKIP — the tool does NOT run, the model is told
    * the action requires an approval that is not available in this
    * conversation and to adapt and explain in plain language, and the turn

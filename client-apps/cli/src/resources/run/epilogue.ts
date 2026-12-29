@@ -13,19 +13,51 @@
 //
 // A turn the headless stream left waiting on the host app's own tools (which
 // only that app answers) says so, naming each call, above the resume line.
+//
+// The calls the turn refused are named under the outcome line, read from the
+// turn (`refusedCalls`, @stigmer/client), grouped by who refused them: nobody
+// could approve them (with how to let them run), `--approve-default deny`,
+// or the person. Each label is one line, a repeat folded into a count, and a
+// group lists at most REFUSAL_LINES of them, so a runaway turn cannot flood
+// the summary. After the live view the turn is read from the session's log
+// (`readTurn`), since the view hands no turn over. It all goes to stderr:
+// stdout stays the agent's answer.
 
 import { create } from "@bufbuild/protobuf";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { GetRunUsageReportInputSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
 import type { UsageReportAggregate } from "@stigmer/apis/ai/stigmer/agentic/run/v1/usage_pb";
-import { foldSession, formatElapsed, turnOf, type Stigmer, type NoteItem, type Turn, type TurnItem } from "@stigmer/client";
+import {
+  foldSession,
+  formatElapsed,
+  refusedCalls,
+  turnOf,
+  type NoteItem,
+  type RefusedBy,
+  type RefusedCall,
+  type Stigmer,
+  type Turn,
+  type TurnItem,
+} from "@stigmer/client";
 import { CliExitError, ExitCode } from "../../errors/index.js";
 import { shouldColorize, styler } from "../../output/style.js";
 import { formatTokenCount } from "../run-format.js";
 import { formatAgentPhase } from "../runs.js";
 import { listSessionEvents } from "../session.js";
+import { DENY_REASON, RUN_ALLOW } from "../stream/answer.js";
 import type { HeadlessResult } from "../stream/headless.js";
+
+/** What the epilogue reads beyond the stream's result. */
+export interface EpilogueOptions {
+  /** Read the turn from the session's log when the stream handed none over (after the live view). */
+  readonly readTurn?: boolean;
+  /** What the closing lines say to do to let a call nobody could approve run; `stigmer run`'s flag by default. */
+  readonly allowHint?: string;
+}
+
+/** The most labels a group of refused calls lists; the rest are counted. */
+export const REFUSAL_LINES = 10;
 
 /**
  * Fetch the final run + usage and print the exit summary. Returns the
@@ -36,6 +68,7 @@ export async function runEpilogue(
   sessionId: string,
   runId: string,
   result: HeadlessResult,
+  options: EpilogueOptions = {},
 ): Promise<Run> {
   // A stream error before any phase is a hard failure.
   if (result.error !== "" && result.phase === "") {
@@ -45,7 +78,10 @@ export async function runEpilogue(
   const exec = await client.run.get(runId);
   const usage = await fetchUsage(client, runId);
 
-  const failure = (): Promise<string> => resolveFailureError(client, sessionId, runId, exec, result.turn);
+  const turn =
+    result.turn ?? (options.readTurn === true ? await readTurn(client, sessionId, runId).catch(() => undefined) : undefined);
+  const failure = (): Promise<string> => resolveFailureError(client, sessionId, runId, exec, turn);
+  const refusals = turn === undefined ? [] : refusalLines(refusedCalls(turn, { settingReason: DENY_REASON }), options.allowHint ?? RUN_ALLOW.closing);
 
   const write = (line: string): void => void process.stderr.write(`${line}\n`);
   const s = styler(shouldColorize(process.stderr));
@@ -56,9 +92,10 @@ export async function runEpilogue(
       for (const call of result.waitingOnHost) write(`  ${call.name}  ${call.id}`);
       write("The app answers these itself (answerCustomToolUse); the turn goes on once it has.");
     }
-    await printSessionExit(write, s, sessionId, exec, usage, failure);
+    await printSessionExit(write, s, sessionId, exec, usage, failure, refusals);
   } else {
     await printCompletion(write, s, exec, failure);
+    for (const line of refusals) write(s.yellow(line));
   }
   return exec;
 }
@@ -87,6 +124,7 @@ async function printSessionExit(
   exec: Run,
   usage: UsageReportAggregate | undefined,
   failure: () => Promise<string>,
+  refusals: readonly string[],
 ): Promise<void> {
   const phase = exec.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
   const duration = formatDuration(exec.status?.startedAt ?? "", exec.status?.completedAt ?? "");
@@ -113,9 +151,49 @@ async function printSessionExit(
     default:
       write(s.yellow(`Exited (${formatAgentPhase(phase)})`));
   }
+  for (const line of refusals) write(s.yellow(line));
 
   write("");
   write(`  ${resumeVerb(phase)}  stigmer resume ${sessionId}`);
+}
+
+// The lines naming a turn's refused calls (module header): nobody's first,
+// then the setting's, then the person's; each group a heading, its labels,
+// and for nobody's the way to let them run.
+function refusalLines(refused: readonly RefusedCall[], allowHint: string): string[] {
+  const lines: string[] = [];
+  for (const by of ["nobody", "setting", "person"] as const) {
+    const group = refused.filter((call) => call.by === by);
+    if (group.length === 0) continue;
+    lines.push(refusalHeading(by, group.length), ...labelLines(group));
+    if (by === "nobody") {
+      lines.push(`  To let ${group.length === 1 ? "it" : "them"} run, ${allowHint}.`);
+    }
+  }
+  return lines;
+}
+
+function refusalHeading(by: RefusedBy, count: number): string {
+  const calls = count === 1 ? "1 call" : `${count} calls`;
+  switch (by) {
+    case "nobody":
+      return `⊘ ${calls} did not run: nobody could approve ${count === 1 ? "it" : "them"}.`;
+    case "setting":
+      return `⊘ ${calls} did not run: --approve-default deny.`;
+    case "person":
+      return `⊘ You denied ${calls}.`;
+  }
+}
+
+// One line per label in first-seen order, a repeat folded into "(N×)",
+// capped at REFUSAL_LINES with the rest counted.
+function labelLines(group: readonly RefusedCall[]): string[] {
+  const counts = new Map<string, number>();
+  for (const call of group) counts.set(call.label, (counts.get(call.label) ?? 0) + 1);
+  const labels = [...counts];
+  const shown = labels.slice(0, REFUSAL_LINES).map(([label, count]) => `    ${label}${count > 1 ? `  (${count}×)` : ""}`);
+  const rest = labels.slice(REFUSAL_LINES).reduce((sum, [, count]) => sum + count, 0);
+  return rest === 0 ? shown : [...shown, `    and ${rest} more`];
 }
 
 // Non-session completion (rare for run; e.g. a degraded backend): the phase

@@ -251,6 +251,7 @@ type RunInput struct {
 	DisallowedTools        []string
 	AppendSystemPrompt     string
 	AutoApproveAll         bool
+	ApprovalMode           runv1.ApprovalMode
 	WorkspaceFileRefs      []string
 	SupersedesRunId        string
 	ConversationCatchup    *ConversationCatchupInput
@@ -430,6 +431,7 @@ func (i *RunInput) toProto() (*runv1.Run, error) {
 	resource.Spec.DisallowedTools = i.DisallowedTools
 	resource.Spec.AppendSystemPrompt = i.AppendSystemPrompt
 	resource.Spec.AutoApproveAll = i.AutoApproveAll
+	resource.Spec.ApprovalMode = i.ApprovalMode
 	resource.Spec.WorkspaceFileRefs = i.WorkspaceFileRefs
 	resource.Spec.SupersedesRunId = i.SupersedesRunId
 	if i.ConversationCatchup != nil {
@@ -571,6 +573,7 @@ func RunInputFromProto(p *runv1.Run) *RunInput {
 		input.DisallowedTools = s.GetDisallowedTools()
 		input.AppendSystemPrompt = s.GetAppendSystemPrompt()
 		input.AutoApproveAll = s.GetAutoApproveAll()
+		input.ApprovalMode = s.GetApprovalMode()
 		input.WorkspaceFileRefs = s.GetWorkspaceFileRefs()
 		input.SupersedesRunId = s.GetSupersedesRunId()
 		input.ConversationCatchup = conversationCatchupInputFromProto(s.GetConversationCatchup())

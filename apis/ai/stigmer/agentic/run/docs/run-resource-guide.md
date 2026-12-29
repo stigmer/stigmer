@@ -75,8 +75,9 @@ These apply to this message only and never carry over to the next one in the ses
 | `interaction_mode` | `InteractionMode` | `INTERACTION_MODE_AGENT` (default): full tool access. `INTERACTION_MODE_PLAN`: read-only analysis, no file mutations. |
 | `build_from_plan` | `bool` | Marks a "Build from plan" turn: the person approved a plan from an earlier Plan-mode turn and asked the agent to implement it. The runner injects the implement-plan directive, so `message` stays a short label. |
 | `structured_output_schema` | `google.protobuf.Struct` | JSON Schema the agent's output must conform to. The validated data is the session's `stigmer.agent.structured_output` event. |
+| `approval_mode` | `ApprovalMode` | `APPROVAL_MODE_UNATTENDED` says nobody will answer this turn's approvals, so a call that would ask is skipped instead of waiting. Only unattended may be asked for (`APPROVAL_MODE_INTERACTIVE` is refused); unset leaves the mode to the lane. |
 
-No request sets an approval mode: it is a fact of the lane the turn came through, recorded on `status.approval_mode`. See [hitl-approvals.md](hitl-approvals.md#unattended-runs-routines-channels-and-chat-links).
+The lane the turn came through decides its approval mode, and a request may make its own turn unattended, never an unattended lane interactive. The mode the turn ran under is recorded on `status.approval_mode`. See [hitl-approvals.md](hitl-approvals.md#unattended-runs-routines-channels-and-chat-links).
 
 ### The Vaults a Turn Uses
 
@@ -140,7 +141,7 @@ Defined in `ai/stigmer/agentic/run/v1/api.proto`. All fields are system-managed.
 | `declared_preferences` | `DeclaredPreferences` | The organization's and the person's standing context, snapshotted when the turn was created. |
 | `recalled_memories` | `RecalledMemories` | The confirmed memories recalled into this turn, snapshotted when it was created. |
 | `run_config` | `RunConfig` | The settings this turn runs with, resolved once at create from `spec.run_config` (or the routine's or channel's saved settings), the agent version's defaults and the lane's operator profile. An empty `model_name` means no layer named one and the harness chose. Server-only. |
-| `approval_mode` | `ApprovalMode` | `APPROVAL_MODE_INTERACTIVE` or `APPROVAL_MODE_UNATTENDED`, a fact of the lane: routine fires and the hosted edition's shared-agent guest and channel turns are unattended; every other turn is interactive. Server-only. |
+| `approval_mode` | `ApprovalMode` | `APPROVAL_MODE_INTERACTIVE` or `APPROVAL_MODE_UNATTENDED`: routine fires, the hosted edition's shared-agent guest and channel turns, and turns whose request asked for it (`spec.approval_mode`) are unattended; every other turn is interactive. Server-only. |
 | `stop_cause` | `string` | Why the turn stopped, as one word (`budget_reached`, `timeout`, `infrastructure`, `platform_stop`, `user`, `model_error`, `failed`, `eval_stopped`, `review_resolved`). Empty while the turn works and when it ended on its own. See [run-lifecycle.md](run-lifecycle.md). |
 
 ### The Conversation

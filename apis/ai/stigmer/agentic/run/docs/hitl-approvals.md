@@ -172,7 +172,9 @@ To enforce a timeout, watch the session and call its `interrupt` (or the run's `
 
 Some runs have **no approver present at the conversation**: a WhatsApp or Slack channel user is a customer, not an org member, and a guest visiting a public chat link is anonymous. A turn that waited for an answer there would wait forever — nobody in that conversation is authorized to decide.
 
-The server records `status.approval_mode = APPROVAL_MODE_UNATTENDED` on these turns (the hosted edition's Slack, WhatsApp and chat-link guest turns), and on every routine fire, where nobody is present either. The mode is a fact of the lane the turn came through: no request field sets it, so neither the external user nor any other caller can choose it. Every other turn is `APPROVAL_MODE_INTERACTIVE`. In unattended mode:
+The server records `status.approval_mode = APPROVAL_MODE_UNATTENDED` on these turns (the hosted edition's Slack, WhatsApp and chat-link guest turns), and on every routine fire, where nobody is present either. The mode is set by the lane the turn came through, and an external user can never make one of these turns interactive.
+
+A caller that knows nobody will answer can also say so for its own turn: `spec.approval_mode = APPROVAL_MODE_UNATTENDED` on the run's create. `stigmer run` sets it when no terminal can be asked and no `--approve-default` is given, for example from a script or a CI job. Only unattended can be asked for, so a request can make its own turn stricter but never make an unattended lane interactive. Every other turn is `APPROVAL_MODE_INTERACTIVE`. In unattended mode:
 
 - **What asks is unchanged.** The same default decides which tools ask; only the *resolution* differs.
 - A call that asks is **skipped**: the tool does not run, the model is told the action requires an approval that is not available in this conversation, and the turn continues to normal completion. The user gets a plain-language explanation — never tool or approval vocabulary.

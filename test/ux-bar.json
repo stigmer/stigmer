@@ -31,7 +31,7 @@
     },
     {
       "id": "CLI-06",
-      "promise": "A headless run settles each approval by --approve-default, and denies when it is unset."
+      "promise": "A headless run settles each approval by --approve-default; unset, a run nobody can answer skips each one and its closing lines name what did not run."
     },
     {
       "id": "CLI-07",

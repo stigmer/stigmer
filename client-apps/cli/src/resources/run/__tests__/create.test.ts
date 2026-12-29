@@ -4,12 +4,14 @@
 // the Environment the new session names (none when no flag named one),
 // the one-call session_spec bootstrap carrying the new conversation's
 // resources, the message's Files by id, and the turn's target (an existing
-// session by id alone, or a new conversation naming its agent by reference).
+// session by id alone, or a new conversation naming its agent by reference),
+// and the turn's approval mode (unattended when nobody will answer, else left
+// to the lane).
 // The controller is faked to capture the exact proto sent to
 // the RPC.
 
 import { describe, expect, it } from "vitest";
-import { InteractionMode, ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { ApprovalMode, InteractionMode, ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { create } from "@bufbuild/protobuf";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import {
@@ -116,11 +118,35 @@ describe("createAgentRun", () => {
       version: "",
     });
     expect(exec.spec?.autoApproveAll).toBe(true);
+    expect(exec.spec?.approvalMode, "unset unattended leaves the mode to the lane").toBe(ApprovalMode.UNSPECIFIED);
     expect(exec.spec?.workspaceFileRefs).toEqual(["src/a.ts"]);
     expect(sessionSpecOf(exec)?.vaults.map((ref) => ref.slug)).toEqual(["support-tools"]);
     expect(sessionSpecOf(exec)?.includeMyVault).toBe(true);
     expect(exec.spec?.runConfig?.modelName).toBe("claude");
     expect(exec.spec?.interactionMode).toBe(InteractionMode.PLAN);
+  });
+
+  it("creates a turn nobody will answer as unattended", async () => {
+    const { fn } = fakeController();
+    const exec = await createAgentRun(fn, {
+      agentRef: AGENT_REF,
+      orgId: "acme",
+      message: "review",
+      vaults: [],
+      includeMyVault: true,
+      plugins: [],
+      fileIds: [],
+      workspaceFileRefs: [],
+      resources: [],
+      model: "",
+      mode: "",
+      serviceTier: "",
+      thinking: "",
+      autoApproveAll: false,
+      unattended: true,
+      harness: "",
+    });
+    expect(exec.spec?.approvalMode).toBe(ApprovalMode.UNATTENDED);
   });
 
   it("omits run_config and the mode when no flag is set", async () => {

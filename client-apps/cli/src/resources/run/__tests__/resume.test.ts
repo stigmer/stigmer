@@ -5,7 +5,8 @@
 // a resume continues in is the explicit --mode, else plan when the latest
 // turn ran in plan mode, else the agent default. A session with no runs
 // says so and opens nothing. A live turn is re-attached with no
-// --approve-default. A finished session off a terminal replays its stored
+// --approve-default, a person answering only where one can (never on JSON
+// output), and the composer's view is told a person here answers. A finished session off a terminal replays its stored
 // events: each as a Managed Agents JSON line with --json, else the plaintext
 // transcript. Under --until turn the view returns once the newest turn's end
 // is heard; every path exits by the newest turn's phase (1 for a failed one,
@@ -36,7 +37,7 @@ vi.mock("../stream.js", async (importOriginal) => ({
   newestRunId: async (_client: unknown, _session: string, fallback: string) => fallback,
 }));
 vi.mock("../../stream/ink.js", () => ({ runInkSession: ink }));
-vi.mock("../../stream/tty.js", () => ({ isInkSupported: () => tty.supported }));
+vi.mock("../../stream/tty.js", () => ({ isInkSupported: () => tty.supported, canAskByLine: () => tty.supported }));
 
 import { openSession } from "../resume.js";
 
@@ -83,7 +84,7 @@ describe("openSession", () => {
     });
 
     expect(stream).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: "ses_1", org: "acme", runId: "run_1", approveDefault: "", bell: true }),
+      expect.objectContaining({ sessionId: "ses_1", org: "acme", runId: "run_1", approveDefault: "", personCanAnswer: false, bell: true }),
     );
   });
 
@@ -133,7 +134,7 @@ describe("openSession", () => {
     });
 
     expect(ink).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: "ses_1", org: "acme", bell: true }),
+      expect.objectContaining({ sessionId: "ses_1", org: "acme", bell: true, canAnswer: true, approveDefault: "deny" }),
     );
   });
 

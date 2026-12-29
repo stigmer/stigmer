@@ -49,6 +49,12 @@
 //   and by create alike (one turn of a session at a time, stigmer#2429):
 //   the call is answered first.
 // - spec.auto_approve_all bypasses the gate entirely (no answer needed).
+// - spec.approval_mode UNATTENDED (a request saying nobody will answer)
+//   runs the turn unattended: the call that would ask is skipped at once
+//   (evaluated_permission deny, no ask, no answer, no requires_action idle),
+//   the model reads that no approval is available, the turn completes and
+//   its status records UNATTENDED. A request asking for INTERACTIVE is
+//   refused: a request can make its turn stricter, never looser.
 // - An agent's own hooks block decides before the default: a hook's deny
 //   fails the call (its result is an error carrying the hook's reason) and
 //   the run completes; a hook's ask parks the run on an ask whose
@@ -80,7 +86,7 @@
 // made it, never a timeout later in the arm.
 import { Code } from "@connectrpc/connect";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
-import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { ApprovalMode, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { ToolUse, Turn } from "@stigmer/session-log";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { expectGrpcCode } from "../contract/errors";
@@ -243,6 +249,54 @@ describe("Run approval — spec bypass and what an ask names", () => {
     const use = requireToolUse(await turnOfRun(clients, final), "call_echo_bypass");
     expect(use.ask, "nothing asked").toBeUndefined();
     expect(use.state, "the call ran").toBe("completed");
+  });
+
+  it("[rpc:RunCommandController.create] a request that says nobody will answer runs unattended: the gated call is skipped without waiting, and the model is told", async () => {
+    const { org } = await target.provisionTenancy();
+    const { agentRef, mcpSlug } = await provisionGatedAgent(org);
+
+    mock.enqueue(anthropicToolUses([echoBlock(mcpSlug, "call_echo_unattended", "hello")]));
+    mock.enqueue(anthropicText("Done."));
+    const execution = await clients.agentExecutionCommand.create(
+      makeAgentExecution({ org, name: uniqueName("run-unattended"), agentRef, approvalMode: ApprovalMode.UNATTENDED }),
+    );
+    const executionId = execution.metadata!.id;
+    fixtures.defer(() => clients.agentExecutionCommand.delete({ value: executionId }));
+
+    const final = await awaitTerminal(clients, executionId);
+    expect(final.status?.phase, "the skipped call never parks the turn").toBe(RunPhase.RUN_COMPLETED);
+    expect(final.status?.approvalMode, "the request's ask is recorded as the mode the turn ran under").toBe(
+      ApprovalMode.UNATTENDED,
+    );
+    const sessionId = sessionIdOf(final);
+    const skipped = requireToolUse(await turnOfRun(clients, final), "call_echo_unattended");
+    expect(skipped.state, "the skipped call never ran").toBe("denied");
+    expect(skipped.evaluatedPermission, "the skip's rule word, as the log writes it").toBe("deny");
+    expect(skipped.ask, "nothing asked").toBeUndefined();
+    expect(skipped.confirmation, "nobody answered").toBeUndefined();
+    expect(await answersOf(clients, sessionId, executionId), "no answer was recorded").toEqual([]);
+    const idles = (await sessionLog(clients, sessionId)).filter(
+      (e) => e.event.case === "sessionStatusIdle" && e.event.value.stopReason?.type === "requires_action",
+    );
+    expect(idles, "the session never waited on the call").toEqual([]);
+    const scripted = mock.scriptedRequests();
+    expect(scripted.length, "the gated turn and the one after the skip").toBe(2);
+    expect(JSON.stringify(scripted[1]!.body), "the model reads that no approval is available").toContain(
+      "requires an approval that is not available in this conversation",
+    );
+  });
+
+  it("[rpc:RunCommandController.create] a request cannot ask for an interactive turn", async () => {
+    const { org } = await target.provisionTenancy();
+    const { agentRef } = await provisionGatedAgent(org);
+    await expectGrpcCode(
+      () =>
+        clients.agentExecutionCommand.create(
+          makeAgentExecution({ org, name: uniqueName("run-interactive-ask"), agentRef, approvalMode: ApprovalMode.INTERACTIVE }),
+        ),
+      Code.InvalidArgument,
+      "spec.approval_mode INTERACTIVE",
+    );
   });
 
   it("an ask names the tool, its MCP server, and why it asked", async () => {

@@ -147,6 +147,23 @@ type RunSpec struct {
 	//
 	// Default: false (approvals required as configured in policies)
 	AutoApproveAll bool `protobuf:"varint,7,opt,name=auto_approve_all,json=autoApproveAll,proto3" json:"auto_approve_all,omitempty"`
+	// Says up front that nobody will answer this turn's approvals, so the
+	// turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped
+	// instead of waiting, and the model is told no approval is available.
+	//
+	// Only UNATTENDED may be asked for. A request can make its own turn
+	// stricter, never looser: it cannot make a lane that is unattended
+	// interactive. UNSPECIFIED (the default) leaves the mode to the lane the
+	// run came through. The mode the turn ran under is recorded on
+	// RunStatus.approval_mode.
+	//
+	// Use case: a script or CI job with no person to answer and no
+	// auto_approve_all. The CLI sets it on `stigmer run` when no terminal
+	// can be asked and no --approve-default is given.
+	//
+	// A server older than this field skips it (an unknown field on the
+	// binary wire), and the turn runs interactive.
+	ApprovalMode ApprovalMode `protobuf:"varint,30,opt,name=approval_mode,json=approvalMode,proto3,enum=ai.stigmer.agentic.run.v1.ApprovalMode" json:"approval_mode,omitempty"`
 	// Workspace-relative file paths the user wants the agent to focus on.
 	//
 	// When users reference files that exist inside the session's workspace,
@@ -337,6 +354,13 @@ func (x *RunSpec) GetAutoApproveAll() bool {
 		return x.AutoApproveAll
 	}
 	return false
+}
+
+func (x *RunSpec) GetApprovalMode() ApprovalMode {
+	if x != nil {
+		return x.ApprovalMode
+	}
+	return ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 }
 
 func (x *RunSpec) GetWorkspaceFileRefs() []string {
@@ -664,7 +688,7 @@ var File_ai_stigmer_agentic_run_v1_spec_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_run_v1_spec_proto_rawDesc = "" +
 	"\n" +
-	"$ai/stigmer/agentic/run/v1/spec.proto\x12\x19ai.stigmer.agentic.run.v1\x1a$ai/stigmer/agentic/run/v1/enum.proto\x1a)ai/stigmer/agentic/run/v1/eval_case.proto\x1a*ai/stigmer/agentic/run/v1/invocation.proto\x1a(ai/stigmer/agentic/session/v1/spec.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\f\n" +
+	"$ai/stigmer/agentic/run/v1/spec.proto\x12\x19ai.stigmer.agentic.run.v1\x1a$ai/stigmer/agentic/run/v1/enum.proto\x1a)ai/stigmer/agentic/run/v1/eval_case.proto\x1a*ai/stigmer/agentic/run/v1/invocation.proto\x1a(ai/stigmer/agentic/session/v1/spec.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8a\r\n" +
 	"\aRunSpec\x12\x1f\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tH\x00R\tsessionId\x12O\n" +
@@ -678,7 +702,9 @@ const file_ai_stigmer_agentic_run_v1_spec_proto_rawDesc = "" +
 	"\x05tools\x18\x16 \x03(\tB\x95\x01\xbaH\x91\x01\x92\x01\x8d\x01\x10\x80\x01\"\x87\x01r\x84\x01\x18\x80\x022\x7f^(mcp__\\*|mcp__([a-z][a-z0-9-]*[a-z0-9]|plugin(_[A-Za-z0-9-]+)+)(__(\\*|[A-Za-z0-9_.-]+))?|[A-Z][A-Za-z0-9_]*(\\([^()\\r\\n]+\\))?)$R\x05tools\x12\xc1\x01\n" +
 	"\x10disallowed_tools\x18\x17 \x03(\tB\x95\x01\xbaH\x91\x01\x92\x01\x8d\x01\x10\x80\x01\"\x87\x01r\x84\x01\x18\x80\x022\x7f^(mcp__\\*|mcp__([a-z][a-z0-9-]*[a-z0-9]|plugin(_[A-Za-z0-9-]+)+)(__(\\*|[A-Za-z0-9_.-]+))?|[A-Z][A-Za-z0-9_]*(\\([^()\\r\\n]+\\))?)$R\x0fdisallowedTools\x12;\n" +
 	"\x14append_system_prompt\x18\x18 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x02R\x12appendSystemPrompt\x12(\n" +
-	"\x10auto_approve_all\x18\a \x01(\bR\x0eautoApproveAll\x12.\n" +
+	"\x10auto_approve_all\x18\a \x01(\bR\x0eautoApproveAll\x12X\n" +
+	"\rapproval_mode\x18\x1e \x01(\x0e2'.ai.stigmer.agentic.run.v1.ApprovalModeB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x01R\fapprovalMode\x12.\n" +
 	"\x13workspace_file_refs\x18\n" +
 	" \x03(\tR\x11workspaceFileRefs\x12*\n" +
 	"\x11supersedes_run_id\x18\f \x01(\tR\x0fsupersedesRunId\x12a\n" +
@@ -730,23 +756,25 @@ var file_ai_stigmer_agentic_run_v1_spec_proto_goTypes = []any{
 	(*RunConfig)(nil),             // 6: ai.stigmer.agentic.run.v1.RunConfig
 	(InteractionMode)(0),          // 7: ai.stigmer.agentic.run.v1.InteractionMode
 	(*structpb.Struct)(nil),       // 8: google.protobuf.Struct
-	(*EvalCaseContext)(nil),       // 9: ai.stigmer.agentic.run.v1.EvalCaseContext
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(ApprovalMode)(0),             // 9: ai.stigmer.agentic.run.v1.ApprovalMode
+	(*EvalCaseContext)(nil),       // 10: ai.stigmer.agentic.run.v1.EvalCaseContext
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
 }
 var file_ai_stigmer_agentic_run_v1_spec_proto_depIdxs = []int32{
 	5,  // 0: ai.stigmer.agentic.run.v1.RunSpec.session_spec:type_name -> ai.stigmer.agentic.session.v1.SessionSpec
 	6,  // 1: ai.stigmer.agentic.run.v1.RunSpec.run_config:type_name -> ai.stigmer.agentic.run.v1.RunConfig
 	7,  // 2: ai.stigmer.agentic.run.v1.RunSpec.interaction_mode:type_name -> ai.stigmer.agentic.run.v1.InteractionMode
 	8,  // 3: ai.stigmer.agentic.run.v1.RunSpec.structured_output_schema:type_name -> google.protobuf.Struct
-	1,  // 4: ai.stigmer.agentic.run.v1.RunSpec.conversation_catchup:type_name -> ai.stigmer.agentic.run.v1.ConversationCatchup
-	9,  // 5: ai.stigmer.agentic.run.v1.RunSpec.eval_case:type_name -> ai.stigmer.agentic.run.v1.EvalCaseContext
-	10, // 6: ai.stigmer.agentic.run.v1.ConversationCatchup.window_end:type_name -> google.protobuf.Timestamp
-	4,  // 7: ai.stigmer.agentic.run.v1.RecalledMemories.facts:type_name -> ai.stigmer.agentic.run.v1.RecalledMemoryFact
-	8,  // [8:8] is the sub-list for method output_type
-	8,  // [8:8] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	9,  // 4: ai.stigmer.agentic.run.v1.RunSpec.approval_mode:type_name -> ai.stigmer.agentic.run.v1.ApprovalMode
+	1,  // 5: ai.stigmer.agentic.run.v1.RunSpec.conversation_catchup:type_name -> ai.stigmer.agentic.run.v1.ConversationCatchup
+	10, // 6: ai.stigmer.agentic.run.v1.RunSpec.eval_case:type_name -> ai.stigmer.agentic.run.v1.EvalCaseContext
+	11, // 7: ai.stigmer.agentic.run.v1.ConversationCatchup.window_end:type_name -> google.protobuf.Timestamp
+	4,  // 8: ai.stigmer.agentic.run.v1.RecalledMemories.facts:type_name -> ai.stigmer.agentic.run.v1.RecalledMemoryFact
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_agentic_run_v1_spec_proto_init() }

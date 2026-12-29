@@ -139,6 +139,21 @@
       "required": false
     },
     {
+      "name": "ApprovalMode",
+      "jsonName": "approvalMode",
+      "protoField": "approval_mode",
+      "type": {
+        "kind": "string",
+        "enumType": "ai.stigmer.agentic.run.v1.ApprovalMode",
+        "enumValues": [
+          "APPROVAL_MODE_INTERACTIVE",
+          "APPROVAL_MODE_UNATTENDED"
+        ]
+      },
+      "description": "Says up front that nobody will answer this turn's approvals, so the\n turn runs APPROVAL_MODE_UNATTENDED: a call that would ask is skipped\n instead of waiting, and the model is told no approval is available.\n\n Only UNATTENDED may be asked for. A request can make its own turn\n stricter, never looser: it cannot make a lane that is unattended\n interactive. UNSPECIFIED (the default) leaves the mode to the lane the\n run came through. The mode the turn ran under is recorded on\n RunStatus.approval_mode.\n\n Use case: a script or CI job with no person to answer and no\n auto_approve_all. The CLI sets it on `stigmer run` when no terminal\n can be asked and no --approve-default is given.\n\n A server older than this field skips it (an unknown field on the\n binary wire), and the turn runs interactive.",
+      "required": false
+    },
+    {
       "name": "WorkspaceFileRefs",
       "jsonName": "workspaceFileRefs",
       "protoField": "workspace_file_refs",

@@ -1,7 +1,8 @@
 // Pins how `stigmer run` and `stigmer resume` hand the session to the
 // terminal kit (ink.tsx): the view gets the CLI's composer (its commands, `@`
 // over the session's folders, a history per directory) and the words for
-// coming back and the opt-in bell, and Ink neither exits on Ctrl+C (the view's key) nor goes
+// coming back and the opt-in bell, the host's decision of who answers
+// (never Ink's own reading), and Ink neither exits on Ctrl+C (the view's key) nor goes
 // without the kitty keyboard where the terminal offers it. How it ends
 // (CLI-11): under `until: "turn"` it returns once the watched run's turn ends
 // and the host's action for that turn has finished; a turn's action writes
@@ -56,15 +57,24 @@ vi.mock("ink", async (importOriginal) => {
 
 import { comeBackHint, runInkSession } from "../ink.js";
 
+/** Who answers, as the host decided it (answer.ts `whoAnswers`): a person here. */
+const ANSWERING = { canAnswer: true, approveDefault: "deny", approveSetting: "--approve-default allow", denyReason: "nobody" } as const;
+
 describe("the live session view", () => {
+  it("gives the view the host's decision of who answers, never Ink's own reading (stigmer#4311)", async () => {
+    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow", denyReason: "Denied by the flag." });
+    const provider = rendered.element as React.ReactElement<{ children: React.ReactElement<Record<string, unknown>> }>;
+    expect(provider.props.children.props).toMatchObject({ canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow", denyReason: "Denied by the flag." });
+  });
+
   it("gives the view the requested bell setting", async () => {
-    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", bell: true });
+    await runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", bell: true });
     const provider = rendered.element as React.ReactElement<{ children: React.ReactElement<Record<string, unknown>> }>;
     expect(provider.props.children.props).toMatchObject({ bell: true });
   });
 
   it("gives the view the CLI's composer and its way back, and leaves Ctrl+C to the view", async () => {
-    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "plan", workspaceRoots: [] });
+    await runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "plan", workspaceRoots: [] });
     expect(rendered.options).toEqual({ exitOnCtrlC: false, kittyKeyboard: { mode: "auto" } });
     const provider = rendered.element as React.ReactElement<{ deploymentMode: string; children: React.ReactElement<Record<string, unknown>> }>;
     expect(provider.props.deploymentMode).toBe("cloud");
@@ -110,7 +120,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
       await saving;
       if (seen.runId === "run_1") say("  Downloaded variance-report.md (4.2 KB)");
     });
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", until: "turn", watchRunId: "run_1", afterTurn });
+    const done = runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", until: "turn", watchRunId: "run_1", afterTurn });
     let returned = false;
     void done.then(() => (returned = true));
 
@@ -139,7 +149,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
       await saving;
       say("  Downloaded q3.md (1 KB)");
     };
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", until, watchRunId: "run_1", afterTurn });
+    const done = runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", until, watchRunId: "run_1", afterTurn });
     const note = vi.fn();
     viewOnTurnEnd()(turn("run_1"), { note, atLoad: false });
     await tick();
@@ -167,7 +177,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
   it("says when a turn's outputs could not be saved", async () => {
     rendered.stayUp = true;
     const notes: string[] = [];
-    const done = runInkSession({
+    const done = runInkSession({ ...ANSWERING,
       client: {} as Stigmer,
       sessionId: "ses_1",
       org: "acme",
@@ -187,7 +197,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
     rendered.stayUp = true;
     let flush = (): void => undefined;
     rendered.flushing = new Promise<void>((resolve) => (flush = resolve));
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
+    const done = runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
     const leave = viewLeave();
     if (first === "view") leave();
     else process.emit(first);
@@ -204,7 +214,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
   it("does not clear or unmount if Ink exits while the final frame is flushing", async () => {
     let flush = (): void => undefined;
     rendered.flushing = new Promise<void>((resolve) => (flush = resolve));
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
+    const done = runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
     viewLeave()();
     expect(await done).toEqual({ actionFailed: false });
 
@@ -216,7 +226,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
   it("unmounts and reports a failure to flush", async () => {
     rendered.stayUp = true;
     const error = new Error("could not write the terminal frame");
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
+    const done = runInkSession({ ...ANSWERING, client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
     rendered.flushing = Promise.reject(error);
     viewLeave()();
     await expect(done).rejects.toBe(error);

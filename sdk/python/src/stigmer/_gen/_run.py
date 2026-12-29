@@ -210,6 +210,7 @@ class RunInput:
     disallowed_tools: list[str] = field(default_factory=list)
     append_system_prompt: str = ""
     auto_approve_all: bool = False
+    approval_mode: int = 0
     workspace_file_refs: list[str] = field(default_factory=list)
     supersedes_run_id: str = ""
     conversation_catchup: ConversationCatchupInput | None = None
@@ -226,6 +227,7 @@ class RunInput:
             build_from_plan=self.build_from_plan,
             append_system_prompt=self.append_system_prompt,
             auto_approve_all=self.auto_approve_all,
+            approval_mode=self.approval_mode,
             supersedes_run_id=self.supersedes_run_id,
             reconcile_file_review=self.reconcile_file_review,
         )
