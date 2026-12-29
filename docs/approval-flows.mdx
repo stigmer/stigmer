@@ -175,7 +175,7 @@ takes the answer, even for a run started in the console. A run started from a
 script answers its own asks with `stigmer run --approve-default allow` (or
 `deny`, or `allow-all`). Without it, a run the CLI follows with no one at a
 terminal starts unattended, as a routine's turn does: each call that would ask
-is skipped, the agent is told nobody could approve it, and the run's closing
+is skipped, the Agent is told nobody could approve it, and the run's closing
 lines name each call that did not run. An API caller asks for the same with
 `approval_mode: APPROVAL_MODE_UNATTENDED` on the run. A detached run
 (`--detach`) still waits: it is followed by nobody now, so its asks wait for you
