@@ -143,9 +143,11 @@ describe("ExecuteClaude hermetic — tool turns", () => {
     expect(row.result).toContain(`ppid=${process.pid}`);
     const names = (/\n(.*)\n/.exec(row.result)?.[1] ?? "").trim().split(" ");
     expect(names).toContain("PATH");
-    // The shell holds the host's environment (here, the test process's) and
-    // what a shell sets itself; nothing of the engine's own.
-    const shellOwn = new Set(["PWD", "OLDPWD", "SHLVL", "_"]);
+    // The shell holds the host's environment (here, the test process's),
+    // what a shell sets itself, and the turn's Session id (issue #4223);
+    // nothing of the engine's own.
+    const shellOwn = new Set(["PWD", "OLDPWD", "SHLVL", "_", "STIGMER_SESSION_ID"]);
+    expect(names).toContain("STIGMER_SESSION_ID");
     expect(names.filter((n) => !hostKeysBefore.has(n) && !shellOwn.has(n)), "only the host's environment reaches the shell").toEqual([]);
     for (const engineOnly of ["ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_PROJECT_DIR_NAME", "CLAUDE_AGENT_SDK_VERSION"]) {
       expect(names, `${engineOnly} reached the shell`).not.toContain(engineOnly);

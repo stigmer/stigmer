@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildShellEnv, SHELL_ENV_DENYLIST, shellRunValues } from "../shell-env.js";
+import { buildShellEnv, SHELL_ENV_DENYLIST, shellRunValues, withSessionId } from "../shell-env.js";
 import { toolValuesKey, type RunValues } from "../run-values.js";
 import { RUNNER_CREDENTIAL_ENV_KEYS } from "../runner-credential-keys.js";
 
@@ -61,6 +61,12 @@ describe("buildShellEnv", () => {
     expect(buildShellEnv({ CLAUDE_AGENT_SDK_VERSION: "declared" }, {}).CLAUDE_AGENT_SDK_VERSION, "a value the agent declares still reaches it").toBe("declared");
   });
 
+  it("keeps a Session id planted in the runner environment out, and lets the overlay turn Session id in (issue #4223)", () => {
+    const base = { PATH: "/bin", STIGMER_SESSION_ID: "ses_runner_planted" };
+    expect(buildShellEnv({}, base)).toEqual({ PATH: "/bin" });
+    expect(buildShellEnv({ STIGMER_SESSION_ID: "ses_turn" }, base).STIGMER_SESSION_ID).toBe("ses_turn");
+  });
+
   it("drops undefined base values", () => {
     const base = { DEFINED: "yes", UNDEFINED: undefined };
     const env = buildShellEnv({}, base as NodeJS.ProcessEnv);
@@ -111,6 +117,18 @@ describe("shellRunValues", () => {
 
   it("an agent the fetch gave nothing gets no run values", () => {
     expect(shellRunValues({ agent: {} })).toEqual({});
+  });
+
+  it("adds the turn Session id after the agent values, so the Stigmer value wins (issue #4223)", () => {
+    const values = shellRunValues({ agent: { AGENT_KEY: "k", STIGMER_SESSION_ID: "ses_spoofed" } }, "ses_turn");
+    expect(values).toEqual({ AGENT_KEY: "k", STIGMER_SESSION_ID: "ses_turn" });
+  });
+
+  it("leaves the Session id unset, not empty, when the turn has none (issue #4223)", () => {
+    for (const sessionId of [undefined, ""]) {
+      expect(shellRunValues({ agent: { STIGMER_SESSION_ID: "ses_spoofed" } }, sessionId)).toEqual({});
+      expect(withSessionId({ STIGMER_SESSION_ID: "ses_spoofed", A: "1" }, sessionId)).toEqual({ A: "1" });
+    }
   });
 
   it("returns a copy the caller may change without touching the run's values", () => {

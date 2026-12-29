@@ -269,6 +269,8 @@ differences:
   decision (`systemMessage`) is not shown yet.
 - A hook reads a plugin setting by passing `${user_config.KEY}` in its `args`;
   only a setting passed that way is also set as `CLAUDE_PLUGIN_OPTION_<KEY>`.
+- A hook's environment carries `STIGMER_SESSION_ID`, set to the Session the hook
+  belongs to, as commands in the Agent's shell get it too.
 - A Cursor-format hook that asks gets an approval on every harness, where Cursor
   itself lets the call run.
 - When you approve a call, `PreToolUse` hooks run on it again before it runs,

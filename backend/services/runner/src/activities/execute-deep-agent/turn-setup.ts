@@ -107,7 +107,7 @@ import { ModelCalls } from "./model-calls.js";
 import { resumedMessages, threadIsEmpty } from "./resumed-history.js";
 import { buildEnhancedSystemPrompt, composeUserMessage, renderSkillsSection } from "./prompt-builder.js";
 import { readRootInstructions, renderRepositoryInstructions, workspaceRoots } from "./repository-instructions.js";
-import { buildShellEnv, shellRunValues } from "../../shared/shell-env.js";
+import { buildShellEnv, shellRunValues, withSessionId } from "../../shared/shell-env.js";
 import { transformAndCompileSubagents, type SavedSubagentGraph, type SubagentScopeBase } from "./subagent-transformer.js";
 import { pluginSubagentScope } from "../../shared/subagents.js";
 import { ENGINE_TOOL } from "./engine-tools.js";
@@ -641,7 +641,7 @@ export async function buildEngine(
   // any subagent.
   const runsCommands = !isPlanMode && hasComputer(input.session) && disk !== undefined;
   const shellEnv = runsCommands
-    ? buildShellEnv(shellRunValues(input.values))
+    ? buildShellEnv(shellRunValues(input.values, input.sessionId))
     : undefined;
   // Plan mode's filesystem permission rules, hoisted once: the parent graph
   // and every sub-agent graph carry this single value (the write-deny half
@@ -716,7 +716,7 @@ export async function buildEngine(
       subagent,
       mcpTools: toolsOf(tools.serverToolMap, subagent.servers),
       approvalGate: gateConfigFor(evaluator),
-      shellEnv: runsCommands ? buildShellEnv(subagent.values) : undefined,
+      shellEnv: runsCommands ? buildShellEnv(withSessionId(subagent.values, input.sessionId)) : undefined,
     });
   }
 

@@ -143,8 +143,10 @@ export function resolveCallerIdentity(
  * MCP resolution spreads them over each server's own group, so no vault
  * entry can impersonate a caller.
  *
- * Hand them to MCP resolution ONLY — never to the agent's shell or hooks.
- * Per-server opt-in is enforced downstream by filterEnvToDeclaredKeys.
+ * The identity kind and value go to MCP resolution ONLY — never to the
+ * agent's shell or hooks. The Session id also reaches both, through
+ * shell-env.ts (issue #4223). Per-server opt-in is enforced downstream
+ * by filterEnvToDeclaredKeys.
  */
 export function callerIdentityValues(
   identity: CallerIdentity,
