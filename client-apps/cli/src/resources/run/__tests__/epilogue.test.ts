@@ -123,6 +123,32 @@ describe("runEpilogue", () => {
     expect(d.eventRequests).toEqual([]);
   });
 
+  it("names the calls nobody could approve above the resume line, and how to let them run", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    const history = { command: "git log --oneline -20", description: "Read recent commits" };
+    await runEpilogue(
+      d.client,
+      "ses_1",
+      "run_1",
+      folded([
+        user("run_1", "review"),
+        use("run_1", "c1", "execute", { permission: "deny", input: history }),
+        use("run_1", "c2", "execute", { permission: "deny", input: history }),
+        said("run_1", 1, "I could not read the history."),
+        phase("run_1", "completed"),
+      ]),
+    );
+    expect(stderr).toEqual([
+      "\n",
+      "✓ Completed\n",
+      "⊘ 2 calls did not run: nobody could approve them.\n",
+      "    Read recent commits  (2×)\n",
+      "  To let them run, add --approve-default allow (or allow-all).\n",
+      "\n",
+      "  To continue:  stigmer resume ses_1\n",
+    ]);
+  });
+
   it("names each call a turn left waiting on the host app above the resume line", async () => {
     const d = double(finalRun({ phase: RunPhase.RUN_WAITING_FOR_APPROVAL }));
     const turn = foldSession([user("run_1", "register"), customUse("run_1", "c1", "show_registration_form")]).turns[0] as Turn;
