@@ -251,12 +251,25 @@ describe("tool_used", () => {
       max === undefined
         ? { type: "tool_used", tool: "Read", min }
         : { type: "tool_used", tool: "Read", min, max };
-    expect(await verdictOf(reads(1))).toMatchObject({
+    expect(await verdictOf(reads(1))).toEqual({
       passed: true,
-      reason: expect.stringContaining("step 2, 4"),
+      reason: "used Read 2 times, at steps 2 and 4; it must be used at least once",
     });
-    expect(await verdictOf(reads(3))).toMatchObject({ passed: false });
-    expect(await verdictOf(reads(1, 1))).toMatchObject({ passed: false });
+    expect(await verdictOf(reads(3))).toEqual({
+      passed: false,
+      reason: "used Read 2 times, at steps 2 and 4; it must be used at least 3 times",
+    });
+    expect(await verdictOf(reads(1, 1))).toEqual({
+      passed: false,
+      reason: "used Read 2 times, at steps 2 and 4; it must be used exactly once",
+    });
+    expect(await verdictOf(reads(0, 1))).toMatchObject({
+      reason: expect.stringContaining("it must be used 0 to 1 times"),
+    });
+    expect(await verdictOf(reads(0))).toMatchObject({
+      passed: true,
+      reason: expect.stringContaining("it must be used any number of times"),
+    });
     expect(
       await verdictOf({
         type: "tool_used",
@@ -265,7 +278,16 @@ describe("tool_used", () => {
         min: 1,
         max: 1,
       }),
-    ).toMatchObject({ passed: true });
+    ).toEqual({
+      passed: true,
+      reason: "used Read with matching input once, at step 4; it must be used exactly once",
+    });
+    expect(
+      await verdictOf({ type: "tool_used", tool: "Grep", min: 1 }),
+    ).toEqual({
+      passed: false,
+      reason: "never used Grep, which it must use",
+    });
   });
 
   it("matches the documented skill-fired pattern on the Skill call", async () => {
@@ -281,10 +303,41 @@ describe("tool_used", () => {
   it("asserts a tool was never called with min 0 and max 0", async () => {
     expect(
       await verdictOf({ type: "tool_used", tool: "Write", min: 0, max: 0 }),
-    ).toMatchObject({ passed: true });
+    ).toEqual({ passed: true, reason: "never used Write, as it must not be" });
     expect(
       await verdictOf({ type: "tool_used", tool: "Bash", min: 0, max: 0 }),
-    ).toMatchObject({ passed: false });
+    ).toEqual({
+      passed: false,
+      reason: "used Bash at step 3, where it must not be used",
+    });
+  });
+
+  it("names an MCP tool by its own name, keeping the server only where two tools share it", async () => {
+    const view = trace({
+      toolCalls: [
+        { name: "mcp__ledger__list_entries", input: "{}" },
+        { name: "mcp__ledger__post_adjustment", input: "{}" },
+        { name: "mcp__books__list_entries", input: "{}" },
+      ],
+    });
+    expect(
+      await verdictOf(
+        { type: "tool_used", tool: "mcp__ledger__post_adjustment", min: 0, max: 0 },
+        view,
+      ),
+    ).toEqual({
+      passed: false,
+      reason: "used post_adjustment at step 2, where it must not be used",
+    });
+    expect(
+      await verdictOf(
+        { type: "tool_used", tool: "mcp__ledger__list_entries", min: 2 },
+        view,
+      ),
+    ).toEqual({
+      passed: false,
+      reason: "used list_entries (ledger) once, at step 1; it must be used at least 2 times",
+    });
   });
 
   it("reads Task as Agent", async () => {
@@ -302,13 +355,19 @@ describe("tool_order", () => {
       before: { tool: "Skill" },
       after: { tool: "Bash" },
     };
-    expect(await verdictOf(check)).toMatchObject({ passed: true });
+    expect(await verdictOf(check)).toEqual({
+      passed: true,
+      reason: "used Skill at step 1, before Bash at step 3",
+    });
     const reversed: EvalGraderCheck = {
       type: "tool_order",
       before: { tool: "Bash" },
       after: { tool: "Skill" },
     };
-    expect(await verdictOf(reversed)).toMatchObject({ passed: false });
+    expect(await verdictOf(reversed)).toEqual({
+      passed: false,
+      reason: "used Skill at step 1, before Bash at step 3; Skill must come after Bash",
+    });
   });
 
   it("reads the first matching call of each, input patterns included", async () => {
@@ -328,7 +387,7 @@ describe("tool_order", () => {
     };
     expect(await verdictOf(check)).toMatchObject({
       passed: false,
-      reason: "no call to 'Grep'",
+      reason: "never used Grep",
     });
   });
 });
@@ -808,7 +867,7 @@ describe("the work and the reasons per try", () => {
     );
     expect(used).toEqual({
       passed: true,
-      reason: `300 call(s) to 'Read' (step ${Array.from({ length: 20 }, (_, i) => i + 1).join(", ")} and 280 more); expected at least 1`,
+      reason: `used Read 300 times, at steps ${Array.from({ length: 20 }, (_, i) => i + 1).join(", ")} and 280 more; it must be used at least once`,
     });
     const long = `${"x".repeat(600)}*`;
     const [failed, refused] = await gradeChecks(

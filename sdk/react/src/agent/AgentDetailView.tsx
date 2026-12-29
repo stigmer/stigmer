@@ -37,6 +37,7 @@ import { OVERVIEW_TAB_ID, QUALITY_TAB_ID, WHERE_TAB_ID, qualityRoomOf, resolveAg
 import { AgentWhereTab, type WherePlaceOpen } from "./AgentWhereTab.js";
 import { useAgentDelete } from "./useAgentDelete.js";
 import { useAgentViewer } from "./useAgentViewer.js";
+import { useFollowResourceOrganization } from "../organization/useFollowResourceOrganization.js";
 import { deleteTargetOf } from "./where/deleteTarget.js";
 import { useAgentPlaces } from "./where/useAgentPlaces.js";
 import type { QualityPlace } from "./quality/quality-words.js";
@@ -540,6 +541,8 @@ export function AgentDetailView({
   // delete in one changes them all. A guest's are the agent's
   // organization's, which their rooms don't list, so nothing is read.
   const viewer = useAgentViewer(agent);
+  // A link into another of the person's organizations moves the shell there, once per visit.
+  useFollowResourceOrganization(agent?.metadata?.id ?? "", agent?.metadata?.org ?? "");
   const channels = useChannelList(viewer.guest ? "" : (agent?.metadata?.id ?? ""), agent?.metadata?.org ?? "");
   const places = useAgentPlaces(agent, channels, viewer);
   // The view's own Delete, for a host that says where to go after.

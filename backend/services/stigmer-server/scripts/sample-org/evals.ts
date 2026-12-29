@@ -43,10 +43,12 @@ import { serverTool, standsOf } from "./archives.js";
 import {
   anthropicAnswer,
   STRUCTURED_TOOL,
+  TURN_USAGE,
   type AnswerUsage,
   type AnthropicBlock,
   type ScriptedModel,
 } from "./fixtures.js";
+import { waitsOf } from "./mode.js";
 import type { Signers } from "./people.js";
 import type { RecordCase, RecordEvalRun } from "./record/quality.js";
 
@@ -343,7 +345,11 @@ export async function seedEvalRuns(
     }
     const filter = runFilterOf(run, scene);
     if (filter.kind === "had-then") await scene.pushCases(filter.names);
-    const model_ = run.other === undefined ? undefined : MODEL_IDS[run.other];
+    // On one model, the run drawn on another model runs on that one too (scenes.ts says so).
+    const model_ =
+      run.other === undefined
+        ? undefined
+        : (api.mode.model ?? MODEL_IDS[run.other]);
     const created = await api.as("ada", EvalRunCommandController).create({
       apiVersion: "agentic.stigmer.ai/v1",
       kind: "EvalRun",
@@ -424,12 +430,16 @@ export function earlyPlan(
   });
 }
 
-/** What one of a try's model calls costs: TRY_USAGE at Claude Sonnet 4.6's list price ($3 in, $15 out per million tokens). */
-export const TRY_CALL_USD =
-  (TRY_USAGE.input_tokens * 3 + TRY_USAGE.output_tokens * 15) / 1e6;
+/** What a scripted answer's usage costs at Claude Sonnet 4.6's list price ($3 in, $15 out per million tokens), the rate the stack bills the model the answers name. */
+function sonnetUsd(usage: AnswerUsage): number {
+  return (usage.input_tokens * 3 + usage.output_tokens * 15) / 1e6;
+}
 
-/** What one vote of an AI-graded check costs on the stack, as its eval runs report it (a try's cost includes its votes). */
-export const VOTE_USD = 0.00258;
+/** What one of a try's model calls costs: TRY_USAGE. */
+export const TRY_CALL_USD = sonnetUsd(TRY_USAGE);
+
+/** What one vote of an AI-graded check costs: a verdict answers with a turn's usage (a try's cost includes its votes). */
+export const VOTE_USD = sonnetUsd(TURN_USAGE);
 
 /** What a scripted try costs: its calls, its closing answer, and its votes. */
 function tryCostUsd(name: string, record: RecordCase, passes: boolean): number {
@@ -498,7 +508,8 @@ async function awaitEvalRun(
   id: string,
   run: RecordEvalRun,
 ): Promise<void> {
-  const deadline = Date.now() + 30 * 60_000;
+  const wait = waitsOf(api.mode).evalRun;
+  const deadline = Date.now() + wait;
   const shown = Object.values(run.r).reduce((n, [, of]) => n + of, 0);
   let cancelled = false;
   for (;;) {
@@ -528,7 +539,9 @@ async function awaitEvalRun(
       }
     }
     if (Date.now() > deadline)
-      throw new Error(`the eval run ${id} did not end in thirty minutes`);
+      throw new Error(
+        `the eval run ${id} did not end in ${wait / 60_000} minutes`,
+      );
     await new Promise((resolve) => setTimeout(resolve, 3_000));
   }
 }

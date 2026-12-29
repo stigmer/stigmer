@@ -1129,6 +1129,7 @@ export {
   useActiveOrgSlug,
   useActiveOrgId,
   useFollowSessionOrganization,
+  useFollowResourceOrganization,
   useOrgGate,
   useOrganization,
   useCreateOrganization,

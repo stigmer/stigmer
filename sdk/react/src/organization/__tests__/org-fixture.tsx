@@ -24,6 +24,25 @@ export function orgEntry(id: string, slug: string): Organization {
 export const ORGS: Organization[] = [orgEntry(ACME_ID, "acme"), orgEntry(GLOBEX_ID, "globex")];
 
 /**
+ * A child organization the person belongs to, whose read names its parent
+ * (the server fills the parent's slug and name on a child's read).
+ */
+export function childOrgEntry(id: string, slug: string, parentId: string, parentSlug: string): Organization {
+  return {
+    metadata: { id, slug, name: slug },
+    spec: { parentOrg: parentId },
+    status: { parent: { slug: parentSlug, name: parentSlug } },
+  } as Organization;
+}
+
+/**
+ * A guest of Globex's things: the person belongs to Acme alone, a child of
+ * Globex, so Globex's agents reach them shared and Globex is named only as
+ * Acme's parent.
+ */
+export const GUEST_ORGS: Organization[] = [childOrgEntry(ACME_ID, "acme", GLOBEX_ID, "globex")];
+
+/**
  * Renders its children once the person's organizations have loaded, for a
  * test whose first interaction must already see them.
  */

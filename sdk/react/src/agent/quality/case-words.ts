@@ -20,7 +20,7 @@ import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb
 import { EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { EvalCase, EvalFocus, EvalGrader } from "@stigmer/plugin-package";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { CASE_RUBRIC_GRADER } from "../../eval-run/eval-view.js";
+import { CASE_RUBRIC_GRADER, afterCount } from "../../eval-run/eval-view.js";
 import { utcDayOf, type VersionCaseResult } from "../../score/quality-view.js";
 
 const PASS_LEAD = /^PASS if the response does this:\s*/;
@@ -209,13 +209,17 @@ export function pluginCaseFromWords(slug: string): string {
 /**
  * How a case did in its tries: "Passed 3 of 3", or "Failed 2 of 3" (its
  * failed tries) and, with `why`, the first failure's reason ("Failed 2 of
- * 3: put it in April, the month it arrived").
+ * 3: put it in April, the month it arrived"). A reason led by its check's
+ * own name follows a full stop, not a second colon ("Failed 2 of 3.
+ * Posted before approval: used post_adjustment at step 3, where it must
+ * not be used").
  */
 export function resultWordsOf(result: VersionCaseResult, options: { readonly why?: boolean } = {}): string {
   if (result.passed) return `Passed ${result.triesPassed} of ${result.tries}`;
   const failed = `Failed ${result.tries - result.triesPassed} of ${result.tries}`;
-  return options.why === true && result.why !== "" ? `${failed}: ${result.why}` : failed;
+  return options.why === true && result.why !== "" ? `${failed}${afterCount(result.why)}` : failed;
 }
+
 
 /** One case of one eval run, as the run's status lists it. */
 type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];

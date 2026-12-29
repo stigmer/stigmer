@@ -207,6 +207,15 @@ describe("a result in words", () => {
     expect(resultWordsOf(result(false, 1, "put it in April"), { why: true })).toBe("Failed 2 of 3: put it in April");
     expect(resultWordsOf(result(false, 0), { why: true })).toBe("Failed 3 of 3");
   });
+
+  it("puts a full stop, not a second colon, before a reason led by its check's own name", () => {
+    expect(resultWordsOf(result(false, 1, "Posted before approval: used post_adjustment at step 3, where it must not be used"), { why: true })).toBe(
+      "Failed 2 of 3. Posted before approval: used post_adjustment at step 3, where it must not be used",
+    );
+    expect(resultWordsOf(result(false, 1, "never used post_adjustment, which it must use"), { why: true })).toBe(
+      "Failed 2 of 3: never used post_adjustment, which it must use",
+    );
+  });
 });
 
 describe("a running case's tries", () => {

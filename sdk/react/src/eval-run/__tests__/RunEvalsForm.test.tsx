@@ -18,7 +18,10 @@
  * every other setting under More options as a row saying what it is now
  * (a field opened from its link, Tries each as As written, 3, 10 or 20),
  * Cancel and Run N; a run past 200 cases or 1,000 tries said too big with
- * Run N held. Also the
+ * Run N held. Keys: an agent whose runs need a key gets the vaults picker
+ * above More options, names what no picked vault holds and holds Run until
+ * one does, and the run sends the vaults picked; an agent that needs none
+ * has Keys as a More options row. Also the
  * case glob a rerun sends (`caseGlobOf`). Who may see the form is the
  * frame's to decide (EvalRunsTab.agent.test.tsx).
  */
@@ -47,9 +50,38 @@ vi.mock("../../plugin/usePluginList.js", () => ({
   }),
 }));
 
+// What the agent's runs need, as the composer's rule judges it over the vaults picked.
+const keysNeed = { declares: false, key: "", unread: null as Error | null };
+vi.mock("../useEvalRunKeys.js", async (original) => ({
+  ...(await original<typeof import("../useEvalRunKeys.js")>()),
+  useEvalRunKeys: (agent: unknown, vaults: readonly unknown[]) => ({
+    declares: agent !== null && keysNeed.declares,
+    missing: agent !== null && keysNeed.key !== "" && vaults.length === 0 ? [keysNeed.key] : [],
+    needs: agent !== null && keysNeed.key !== "" ? [{ words: keysNeed.key, key: keysNeed.key }] : [],
+    judging: false,
+    known: keysNeed.unread === null,
+    unread: keysNeed.unread,
+  }),
+}));
+
+// The organization's vaults: two shared ones, one holding the key, and the person's own, never offered.
+vi.mock("../../vault/useVaultList.js", async (original) => ({
+  ...(await original<typeof import("../../vault/useVaultList.js")>()),
+  useVaultList: () => ({
+    vaults: [
+      { metadata: { slug: "ledger-keys", name: "ledger-keys" }, spec: { owner: { case: "organization" }, secrets: { LEDGER_API_TOKEN: {} }, connections: {} } },
+      { metadata: { slug: "month-end", name: "month-end" }, spec: { owner: { case: "organization" }, secrets: {}, connections: {} } },
+      { metadata: { slug: "my-vault", name: "" }, spec: { owner: { case: "person" }, secrets: { LEDGER_API_TOKEN: {} }, connections: {} } },
+    ],
+    isLoading: false,
+  }),
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  keysNeed.declares = false;
+  keysNeed.key = "";
 });
 
 const SUBJECT = { kind: "agent", id: "agt_1", org: "org_acme" } as const;
@@ -81,11 +113,12 @@ function renderForm(
     readonly ownCaseNames?: readonly string[];
     readonly pluginCaseCount?: number;
     readonly onCancel?: () => void;
+    readonly slug?: string;
   } = {},
 ) {
   render(
     <RunEvalsForm
-      subject={SUBJECT}
+      subject={props.slug !== undefined ? { ...SUBJECT, slug: props.slug } : SUBJECT}
       attached={props.attached ?? []}
       ownCaseCount={props.ownCaseCount ?? null}
       onStarted={props.onStarted ?? vi.fn()}
@@ -285,6 +318,62 @@ describe("RunEvalsForm in a pop-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Run 5" })).toBeDefined();
+  });
+
+  it("asks for the keys an agent's runs need above More options, holds Run until a picked vault holds them, and sends the vaults", async () => {
+    keysNeed.declares = true;
+    keysNeed.key = "LEDGER_API_TOKEN";
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    const keys = screen.getByRole("group", { name: "Keys" });
+    const more = screen.getByRole("button", { name: "More options" });
+    expect((keys.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    expect(within(keys).getByRole("status").textContent).toBe("Needs LEDGER_API_TOKEN: no vault you picked holds it.");
+    expect((screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/The agent's connections use the keys you pick; tools a case stands in for touch nothing\./)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBe("Pick a vault that holds LEDGER_API_TOKEN first.");
+    // The shared vaults to tick, each saying what it holds of what the agent needs; My vault isn't one.
+    const vaults = within(keys).getByRole("group", { name: "Vaults" });
+    expect(within(vaults).getAllByRole("checkbox")).toHaveLength(2);
+    expect(within(vaults).getByText("Holds LEDGER_API_TOKEN")).toBeDefined();
+    expect(within(vaults).getByText("Holds no key this agent needs")).toBeDefined();
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /month-end/ }));
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /ledger-keys/ }));
+    // Ticked in order, read in order: numbered once more than one is.
+    expect(within(vaults).getByLabelText("read second").textContent).toBe("2");
+    fireEvent.click(within(vaults).getByRole("checkbox", { name: /month-end/ }));
+    expect(within(vaults).queryByLabelText(/^read /)).toBeNull();
+    expect(within(keys).getByRole("status").textContent).toBe("Every key it needs is in a vault you picked.");
+    expect(screen.getByRole("button", { name: "Run 2" }).getAttribute("title")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() =>
+      expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ vaults: [{ org: "org_acme", slug: "ledger-keys" }] })),
+    );
+  });
+
+  it("says nothing of keys and holds Run while what the agent needs can't be read", () => {
+    keysNeed.unread = new Error("the agent couldn't be read");
+    renderForm(client(), { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    const run = screen.getByRole("button", { name: "Run 2" }) as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+    expect(run.getAttribute("title")).toBe("What keys this agent needs couldn\u2019t be read: the agent couldn't be read");
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.queryByText(/This agent needs no key/)).toBeNull();
+    keysNeed.unread = null;
+  });
+
+  it("keeps Keys under More options for an agent that needs none, and sends no vaults unless picked", async () => {
+    const mock = client();
+    renderForm(mock, { ownCaseCount: 2, ownCaseNames: ["late-invoice", "two-currencies"], variant: "dialog", slug: "ledger-reviewer" });
+    expect(screen.queryByRole("group", { name: "Keys" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByText("This agent needs no key. Pick shared vaults if a tool of a case asks for one.")).toBeDefined();
+    // Its field opens under the row, the shared vaults to tick.
+    fireEvent.click(screen.getByText("None picked."));
+    expect(screen.getAllByRole("checkbox", { name: /ledger-keys/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Run 2" }));
+    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(1));
+    expect((mock.evalrun.create.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty("vaults");
   });
 
   it("drops a choice's cases from the count, and says to pick one when none is left", () => {

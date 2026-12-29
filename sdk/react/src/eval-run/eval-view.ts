@@ -68,6 +68,7 @@ import {
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { ApiResourceAudit } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
+import type { ResourceRef } from "@stigmer/client";
 import {
   evalRunTargetLabel,
   type EvalRunInput,
@@ -216,6 +217,8 @@ export interface EvalSubjectRef {
   readonly kind: EvalSubjectKind;
   readonly id: string;
   readonly org: string;
+  /** An agent's slug, for reading what its runs need; a plugin's run leaves it out. */
+  readonly slug?: string;
 }
 
 /**
@@ -234,6 +237,7 @@ export function evalRunInputOf(
   settings: EvalFormSettings,
   defaultCaseSources: readonly string[] = [],
   agentHasEvals = false,
+  vaults: readonly ResourceRef[] = [],
 ): EvalRunInput {
   const ablation = settings.compare
     ? EvalRunAblation.with_without
@@ -248,6 +252,7 @@ export function evalRunInputOf(
     caseGlob: settings.caseGlob.trim(),
     caseTags: [...settings.caseTags],
     allowTools: [...settings.allowTools],
+    ...(vaults.length > 0 ? { vaults: vaults.map((ref) => ({ org: ref.org, slug: ref.slug })) } : {}),
   };
   if (subject.kind === "plugin") {
     return { ...shared, pluginId: subject.id, ablation };
@@ -776,14 +781,38 @@ export const CASE_RUBRIC_GRADER = "criteria";
  * from an answer grades with that rubric, and "criteria:" before its reason
  * reads as an internal word ("criteria: 0 of 3 votes passed: no figure for
  * March" reads "no figure for March"). Any other grader on the case keeps
- * its name, so the two still read apart. The wire keeps the name and the
+ * its name, so the two still read apart, and a check's name leads its
+ * reason ("Posted before approval: used post_adjustment at step 3, where it
+ * must not be used"); a check its author left unnamed reads the reason
+ * alone, without the server's "grader-2" place-holder. The wire keeps the name and the
  * tally, and the downloaded result document carries them whole. Exported
  * for the kit's other views of a try's result.
  */
 export function failureReasonOf(failure: string): string {
   const reason = failure.replace(JUDGE_FAILURE, "$1: ");
   const rubric = `${CASE_RUBRIC_GRADER}: `;
-  return reason.startsWith(rubric) ? reason.slice(rubric.length) : reason;
+  if (reason.startsWith(rubric)) return reason.slice(rubric.length);
+  // A check its author left unnamed reads the plain fact, never the server's place-holder.
+  return reason.replace(UNNAMED_GRADER, "");
+}
+
+/**
+ * The name the server gives a check its author left unnamed (stigmer-server
+ * `domain/eval-run/score-writer.ts`, `criterionNames`: "grader-<n>"), then
+ * the ": " before its reason.
+ */
+const UNNAMED_GRADER = /^grader-\d+: /;
+
+/** A named check's reason ("Posted before approval: …") follows a full stop; any other, a colon. */
+const NAMED_REASON = /^[A-Z][^:]*: /;
+
+/**
+ * How a reason joins the count or status before it: ". Posted before
+ * approval: used post_adjustment at step 3" for one led by its check's own
+ * name, never a second colon; ": put it in April" for any other.
+ */
+export function afterCount(why: string): string {
+  return NAMED_REASON.test(why) ? `. ${why}` : `: ${why}`;
 }
 
 /** "1 try", "3 tries". */
@@ -827,11 +856,7 @@ function caseLineOf(
     return { status: `Running, ${finished} of ${triesCount(all.length)} finished`, detail: reason };
   }
   const graded = withArm?.gradedTries ?? 0;
-  if (graded === 0) {
-    const notGraded =
-      withTries.map((attempt) => attempt.notGradedReason).find((text) => text !== "") ?? "";
-    return { status: "Not graded", detail: notGraded };
-  }
+  if (graded === 0) return notGradedLineOf(withTries);
   if (passed) return null;
   // Every try counts, as the panel that ran the case counts them: a try not
   // graded did not pass either.
@@ -841,6 +866,27 @@ function caseLineOf(
   return {
     status: `Failed on ${withTries.length - passedTries} of ${triesCount(withTries.length)}`,
     detail: reason,
+  };
+}
+
+/**
+ * A case none of whose tries was graded, with why: "Not graded on all 3
+ * tries" and the one reason they share, or "Not graded" and each reason
+ * with its count ("the judge's answer couldn't be read (2 tries); the try
+ * couldn't start (1 try)").
+ */
+export function notGradedLineOf(tries: readonly EvalRunTry[]): EvalCaseLine {
+  const reasons = tries.map((attempt) => attempt.notGradedReason.trim().replace(/\.$/, "")).filter((text) => text !== "");
+  const counted = new Map<string, number>();
+  for (const reason of reasons) counted.set(reason, (counted.get(reason) ?? 0) + 1);
+  if (counted.size === 0) return { status: "Not graded", detail: "" };
+  const [only] = [...counted.keys()];
+  if (counted.size === 1 && only !== undefined && reasons.length === tries.length) {
+    return { status: tries.length > 1 ? `Not graded on all ${triesCount(tries.length)}` : "Not graded", detail: only };
+  }
+  return {
+    status: "Not graded",
+    detail: [...counted].map(([reason, count]) => `${reason} (${triesCount(count)})`).join("; "),
   };
 }
 

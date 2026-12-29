@@ -16,7 +16,8 @@
  * beside it, "Passed 1 of 1" or "Failed 1 of 1"; With and Without columns
  * for a compared plugin; why a run with a plugin the agent doesn't use
  * isn't the version's result; a run that couldn't start, with nothing
- * charged; a case's title opening its finished tries, each with Open;
+ * charged; a case that ran and wasn't graded, why, never "Didn't run";
+ * a case's title opening its finished tries, each with Open;
  * Download results, Cancel the run for an editor while it runs, and Close.
  * What any eval run's results show is pinned in EvalRunResults.test.tsx.
  */
@@ -327,6 +328,19 @@ describe("dialogCaseRowsOf", () => {
     expect(dialogCaseRowsOf(running).map((row) => [row.title, row.cells.map((cell) => cell.words)])).toEqual([
       ["Late invoice", ["Running, 1 of 2 tries done"]],
       ["Two currencies", ["Waiting its turn"]],
+    ]);
+  });
+
+  it("says a case that ran and wasn't graded why, never that it didn't run", () => {
+    const ran = agentEvalRunWith([], { phase: EvalRunPhase.completed, evals: [{ slug: "triage", cases: [{ name: "late-invoice" }, { name: "two-currencies" }] }] });
+    const [first, second] = ran.status?.evals[0]?.cases ?? [];
+    const unread = "the judge's answer couldn't be read";
+    const tries = (...why: string[]) => why.map((reason, i) => create(EvalRunTrySchema, { index: i + 1, state: EvalRunTryState.not_graded, notGradedReason: reason }));
+    first!.targets[0]!.withPlugin!.tries = tries(unread, unread, unread);
+    second!.targets[0]!.withPlugin!.tries = tries(unread, unread, "the try couldn't start");
+    expect(dialogCaseRowsOf(ran).map((row) => [row.title, row.cells.map((cell) => [cell.words, cell.tone])])).toEqual([
+      ["Late invoice", [["Not graded on all 3 tries: the judge's answer couldn't be read", "half"]]],
+      ["Two currencies", [["Not graded: the judge's answer couldn't be read (2 tries); the try couldn't start (1 try)", "half"]]],
     ]);
   });
 });

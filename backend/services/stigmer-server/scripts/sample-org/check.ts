@@ -28,7 +28,7 @@ import { world } from "./record/quality.js";
 import {
   GALLERY_ONLY,
   SCENES,
-  STACK_DIFFERENCES,
+  stackDifferencesOf,
   WALKED_LIVE,
   type Scene,
 } from "./scenes.js";
@@ -339,7 +339,7 @@ export async function checkSample(
   say("\nWalked as the gallery picture (blocked in the browser locally)");
   say(`  ${GALLERY_ONLY.join(", ")}`);
   say("\nHow this stack differs from the drawing");
-  for (const d of STACK_DIFFERENCES) say(`  note ${d}`);
+  for (const d of stackDifferencesOf(api.mode)) say(`  note ${d}`);
   say(
     `\n${bad === 0 ? "every line matches the record" : `${bad} lines differ from the record`}`,
   );

@@ -3,7 +3,8 @@
  * holds a oneof. The spec is built first and each oneof member assigned to
  * it imperatively, the first member the caller gave winning. A reference
  * member (an ApiResourceReference) is created from the
- * `@stigmer/apis` reference schema, which the module imports; any other
+ * `@stigmer/apis` reference schema, which the module imports, with its
+ * `kind` filled from `referenceKind` when the schema sets one; any other
  * member is assigned as given. A versioned kind keeps its version message on
  * this path, set as metadata.version from the input's `versionMessage`
  * through the `@stigmer/apis` metadata version schema; a kind that is not
@@ -34,6 +35,7 @@ const ORIGIN_MEMBERS = [
     type: { kind: "message", messageType: "ApiResourceReference" },
     description: "A skill this one is drawn from.",
     required: false,
+    referenceKind: 43,
     oneofGroup: "origin",
   },
   {
@@ -84,7 +86,7 @@ describe("a spec oneof in the TypeScript SDK's build<Kind>Proto", () => {
     expect(build).toContain("  const spec = Object.assign(create(SkillSpecSchema), stripUndefined({\n");
     expect(build).toContain(
       "  if (input.template) {\n" +
-        "    spec.origin = { case: \"template\", value: create(ApiResourceReferenceSchema, input.template) };\n" +
+        "    spec.origin = { case: \"template\", value: create(ApiResourceReferenceSchema, { ...input.template, kind: 43 }) };\n" +
         "  } else if (input.templateUrl) {\n" +
         "    spec.origin = { case: \"templateUrl\", value: input.templateUrl };\n" +
         "  }\n",
