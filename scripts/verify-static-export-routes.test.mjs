@@ -581,14 +581,35 @@ test("verifyRoutes fails a page or payload that would not revalidate, naming the
     assert.equal(failures.length, 1);
     const [failure] = failures;
     assert.match(failure, /revalidation posture/);
-    // The page by its URL and its payload by its export path, each with
-    // the location that served it. The root document revalidates through
-    // its own exact location; its .txt payload does not.
+    // Both session payload URLs must reach the page-payload location.
+    // Only the root document revalidates through its own exact location.
     assert.match(failure, /\/conversations \("\/conversations", served by location \/\)/);
-    assert.match(failure, /"\/sessions\/__placeholder__\.txt", served by location ~/);
+    assert.match(failure, /"\/sessions\/zz-id\.txt", served by location ~ \^\(\.\+\)\/\[\^\/\]\+\\\.txt\$\)/);
+    assert.match(failure, /"\/sessions\/__placeholder__\.txt", served by location ~ \^\(\.\+\)\/\[\^\/\]\+\\\.txt\$\)/);
     assert.match(failure, /"\/index\.txt"/);
     assert.doesNotMatch(failure, /\("\/",/);
     assert.match(failure, /add_header Cache-Control "no-cache";/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("verifyRoutes catches a cache override confined to nested flight payloads", () => {
+  const dir = makeAppDir([["sessions", "[id]"]]);
+  try {
+    const location = String.raw`location ~ ^(.+)/[^/]+/(__next\.[^/]*\.txt)$ {`;
+    const cached = PROBE_CONFIG.replace(
+      location,
+      '$&\n        add_header Cache-Control "public, max-age=31536000";',
+    );
+    const failures = verifyRoutes(
+      enumerateRoutes(dir),
+      buildServerModel(parseNginxConfig(cached)),
+    );
+    assert.equal(failures.length, 1);
+    assert.match(failures[0], /revalidation posture: 2 page\(s\) or payload\(s\)/);
+    assert.match(failures[0], /"\/sessions\/zz-id\/__next\._tree\.txt"/);
+    assert.match(failures[0], /"\/sessions\/__placeholder__\/__next\._tree\.txt"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

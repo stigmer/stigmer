@@ -726,14 +726,17 @@ export function verifyRoutes(routes, model) {
     );
   }
 
-  // Revalidation posture: every page and its literal .txt export must
-  // revalidate. A page the browser may reuse keeps a returning visitor on the
-  // previous deploy's console, pointing at chunks the new deploy no
-  // longer serves. One coalesced failure names the offenders.
+  // Navigation URLs and literal exports can hit different locations with
+  // different cache headers. Check both, counting each URL only once when
+  // they coincide on a static route.
   const staleOffenders = [];
   for (const route of routes) {
-    const payload = exportFileOf(route).replace(/\.html$/, ".txt");
-    for (const url of [representativeUrlOf(route), payload]) {
+    const urls = new Set([representativeUrlOf(route)]);
+    for (const { url, file } of flightPayloadsOf(route)) {
+      urls.add(url);
+      urls.add(file);
+    }
+    for (const url of urls) {
       let served;
       try {
         served = serve(model, url, files);
