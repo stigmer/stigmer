@@ -5,7 +5,8 @@
 // tool calls, exclusive keyboard focus between the changed files and the draft,
 // and the Ctrl+T switch between agent and plan mode that the follow-up
 // line announces. Off a terminal (INK-04) the view reads no keys, settles
-// each ask by `approveDefault` and says so, and lists the changed files;
+// each ask by `approveDefault` (a deny with the host's `denyReason` when it
+// passes one) and says so, and lists the changed files;
 // a load failure (INK-05) says what failed, the address and the next step;
 // The opt-in terminal bell follows new long turns and approval waits.
 // `onTurnEnd` hears each turn end once, marking those the load found ended,
@@ -525,6 +526,15 @@ describe("INK-04 SessionView off a terminal", () => {
     render(<SessionView sessionId="ses_1" org="acme" canAnswer approveDefault="approve" />);
     await settle();
     expect(answers).toEqual([]);
+  });
+
+  it("denies with the host's own reason when its setting chose to deny", async () => {
+    const answers: unknown[][] = [];
+    const ask = waitingToolUse("write_file");
+    conversation = makeConversation({ asks: [ask], answerToolUse: async (...args: unknown[]) => void answers.push(args) });
+    render(<SessionView sessionId="ses_1" org="acme" canAnswer={false} approveDefault="deny" denyReason="Denied by the host's setting." />);
+    await settle();
+    expect(answers).toEqual([[ask.id, "deny", "Denied by the host's setting."]]);
   });
 
   it("settles nothing with approveDefault leave, for a view that only watches", async () => {

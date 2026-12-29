@@ -2,18 +2,19 @@
 // words (any case, with the allow-all spellings) and refuses anything else;
 // each choice maps to its answer, deny to a deny carrying the flag's reason
 // and an unset flag to one saying nobody could answer; the live view settles
-// by the flag's allow, else deny; each answer has its status word; an answer
+// by the flag's allow, else deny, and denies with the flag's reason only when
+// it chose deny; each answer has its status word; an answer
 // goes out as confirmToolUse (allow, or deny with its reason) or as
 // grantPermission, naming the session and the tool use; and who answers a
-// run's asks is decided once: the flag when set, else a person who can answer
-// at the terminal (never on JSON output), else nobody, unless the run is
-// detached or auto-approves.
+// run's asks is decided once: a person at the terminal can answer (never on
+// JSON output), flag or not, and with neither a person nor the flag, nobody,
+// unless the run is detached or auto-approves.
 
 import type { ConfirmToolUseInput, GrantPermissionInput } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
 import { NO_ONE_COULD_ANSWER } from "@stigmer/client";
 import { describe, expect, it } from "vitest";
 import { UsageError } from "../../../errors/index.js";
-import { answerFor, answerWord, parseApproveDefault, DENY_REASON, submitAnswer, viewApproveDefault, whoAnswers, type AskContext } from "../answer.js";
+import { answerFor, answerWord, parseApproveDefault, DENY_REASON, submitAnswer, viewApproveDefault, viewDenyReason, whoAnswers, type AskContext } from "../answer.js";
 
 describe("parseApproveDefault", () => {
   it("parses each choice, case-insensitively, and empty as unset", () => {
@@ -55,13 +56,18 @@ describe("viewApproveDefault", () => {
       "deny",
     ]);
   });
+
+  it("tells the agent the flag's reason when it chose deny, else that nobody could answer", () => {
+    expect(viewDenyReason("deny")).toBe(DENY_REASON);
+    expect(viewDenyReason("")).toBe(NO_ONE_COULD_ANSWER);
+  });
 });
 
 describe("whoAnswers", () => {
   const base: AskContext = { approveDefault: "", autoApprove: false, detach: false, output: "inline", personAtTerminal: false };
   it.each([
     { what: "a person at the terminal, no flag", context: { personAtTerminal: true }, want: { personCanAnswer: true, nobody: false } },
-    { what: "a person at the terminal, a flag", context: { personAtTerminal: true, approveDefault: "allow" }, want: { personCanAnswer: false, nobody: false } },
+    { what: "a person at the terminal, a flag", context: { personAtTerminal: true, approveDefault: "allow" }, want: { personCanAnswer: true, nobody: false } },
     { what: "JSON output on a terminal, no flag", context: { personAtTerminal: true, output: "json" }, want: { personCanAnswer: false, nobody: true } },
     { what: "no terminal (piped or CI), no flag", context: {}, want: { personCanAnswer: false, nobody: true } },
     { what: "no terminal, --approve-default deny", context: { approveDefault: "deny" }, want: { personCanAnswer: false, nobody: false } },

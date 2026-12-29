@@ -21,7 +21,7 @@
 // raw-mode support when a host omits it) decides whether anything reads keys.
 // Off a terminal the view is read-only: no key handler is mounted, every
 // prompt renders inert, and each ask is settled by `approveDefault` (denied
-// when unset, the `stigmer` CLI's rule), with a line saying so; the changed
+// when unset, the `stigmer` CLI's rule, with `denyReason`), with a line saying so; the changed
 // files are listed and say where they can be undone. A load or stream failure is
 // worded by errors.ts (what failed, the address, the next step), its raw
 // message kept as a details line. `onTurnEnd` hears each turn end once, with
@@ -91,6 +91,13 @@ export interface SessionViewProps {
    * default; a host CLI passes its flag (the bin passes `--approve-default approve`).
    */
   readonly approveSetting?: string;
+  /**
+   * What the agent is told when `approveDefault: "deny"` denies an ask:
+   * the shared "no one was present" text by default; a host whose own
+   * setting chose to deny passes its reason, so the agent and the record
+   * say who refused.
+   */
+  readonly denyReason?: string;
   /**
    * Called once for each turn the view sees end (its status says it ended),
    * including turns already ended when it loads the session, which
@@ -212,6 +219,7 @@ function SessionViewBody({
   canAnswer: canAnswerProp,
   approveDefault = "deny",
   approveSetting = 'approveDefault: "approve"',
+  denyReason = NO_ONE_COULD_ANSWER,
   onTurnEnd,
   live: liveProp,
   bell = false,
@@ -328,11 +336,11 @@ function SessionViewBody({
       settling.current.add(ask.id);
       const approved = approveDefault === "approve";
       setSettled((list) => [...list, { id: ask.id, name: askName(ask), approved }]);
-      void answerToolUse(ask.id, approved ? "allow" : "deny", approved ? undefined : NO_ONE_COULD_ANSWER).catch(() => {
+      void answerToolUse(ask.id, approved ? "allow" : "deny", approved ? undefined : denyReason).catch(() => {
         // The answer's failure shows as the conversation's answerError below.
       });
     }
-  }, [finalizing, canAnswer, asks, answerToolUse, approveDefault]);
+  }, [finalizing, canAnswer, asks, answerToolUse, approveDefault, denyReason]);
 
   const ringForTurn = useBell(sessionId, bell && !finalizing, liveProp, conv.isLoading, conv.activeTurn, asks);
 

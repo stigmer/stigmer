@@ -26,7 +26,8 @@
 // Who answers an ask is the host's decision (answer.ts `whoAnswers`), handed
 // to the view: `canAnswer` says whether a person at this terminal can, and
 // `approveDefault` how an ask nobody there can answer is settled, named by
-// the CLI's own flag (`approveSetting`). The view's own fallback (Ink's raw
+// the command's own way to allow (`approveSetting`), with `denyReason` the
+// words a deny gives the agent. The view's own fallback (Ink's raw
 // mode, and deny) never decides for the CLI.
 
 import React from "react";
@@ -61,6 +62,8 @@ export interface InkSessionOptions {
   readonly approveDefault: "approve" | "deny";
   /** The CLI's setting that allows asks off a terminal, as the view names it. */
   readonly approveSetting: string;
+  /** What the agent reads when the view denies an ask nobody here can answer. */
+  readonly denyReason: string;
 }
 
 /** How the view ended for its host. */
@@ -121,6 +124,7 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
         canAnswer={opts.canAnswer}
         approveDefault={opts.approveDefault}
         approveSetting={opts.approveSetting}
+        denyReason={opts.denyReason}
       />
     </InkStigmerProvider>
   );

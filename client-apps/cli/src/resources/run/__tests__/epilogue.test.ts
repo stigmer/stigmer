@@ -15,7 +15,8 @@
 // server will not give, or one that counted no tokens, drops the token part
 // and fails nothing. The calls the turn refused are named under the outcome
 // line, grouped by who refused them: nobody (an unattended skip, or the
-// fallback deny saying so, with how to let them run), the run's
+// fallback deny saying so, with how to let them run, in the host's words
+// when it passes them), the run's
 // --approve-default deny, or the person, each without a hint; a sub-agent's
 // count; repeats fold into a count and a group lists at most ten labels;
 // after the live view the turn is read from the session's log. The client
@@ -217,6 +218,18 @@ describe("runEpilogue", () => {
     await runEpilogue(d.client, "ses_1", "run_1", ok, { readTurn: true });
     expect(d.eventRequests).toHaveLength(1);
     expect(stderr).toContain("⊘ 1 call did not run: nobody could approve it.\n");
+  });
+
+  it("names the command's own way to let a call run when the host passes one", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    await runEpilogue(
+      d.client,
+      "ses_1",
+      "run_1",
+      folded([user("run_1", "go"), use("run_1", "c1", "execute", { permission: "deny" }), phase("run_1", "completed")]),
+      { allowHint: "start the run with stigmer run --approve-default allow" },
+    );
+    expect(stderr).toContain("  To let it run, start the run with stigmer run --approve-default allow.\n");
   });
 
   it("names each call a turn left waiting on the host app above the resume line", async () => {

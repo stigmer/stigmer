@@ -12,12 +12,15 @@
 // call) or allow-all (a grant).
 //
 // Who answers a run's asks is decided once (`whoAnswers`), and creation,
-// the plain and JSON paths and the live view all read that decision: the
-// flag when it is set (it answers instead of asking); otherwise a person
-// when one can answer at the terminal (plain or live output, stdin and
-// stdout terminals, no CI); otherwise, for a run nobody follows to answer
-// (not detached, no `--auto-approve`), nobody. A run nobody answers is created unattended (RunSpec.approval_mode),
-// so its asks are skipped by the server and never wait. An unset flag still
+// the plain and JSON paths and the live view all read that decision. A
+// person can answer when one is at the terminal (plain or live output,
+// stdin and stdout terminals, no CI). The live view leaves that person the
+// whole view, asks included, as it always has; the flag settles its asks
+// only where nobody can answer. The plain path's flag answers instead of
+// asking, as it always has. With neither a person nor the flag, a run
+// nobody follows to answer (not detached, no `--auto-approve`) is answered
+// by nobody: it is created unattended (RunSpec.approval_mode), so its asks
+// are skipped by the server and never wait. An unset flag still
 // denies, with NO_ONE_COULD_ANSWER: a server older than that field runs the
 // turn interactive, and a headless run cannot leave the call unanswered, or
 // its turn would wait forever.
@@ -62,7 +65,7 @@ export interface AskContext {
 
 /** The one decision of who answers a run's asks (module header). */
 export interface WhoAnswers {
-  /** A person at the terminal answers (the plain path's line question, the live view's prompt); never with the flag set. */
+  /** A person at the terminal can answer: the live view's prompt, and the plain path's line question when the flag is unset. */
   readonly personCanAnswer: boolean;
   /** Nobody can answer: the run is created unattended. */
   readonly nobody: boolean;
@@ -71,7 +74,7 @@ export interface WhoAnswers {
 /** Decide who answers a run's asks: a person, the flag, or nobody. */
 export function whoAnswers(context: AskContext): WhoAnswers {
   const flagAnswers = context.approveDefault !== "";
-  const personCanAnswer = !flagAnswers && context.output === "inline" && context.personAtTerminal;
+  const personCanAnswer = context.output === "inline" && context.personAtTerminal;
   const nobody = !flagAnswers && !context.autoApprove && !context.detach && !personCanAnswer;
   return { personCanAnswer, nobody };
 }
@@ -122,6 +125,28 @@ export function answerFor(choice: ApproveDefault): AskAnswer {
 /** How the live view settles an ask nobody there can answer: the flag's allow, else deny. */
 export function viewApproveDefault(choice: ApproveDefault): "approve" | "deny" {
   return choice === "allow" || choice === "allow-all" ? "approve" : "deny";
+}
+
+/** How a command names the way to let a call nobody could approve run: in the live view's line, and in the closing lines. */
+export interface AllowHint {
+  /** The setting the live view names ("Use … to allow"). */
+  readonly view: string;
+  /** What the closing lines say to do ("To let it run, …"). */
+  readonly closing: string;
+}
+
+/** `stigmer run`, which takes the flag. */
+export const RUN_ALLOW: AllowHint = { view: "--approve-default allow", closing: "add --approve-default allow (or allow-all)" };
+
+/** `stigmer resume`, which does not: the flag belongs to the next run. */
+export const RESUME_ALLOW: AllowHint = {
+  view: "stigmer run --approve-default allow",
+  closing: "start the run with stigmer run --approve-default allow",
+};
+
+/** What the agent reads when the live view denies an ask nobody there can answer: the flag's reason when it chose deny. */
+export function viewDenyReason(choice: ApproveDefault): string {
+  return choice === "deny" ? DENY_REASON : NO_ONE_COULD_ANSWER;
 }
 
 /** The answer's word, for a status line: allowed, denied, allowed for the turn. */

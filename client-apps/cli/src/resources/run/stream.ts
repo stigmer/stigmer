@@ -38,7 +38,7 @@ import { listRunsBySession } from "../session.js";
 import { runEpilogue } from "./epilogue.js";
 import { renderSessionHeader, type SessionHeaderInfo } from "./header.js";
 import type { RunMode } from "./prepare.js";
-import { submitAnswer, viewApproveDefault, type ApproveDefault } from "../stream/answer.js";
+import { RUN_ALLOW, submitAnswer, viewApproveDefault, viewDenyReason, type AllowHint, type ApproveDefault } from "../stream/answer.js";
 import { openLineAsker } from "../stream/ask-line.js";
 import { runHeadlessStream, type HeadlessRenderer, type HeadlessResult } from "../stream/headless.js";
 import { NdjsonRenderer } from "../stream/render-ndjson.js";
@@ -59,8 +59,10 @@ export interface StreamDeps {
   readonly org: string;
   readonly mode: RunMode;
   readonly approveDefault: ApproveDefault;
-  /** Whether a person at the terminal answers the run's asks (answer.ts `whoAnswers`). */
+  /** Whether a person at the terminal can answer the run's asks (answer.ts `whoAnswers`). */
   readonly personCanAnswer: boolean;
+  /** How the view and the closing lines name the way to let a refused call run; `stigmer run`'s flag by default. */
+  readonly allow?: AllowHint;
   readonly outputMode: RunOutputMode;
   readonly header: SessionHeaderInfo;
   /** The session's local folders, which the Ink composer's `@` completes paths under. */
@@ -85,7 +87,7 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
   if (deps.outputMode === "json") {
     renderSessionHeader(process.stderr, deps.header);
     const result = await runHeadless(deps, new NdjsonRenderer({ data: process.stdout, status: process.stderr }));
-    return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result));
+    return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result, epilogueOptions(deps)));
   }
 
   if (isInkSupported(process.stdout)) {
@@ -95,7 +97,7 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
     // the session's newest turn: the person may have sent follow-ups since
     // the run this command started (stigmer#2781).
     const runId = await newestRunId(deps.client, deps.sessionId, deps.runId);
-    const newest = await runEpilogue(deps.client, deps.sessionId, runId, { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { readTurn: true });
+    const newest = await runEpilogue(deps.client, deps.sessionId, runId, { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { ...epilogueOptions(deps), readTurn: true });
     // A save the view could not make fails the command, as a failed download off a terminal does.
     if (actionFailed) throw new CliExitError("some turn's outputs were not saved (the session says which)", ExitCode.General);
     return newest;
@@ -103,7 +105,12 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
 
   renderSessionHeader(process.stderr, deps.header);
   const result = await runHeadless(deps, new PlaintextRenderer({ data: process.stdout, status: process.stderr }), true);
-  return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result));
+  return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result, epilogueOptions(deps)));
+}
+
+/** The closing lines' way to let a refused call run, from the command's hint. */
+function epilogueOptions(deps: StreamDeps): { readonly allowHint: string } {
+  return { allowHint: (deps.allow ?? RUN_ALLOW).closing };
 }
 
 /**
@@ -197,7 +204,8 @@ async function runInk(deps: StreamDeps): Promise<import("../stream/ink.js").InkS
     afterTurn: turnDownloader(deps.client, deps.downloadDir ?? "", deps.runId),
     canAnswer: deps.personCanAnswer,
     approveDefault: viewApproveDefault(deps.approveDefault),
-    approveSetting: "--approve-default allow",
+    approveSetting: (deps.allow ?? RUN_ALLOW).view,
+    denyReason: viewDenyReason(deps.approveDefault),
   });
 }
 

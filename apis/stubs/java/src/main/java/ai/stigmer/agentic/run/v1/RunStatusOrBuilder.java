@@ -590,10 +590,11 @@ public interface RunStatusOrBuilder extends
    * How this turn resolves approval gates: INTERACTIVE or UNATTENDED, never
    * UNSPECIFIED.
    *
-   * A fact of the lane the turn came through, never of the request: a
-   * routine's turn and the hosted edition's shared-agent guest and channel
-   * turns are UNATTENDED (nobody is present to approve); every other turn is
-   * INTERACTIVE.
+   * Decided by the lane the turn came through: a routine's turn and the
+   * hosted edition's shared-agent guest and channel turns are UNATTENDED
+   * (nobody is present to approve). A turn whose request asked for it
+   * (RunSpec.approval_mode) is UNATTENDED too; a request can never make a
+   * turn INTERACTIVE. Every other turn is INTERACTIVE.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 32 [json_name = "approvalMode"];</code>
@@ -605,10 +606,11 @@ public interface RunStatusOrBuilder extends
    * How this turn resolves approval gates: INTERACTIVE or UNATTENDED, never
    * UNSPECIFIED.
    *
-   * A fact of the lane the turn came through, never of the request: a
-   * routine's turn and the hosted edition's shared-agent guest and channel
-   * turns are UNATTENDED (nobody is present to approve); every other turn is
-   * INTERACTIVE.
+   * Decided by the lane the turn came through: a routine's turn and the
+   * hosted edition's shared-agent guest and channel turns are UNATTENDED
+   * (nobody is present to approve). A turn whose request asked for it
+   * (RunSpec.approval_mode) is UNATTENDED too; a request can never make a
+   * turn INTERACTIVE. Every other turn is INTERACTIVE.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.run.v1.ApprovalMode approval_mode = 32 [json_name = "approvalMode"];</code>

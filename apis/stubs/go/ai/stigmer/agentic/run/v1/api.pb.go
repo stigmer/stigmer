@@ -200,10 +200,11 @@ type RunStatus struct {
 	// How this turn resolves approval gates: INTERACTIVE or UNATTENDED, never
 	// UNSPECIFIED.
 	//
-	// A fact of the lane the turn came through, never of the request: a
-	// routine's turn and the hosted edition's shared-agent guest and channel
-	// turns are UNATTENDED (nobody is present to approve); every other turn is
-	// INTERACTIVE.
+	// Decided by the lane the turn came through: a routine's turn and the
+	// hosted edition's shared-agent guest and channel turns are UNATTENDED
+	// (nobody is present to approve). A turn whose request asked for it
+	// (RunSpec.approval_mode) is UNATTENDED too; a request can never make a
+	// turn INTERACTIVE. Every other turn is INTERACTIVE.
 	ApprovalMode ApprovalMode `protobuf:"varint,32,opt,name=approval_mode,json=approvalMode,proto3,enum=ai.stigmer.agentic.run.v1.ApprovalMode" json:"approval_mode,omitempty"`
 	// Whose logins and secrets this turn uses: decided once when the turn is
 	// created, and kept when it is recovered.

@@ -45,13 +45,15 @@ import { shouldColorize, styler } from "../../output/style.js";
 import { formatTokenCount } from "../run-format.js";
 import { formatAgentPhase } from "../runs.js";
 import { listSessionEvents } from "../session.js";
-import { DENY_REASON } from "../stream/answer.js";
+import { DENY_REASON, RUN_ALLOW } from "../stream/answer.js";
 import type { HeadlessResult } from "../stream/headless.js";
 
 /** What the epilogue reads beyond the stream's result. */
 export interface EpilogueOptions {
   /** Read the turn from the session's log when the stream handed none over (after the live view). */
   readonly readTurn?: boolean;
+  /** What the closing lines say to do to let a call nobody could approve run; `stigmer run`'s flag by default. */
+  readonly allowHint?: string;
 }
 
 /** The most labels a group of refused calls lists; the rest are counted. */
@@ -79,7 +81,7 @@ export async function runEpilogue(
   const turn =
     result.turn ?? (options.readTurn === true ? await readTurn(client, sessionId, runId).catch(() => undefined) : undefined);
   const failure = (): Promise<string> => resolveFailureError(client, sessionId, runId, exec, turn);
-  const refusals = turn === undefined ? [] : refusalLines(refusedCalls(turn, { settingReason: DENY_REASON }));
+  const refusals = turn === undefined ? [] : refusalLines(refusedCalls(turn, { settingReason: DENY_REASON }), options.allowHint ?? RUN_ALLOW.closing);
 
   const write = (line: string): void => void process.stderr.write(`${line}\n`);
   const s = styler(shouldColorize(process.stderr));
@@ -158,14 +160,14 @@ async function printSessionExit(
 // The lines naming a turn's refused calls (module header): nobody's first,
 // then the setting's, then the person's; each group a heading, its labels,
 // and for nobody's the way to let them run.
-function refusalLines(refused: readonly RefusedCall[]): string[] {
+function refusalLines(refused: readonly RefusedCall[], allowHint: string): string[] {
   const lines: string[] = [];
   for (const by of ["nobody", "setting", "person"] as const) {
     const group = refused.filter((call) => call.by === by);
     if (group.length === 0) continue;
     lines.push(refusalHeading(by, group.length), ...labelLines(group));
     if (by === "nobody") {
-      lines.push(`  To let ${group.length === 1 ? "it" : "them"} run, add --approve-default allow (or allow-all).`);
+      lines.push(`  To let ${group.length === 1 ? "it" : "them"} run, ${allowHint}.`);
     }
   }
   return lines;

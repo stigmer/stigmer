@@ -58,13 +58,13 @@ vi.mock("ink", async (importOriginal) => {
 import { comeBackHint, runInkSession } from "../ink.js";
 
 /** Who answers, as the host decided it (answer.ts `whoAnswers`): a person here. */
-const ANSWERING = { canAnswer: true, approveDefault: "deny", approveSetting: "--approve-default allow" } as const;
+const ANSWERING = { canAnswer: true, approveDefault: "deny", approveSetting: "--approve-default allow", denyReason: "nobody" } as const;
 
 describe("the live session view", () => {
   it("gives the view the host's decision of who answers, never Ink's own reading (stigmer#4311)", async () => {
-    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow" });
+    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow", denyReason: "Denied by the flag." });
     const provider = rendered.element as React.ReactElement<{ children: React.ReactElement<Record<string, unknown>> }>;
-    expect(provider.props.children.props).toMatchObject({ canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow" });
+    expect(provider.props.children.props).toMatchObject({ canAnswer: false, approveDefault: "approve", approveSetting: "--approve-default allow", denyReason: "Denied by the flag." });
   });
 
   it("gives the view the requested bell setting", async () => {

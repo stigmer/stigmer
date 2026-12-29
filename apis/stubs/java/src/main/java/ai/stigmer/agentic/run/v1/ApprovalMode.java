@@ -19,7 +19,7 @@ package ai.stigmer.agentic.run.v1;
  * The mode is a fact of the lane the run came through, recorded by
  * the server on RunStatus.approval_mode: it is runtime policy owned by the
  * lane, exactly like the bounded execution profile, and an external user
- * never chooses it. A request may also ask for UNATTENDED for its own turn
+ * never makes a turn interactive. A request may ask for UNATTENDED for its own turn
  * (RunSpec.approval_mode), which only makes the turn stricter; nothing a
  * request sends makes an unattended lane interactive. Every other turn
  * (console, CLI with a person to answer) is INTERACTIVE.
