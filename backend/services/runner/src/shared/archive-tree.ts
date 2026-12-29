@@ -23,7 +23,13 @@
  *    ancestor is root-owned and closed to writes by others (checked before
  *    any write), so the runner writes nowhere the agent controls. The agent
  *    reaches the tree through a link in the platform folder (`skills/<name>`,
- *    `plugins/<digest>`), which the host makes with the agent's rights. Each
+ *    `plugins/<digest>`), which the host makes with the agent's rights. The
+ *    link is the agent's own path to the tree, and the agent can replace it,
+ *    so what the runner starts from a tree (a plugin's hooks) starts from
+ *    the folder itself ({@link ArchiveTree.dir}), never through the link:
+ *    a command left running between the check and a hook's start could
+ *    otherwise put its own hook there, and a script that compares its own
+ *    path with the one it was started by would see two paths. Each
  *    turn start (and each hook run) checks the link, the tree's owner and
  *    its completion mark, and remakes what differs; the files need no
  *    re-hash, since the agent cannot write them. The image layer under
@@ -139,10 +145,17 @@ export function pluginTreeKey(digest: string): string {
   return `plugin-${digest}`;
 }
 
-/** A tree the agent reaches at {@link root}, held to its archive by {@link verify}. */
+/** A tree the agent reaches at {@link root}, its files in {@link dir}, held to its archive by {@link verify}. */
 export interface ArchiveTree {
   /** Where the agent reaches the tree: the platform folder's link, or the tree itself where the runner does not separate. */
   readonly root: string;
+  /**
+   * The folder the files are in: the runner-owned folder where the runner
+   * separates, which nothing the agent runs can change or replace; the tree
+   * itself elsewhere. What the runner itself starts from the tree (a
+   * plugin's hooks) starts here, never through the agent's link.
+   */
+  readonly dir: string;
   /** The tree's content key; a separating runner's folder name. */
   readonly key: string;
   /** Bring the tree back to its archive if anything changed it; run at every turn start and before every hook run. */
@@ -190,8 +203,8 @@ export class RunnerOwnedTree implements ArchiveTree {
     private readonly owner: number = 0,
   ) {}
 
-  /** The folder the files are in. */
-  get treeDir(): string {
+  /** The folder the files are in: `<mounts>/<session>/<key>`, root's, behind the agent's link. */
+  get dir(): string {
     return join(this.sessionDir, this.key);
   }
 
@@ -211,7 +224,7 @@ export class RunnerOwnedTree implements ArchiveTree {
   /** Whether the tree is complete and root's: its mark is present and its folder is a root-owned folder, not a link. */
   private async unpacked(): Promise<boolean> {
     try {
-      const [mark, dir] = await Promise.all([fs.lstat(this.markPath()), fs.lstat(this.treeDir)]);
+      const [mark, dir] = await Promise.all([fs.lstat(this.markPath()), fs.lstat(this.dir)]);
       return mark.isFile() && dir.isDirectory() && dir.uid === this.owner && (dir.mode & 0o022) === 0;
     } catch {
       return false;
@@ -221,10 +234,10 @@ export class RunnerOwnedTree implements ArchiveTree {
   /** Write the tree afresh, as root; the completion mark last, so a crash mid-write leaves none. */
   private async unpack(): Promise<void> {
     await fs.rm(this.markPath(), { force: true });
-    await fs.rm(this.treeDir, { recursive: true, force: true });
-    await fs.mkdir(this.treeDir, { mode: 0o755 });
+    await fs.rm(this.dir, { recursive: true, force: true });
+    await fs.mkdir(this.dir, { mode: 0o755 });
     for (const entry of this.entries) {
-      const filePath = entryPathIn(this.treeDir, entry.path, this.label);
+      const filePath = entryPathIn(this.dir, entry.path, this.label);
       await fs.mkdir(dirname(filePath), { recursive: true, mode: 0o755 });
       await fs.writeFile(filePath, entry.content, { mode: archiveFileMode(entry.path, entry.content) });
     }
@@ -235,17 +248,17 @@ export class RunnerOwnedTree implements ArchiveTree {
   private async link(): Promise<void> {
     try {
       const stat = await agentFs().lstat(this.root);
-      if (stat.isSymbolicLink() && (await agentFs().readlink(this.root)) === this.treeDir) return;
+      if (stat.isSymbolicLink() && (await agentFs().readlink(this.root)) === this.dir) return;
     } catch {
       // Absent: made below.
     }
     await agentFs().rm(this.root, { recursive: true, force: true });
     await agentFs().mkdir(dirname(this.root), { recursive: true });
-    await agentFs().symlink(this.treeDir, this.root);
+    await agentFs().symlink(this.dir, this.root);
   }
 
   private markPath(): string {
-    return `${this.treeDir}.complete`;
+    return `${this.dir}.complete`;
   }
 }
 
@@ -351,6 +364,11 @@ export class AgentOwnedTree implements ArchiveTree {
       });
     }
     this.expected = expected;
+  }
+
+  /** The folder the files are in: the tree itself, since there is no link. */
+  get dir(): string {
+    return this.root;
   }
 
   /** Hold the tree to the archive; concurrent callers share one check. */

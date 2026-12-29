@@ -6,8 +6,11 @@
  * archive carrying an eval suite. The runner-owned tree's logic runs here
  * as this machine's own user standing in for root (its link, its completion
  * mark, the re-unpack after a wake, the refusal of a folder someone else
- * could write); root's writes and the agent's refusals are proved in a
- * container (`../../__tests__/skill-mount-readonly.container.test.ts`).
+ * could write), and each tree's folder (`dir`) beside the path the agent
+ * reaches it by (`root`); root's writes and the agent's refusals are proved
+ * in a container (`../../__tests__/skill-mount-readonly.container.test.ts`),
+ * and a plugin's hooks run from that folder in another
+ * (`../../__tests__/plugin-hook-root.container.test.ts`).
  */
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -98,6 +101,7 @@ describe("placeArchiveTree where the runner does not separate", () => {
       });
       expect(tree).toBeInstanceOf(AgentOwnedTree);
       expect(tree.root).toBe(join(dir, "skills", "notes"));
+      expect(tree.dir, "with no link, the files are where the agent reaches them").toBe(tree.root);
       writeFileSync(join(tree.root, "SKILL.md"), "edited");
       await tree.verify();
       expect(readFileSync(join(tree.root, "SKILL.md"), "utf-8")).toBe("# Notes");
@@ -153,6 +157,18 @@ describe("the runner-owned tree, its owner standing in for root", () => {
     expect(readFileSync(join(tree.root, "SKILL.md"), "utf8")).toBe("# Pushed");
     expect(statSync(join(treeDir, "scripts", "run.sh")).mode & 0o111).not.toBe(0);
     expect(existsSync(`${treeDir}.complete`)).toBe(true);
+  });
+
+  it("says where its files are apart from where the agent reaches them: the runner's own folder, behind the link", async () => {
+    const tree = treeAt();
+    await tree.verify();
+    const treeDir = join(mounts, "ses-1", "skill-k");
+    expect(tree.dir).toBe(treeDir);
+    expect(tree.dir).not.toBe(tree.root);
+    const stat = lstatSync(tree.dir);
+    expect(stat.isDirectory() && !stat.isSymbolicLink(), "a real folder, not a link").toBe(true);
+    expect(stat.uid).toBe(owner);
+    expect(readlinkSync(tree.root)).toBe(tree.dir);
   });
 
   it("puts back a link a command replaced, and unpacks again when the folder is gone (a wake), the mark first", async () => {
