@@ -156,7 +156,8 @@ const MAX_SLUG_PREFIX_LENGTH = 37;
  * Returns `undefined` when the server-derived slug already fits so short names
  * keep their exact server-generated slugs. The customer id suffix keeps
  * distinct customers with identical long names apart while staying
- * deterministic for the same customer, term and covered day.
+ * deterministic for the same customer, term and covered day. An imported
+ * id with no ASCII letters or digits omits the suffix segment entirely.
  */
 function licenseSlug(
   term: IssuableTerm,
@@ -169,7 +170,7 @@ function licenseSlug(
   const front = generateSlug(`${TERM_LABELS[term]} license for ${collapse(customerName)}`);
   const prefix = front.slice(0, front.lastIndexOf("-", MAX_SLUG_PREFIX_LENGTH)).replace(/-+$/, "");
   const idSuffix = customerId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8);
-  return `${prefix}-${idSuffix}-until-${lastCoveredDay}`;
+  return `${prefix}${idSuffix ? `-${idSuffix}` : ""}-until-${lastCoveredDay}`;
 }
 
 /** The draft as the SDK input `create` takes. */
