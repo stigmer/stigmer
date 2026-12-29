@@ -61,6 +61,7 @@ import {
   unregisterWorkerShutdownSignal,
 } from "./shared/worker-shutdown.js";
 import { SESSION_QUEUE_PREFIX } from "./shared/task-queues.js";
+import { startRunnerGitSweep } from "./shared/workspace/runner-git.js";
 
 // Re-export for existing importers; the registry itself lives in
 // shared/worker-shutdown.ts so the static runner (runner.ts) and the
@@ -380,6 +381,7 @@ async function buildStigmerRunnerManager(
 
   const interceptorConfig = await buildInterceptorConfig();
 
+  const gitSweep = startRunnerGitSweep();
   const sessions = new Map<string, ManagedSession>();
   let shuttingDown = false;
 
@@ -546,6 +548,7 @@ async function buildStigmerRunnerManager(
 
     async shutdown(): Promise<void> {
       shuttingDown = true;
+      gitSweep.stop();
       tokenCoordinator.stop();
       console.log(
         `[runner-manager] Shutting down ${sessions.size} session workers...`,

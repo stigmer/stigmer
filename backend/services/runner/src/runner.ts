@@ -58,6 +58,7 @@ import {
   parseTurnMemoryMb,
   type RunnerServes,
 } from "./runner-serves.js";
+import { startRunnerGitSweep } from "./shared/workspace/runner-git.js";
 
 /**
  * Configuration for creating a Stigmer runner.
@@ -461,8 +462,11 @@ async function buildStigmerRunner(
   temporalApiKey.attach(lane, connection);
   markBoot("worker_created");
 
+  let gitSweep: { stop(): void } | null = null;
+
   return {
     async start() {
+      gitSweep = startRunnerGitSweep();
       console.log("Worker ready, polling for tasks...");
       // The boot timeline ends here: the worker is about to poll, so the
       // sandbox can now receive its first activity. The final mark closes the
@@ -477,6 +481,7 @@ async function buildStigmerRunner(
         await worker.run();
         console.log("Worker stopped");
       } finally {
+        gitSweep?.stop();
         await releaseAfterDrain({ shutdownHarnesses: releaseHosted, connection });
       }
     },
@@ -486,6 +491,7 @@ async function buildStigmerRunner(
         signalWorkerStopNow(config.taskQueue);
         return;
       }
+      gitSweep?.stop();
       tokenRenewal?.stop();
       runnerTokenCoordinator.stop();
       // The signal first, the drain second: every in-flight turn yields at

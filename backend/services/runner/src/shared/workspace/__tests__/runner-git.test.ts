@@ -9,14 +9,18 @@
  * deleted repository, or one recorded for another URL, is rebuilt; that a
  * malformed object in the agent's bundle is refused before anything is
  * pushed; that two operations on one repository never overlap; the git
- * floor; and that an error never carries the token.
+ * floor; that an error never carries the token; that opening a copy marks it
+ * used, sweeping removes copies unused for 30 days (skipping held locks) and
+ * `tmp` files older than 24 hours without failing on a missing directory or a
+ * single bad entry, and the daily background scheduler starts, unrefs and
+ * stops its timer.
  *
  * A github.com URL resolves to a local bare repository through
  * `url.<base>.insteadOf` in a private global configuration, and `HOME` is
  * the test's own, so nothing reaches the network or the person's state.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +34,16 @@ import { TurnRowsSchema } from "../../../gen/turn/ai/stigmer/runner/turn/v1/rows
 import { type AgentFs, installAgentFs, localAgentFs } from "../../agent-fs.js";
 import { GitTooOldError } from "../git-credential.js";
 import { LocalWorkspaceBackend } from "../local-backend.js";
-import { bundlePackOffset, copyFromAgent, copyToAgent, runnerRepositoryPath, withRunnerRepository } from "../runner-git.js";
+import {
+  RUNNER_GIT_SWEEP_INTERVAL_MS,
+  bundlePackOffset,
+  copyFromAgent,
+  copyToAgent,
+  runnerRepositoryPath,
+  startRunnerGitSweep,
+  sweepRunnerGit,
+  withRunnerRepository,
+} from "../runner-git.js";
 import { provisionGit } from "../sources/git.js";
 import type { ProvisionResult } from "../types.js";
 import { WriteBackCoordinator } from "../writeback-coordinator.js";
@@ -488,6 +501,17 @@ describe("the runner's git", () => {
     expect(err?.message, "the header was in what git printed, masked").toContain("AUTHORIZATION: basic ***");
     expect(err?.message.includes(TOKEN) || err?.message.includes(BASIC)).toBe(false);
   });
+
+  it("still runs use() and warns when marking the repository used fails", async () => {
+    // `init` makes the directory so `config` can use it as cwd; `config` removes it so `utimes` fails with ENOENT.
+    fakeGit("2.39.5", `case "$1" in init) mkdir -p "$4";; config) rm -rf "$GIT_DIR";; esac\nexit 0`);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const use = vi.fn(async () => "ok");
+
+    await expect(withRunnerRepository("/clones/utimes-fail", REPO_URL, TOKEN, use)).resolves.toBe("ok");
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.some(([line]) => String(line).includes("[runner-git] failed to mark"))).toBe(true);
+  });
 });
 
 describe("a bundle crossing", () => {
@@ -515,5 +539,133 @@ describe("a bundle crossing", () => {
     await expect(copyFromAgent(from, join(root, "copy.bundle"), 10)).rejects.toThrow("larger than GitHub accepts in one push");
     await copyFromAgent(from, join(root, "whole.bundle"));
     expect(readFileSync(join(root, "whole.bundle")).length).toBe(100);
+  });
+});
+
+describe("sweeping the runner's git directory", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const DAY_MS = 24 * HOUR_MS;
+
+  it("marks a copy used when opened", async () => {
+    await withRunnerRepository("/clones/used", REPO_URL, TOKEN, async () => {});
+    const dir = runnerRepositoryPath("/clones/used");
+    const old = new Date(Date.now() - 40 * DAY_MS);
+    utimesSync(dir, old, old);
+    expect(statSync(dir).mtimeMs).toBeLessThanOrEqual(old.getTime() + 1000);
+
+    const beforeReopen = Date.now();
+    await withRunnerRepository("/clones/used", REPO_URL, TOKEN, async () => {});
+    expect(statSync(dir).mtimeMs).toBeGreaterThanOrEqual(beforeReopen - 1000);
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("removes copies unused for 30 days and keeps newer ones until the clock moves past 30 days", async () => {
+    await withRunnerRepository("/clones/stale", REPO_URL, TOKEN, async () => {});
+    await withRunnerRepository("/clones/fresh", REPO_URL, TOKEN, async () => {});
+    const staleDir = runnerRepositoryPath("/clones/stale");
+    const freshDir = runnerRepositoryPath("/clones/fresh");
+    const now = new Date();
+    const staleTime = new Date(now.getTime() - 31 * DAY_MS);
+    const freshTime = new Date(now.getTime() - 29 * DAY_MS);
+    utimesSync(staleDir, staleTime, staleTime);
+    utimesSync(freshDir, freshTime, freshTime);
+
+    await sweepRunnerGit(now);
+    expect(existsSync(staleDir), "copy unused for 31 days is removed").toBe(false);
+    expect(existsSync(freshDir), "copy unused for 29 days is kept").toBe(true);
+
+    await sweepRunnerGit(new Date(now.getTime() + 2 * DAY_MS));
+    expect(existsSync(freshDir), "copy becomes stale once the clock moves past 30 days").toBe(false);
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("keeps a copy whose lock is held even if it looks older than 30 days", async () => {
+    const dir = runnerRepositoryPath("/clones/held");
+    await withRunnerRepository("/clones/held", REPO_URL, TOKEN, async () => {
+      await sweepRunnerGit(new Date(Date.now() + 31 * DAY_MS));
+      expect(existsSync(dir), "held copy stays while locked").toBe(true);
+    });
+    expect(existsSync(dir), "held copy is still present after release").toBe(true);
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("removes files in tmp older than 24 hours and keeps newer ones", async () => {
+    const tmpDir = join(home, ".stigmer", "git", "tmp");
+    mkdirSync(tmpDir, { recursive: true });
+    const oldBundle = join(tmpDir, "old.bundle");
+    const recentBundle = join(tmpDir, "recent.bundle");
+    writeFileSync(oldBundle, "old");
+    writeFileSync(recentBundle, "recent");
+    const now = new Date();
+    const oldTime = new Date(now.getTime() - 25 * HOUR_MS);
+    const recentTime = new Date(now.getTime() - 23 * HOUR_MS);
+    utimesSync(oldBundle, oldTime, oldTime);
+    utimesSync(recentBundle, recentTime, recentTime);
+
+    await sweepRunnerGit(now);
+    expect(existsSync(oldBundle), "tmp file older than 24 hours is removed").toBe(false);
+    expect(existsSync(recentBundle), "tmp file newer than 24 hours is kept").toBe(true);
+  });
+
+  it("treats a missing ~/.stigmer/git directory as nothing to sweep", async () => {
+    const gitDir = join(home, ".stigmer", "git");
+    expect(existsSync(gitDir)).toBe(false);
+    await expect(sweepRunnerGit()).resolves.toBeUndefined();
+    expect(existsSync(gitDir), "sweep does not create a missing directory").toBe(false);
+  });
+
+  it("logs one warning and keeps sweeping when one entry fails", async () => {
+    const gitDir = join(home, ".stigmer", "git");
+    const staleDir = join(gitDir, "stale.git");
+    const tmpDir = join(gitDir, "tmp");
+    mkdirSync(staleDir, { recursive: true });
+    mkdirSync(tmpDir, { recursive: true });
+    const oldBundle = join(tmpDir, "old.bundle");
+    writeFileSync(oldBundle, "old");
+    const now = new Date();
+    const staleTime = new Date(now.getTime() - 31 * DAY_MS);
+    const oldTmpTime = new Date(now.getTime() - 25 * HOUR_MS);
+    utimesSync(staleDir, staleTime, staleTime);
+    utimesSync(oldBundle, oldTmpTime, oldTmpTime);
+    // Block git-locks directory creation regardless of UID (root or non-root).
+    writeFileSync(join(home, ".stigmer", "git-locks"), "not a directory");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(sweepRunnerGit(now)).resolves.toBeUndefined();
+    expect(existsSync(staleDir), "copy that failed to lock is kept").toBe(true);
+    expect(existsSync(oldBundle), "sweep carries on to tmp after a copy failure").toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("[runner-git] failed to sweep");
+
+    // A non-ENOENT read error on tmp logs one line and never throws.
+    warn.mockClear();
+    rmSync(tmpDir, { recursive: true, force: true });
+    writeFileSync(tmpDir, "not a directory");
+    await expect(sweepRunnerGit(now)).resolves.toBeUndefined();
+    expect(warn.mock.calls.some(([line]) => String(line).includes("[runner-git] failed to read"))).toBe(true);
+  });
+
+  it("runs immediately, unrefs its daily timer, repeats daily, and stops cleanly", () => {
+    vi.useFakeTimers();
+    try {
+      const realSetInterval = globalThis.setInterval;
+      let unrefSpy: ReturnType<typeof vi.spyOn> | undefined;
+      vi.spyOn(globalThis, "setInterval").mockImplementation(((cb: () => void, ms?: number) => {
+        const timer = realSetInterval(cb, ms);
+        unrefSpy = vi.spyOn(timer, "unref");
+        return timer;
+      }) as typeof setInterval);
+      const sweep = vi.fn(async () => {});
+
+      const handle = startRunnerGitSweep(RUNNER_GIT_SWEEP_INTERVAL_MS, sweep);
+      expect(sweep).toHaveBeenCalledTimes(1);
+      expect(unrefSpy).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(RUNNER_GIT_SWEEP_INTERVAL_MS);
+      expect(sweep).toHaveBeenCalledTimes(2);
+
+      handle.stop();
+      vi.advanceTimersByTime(2 * RUNNER_GIT_SWEEP_INTERVAL_MS);
+      expect(sweep).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

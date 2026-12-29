@@ -38,6 +38,8 @@ const fakes = vi.hoisted(() => ({
   workers: [] as FakeWorker[],
   connectionClose: { calls: 0 },
   shutdownHarnesses: { calls: 0 },
+  gitSweepStarts: 0,
+  gitSweepStops: 0,
   releasedSessions: [] as string[],
   connectFails: false,
   discoveredBridge: undefined as string | undefined,
@@ -121,6 +123,17 @@ vi.mock("../harness/registry.js", () => ({
   },
 }));
 
+vi.mock("../shared/workspace/runner-git.js", () => ({
+  startRunnerGitSweep: () => {
+    fakes.gitSweepStarts += 1;
+    return {
+      stop: () => {
+        fakes.gitSweepStops += 1;
+      },
+    };
+  },
+}));
+
 import {
   createStigmerRunnerManager,
   getShutdownSignalForQueue,
@@ -137,11 +150,14 @@ describe("StigmerRunnerManager.shutdown", () => {
   it("aborts every queue's shutdown signal before any worker drains, then closes the connection", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sweepStartsBefore = fakes.gitSweepStarts;
+    const sweepStopsBefore = fakes.gitSweepStops;
     const manager = await createStigmerRunnerManager({
       stigmerEndpoint: "localhost:7234",
       temporalAddress: "127.0.0.1:7233",
       workspaceRootDir: join(tmpdir(), "stigmer-runner-manager-shutdown-test"),
     });
+    expect(fakes.gitSweepStarts, "starts the git sweep on startup").toBe(sweepStartsBefore + 1);
 
     await manager.addSession("ses_1");
     await manager.addSession("ses_2");
@@ -158,6 +174,7 @@ describe("StigmerRunnerManager.shutdown", () => {
         `${worker.taskQueue}: aborted before its drain`,
       ).toBe(true);
     }
+    expect(fakes.gitSweepStops, "stops the git sweep on shutdown").toBe(sweepStopsBefore + 1);
     expect(fakes.shutdownHarnesses.calls).toBe(1);
     expect(fakes.connectionClose.calls).toBe(1);
     expect(manager.activeSessions()).toEqual([]);
@@ -172,6 +189,7 @@ describe("createStigmerRunnerManager, failing", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const before = fakes.shutdownHarnesses.calls;
+    const sweepStartsBefore = fakes.gitSweepStarts;
     fakes.connectFails = true;
     try {
       await expect(
@@ -184,6 +202,7 @@ describe("createStigmerRunnerManager, failing", () => {
     } finally {
       fakes.connectFails = false;
     }
+    expect(fakes.gitSweepStarts, "does not start the sweep on a failed boot").toBe(sweepStartsBefore);
     expect(fakes.shutdownHarnesses.calls - before).toBe(1);
   });
 });
