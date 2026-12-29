@@ -14,14 +14,41 @@ const SEPARATOR = "/";
 
 class BadPatternError extends Error {}
 
+/** The characters that give a pattern glob meaning; a run without any is literal text. */
+const GLOB_SYNTAX = /[*?[\\]/;
+
 /** Match `name` against the glob `pattern` (Go filepath.Match semantics). */
 export function matchName(pattern: string, name: string): boolean {
-  try {
-    return matchImpl(pattern, name);
-  } catch (err) {
-    if (err instanceof BadPatternError) return false;
-    throw err;
+  return compileName(pattern)(name);
+}
+
+/**
+ * `matchName` with `pattern` fixed: the shapes most ignore patterns take are
+ * answered without the general matcher, with the same result. A large tree
+ * matches every pattern against every component of every path, so the
+ * pattern engine compiles each of its parts once.
+ */
+export function compileName(pattern: string): (name: string) => boolean {
+  // A literal matches only itself, and is never malformed.
+  if (!GLOB_SYNTAX.test(pattern)) return (name) => name === pattern;
+  // `*` then literal text: the text ends the name, and the `*` crosses no separator.
+  const suffix = pattern.slice(1);
+  if (pattern.startsWith("*") && !GLOB_SYNTAX.test(suffix)) {
+    return (name) => name.endsWith(suffix) && !name.slice(0, name.length - suffix.length).includes(SEPARATOR);
   }
+  // Literal text then `*`: the text starts the name, and the `*` crosses no separator.
+  const prefix = pattern.slice(0, -1);
+  if (pattern.endsWith("*") && !GLOB_SYNTAX.test(prefix)) {
+    return (name) => name.startsWith(prefix) && !name.slice(prefix.length).includes(SEPARATOR);
+  }
+  return (name) => {
+    try {
+      return matchImpl(pattern, name);
+    } catch (err) {
+      if (err instanceof BadPatternError) return false;
+      throw err;
+    }
+  };
 }
 
 function matchImpl(pattern: string, name: string): boolean {

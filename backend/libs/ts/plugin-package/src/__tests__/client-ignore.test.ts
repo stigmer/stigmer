@@ -30,6 +30,17 @@ describe("matchName (filepath.Match port)", () => {
     ["h[a-z]llo", "hello", true],
     ["node_modules", "node_modules", true],
     ["\\*.go", "*.go", true],
+    // The shapes answered without the general matcher keep its results.
+    ["node_modules", "node_modules2", false],
+    ["", "", true],
+    ["", "a", false],
+    ["*", "", true],
+    ["*.pem", ".pem", true],
+    ["*.pem", "key.pem.bak", false],
+    ["*.go", "dir/main.go", false],
+    ["foo*", "foo", true],
+    ["foo*", "fo", false],
+    ["foo*", "foo/bar", false],
     // Malformed patterns: Go returns ErrBadPattern → callers treat as no match.
     ["[", "a", false],
     ["[a-", "a", false],
