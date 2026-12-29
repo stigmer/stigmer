@@ -59,7 +59,13 @@ export interface ToolAsk {
   readonly processedAt: string;
 }
 
-/** A person's answer to a waiting tool use: `user.tool_confirmation`. */
+/**
+ * The denial sent when nobody can answer an ask. The confirmation has no
+ * separate source field, so clients and runners share this exact reason.
+ */
+export const NO_TERMINAL_DENIAL = "No one could answer: the session ran without a terminal.";
+
+/** The answer to a waiting tool use: `user.tool_confirmation`. */
 export interface ToolConfirmation {
   readonly id: string;
   readonly result: "allow" | "deny";

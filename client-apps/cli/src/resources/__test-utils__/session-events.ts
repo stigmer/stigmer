@@ -77,10 +77,10 @@ export function asked(runId: string, call: string): SessionEvent {
   return ev(runId, { case: "stigmerPermissionAsked", value: { id: `${toolUseId}.ask`, toolUseId, message: "Run it?" } });
 }
 
-/** A person's answer to the tool use `<run>.<call>`. */
-export function confirmed(runId: string, call: string, answer: "allow" | "deny"): SessionEvent {
+/** The answer to the tool use `<run>.<call>`, including the reason the model reads. */
+export function confirmed(runId: string, call: string, answer: "allow" | "deny", denyMessage = ""): SessionEvent {
   const toolUseId = `${runId}.${call}`;
-  return ev(runId, { case: "userToolConfirmation", value: { id: `${toolUseId}.c`, toolUseId, result: answer } });
+  return ev(runId, { case: "userToolConfirmation", value: { id: `${toolUseId}.c`, toolUseId, result: answer, denyMessage } });
 }
 
 /** A call `<run>.<call>` of one of the host app's own tools, which waits for that app's answer. */

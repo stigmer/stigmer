@@ -494,6 +494,7 @@ export { backgroundCommandText, backgroundEndingLine, backgroundEndingPhrase } f
 // conversation from (@stigmer/session-log), and the helpers that follow a
 // session and wait for a turn.
 export {
+  NO_TERMINAL_DENIAL,
   SessionLog,
   foldSession,
   isBackgroundRunning,

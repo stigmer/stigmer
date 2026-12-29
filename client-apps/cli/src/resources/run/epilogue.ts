@@ -13,13 +13,26 @@
 //
 // A turn the headless stream left waiting on the host app's own tools (which
 // only that app answers) says so, naming each call, above the resume line.
+// Refusals come from the finished turn, including its subagents. An attempted
+// answer can lose a race to another client, so only the log decides what ran.
 
 import { create } from "@bufbuild/protobuf";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { GetRunUsageReportInputSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
 import type { UsageReportAggregate } from "@stigmer/apis/ai/stigmer/agentic/run/v1/usage_pb";
-import { foldSession, formatElapsed, turnOf, type Stigmer, type NoteItem, type Turn, type TurnItem } from "@stigmer/client";
+import {
+  foldSession,
+  formatElapsed,
+  NO_TERMINAL_DENIAL,
+  resolveToolKind,
+  turnOf,
+  type Stigmer,
+  type NoteItem,
+  type ToolUse,
+  type Turn,
+  type TurnItem,
+} from "@stigmer/client";
 import { CliExitError, ExitCode } from "../../errors/index.js";
 import { shouldColorize, styler } from "../../output/style.js";
 import { formatTokenCount } from "../run-format.js";
@@ -60,6 +73,7 @@ export async function runEpilogue(
   } else {
     await printCompletion(write, s, exec, failure);
   }
+  if (result.turn?.ended) printRefusals(write, s, result.turn);
   return exec;
 }
 
@@ -185,14 +199,57 @@ async function readTurn(client: Stigmer, sessionId: string, runId: string): Prom
   return turnOf(foldSession(await listSessionEvents(client, sessionId, runId)), runId);
 }
 
-// The output of the first tool use that failed, a subagent's included.
-function firstFailedOutput(items: readonly TurnItem[]): string | undefined {
+// Tool uses in conversation order, including those inside subagent threads.
+function* toolUses(items: readonly TurnItem[]): Generator<ToolUse> {
   for (const item of items) {
     if (item.kind !== "tool_use") continue;
+    yield item;
+    if (item.thread !== undefined) yield* toolUses(item.thread.items);
+  }
+}
+
+function printRefusals(write: Write, s: Styler, turn: Turn): void {
+  const unattended: string[] = [];
+  const other: string[] = [];
+  for (const tool of toolUses(turn.items)) {
+    if (tool.state !== "denied") continue;
+    const group = tool.confirmation?.denyMessage === NO_TERMINAL_DENIAL ? unattended : other;
+    group.push(refusalLabel(tool));
+  }
+  if (other.length > 0) write(s.yellow(refusalLine(other, "")));
+  if (unattended.length > 0) {
+    const why = ` because no one could approve ${unattended.length === 1 ? "it" : "them"}`;
+    write(s.yellow(refusalLine(unattended, why)));
+    write("Rerun with --approve-default allow to approve all requests, or allow the tool in the agent's spec.");
+  }
+}
+
+// A command line may contain credentials. Name only a simple executable
+// and, for commands with a subcommand, its verb. Never echo arbitrary args.
+function refusalLabel(tool: ToolUse): string {
+  if (tool.mcpServerName) return `${tool.mcpServerName}/${tool.name}`;
+  const command = tool.input["command"];
+  if (resolveToolKind(tool) !== "shell" || typeof command !== "string") return tool.name;
+  const [program, verb] = command.trim().split(/\s+/, 2);
+  if (!program || !/^[\w.-]{1,64}$/.test(program)) return tool.name;
+  if (/^(git|npm|cargo|go|docker|kubectl)$/.test(program) && verb && /^[a-z][a-z-]{0,31}$/.test(verb)) {
+    return `${program} ${verb}`;
+  }
+  return program;
+}
+
+function refusalLine(labels: readonly string[], why: string): string {
+  const counts = new Map<string, number>();
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+  const calls = Array.from(counts, ([label, count]) => count === 1 ? label : `${label} ×${count}`);
+  return `${labels.length} ${labels.length === 1 ? "call was" : "calls were"} refused${why}: ${calls.join(", ")}.`;
+}
+
+// The output of the first tool use that failed, a subagent's included.
+function firstFailedOutput(items: readonly TurnItem[]): string | undefined {
+  for (const item of toolUses(items)) {
     const text = item.result?.text ?? "";
     if (item.state === "failed" && text !== "") return text;
-    const nested = item.thread === undefined ? undefined : firstFailedOutput(item.thread.items);
-    if (nested !== undefined) return nested;
   }
   return undefined;
 }

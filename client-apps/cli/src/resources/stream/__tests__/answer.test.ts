@@ -1,7 +1,7 @@
 // Tests for how an ask is answered: `--approve-default` parses its three
 // words (any case, with the allow-all spellings) and refuses anything else;
-// each choice maps to its answer, deny and an unset flag to a deny carrying
-// the neutral reason; each answer has its status word; and an answer goes out
+// an explicit deny and an unset flag carry distinct reasons for the agent;
+// each answer has its status word; and an answer goes out
 // as confirmToolUse (allow, or deny with its reason) or as grantPermission,
 // naming the session and the tool use.
 
@@ -32,7 +32,7 @@ describe("answerFor and answerWord", () => {
     expect(answerFor("allow")).toEqual({ kind: "allow" });
     expect(answerFor("allow-all")).toEqual({ kind: "grant" });
     expect(answerFor("deny")).toEqual({ kind: "deny", reason: DENY_REASON });
-    expect(answerFor("")).toEqual({ kind: "deny", reason: DENY_REASON });
+    expect(answerFor("")).toEqual({ kind: "deny", reason: "No one could answer: the session ran without a terminal." });
 
     expect(answerWord(answerFor("allow"))).toBe("allowed");
     expect(answerWord(answerFor("deny"))).toBe("denied");

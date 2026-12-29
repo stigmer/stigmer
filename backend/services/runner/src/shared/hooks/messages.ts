@@ -8,6 +8,8 @@
  * Claude engine's gate (`execute-claude/gate.ts`) read them from here.
  */
 
+import { NO_TERMINAL_DENIAL } from "@stigmer/session-log";
+
 /** The heading the hooks' feedback is appended to a tool result under. */
 export const HOOK_FEEDBACK_HEADING = "Hook feedback:";
 
@@ -45,12 +47,14 @@ function withStop(text: string): string {
 }
 
 /**
- * What the model reads when a call a person skipped or rejected is tried
- * again. Their comment is used as they typed it, trimmed, and ended with a
- * stop only when it has none; a blank comment counts as none.
+ * An unattended denial is a limitation to disclose in the answer. A person's
+ * own comment is kept, trimmed, and ended with a stop only when it has none.
  */
 export function personDecisionSentence(toolName: string, action: "skip" | "reject", comment: string): string {
   const said = comment.trim();
+  if (action === "reject" && said === NO_TERMINAL_DENIAL) {
+    return `Tool '${toolName}' was denied. ${said} Do not retry it. Tell the user which command or tool you could not run and why.`;
+  }
   return action === "skip"
     ? said
       ? `Tool '${toolName}' was skipped by user: ${withStop(said)} Please proceed without this operation.`

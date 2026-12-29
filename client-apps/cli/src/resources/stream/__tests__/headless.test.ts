@@ -24,10 +24,10 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 import type { StreamSessionEventsResponse } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
-import { eventTypeOf, type SessionFold, type ToolUse } from "@stigmer/client";
+import { eventTypeOf, NO_TERMINAL_DENIAL, type SessionFold, type ToolUse } from "@stigmer/client";
 import { describe, expect, it } from "vitest";
 import { asked, confirmed, customUse, frameOf, idle, phase, said, use, user } from "../../__test-utils__/session-events.js";
-import { type AskAnswer, DENY_REASON } from "../answer.js";
+import type { AskAnswer } from "../answer.js";
 import { type AnswerSource, type HeadlessRenderer, type HeadlessStreamDeps, renderReplay, runHeadlessStream } from "../headless.js";
 
 const R = "run_a";
@@ -265,12 +265,12 @@ describe("runHeadlessStream", () => {
     expect(answers).toEqual([]);
   });
 
-  it("CLI-06 denies with the neutral reason when --approve-default is unset", async () => {
+  it("CLI-06 explains nobody could answer when --approve-default is unset", async () => {
     const answers: AskAnswer[] = [];
     await runHeadlessStream(
       deps({ follow: source([...waitingTurn().slice(0, 4), idle("requires_action", [`${R}.c1`]), phase(R, "completed")]), answer: async (_id, answer) => void answers.push(answer) }),
     );
-    expect(answers).toEqual([{ kind: "deny", reason: DENY_REASON }]);
+    expect(answers).toEqual([{ kind: "deny", reason: NO_TERMINAL_DENIAL }]);
   });
 
   it("settles a refusal whose call no longer waits and answers the rest", async () => {
@@ -465,8 +465,8 @@ describe("runHeadlessStream with a person at the terminal", () => {
     await running;
     expect(asker.ids()).toEqual([]);
     expect(answers).toEqual([
-      { kind: "deny", reason: DENY_REASON },
-      { kind: "deny", reason: DENY_REASON },
+      { kind: "deny", reason: NO_TERMINAL_DENIAL },
+      { kind: "deny", reason: NO_TERMINAL_DENIAL },
     ]);
     expect(renderer.answered.map((a) => a.choice)).toEqual(["", ""]);
   });
@@ -485,7 +485,7 @@ describe("runHeadlessStream with a person at the terminal", () => {
     expect(asker.ids()).toEqual([`${R}.c1`]);
     expect(answers).toEqual([
       [`${R}.c1`, { kind: "deny", reason: "closed" }],
-      [`${R}.c2`, { kind: "deny", reason: DENY_REASON }],
+      [`${R}.c2`, { kind: "deny", reason: NO_TERMINAL_DENIAL }],
     ]);
     expect(renderer.answered.map((a) => a.choice)).toEqual(["person", ""]);
   });

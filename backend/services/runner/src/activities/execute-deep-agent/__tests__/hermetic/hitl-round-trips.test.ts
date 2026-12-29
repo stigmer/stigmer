@@ -114,6 +114,35 @@ describe("ExecuteDeepAgent hermetic — HITL round trips (sqlite)", () => {
     env.dispose();
   });
 
+  it("returns an unattended refusal to the model without inventing a user's objection", async () => {
+    clock.reset();
+    const record = deepAgentExecutionRecord({ message: USER_MESSAGE });
+    const scenario = beginDeepAgentScenario({
+      env,
+      clock,
+      record,
+      checkpointer: "sqlite",
+      script: () => (transcript) => {
+        const reply = transcript.find((message) => ToolMessage.isInstance(message));
+        // Echo the actual gate response so the log proves what reached the model.
+        return reply ? { ...CLOSING_TURN, text: String(reply.content) } : GATED_OPENING_TURN;
+      },
+    });
+
+    const first = await runDeepAgentTurn(scenario, { turnSeq: 0 });
+    expect(first.outcome).toMatchObject({ kind: "returned", value: { phase: "RUN_WAITING_FOR_APPROVAL" } });
+    const reason = "No one could answer: the session ran without a terminal.";
+    expect(record.decideWaitingToolCalls(ApprovalAction.REJECT, DECIDED_AT, undefined, reason)).toBe(1);
+    const resumed = await runDeepAgentTurn(scenario, { turnSeq: 1 });
+    expect(resumed.outcome).toMatchObject({ kind: "returned", value: { phase: "RUN_COMPLETED" } });
+
+    expect(record.persistedPhases.at(-1)).toBe(RunPhase.RUN_COMPLETED);
+    const replies = record.sessionEvents.flatMap((e) => e.event.case === "agentMessage" ? e.event.value.content.map((c) => c.text) : []);
+    expect(replies.at(-1)).toBe(
+      `Tool 'execute' was denied. ${reason} Do not retry it. Tell the user which command or tool you could not run and why.`,
+    );
+  });
+
   describe.each([
     { name: "approve", action: ApprovalAction.APPROVE, denyMessage: "" },
     { name: "skip", action: ApprovalAction.SKIP, denyMessage: "" },

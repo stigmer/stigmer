@@ -13,6 +13,13 @@ import { personDecisionSentence } from "../messages.js";
 
 const TOOL = "run_shell";
 
+it("asks the model to disclose the unattended refusal without attributing it to a person", () => {
+  const reason = "No one could answer: the session ran without a terminal.";
+  expect(personDecisionSentence(TOOL, "reject", reason)).toBe(
+    `Tool '${TOOL}' was denied. ${reason} Do not retry it. Tell the user which command or tool you could not run and why.`,
+  );
+});
+
 const ACTIONS = [
   {
     action: "reject",

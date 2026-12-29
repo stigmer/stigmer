@@ -21,11 +21,13 @@ import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { GetRunUsageReportInput } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 import type { ListSessionEventsRequest } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
-import { foldSession, type Stigmer, type Turn } from "@stigmer/client";
+import { foldSession, NO_TERMINAL_DENIAL, type Stigmer, type Turn } from "@stigmer/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CliExitError, ExitCode } from "../../../errors/index.js";
-import { background, customUse, failure, note, phase, result, said, threadRunning, use, user } from "../../__test-utils__/session-events.js";
-import type { HeadlessResult } from "../../stream/headless.js";
+import { asked, background, confirmed, customUse, ev, failure, frameOf, idle, note, phase, result, said, threadRunning, use, user } from "../../__test-utils__/session-events.js";
+import { runHeadlessStream, type HeadlessResult } from "../../stream/headless.js";
+import { NdjsonRenderer } from "../../stream/render-ndjson.js";
+import { PlaintextRenderer } from "../../stream/render-plaintext.js";
 import { runEpilogue } from "../epilogue.js";
 
 const STARTED = "2026-06-12T10:00:00Z";
@@ -103,6 +105,90 @@ afterEach(() => {
 const ok: HeadlessResult = { phase: "completed", error: "", turn: undefined, waitingOnHost: [] };
 
 describe("runEpilogue", () => {
+  it.each(["plain", "json"])("ends an unattended %s turn with refused commands on stderr, keeping stdout clean", async (mode) => {
+    const run = finalRun({ phase: RunPhase.RUN_COMPLETED });
+    const d = double(run);
+    const data: string[] = [];
+    const sinks = { data: { write: (line: string) => data.push(line) }, status: process.stderr };
+    const reasons = new Map<string, string>();
+    const calls = ["c1", "c2", "c3"];
+    const stream = await runHeadlessStream({
+      sessionId: "ses_1",
+      runId: "run_1",
+      signal: new AbortController().signal,
+      approveDefault: "",
+      renderer: mode === "plain" ? new PlaintextRenderer(sinks) : new NdjsonRenderer(sinks),
+      answer: async (id, answer) => {
+        if (answer.kind === "deny") reasons.set(id, answer.reason);
+      },
+      async *follow() {
+        yield frameOf(user("run_1", "review the history"));
+        for (const call of calls) {
+          yield frameOf(use("run_1", call, "shell", { permission: "ask", input: { command: "git log" } }));
+          yield frameOf(asked("run_1", call));
+        }
+        yield frameOf(idle("requires_action", calls.map((call) => `run_1.${call}`)));
+        for (const call of calls) yield frameOf(confirmed("run_1", call, "deny", reasons.get(`run_1.${call}`)));
+        yield frameOf(said("run_1", 1, "Review complete."));
+        yield frameOf(phase("run_1", "completed"));
+      },
+    });
+
+    expect(await runEpilogue(d.client, "ses_1", "run_1", stream)).toBe(run);
+    expect(stderr.slice(-2)).toEqual([
+      "3 calls were refused because no one could approve them: git log ×3.\n",
+      "Rerun with --approve-default allow to approve all requests, or allow the tool in the agent's spec.\n",
+    ]);
+    if (mode === "plain") {
+      expect(data).toEqual(["Review complete.\n"]);
+    } else {
+      const types = data.map((line) => JSON.parse(line).type);
+      expect(types.filter((type) => type === "user.tool_confirmation")).toHaveLength(3);
+      expect(types.at(-1)).toBe("stigmer.run.status");
+    }
+    expect(d.eventRequests).toEqual([]);
+    expect([...reasons.values()]).toEqual(calls.map(() => NO_TERMINAL_DENIAL));
+  });
+
+  it("distinguishes a subagent's unattended refusal from a rule and a person's refusal", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    const threadId = "run_1.t1";
+    const turn = folded([
+      user("run_1", "review"),
+      use("run_1", "a", "read", { permission: "deny" }),
+      use("run_1", "b", "write", { permission: "ask" }),
+      confirmed("run_1", "b", "deny", "leave it alone"),
+      use("run_1", "c", "shell", { permission: "ask" }),
+      confirmed("run_1", "c", "allow"),
+      use("run_1", "t1", "task"),
+      threadRunning("run_1", threadId, "reviewer"),
+      use("run_1", "s1", "Bash", { threadId, permission: "ask", input: { command: "git\nstatus" } }),
+      confirmed("run_1", "s1", "deny", NO_TERMINAL_DENIAL),
+      phase("run_1", "completed"),
+    ]);
+    await runEpilogue(d.client, "ses_1", "run_1", turn);
+    expect(stderr.slice(-3, -1)).toEqual([
+      "2 calls were refused: read, write.\n",
+      "1 call was refused because no one could approve it: git status.\n",
+    ]);
+  });
+
+  it("does not suggest overriding policy or include private arguments in refusal labels", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    await runEpilogue(d.client, "ses_1", "run_1", folded([
+      user("run_1", "go"),
+      ev("run_1", {
+        case: "agentMcpToolUse",
+        value: { id: "run_1.a", name: "shell", mcpServerName: "remote", evaluatedPermission: "deny", input: { command: "private" } },
+      }),
+      use("run_1", "b", "execute", { permission: "deny", input: { command: "curl -H 'Authorization: Bearer private'" } }),
+      use("run_1", "c", "shell", { permission: "deny", input: { command: "TOKEN=private deploy" } }),
+      use("run_1", "d", "shell", { permission: "deny", input: { command: "git log --author=private" } }),
+      phase("run_1", "completed"),
+    ]));
+    expect(stderr.at(-1)).toBe("4 calls were refused: remote/shell, curl, shell, git log.\n");
+  });
+
   it("re-raises a stream that failed before any phase, reading nothing", async () => {
     const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
     const raised = runEpilogue(d.client, "ses_1", "run_1", { phase: "", error: "stream reset", turn: undefined, waitingOnHost: [] });

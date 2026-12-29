@@ -9,8 +9,8 @@
 //
 // `--approve-default` picks one answer per run, in the session's own words:
 // allow, deny (with a neutral reason, so the agent carries on without the
-// call) or allow-all (a grant). An unset flag denies the same way: a headless
-// run cannot leave the call unanswered, or its turn would wait forever.
+// call) or allow-all (a grant). When unset, the agent needs to know that
+// nobody could answer so it can tell the user which calls it could not run.
 
 import { create } from "@bufbuild/protobuf";
 import {
@@ -19,6 +19,7 @@ import {
   type ConfirmToolUseInput,
   type GrantPermissionInput,
 } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
+import { NO_TERMINAL_DENIAL } from "@stigmer/client";
 import { UsageError } from "../../errors/index.js";
 
 /** The `--approve-default` choice; "" when the flag is unset. */
@@ -73,8 +74,9 @@ export function answerFor(choice: ApproveDefault): AskAnswer {
     case "allow-all":
       return { kind: "grant" };
     case "deny":
-    case "":
       return { kind: "deny", reason: DENY_REASON };
+    case "":
+      return { kind: "deny", reason: NO_TERMINAL_DENIAL };
   }
 }
 

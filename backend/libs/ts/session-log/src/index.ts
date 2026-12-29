@@ -18,6 +18,7 @@ export { SessionLog, foldSession, isBackgroundRunning, previewPlaceOf, textOf, t
 export { toManagedAgentsJson, toManagedAgentsStreamJson } from "./render.js";
 export { applyTodoUpdate, isTodoTool } from "./todos.js";
 export {
+  NO_TERMINAL_DENIAL,
   TURN_ENDED_PHASES,
   type BackgroundCommandState,
   type BackgroundCommandView,
