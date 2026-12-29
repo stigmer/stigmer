@@ -23,7 +23,10 @@
  * the entry's is rebuilt, not reused. It is a cache: deleted, it is fetched
  * again from GitHub. Every operation on one repository holds its lock
  * (`acquireDirectoryLock`, `~/.stigmer/git-locks`): a clone runs before the
- * turn lock, and two runner processes can share one state directory.
+ * turn lock, and two runner processes can share one state directory. Each
+ * open sets the repository directory's modification time to now;
+ * {@link sweepRunnerGit} removes copies unused for 30 days (taking the same
+ * lock without waiting) and bundle files in `tmp` older than 24 hours.
  *
  * How git runs here. Root (on a separating runner) starts git by its
  * absolute path (`programOnPath`, `../agent-identity.ts`), never through a
@@ -50,8 +53,8 @@
 
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdir, open, rm, stat } from "node:fs/promises";
+import { createReadStream, type Dirent } from "node:fs";
+import { mkdir, open, readdir, rm, stat, utimes } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -59,7 +62,7 @@ import { FS_CHUNK_BYTES } from "../../agent-host/protocol.js";
 import { agentFs } from "../agent-fs.js";
 import { programOnPath } from "../agent-identity.js";
 import { GitTooOldError, gitTokenEnv, maskToken, meetsGitCredentialFloor } from "./git-credential.js";
-import { acquireDirectoryLock } from "./workspace-lock.js";
+import { acquireDirectoryLock, WorkspaceLockTimeoutError } from "./workspace-lock.js";
 
 /** An object name as git prints one: SHA-1 or SHA-256. */
 const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -72,6 +75,15 @@ const HELD_REFS = "refs/stigmer/held";
 
 /** How far into a bundle its header may run before the file is refused as not one. */
 const MAX_BUNDLE_HEADER_BYTES = 16 * 1024 * 1024;
+
+/** A runner repository copy unused this long is removed by {@link sweepRunnerGit}. */
+const REPOSITORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** A temporary bundle file older than this is removed by {@link sweepRunnerGit}. */
+const TMP_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** How often the runner sweeps `~/.stigmer/git` after its startup sweep (24 hours). */
+export const RUNNER_GIT_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The largest bundle the runner takes from the agent: GitHub refuses a push
@@ -151,10 +163,110 @@ export async function withRunnerRepository<T>(
   try {
     const repository = new Repository(git, dir, url, token);
     await repository.open();
+    const now = new Date();
+    await utimes(dir, now, now).catch((err: unknown) => {
+      console.warn(`[runner-git] failed to mark ${dir} as used: ${errorText(err)}`);
+    });
     return await use(repository);
   } finally {
     await release();
   }
+}
+
+/**
+ * Removes runner repository copies under `~/.stigmer/git/<key>.git` unused
+ * for 30 days and bundle files under `~/.stigmer/git/tmp` older than 24 hours.
+ *
+ * Each candidate copy is locked with the same per-copy lock
+ * `withRunnerRepository` takes (`timeoutMs: 0`); a held lock means the copy
+ * is in use and is skipped. While holding the lock, the modification time is
+ * checked again before removing the directory. A missing directory means
+ * nothing to sweep. Any error on one entry is logged in one line and the
+ * sweep carries on; this function never throws.
+ */
+export async function sweepRunnerGit(now: Date = new Date()): Promise<void> {
+  const nowMs = now.getTime();
+  const gitDir = join(stateDir(), "git");
+  const entries = await readEntries(gitDir);
+  if (entries.length === 0) return;
+
+  const lockDir = join(stateDir(), "git-locks");
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.endsWith(".git")) continue;
+    const dir = join(gitDir, entry.name);
+    await runSweepStep(dir, async () => {
+      const before = await stat(dir);
+      if (nowMs - before.mtimeMs < REPOSITORY_MAX_AGE_MS) return;
+      const release = await acquireDirectoryLock(dir, { lockDir, timeoutMs: 0 });
+      try {
+        const after = await stat(dir);
+        if (nowMs - after.mtimeMs >= REPOSITORY_MAX_AGE_MS) {
+          await rm(dir, { recursive: true, force: true });
+        }
+      } finally {
+        await release();
+      }
+    });
+  }
+
+  const tmpDir = join(gitDir, "tmp");
+  for (const entry of await readEntries(tmpDir)) {
+    if (entry.isFile()) {
+      const file = join(tmpDir, entry.name);
+      await runSweepStep(file, async () => {
+        const info = await stat(file);
+        if (nowMs - info.mtimeMs > TMP_FILE_MAX_AGE_MS) {
+          await rm(file, { force: true });
+        }
+      });
+    }
+  }
+}
+
+/**
+ * Starts the background sweep of `~/.stigmer/git`: runs once immediately
+ * without blocking the caller, and once every `intervalMs` (default 24 h)
+ * after. The timer is `unref()`ed so it never keeps the process alive; call
+ * `stop()` on shutdown to clear it.
+ */
+export function startRunnerGitSweep(
+  intervalMs: number = RUNNER_GIT_SWEEP_INTERVAL_MS,
+  sweep: () => Promise<void> = sweepRunnerGit,
+): { stop(): void } {
+  void sweep();
+  const timer = setInterval(() => {
+    void sweep();
+  }, intervalMs);
+  timer.unref?.();
+  return {
+    stop() {
+      clearInterval(timer);
+    },
+  };
+}
+
+async function readEntries(dir: string): Promise<readonly Dirent[]> {
+  try {
+    return await readdir(dir, { withFileTypes: true });
+  } catch (err) {
+    if (!isEnoent(err)) {
+      console.warn(`[runner-git] failed to read ${dir}: ${errorText(err)}`);
+    }
+    return [];
+  }
+}
+
+async function runSweepStep(target: string, step: () => Promise<void>): Promise<void> {
+  try {
+    await step();
+  } catch (err) {
+    if (err instanceof WorkspaceLockTimeoutError || isEnoent(err)) return;
+    console.warn(`[runner-git] failed to sweep ${target}: ${errorText(err)}`);
+  }
+}
+
+function isEnoent(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "ENOENT";
 }
 
 /** The git versions read, by program path; only a successful read is kept. */

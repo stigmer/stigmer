@@ -43,6 +43,8 @@ const fakes = vi.hoisted(() => ({
   drainGraces: [] as number[],
   bootstrapFails: false,
   runFails: false,
+  gitSweepStarts: 0,
+  gitSweepStops: 0,
   currentToken: undefined as (() => string | null | undefined) | undefined,
 }));
 
@@ -100,6 +102,17 @@ vi.mock("../harness/registry.js", () => ({
   shutdownHarnesses: async () => void fakes.order.push("harnesses shut down"),
 }));
 
+vi.mock("../shared/workspace/runner-git.js", () => ({
+  startRunnerGitSweep: () => {
+    fakes.gitSweepStarts += 1;
+    return {
+      stop: () => {
+        fakes.gitSweepStops += 1;
+      },
+    };
+  },
+}));
+
 import { randomBytes } from "node:crypto";
 
 import { createStigmerRunner } from "../runner.js";
@@ -117,6 +130,8 @@ describe("the static root runs the hosted table", () => {
   it("hosts the table, boots and binds the hosted rows, and closes the proxy after the harnesses shut down", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sweepStartsBefore = fakes.gitSweepStarts;
+    const sweepStopsBefore = fakes.gitSweepStops;
     const runner = await createStigmerRunner({
       taskQueue: "stigmer_runner",
       stigmerEndpoint: "localhost:7234",
@@ -127,9 +142,12 @@ describe("the static root runs the hosted table", () => {
     expect(fakes.hostedArgs).toEqual([[{ harness: "stigmer", adapter: { name: "table" } }]]);
     expect(fakes.booted, "the hosted rows are what boots").toEqual([[{ name: "remote" }]]);
     expect(fakes.bound, "and what the activities bind").toEqual([[{ harness: "stigmer", adapter: { name: "remote" } }]]);
+    expect(fakes.gitSweepStarts, "sweep starts with start(), not before").toBe(sweepStartsBefore);
 
     const started = runner.start();
+    expect(fakes.gitSweepStarts, "start() kicks off the sweep without waiting").toBe(sweepStartsBefore + 1);
     runner.shutdown();
+    expect(fakes.gitSweepStops, "shutdown() stops the sweep").toBe(sweepStopsBefore + 1);
     await started;
     expect(fakes.order).toEqual(["harnesses shut down", "proxy closed", "connection closed"]);
   });
@@ -178,6 +196,7 @@ describe("the static root runs the hosted table", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     fakes.order.length = 0;
+    const sweepStopsBefore = fakes.gitSweepStops;
     const runner = await createStigmerRunner({
       taskQueue: "stigmer_runner",
       stigmerEndpoint: "localhost:7234",
@@ -190,6 +209,7 @@ describe("the static root runs the hosted table", () => {
     } finally {
       fakes.runFails = false;
     }
+    expect(fakes.gitSweepStops, "a failed worker run also stops the sweep").toBe(sweepStopsBefore + 1);
     expect(fakes.order).toEqual(["harnesses shut down", "proxy closed", "connection closed"]);
   });
 
