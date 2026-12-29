@@ -192,7 +192,7 @@ describe("TemporalManager", () => {
             // already gone
           }
         };
-        return { manager, port, holder: holder.pid!, cleanUp };
+        return { manager, port, holder: holder.pid!, pidFile: join(home, "temporal.pid"), cleanUp };
       }
 
       it("refuses, leaving a server Stigmer didn't start running", async () => {
@@ -202,6 +202,25 @@ describe("TemporalManager", () => {
           await expect(manager.start()).rejects.toThrow(`port ${port} is already in use by pid ${holder} (`);
           expect(isProcessAlive(holder)).toBe(true);
           expect(manager.getPid()).toBeNull();
+        } finally {
+          await cleanUp();
+        }
+      });
+
+      // stigmer#4044: without `lsof` the port lookup names nobody, so the
+      // record is the only proof the holder is Stigmer's own Temporal.
+      // Reuses the #4196 stand-in: override its answer to nobody.
+      it("lets its own recorded server through when the port lookup finds nobody", async () => {
+        const { manager, holder, pidFile, cleanUp } = await startBesideHolder((home) => [
+          "--db-filename",
+          join(home, "temporal-data", "temporal.db"),
+        ]);
+        writePidFile(pidFile, holder);
+        vi.mocked(findProcessByPort).mockImplementation(() => null);
+        try {
+          await expect(manager.refuseForeignHolder()).resolves.toBeUndefined();
+          expect(await manager.isRunning()).toBe(true);
+          expect(isProcessAlive(holder)).toBe(true);
         } finally {
           await cleanUp();
         }
