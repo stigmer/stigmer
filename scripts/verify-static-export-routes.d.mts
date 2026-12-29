@@ -42,6 +42,9 @@ export function exportFileOf(route: GateRoute): string;
 /** A real-value request URL for a route — what a browser actually asks for. */
 export function representativeUrlOf(route: GateRoute): string;
 
+/** Page and nested flight request URLs with the files each must serve. */
+export function flightPayloadsOf(route: GateRoute): { url: string; file: string }[];
+
 /** Parse nginx config text into directive nodes. */
 export function parseNginxConfig(source: string): unknown[];
 
