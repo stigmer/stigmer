@@ -22,6 +22,16 @@ export function matchName(pattern: string, name: string): boolean {
   return compileName(pattern)(name);
 }
 
+/** The general matcher, for a pattern `compileName` has no shortcut for. */
+function matchGlob(pattern: string, name: string): boolean {
+  try {
+    return matchImpl(pattern, name);
+  } catch (err) {
+    if (err instanceof BadPatternError) return false;
+    throw err;
+  }
+}
+
 /**
  * `matchName` with `pattern` fixed: the shapes most ignore patterns take are
  * answered without the general matcher, with the same result. A large tree
@@ -41,14 +51,7 @@ export function compileName(pattern: string): (name: string) => boolean {
   if (pattern.endsWith("*") && !GLOB_SYNTAX.test(prefix)) {
     return (name) => name.startsWith(prefix) && !name.slice(prefix.length).includes(SEPARATOR);
   }
-  return (name) => {
-    try {
-      return matchImpl(pattern, name);
-    } catch (err) {
-      if (err instanceof BadPatternError) return false;
-      throw err;
-    }
-  };
+  return (name) => matchGlob(pattern, name);
 }
 
 function matchImpl(pattern: string, name: string): boolean {
