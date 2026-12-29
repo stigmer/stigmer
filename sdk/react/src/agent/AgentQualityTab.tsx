@@ -10,6 +10,7 @@ import { DEFAULT_MODELS_HUB_HREF } from "../billing/refusals.js";
 import { useAgentEvals } from "../eval/useAgentEvals.js";
 import { evalRunVersionOf } from "../eval-run/eval-view.js";
 import { RunEvalsForm } from "../eval-run/RunEvalsForm.js";
+import { useEvalRun } from "../eval-run/useEvalRun.js";
 import { useEvalRuns } from "../eval-run/useEvalRuns.js";
 import { useStartEvalRun } from "../eval-run/useStartEvalRun.js";
 import { DetailRooms, type DetailRoomGroup } from "../resource-detail/DetailRooms.js";
@@ -192,7 +193,13 @@ export function QualityRoomsView({
   });
   const words = useCompareWords(agent, pages.versions, pages.getSpec);
 
-  const newest = runs.evalRuns[0];
+  // The list carries no tries, so a run still going is read whole: its
+  // cases' progress ("Running, 1 of 3 tries done") and which have finished
+  // come from its tries.
+  const listedNewest = runs.evalRuns[0];
+  const listedNewestId = listedNewest?.metadata?.id ?? "";
+  const goingWhole = useEvalRun(isRunning(listedNewest) ? listedNewestId : "").evalRun;
+  const newest = goingWhole !== null && goingWhole.metadata?.id === listedNewestId ? goingWhole : listedNewest;
   const going = isRunning(newest) ? newest : undefined;
   const refreshCases = () => {
     evals.refetch();
@@ -211,7 +218,9 @@ export function QualityRoomsView({
       ? { kind: "failed" }
       : evals.isLoading
         ? { kind: "loading" }
-        : {
+        : latestRead.error !== null
+          ? { kind: "results-failed", retry: latestRead.refetch }
+          : {
             kind: "ready",
             own: (evals.evals?.status?.cases ?? []).map((summary) => summary.caseName),
             plugins: plugins.plugins.length > 0,
@@ -370,6 +379,7 @@ export function QualityRoomsView({
                   evals={evals}
                   plugins={plugins}
                   results={latestRead.isLoading ? null : latestRead.latest}
+                  {...(latestRead.error !== null ? { resultsFailed: { error: latestRead.error, retry: latestRead.refetch } } : {})}
                   versions={hashes}
                   current={current}
                   labelOf={labelOf}
@@ -447,7 +457,7 @@ export function QualityRoomsView({
       >
         {runForm !== null && (
           <RunEvalsForm
-            subject={{ kind: "agent", id: agentId, org }}
+            subject={{ kind: "agent", id: agentId, org, slug }}
             attached={attached}
             ownCaseCount={evals.caseCount > 0 ? evals.caseCount : null}
             variant="dialog"

@@ -89,6 +89,11 @@ describe("generateAliases", () => {
     expect(found).toContain("channelapp");
     expect(found).toContain("channel-app");
     expect(found).toContain("chapp");
+
+    // When the first word is not a prefix of the name, it is registered.
+    const distinct = normalized(generateAliases("ApiKey", "Secret Key", "key", "api_key"));
+    expect(distinct).toContain("secret");
+    expect(distinct).toContain("secrets");
   });
 
   it("produces no duplicate normalized aliases", () => {

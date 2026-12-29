@@ -9,17 +9,24 @@
  * latest graded result per case: a case run again alone updates only that
  * case, an ungraded retry keeps the earlier result, a run on other models
  * or comparing a plugin the agent does not attach is left out, and a case
- * deleted or renamed stops counting once its source is run whole again.
+ * deleted or renamed stops counting once its source is run whole again;
+ * a case listed with no tries counts from its arm's summary, and its
+ * failed result takes its reason from its run read whole.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { agentEvalRunWith, asListed } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
   runsAsTheVersion,
+  caseNotGradedOf,
+  caseResultOf,
+  casesNotGradedIn,
   criterionNamesOf,
+  failedRunIdsOf,
+  withReasonsFrom,
   criterionRateOf,
   currentEvaluatorVersionOf,
   dayCountsSeries,
@@ -177,6 +184,144 @@ describe("evals by version", () => {
     for (const run of runs) scores.add(run);
     return scores.results();
   }
+
+  it("counts a case listed with no tries from its arm's summary, the arm without a plugin passing only when every graded try did", () => {
+    const listed = asListed(agentEvalRunWith([], { id: "listed", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] }));
+    const target = listed.status!.evals[0]!.cases[0]!.targets[0]!;
+    target.withPlugin!.gradedTries = 3;
+    target.withPlugin!.perfectRuns = 2;
+    target.withoutPlugin = { ...target.withPlugin!, gradedTries: 2, perfectRuns: 2, tries: [] };
+    const source = { set: "agent" as const, plugin: "", slug: "" };
+    const test = listed.status!.evals[0]!.cases[0]!;
+    expect(caseResultOf(test, source, "listed")).toMatchObject({ passed: false, tries: 3, triesPassed: 2, why: "" });
+    expect(caseResultOf(test, source, "listed", "without")).toMatchObject({ passed: true, tries: 2, triesPassed: 2 });
+  });
+
+  it("names the runs whose failed results lack a reason, and takes each reason from its run read whole", () => {
+    const whole = agentEvalRunWith([], { id: "failed", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries[0]!.failure = "put it in April";
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(failedRunIdsOf(results)).toEqual(["failed"]);
+    expect(withReasonsFrom(results, new Map()).get("v")?.cases[0]?.why).toBe("");
+    expect(withReasonsFrom(results, new Map([["failed", whole]])).get("v")?.cases[0]).toMatchObject({ passed: false, tries: 1, why: "put it in April" });
+    expect(failedRunIdsOf(latestFinishedEvalByVersion([whole]))).toEqual([]);
+  });
+
+  it("takes a plugin's failed case's reason from that plugin's cases in the run read whole", () => {
+    const whole = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "a", score: 0 }] }], { id: "plugged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 1 }] }] });
+    whole.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!.tries[0]!.failure = "looked up the wrong vendor";
+    const results = withReasonsFrom(latestFinishedEvalByVersion([asListed(whole)]), new Map([["plugged", whole]]));
+    expect(results.get("v")?.cases.map((result) => [result.set, result.caseName, result.why])).toEqual([
+      ["agent", "a", ""],
+      ["plugin", "a", "looked up the wrong vendor"],
+    ]);
+  });
+
+  it("lists a case that ran and wasn't graded apart from every result, and owes its reason a whole read", () => {
+    const whole = agentEvalRunWith([], { id: "unjudged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }, { name: "b", score: 1 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) {
+      attempt.state = EvalRunTryState.not_graded;
+      attempt.notGradedReason = "the judge's answer couldn't be read";
+    }
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    // Counted in no rate, and never "not run": the case ran.
+    expect(results.get("v")).toMatchObject({ rate: { rate: 1, count: 1 }, notGraded: [{ set: "agent", caseName: "a", why: "", runId: "unjudged" }] });
+    expect(results.get("v")?.cases.map((result) => result.caseName)).toEqual(["b"]);
+    expect(failedRunIdsOf(results)).toEqual(["unjudged"]);
+    expect(withReasonsFrom(results, new Map([["unjudged", whole]])).get("v")?.notGraded).toEqual([
+      { set: "agent", plugin: "", caseName: "a", why: "the judge's answer couldn't be read", runId: "unjudged" },
+    ]);
+  });
+
+  it("keeps a version none of whose cases was graded, with no rate", () => {
+    const whole = agentEvalRunWith([], { id: "unjudged", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.not_graded;
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    expect(latestFinishedEvalByVersion([whole]).get("v")).toMatchObject({ rate: null, cases: [], notGraded: [{ caseName: "a" }] });
+  });
+
+  it("drops a not-graded listing whose tries the whole read shows only planned: it didn't run", () => {
+    const whole = agentEvalRunWith([], { id: "stopped", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const attempt of whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.pending;
+    whole.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(results.get("v")?.notGraded).toHaveLength(1);
+    expect(withReasonsFrom(results, new Map([["stopped", whole]])).get("v")?.notGraded).toEqual([]);
+  });
+
+  it("lists an own case and a plugin's that weren't graded, own first, the plugin's reason from that plugin's cases", () => {
+    const whole = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "p", score: 0 }] }], { id: "both", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    for (const source of [whole.status!.plugins[0]!, whole.status!.evals[0]!]) {
+      const side = source.cases[0]!.targets[0]!.withPlugin!;
+      side.gradedTries = 0;
+      for (const attempt of side.tries) {
+        attempt.state = EvalRunTryState.not_graded;
+        attempt.notGradedReason = source === whole.status!.evals[0] ? "the judge's answer couldn't be read" : "the try couldn't start";
+      }
+    }
+    const results = latestFinishedEvalByVersion([asListed(whole)]);
+    expect(results.get("v")?.notGraded?.map((unscored) => [unscored.set, unscored.caseName])).toEqual([
+      ["agent", "a"],
+      ["plugin", "p"],
+    ]);
+    expect(withReasonsFrom(results, new Map([["both", whole]])).get("v")?.notGraded?.map((unscored) => unscored.why)).toEqual([
+      "the judge's answer couldn't be read",
+      "the try couldn't start",
+    ]);
+  });
+
+  it("keeps a not-graded case's reason once known, and the list's word for a run not read whole", () => {
+    const known = { set: "agent" as const, plugin: "", caseName: "a", why: "the try couldn't start", runId: "read" };
+    const unread = { set: "agent" as const, plugin: "", caseName: "b", why: "", runId: "unread" };
+    const results = new Map([["v", { rate: null, cases: [], notGraded: [known, unread] }]]);
+    const other = agentEvalRunWith([], { id: "read", version: "v" });
+    expect(withReasonsFrom(results as never, new Map([["read", other]])).get("v")?.notGraded).toEqual([known, unread]);
+  });
+
+  it("calls a case not graded only when it ran: never one a run didn't reach, or one some try graded", () => {
+    const source = { set: "agent" as const, plugin: "", slug: "own" };
+    const run = agentEvalRunWith([], { id: "r", version: "v", evals: [{ slug: "own", cases: [{ name: "a", score: 0 }] }] });
+    const test = run.status!.evals[0]!.cases[0]!;
+    test.notRunReason = "the run was cancelled first";
+    expect(caseNotGradedOf(test, source, "r")).toBeUndefined();
+    test.notRunReason = "";
+    test.targets[0]!.notRunReason = "not selected";
+    expect(caseNotGradedOf(test, source, "r")).toBeUndefined();
+    test.targets[0]!.notRunReason = "";
+    const listed = asListed(run).status!.evals[0]!.cases[0]!;
+    listed.targets[0]!.withPlugin!.gradedTries = 1;
+    expect(caseNotGradedOf(listed, source, "r")).toBeUndefined();
+  });
+
+  it("counts no case of a source that didn't run as not graded", () => {
+    const run = agentEvalRunWith([{ slug: "ledger-tools", cases: [{ name: "p", score: 0 }] }], { id: "r", version: "v" });
+    const side = run.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    for (const attempt of side.tries) attempt.state = EvalRunTryState.not_graded;
+    expect(casesNotGradedIn(run)).toBe(1);
+    run.status!.plugins[0]!.notRunReason = "not selected";
+    expect(casesNotGradedIn(run)).toBe(0);
+  });
+
+  it("counts none for a run that stopped partway: its listing can't tell a case never reached from one not graded", () => {
+    const stopped = agentEvalRunWith([], { id: "r", version: "v", phase: EvalRunPhase.partial, evals: [{ slug: "own", cases: [{ name: "a", score: 1 }, { name: "b", score: 0 }] }] });
+    const side = stopped.status!.evals[0]!.cases[1]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    for (const attempt of side.tries) attempt.state = EvalRunTryState.pending;
+    expect(casesNotGradedIn(asListed(stopped))).toBe(0);
+  });
+
+  it("reads an older run's grade over a newer run that didn't grade the case", () => {
+    const own = [{ slug: "own", cases: [{ name: "a", score: 1 }] }];
+    const newer = agentEvalRunWith([], { id: "newer", version: "v", evals: own });
+    for (const attempt of newer.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries) attempt.state = EvalRunTryState.not_graded;
+    newer.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.gradedTries = 0;
+    const older = agentEvalRunWith([], { id: "older", version: "v", evals: own });
+    const latest = latestFinishedEvalByVersion([newer, older]).get("v");
+    expect(latest?.cases.map((result) => [result.caseName, result.runId])).toEqual([["a", "older"]]);
+    expect(latest?.notGraded).toBeUndefined();
+  });
 
   it("keeps the previous grade when a retry has no graded attempts", () => {
     const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];

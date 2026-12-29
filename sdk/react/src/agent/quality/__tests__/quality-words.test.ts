@@ -27,6 +27,7 @@ import {
   noAnswerCountWords,
   ofWords,
   plural,
+  notGradedWordsOf,
   restWordsOf,
   shownVersionCount,
   squareKeyOf,
@@ -79,6 +80,7 @@ describe("the eval grid", () => {
 
   it("says the cases left out in words, and cuts past eight", () => {
     expect(restWordsOf(["passed", "passed", "failed", "not-run", "running"])).toBe("of the other 5, 2 pass, 1 fail, 2 not run");
+    expect(restWordsOf(["passed", "not-graded", "not-run"])).toBe("of the other 3, 1 pass, 1 not graded, 1 not run");
     expect(GRID_ALL_UP_TO).toBe(8);
     expect(GRID_CUT).toBe(6);
   });
@@ -120,5 +122,12 @@ describe("the menu's marks", () => {
     expect(failMarkOf(0)).toBeUndefined();
     expect(failMarkOf(1)).toEqual({ text: "1 fail", say: "1 case fails on the current version" });
     expect(failMarkOf(2)?.say).toBe("2 cases fail on the current version");
+  });
+});
+
+describe("notGradedWordsOf", () => {
+  it("says the case wasn't graded on the version, with why when known, never not run", () => {
+    expect(notGradedWordsOf("Version 8", "the judge's answer couldn't be read.")).toBe("Not graded on version 8: the judge's answer couldn't be read");
+    expect(notGradedWordsOf("Version 8", "")).toBe("Not graded on version 8");
   });
 });

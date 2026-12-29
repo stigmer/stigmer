@@ -325,17 +325,17 @@ describe("linkAgent merge-preservation (fails closed)", () => {
 
     expect(applies).toHaveLength(1);
     // The existing channel is restated by its own identity.
-    expect(applies[0].id).toBe(SHARE_ID);
-    expect(applies[0].org).toBe("acme");
-    expect(applies[0].slug).toBe("support-agent");
-    expect(applies[0].name).toBe("Support Agent");
-    expect(applies[0].agentRef).toEqual({ org: "acme", slug: "support-agent" });
-    expect(applies[0].enabled).toBe(true);
-    expect(applies[0].web?.allowedOrigins).toEqual(["https://example.com", "https://docs.example.com"]);
-    expect(applies[0].web?.messages?.rateLimited).toBe("Slow down!");
-    expect(applies[0].web?.messages?.unavailable).toBe("Back soon.");
-    expect(applies[0].web?.messages?.conversationEnded).toBe("Bye!");
-    expect(applies[0].vaults).toEqual([{ org: "acme", slug: "github-org-shared" }]);
+    expect(applies[0]!.id).toBe(SHARE_ID);
+    expect(applies[0]!.org).toBe("acme");
+    expect(applies[0]!.slug).toBe("support-agent");
+    expect(applies[0]!.name).toBe("Support Agent");
+    expect(applies[0]!.agentRef).toEqual({ org: "acme", slug: "support-agent" });
+    expect(applies[0]!.enabled).toBe(true);
+    expect(applies[0]!.web?.allowedOrigins).toEqual(["https://example.com", "https://docs.example.com"]);
+    expect(applies[0]!.web?.messages?.rateLimited).toBe("Slow down!");
+    expect(applies[0]!.web?.messages?.unavailable).toBe("Back soon.");
+    expect(applies[0]!.web?.messages?.conversationEnded).toBe("Bye!");
+    expect(applies[0]!.vaults).toEqual([{ org: "acme", slug: "github-org-shared" }]);
   });
 
   it("disabling preserves origins and messages, flipping only enabled", async () => {
@@ -349,9 +349,9 @@ describe("linkAgent merge-preservation (fails closed)", () => {
     const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: false, ...CLOUD });
 
     expect(applies).toHaveLength(1);
-    expect(applies[0].enabled).toBe(false);
-    expect(applies[0].web?.allowedOrigins).toEqual(["https://example.com"]);
-    expect(applies[0].web?.messages?.rateLimited).toBe("Slow down!");
+    expect(applies[0]!.enabled).toBe(false);
+    expect(applies[0]!.web?.allowedOrigins).toEqual(["https://example.com"]);
+    expect(applies[0]!.web?.messages?.rateLimited).toBe("Slow down!");
     expect(result.message).toContain("Chat link turned off");
     // No link/snippet on disable — the URL no longer works.
     expect(result.sections).toHaveLength(0);
@@ -366,24 +366,24 @@ describe("linkAgent merge-preservation (fails closed)", () => {
     expect(applies).toHaveLength(0);
     expect(creates).toHaveLength(1);
     // A link reaches the internet only by an explicit --audience public.
-    expect(creates[0].web?.audience).toBe(ChannelAudience.org);
+    expect(creates[0]!.web?.audience).toBe(ChannelAudience.org);
     expect(result.sections.find((s) => s.title === "Member chat link")).toBeDefined();
     expect(result.sections.find((s) => s.title === "Embed on your site")).toBeUndefined();
     // Create identity: no name and no slug, so the server names the channel
     // `<agent slug>-web`; the agent's org, the agent reference and empty
     // config.
-    expect(creates[0].org).toBe("acme");
-    expect(creates[0].name).toBe("");
-    expect(creates[0].slug).toBeUndefined();
-    expect(creates[0].id).toBeUndefined();
+    expect(creates[0]!.org).toBe("acme");
+    expect(creates[0]!.name).toBe("");
+    expect(creates[0]!.slug).toBeUndefined();
+    expect(creates[0]!.id).toBeUndefined();
     expect(result.sections.find((s) => s.title === "Member chat link")?.items).toEqual([
       "https://app.stigmer.ai/chat/chn_01ARZ3NDEKTSV4RRFFQ69G5NEW",
     ]);
-    expect(creates[0].agentRef).toEqual({ org: "acme", slug: "support-agent" });
-    expect(creates[0].enabled).toBe(true);
-    expect(creates[0].web?.allowedOrigins).toEqual([]);
-    expect(creates[0].web?.messages?.rateLimited).toBe("");
-    expect(creates[0].vaults).toEqual([]);
+    expect(creates[0]!.agentRef).toEqual({ org: "acme", slug: "support-agent" });
+    expect(creates[0]!.enabled).toBe(true);
+    expect(creates[0]!.web?.allowedOrigins).toEqual([]);
+    expect(creates[0]!.web?.messages?.rateLimited).toBe("");
+    expect(creates[0]!.vaults).toEqual([]);
   });
 
   it("preserves the channel's run settings across a toggle", async () => {
@@ -393,7 +393,7 @@ describe("linkAgent merge-preservation (fails closed)", () => {
     await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...CLOUD });
 
     expect(applies).toHaveLength(1);
-    expect(applies[0].runConfig).toMatchObject({ maxCostUsd: 0.5, maxToolRounds: 4 });
+    expect(applies[0]!.runConfig).toMatchObject({ maxCostUsd: 0.5, maxToolRounds: 4 });
   });
 
   it("edits a renamed link under its own slug (never forks a second link)", async () => {
@@ -405,7 +405,7 @@ describe("linkAgent merge-preservation (fails closed)", () => {
     expect(applies).toHaveLength(1);
     // Applying with the agent's slug would CREATE a second link; the
     // toggle must target the existing row's identity.
-    expect(applies[0].slug).toBe("help-desk");
+    expect(applies[0]!.slug).toBe("help-desk");
     // The link names the channel by its id, so the rename never reaches it.
     const link = result.sections.find((s) => s.title === "Public chat link");
     expect(link?.items).toEqual([CLOUD_LINK]);
@@ -424,7 +424,7 @@ describe("linkAgent merge-preservation (fails closed)", () => {
     expect(applies).toHaveLength(1);
     // A re-enable without --audience must keep the org restriction: writing
     // public here would silently expose an internal agent to the internet.
-    expect(applies[0].web?.audience).toBe(ChannelAudience.org);
+    expect(applies[0]!.web?.audience).toBe(ChannelAudience.org);
   });
 });
 
@@ -437,7 +437,7 @@ describe("linkAgent canonical web channel", () => {
     const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...CLOUD });
 
     expect(applies).toHaveLength(1);
-    expect(applies[0].slug).toBe("support-agent-web");
+    expect(applies[0]!.slug).toBe("support-agent-web");
     expect(result.sections.find((s) => s.title === "Public chat link")?.items).toEqual([
       "https://app.stigmer.ai/chat/chn_01ARZ3NDEKTSV4RRFFQ69G5WEB",
     ]);
@@ -451,8 +451,8 @@ describe("linkAgent canonical web channel", () => {
     await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...CLOUD });
 
     expect(applies).toHaveLength(1);
-    expect(applies[0].id).toBe(SHARE_ID);
-    expect(applies[0].slug).toBe("support-agent");
+    expect(applies[0]!.id).toBe(SHARE_ID);
+    expect(applies[0]!.slug).toBe("support-agent");
   });
 
   it("never edits a Slack channel: an agent with only one gets a new web channel", async () => {
@@ -462,10 +462,10 @@ describe("linkAgent canonical web channel", () => {
 
     expect(applies).toHaveLength(0);
     expect(creates).toHaveLength(1);
-    expect(creates[0].id).toBeUndefined();
-    expect(creates[0].slug).toBeUndefined();
-    expect(creates[0].slack).toBeUndefined();
-    expect(creates[0].web?.audience).toBe(ChannelAudience.org);
+    expect(creates[0]!.id).toBeUndefined();
+    expect(creates[0]!.slug).toBeUndefined();
+    expect(creates[0]!.slack).toBeUndefined();
+    expect(creates[0]!.web?.audience).toBe(ChannelAudience.org);
   });
 
   it("names the agent, never the channel's slug, in the re-enable hint", async () => {
@@ -494,10 +494,10 @@ describe("linkAgent audience", () => {
     });
 
     expect(applies).toHaveLength(1);
-    expect(applies[0].web?.audience).toBe(ChannelAudience.org);
-    expect(applies[0].enabled).toBe(true);
-    expect(applies[0].web?.allowedOrigins).toEqual(["https://example.com"]);
-    expect(applies[0].web?.messages?.rateLimited).toBe("Slow down!");
+    expect(applies[0]!.web?.audience).toBe(ChannelAudience.org);
+    expect(applies[0]!.enabled).toBe(true);
+    expect(applies[0]!.web?.allowedOrigins).toEqual(["https://example.com"]);
+    expect(applies[0]!.web?.messages?.rateLimited).toBe("Slow down!");
 
     // Org links print the member link and NO embed snippet (embeds serve
     // anonymous guests, which org links refuse).
@@ -520,7 +520,7 @@ describe("linkAgent audience", () => {
 
     expect(applies).toHaveLength(1);
     // Written as the explicit enum value, never left unspecified.
-    expect(applies[0].web?.audience).toBe(ChannelAudience.public);
+    expect(applies[0]!.web?.audience).toBe(ChannelAudience.public);
   });
 
   it("an audience change alone triggers a write even when enabled matches", async () => {
@@ -591,8 +591,8 @@ describe("linkAgent idempotency", () => {
     await linkAgent(client, "acme/support-agent", "acme", { enabled: false, audience: "org", ...CLOUD });
 
     expect(creates).toHaveLength(1);
-    expect(creates[0].enabled).toBe(false);
-    expect(creates[0].web?.audience).toBe(ChannelAudience.org);
+    expect(creates[0]!.enabled).toBe(false);
+    expect(creates[0]!.web?.audience).toBe(ChannelAudience.org);
   });
 
   it("reads a stored unspecified audience as the organization (it only narrows)", async () => {
@@ -885,9 +885,9 @@ describe("linkAgent when the link's name is taken (stigmer#2360)", () => {
 
     expect(applies).toHaveLength(0);
     expect(creates).toHaveLength(1);
-    expect(creates[0].name).toBe("support-agent-chat");
-    expect(creates[0].id).toBeUndefined();
-    expect(creates[0].web?.audience).toBe(ChannelAudience.org);
+    expect(creates[0]!.name).toBe("support-agent-chat");
+    expect(creates[0]!.id).toBeUndefined();
+    expect(creates[0]!.web?.audience).toBe(ChannelAudience.org);
     expect(result.sections.find((s) => s.title === "Member chat link")?.items).toEqual([
       "https://app.stigmer.ai/chat/chn_01ARZ3NDEKTSV4RRFFQ69G5NEW",
     ]);
@@ -970,8 +970,8 @@ describe("linkAgent when the link's name is taken (stigmer#2360)", () => {
 
     expect(creates).toHaveLength(0);
     expect(applies).toHaveLength(1);
-    expect(applies[0].id).toBe("chn_01ARZ3NDEKTSV4RRFFQ69G5DOC");
-    expect(applies[0].slug).toBe("docs-chat");
+    expect(applies[0]!.id).toBe("chn_01ARZ3NDEKTSV4RRFFQ69G5DOC");
+    expect(applies[0]!.slug).toBe("docs-chat");
   });
 });
 
@@ -1012,11 +1012,11 @@ describe("setChannelEnabled", () => {
     const result = await setChannelEnabled(client, "acme/support-agent-slack", "acme", false);
 
     expect(updates).toHaveLength(1);
-    expect(updates[0].paths).toEqual(["spec.enabled"]);
-    expect(updates[0].resource).toEqual({ metadata: { id: SLACK_ID, org: "acme" }, spec: { enabled: false } });
+    expect(updates[0]!.paths).toEqual(["spec.enabled"]);
+    expect(updates[0]!.resource).toEqual({ metadata: { id: SLACK_ID, org: "acme" }, spec: { enabled: false } });
     expect(result.status).toBe("success");
     expect(result.message).toBe("Channel 'Support Agent (Slack)' disabled");
-    expect(result.sections[0].fields).toContainEqual({ key: "Enabled", value: "false" });
+    expect(result.sections[0]!.fields).toContainEqual({ key: "Enabled", value: "false" });
     expect(result.hints.some((h) => h.includes("paused, not torn down"))).toBe(true);
     expect(result.hints).toContain("  stigmer channel enable acme/support-agent-slack");
   });
@@ -1027,7 +1027,7 @@ describe("setChannelEnabled", () => {
     const result = await setChannelEnabled(client, SHARE_ID, "", true);
 
     expect(updates).toHaveLength(1);
-    expect(updates[0].resource).toEqual({ metadata: { id: SHARE_ID, org: "acme" }, spec: { enabled: true } });
+    expect(updates[0]!.resource).toEqual({ metadata: { id: SHARE_ID, org: "acme" }, spec: { enabled: true } });
     expect(result.message).toBe("Channel 'Support Agent' enabled");
     expect(result.hints).toHaveLength(0);
   });

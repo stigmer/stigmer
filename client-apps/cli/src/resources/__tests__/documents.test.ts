@@ -41,16 +41,16 @@ describe("loadDocuments", () => {
   it("loads a single document with the whole file as raw", () => {
     const docs = loadDocuments(join(dir, "single.yaml"));
     expect(docs).toHaveLength(1);
-    expect(docs[0].kind).toBe("Agent");
-    expect(docs[0].raw).toContain("kind: Agent");
+    expect(docs[0]!.kind).toBe("Agent");
+    expect(docs[0]!.raw).toContain("kind: Agent");
   });
 
   it("splits multi-document files with per-document raw text", () => {
     const docs = loadDocuments(join(dir, "multi.yaml"));
     expect(docs.map((d) => d.kind)).toEqual(["Agent", "Routine"]);
-    expect(docs[0].raw).toContain("slug: a");
-    expect(docs[0].raw).not.toContain("Routine");
-    expect(docs[1].raw).toContain("Routine");
+    expect(docs[0]!.raw).toContain("slug: a");
+    expect(docs[0]!.raw).not.toContain("Routine");
+    expect(docs[1]!.raw).toContain("Routine");
   });
 
   it("rejects a document missing its kind", () => {

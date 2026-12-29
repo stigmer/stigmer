@@ -251,7 +251,7 @@ export function agentWhereScene(state: WhereState, viewer: WhereViewer = "editor
     listers: places.listers,
     ...(state === "loading" ? { listersRead: "hangs" as const } : state === "failag" ? { listersRead: "fails" as const } : {}),
     may: (relation) => viewer === "editor" || relation === "can_view",
-    ...(guest ? { orgs: [GUEST_ORG, ORGANIZATION] } : {}),
+    ...(guest ? { orgs: [GUEST_ORG] } : {}),
   };
   const page = agentRoutes(viewer === "editor" ? "owner" : "reader", options);
   return {

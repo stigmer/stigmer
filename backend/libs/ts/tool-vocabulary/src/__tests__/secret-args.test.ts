@@ -27,7 +27,41 @@ describe("isSecretArgKey", () => {
     expect(isSecretArgKey("auth")).toBe(true);
     expect(isSecretArgKey("Api_Key")).toBe(true);
     expect(isSecretArgKey("AUTHORIZATION")).toBe(true);
+    expect(isSecretArgKey("passWord")).toBe(true);
+    expect(isSecretArgKey("APIkey")).toBe(true);
     expect(isSecretArgKey("auth_method")).toBe(false);
     expect(isSecretArgKey("token_count")).toBe(false);
+  });
+
+  it("matches compound secret names however they are cased or separated", () => {
+    expect(isSecretArgKey("api_token")).toBe(true);
+    expect(isSecretArgKey("accessToken")).toBe(true);
+    expect(isSecretArgKey("client-secret")).toBe(true);
+    expect(isSecretArgKey("private_key")).toBe(true);
+    expect(isSecretArgKey("primary_key")).toBe(false);
+    expect(isSecretArgKey("sortKey")).toBe(false);
+  });
+
+  it("keeps identifier names that only name what a tool acts on", () => {
+    for (const key of [
+      "page_token",
+      "next_page_token",
+      "pageToken",
+      "idempotency_key",
+      "idempotencyKey",
+      "issue_key",
+      "project_key",
+      "object_key",
+      "public_key",
+      "publicKey",
+    ]) {
+      expect(isSecretArgKey(key)).toBe(false);
+    }
+  });
+
+  it("returns quickly for a very long all-caps key", () => {
+    const started = performance.now();
+    expect(isSecretArgKey("A".repeat(1_000_000))).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });

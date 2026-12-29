@@ -18,8 +18,9 @@
 //
 // And for Gemini's wire: a scripted turn's usage in Google's terms (the
 // prompt counting its cached tokens, thinking apart and in the total), its
-// function calls signed, its stream repeating the usage so far on every
-// frame, and Google's rule on an unsigned function call.
+// function calls signed, its finish in Google's words, its stream repeating
+// the usage so far on every frame, and Google's rule on an unsigned function
+// call.
 import type { ServerResponse } from "node:http";
 import { describe, expect, it } from "vitest";
 import {
@@ -33,6 +34,7 @@ import {
   readLastUserText,
   readTurnShapes,
   writeGeminiSse,
+  type AnthropicMessageBody,
 } from "../llm-wire.ts";
 
 describe("the canned responses' message ids", () => {
@@ -135,6 +137,14 @@ describe("Gemini's wire", () => {
       { text: "hm", thought: true },
       { functionCall: { id: "c1", name: "f", args: {} }, thoughtSignature: mockThoughtSignature("c1") },
     ]);
+  });
+
+  it("finishes a turn cut at its output limit by MAX_TOKENS, and any other by STOP", () => {
+    const finishOf = (body: AnthropicMessageBody) => geminiResponseOf(body).candidates[0]?.finishReason;
+
+    expect(finishOf({ ...anthropicText("Half of it"), stop_reason: "max_tokens" })).toBe("MAX_TOKENS");
+    expect(finishOf(anthropicText("All of it"))).toBe("STOP");
+    expect(finishOf(anthropicToolUse("c1", "f", {}))).toBe("STOP");
   });
 
   it("streams one frame per part, the last carrying the finish and the whole usage", () => {

@@ -15,7 +15,7 @@ export function parseExpiration(input: string): number {
     throw new UsageError(`invalid duration format: "${input}" (expected e.g. 30d, 6h, 1y)`);
   }
 
-  const unit = input[input.length - 1];
+  const unit = input.slice(-1);
   const valueText = input.slice(0, -1);
   const multiplier = UNIT_MS[unit];
   if (multiplier === undefined) {

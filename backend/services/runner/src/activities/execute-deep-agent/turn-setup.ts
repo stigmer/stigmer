@@ -750,9 +750,9 @@ export async function buildEngine(
   // Platform content (skills, inputs, the approved plan) is mounted over the
   // workspace backend read-only at `.stigmer/` (`platform-route.ts`): the
   // virtual-rooted backend refuses to follow the workspace link out of the
-  // root. Mounted before the stack, whose truncation keeps a long tool
-  // result whole through it, in the session's offload directory
-  // (`middleware/tool-truncation.ts`).
+  // root. Mounted before the stack, which keeps a long tool result whole and
+  // the images tools return through it, in the session's offload directory
+  // (`middleware/tool-truncation.ts`, `middleware/tool-images.ts`).
   const fileBackend: AnyBackendProtocol = workspaceBackend !== undefined && disk !== undefined
     ? await mountPlatformRoute(workspaceBackend, {
         workspaceDir: primaryDir,
@@ -913,6 +913,7 @@ export async function buildEngine(
       createImageRefMiddleware({
         sessionId,
         ...(storeInputs !== undefined && { readFile: readStoredFile.bind(undefined, storeInputs) }),
+        backend: fileBackend,
       }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ] as any,

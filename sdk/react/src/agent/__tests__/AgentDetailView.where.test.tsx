@@ -58,7 +58,7 @@ import { DeploymentModeContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView, type AgentDetailViewProps } from "../AgentDetailView";
-import { ACME_ID, GLOBEX_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { ACME_ID, GLOBEX_ID, GUEST_ORGS, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 
 vi.mock("../../feedback/toast", () => ({
@@ -251,7 +251,8 @@ function renderPage(setup: Setup = {}) {
       })),
     },
   };
-  const Org = orgWrapper(client, undefined, true);
+  // A guest belongs to Acme alone, Globex's child.
+  const Org = orgWrapper(client, setup.guest === true ? GUEST_ORGS : undefined, true);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <FetchCacheContext.Provider value={null}>
       <DeploymentModeContext.Provider value="cloud">

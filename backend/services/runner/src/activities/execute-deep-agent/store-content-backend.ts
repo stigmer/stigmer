@@ -248,7 +248,7 @@ export class StoreContentBackend implements BackendProtocolV2 {
     return { error: readOnlyPlatformContent(this.platformPath(filePath)) };
   }
 
-  uploadFiles(files: Array<[string, Uint8Array]>): FileUploadResponse[] {
+  uploadFiles(files: Array<[string, Uint8Array]>): FileUploadResponse[] | Promise<FileUploadResponse[]> {
     return files.map(([path]) => ({ path, error: "permission_denied" }));
   }
 

@@ -464,6 +464,15 @@ describe("caseRowsOf", () => {
     expect(caseRowsOf({ ...input, running: going }).some((row) => row.set === "plugin" && row.running)).toBe(false);
   });
 
+  it("marks no plugin case running when the going run lists that plugin as not selected", () => {
+    const going = ranOn("evr_4", V3, { phase: EvalRunPhase.running });
+    for (const source of going.status?.plugins ?? []) {
+      source.notRunReason = "not selected";
+      source.cases = [];
+    }
+    expect(caseRowsOf({ ...input, running: going }).some((row) => row.set === "plugin" && row.running)).toBe(false);
+  });
+
   it("marks nothing running for a run on another version, or none", () => {
     expect(caseRowsOf({ ...input, running: ranOn("evr_4", V2, { phase: EvalRunPhase.running }) }).some((row) => row.running)).toBe(false);
     expect(caseRowsOf(input).some((row) => row.running)).toBe(false);
@@ -545,6 +554,29 @@ describe("the Cases room", () => {
     unmount();
     renderRoom({ results: new Map() });
     expect(within(screen.getByRole("region", { name: "This agent's own" })).getByText("None ran on this version")).toBeTruthy();
+  });
+
+  it("says a case that ran and wasn't graded on the current version, with why, never not run", () => {
+    const results = new Map(RESULTS);
+    results.set(V3, {
+      ...versionEval(RESULTS.get(V3)?.cases ?? []),
+      notGraded: [{ set: "agent", plugin: "", caseName: "accrual-reversal", why: "the judge's answer couldn't be read.", runId: "evr_3" }],
+    });
+    renderRoom({ results });
+    const reversal = rowsIn("This agent's own").find((row) => (row.textContent ?? "").startsWith("Accrual reversal"));
+    expect(reversal?.textContent).toContain("Not graded on version 3: the judge's answer couldn't be read");
+    expect(reversal?.textContent).not.toContain("Not run on this version");
+    expect(reversal?.textContent).toContain("Passed on version 2");
+    expect(screen.getByRole("button", { name: "Not graded 1" })).toBeTruthy();
+    expect(screen.getByText(/that ran pass, 1 not graded$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Not graded 1" }));
+    expect(rowNames("This agent's own")).toEqual(["Accrual reversal"]);
+  });
+
+  it("offers Not graded among the filters only while a case is", () => {
+    renderRoom();
+    expect(screen.queryByRole("button", { name: /^Not graded/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Not run/ })).toBeTruthy();
   });
 
   it("words each row's result on the current version", () => {
@@ -978,6 +1010,17 @@ describe("the Cases room", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(evals.refetch).toHaveBeenCalledTimes(1);
   });
+
+  it("says the results couldn't be read, never that the cases didn't run, with Try again", () => {
+    const retry = vi.fn();
+    renderRoom({ results: new Map(), resultsFailed: { error: new Error("the server is away"), retry } });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Couldn\u2019t read the cases\u2019 results.");
+    expect(alert.textContent).toContain("Nothing was lost: only this read failed.");
+    expect(screen.queryByText(/Not run on this version/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("CaseDialog", () => {
@@ -1052,7 +1095,7 @@ describe("CaseDialog", () => {
     expect(screen.queryByRole("button", { name: "Change its instructions" })).toBeNull();
   });
 
-  it("lists the case's graded tries on this version, each opening its conversation", async () => {
+  it("lists the case's tries on this version, a try not graded with why and no Open without a conversation", async () => {
     const run = ranOn("evr_3", V3);
     const attempt = run.status?.evals[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
     if (attempt !== undefined) attempt.error = "timed out after 300 s";
@@ -1060,7 +1103,8 @@ describe("CaseDialog", () => {
     const dialog = screen.getByRole("dialog", { name: "Late invoice" });
     expect(await within(dialog).findByText("Try 1: failed. Timed out after 300 s.")).toBeTruthy();
     expect(within(dialog).getByText("Last run on this version: 2026-10-10 05:40 UTC")).toBeTruthy();
-    expect(within(dialog).queryByText(/^Try 2/)).toBeNull();
+    expect(within(dialog).getByText("Try 2: not graded. Platform busy.")).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Open try 2" })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_ledger_late-invoice_1");
   });

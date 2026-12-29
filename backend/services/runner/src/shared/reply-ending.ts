@@ -31,13 +31,14 @@ export interface FinishMetadata {
 
 /**
  * The fields a finish reason is read from, in order: the provider's own word
- * where its client keeps it (Anthropic's, then OpenAI's), else the one
- * LangChain's own vocabulary gives it, which is all that Anthropic's and
- * Gemini's clients leave on a streamed reply.
+ * where its client keeps it (Anthropic's, OpenAI's, then Gemini's on a reply
+ * streamed in chunks), else the one LangChain's own vocabulary gives it, which
+ * is all that Anthropic's and Gemini's clients leave on a reply streamed as
+ * events, the way the agent loop streams.
  */
-const FINISH_REASON_FIELDS = ["stop_reason", "finish_reason", "normalized_finish_reason"] as const;
+const FINISH_REASON_FIELDS = ["stop_reason", "finish_reason", "finishReason", "normalized_finish_reason"] as const;
 
-/** The finish reasons of a reply cut at its output limit: LangChain's and OpenAI's word, and Anthropic's. */
+/** The finish reasons of a reply cut at its output limit, in lower case: LangChain's and OpenAI's word, and Anthropic's, which Gemini writes in capitals. */
 const CUT_REASONS: ReadonlySet<string> = new Set(["length", "max_tokens"]);
 
 /**
@@ -69,7 +70,7 @@ export function isEmptyReply(reply: ModelReply): boolean {
 
 /** Whether the provider cut the reply at its output limit. */
 export function isCutReply(reply: FinishMetadata): boolean {
-  const reason = finishReasonOf(reply);
+  const reason = finishReasonOf(reply)?.toLowerCase();
   return reason !== undefined && CUT_REASONS.has(reason);
 }
 

@@ -42,7 +42,7 @@ describe("internal-daemon", () => {
 
     expect(body.sigtermHandlersAtImport).toBe(body.baseline + 1);
     expect(body.calls).toHaveLength(1);
-    const { shutdown } = body.calls[0];
+    const { shutdown } = body.calls[0]!;
     expect(shutdown.aborted).toBe(false);
     const handler = process.listeners("SIGTERM").find((l) => !before.SIGTERM.includes(l)) as () => void;
     handler();

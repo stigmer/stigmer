@@ -69,8 +69,9 @@ export function loadDocuments(file: string, options: LoadOptions = {}): LoadedDo
   const results: LoadedDocument[] = [];
 
   for (const doc of docs) {
-    if (options.strict === true && doc.errors.length > 0) {
-      throw new UsageError(`invalid YAML in ${file}: ${doc.errors[0].message}`);
+    const firstError = doc.errors[0];
+    if (options.strict === true && firstError !== undefined) {
+      throw new UsageError(`invalid YAML in ${file}: ${firstError.message}`);
     }
     const value = doc.toJS() as unknown;
     if (value === null || value === undefined) continue;

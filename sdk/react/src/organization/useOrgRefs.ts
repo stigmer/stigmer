@@ -7,9 +7,11 @@
  * segment.
  *
  * Both hooks answer from the person's organizations (the list
- * {@link OrgProvider} loaded) and the one they have open (a child
+ * {@link OrgProvider} loaded), the one they have open (a child
  * organization its parent's admin opened, which that list does not hold),
- * and hand back their input unchanged for any other organization, or when
+ * and the parents those organizations name (a child organization's read
+ * carries its parent's slug and name, `org-parents.ts`), and hand back
+ * their input unchanged for any other organization, or when
  * no provider is mounted: the server accepts a
  * slug or an id wherever an org is named, so an unmapped value still
  * works, it just reads less well. Ids and slugs are opaque, each unique;
@@ -17,6 +19,7 @@
  */
 import { useCallback } from "react";
 import { findOrgByRef, useKnownOrgs } from "./OrgProvider.js";
+import { parentBySlug, parentOf } from "./org-parents.js";
 import type { ResourceRef } from "@stigmer/client";
 
 /**
@@ -24,7 +27,8 @@ import type { ResourceRef } from "@stigmer/client";
  * for display text and URL segments.
  *
  * The answer is the org's current slug when it is one of the person's
- * organizations or the one they have open, and the id unchanged otherwise.
+ * organizations, the one they have open, or the parent of one of them, and
+ * the id unchanged otherwise.
  *
  * @example
  * ```tsx
@@ -36,12 +40,23 @@ import type { ResourceRef } from "@stigmer/client";
  * ```
  */
 export function useOrgSlugForId(): (orgId: string) => string {
+  const slugOf = useKnownOrgSlug();
+  return useCallback((orgId: string) => slugOf(orgId) ?? orgId, [slugOf]);
+}
+
+/**
+ * Returns a function answering the slug of the organization an id names
+ * when the person can name it (one of theirs, the one they have open, or a
+ * parent of one of theirs), and `undefined` otherwise: for a view that
+ * shows nothing rather than an id it can't name.
+ */
+export function useKnownOrgSlug(): (orgId: string) => string | undefined {
   const orgs = useKnownOrgs();
   return useCallback(
     (orgId: string) => {
-      if (!orgId || !orgs) return orgId;
+      if (!orgId || !orgs) return undefined;
       const match = orgs.find((o) => o.metadata?.id === orgId);
-      return match?.metadata?.slug || orgId;
+      return match?.metadata?.slug || parentOf(orgs, orgId)?.slug || undefined;
     },
     [orgs],
   );
@@ -54,8 +69,8 @@ export function useOrgSlugForId(): (orgId: string) => string {
  * which is an id.
  *
  * The answer is the org's id when the reference names one of the person's
- * organizations, or the one they have open, by id or current slug, and the
- * reference unchanged otherwise.
+ * organizations, the one they have open, or the parent of one of them, by
+ * id or current slug, and the reference unchanged otherwise.
  *
  * @example
  * ```tsx
@@ -73,7 +88,7 @@ export function useOrgIdForRef(): (orgRef: string) => string {
   return useCallback(
     (orgRef: string) => {
       if (!orgRef || !orgs) return orgRef;
-      return findOrgByRef(orgs, orgRef)?.metadata?.id || orgRef;
+      return findOrgByRef(orgs, orgRef)?.metadata?.id || parentBySlug(orgs, orgRef)?.id || orgRef;
     },
     [orgs],
   );

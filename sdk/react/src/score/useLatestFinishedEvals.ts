@@ -11,16 +11,23 @@
  * filter), when older runs can change nothing, or the list ends. A version
  * with none is simply absent.
  *
+ * The list carries each case's counts but not its tries, so a failed
+ * case's reason ("Failed 2 of 3: put it in April") comes from reading its
+ * eval run whole: one `get` per run holding a failed case, at most one per
+ * version shown in the usual case. A run that can't be read leaves its
+ * failed cases without a reason.
+ *
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
 import { create } from "@bufbuild/protobuf";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { ListEvalRunsByAgentRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/io_pb";
 import { everyEntry } from "@stigmer/client";
 import { evalRunVersionOf } from "../eval-run/eval-view.js";
 import { useStigmer } from "@stigmer/react-core";
 import { LIST_PAGE_MAX } from "@stigmer/react-core/internal";
 import { useFetch } from "@stigmer/react-core/internal";
-import { VersionEvals, type VersionEval } from "./quality-view.js";
+import { failedRunIdsOf, VersionEvals, withReasonsFrom, type VersionEval } from "./quality-view.js";
 
 const NONE: ReadonlyMap<string, VersionEval> = new Map();
 
@@ -32,6 +39,8 @@ export interface LatestFinishedEvalsRead {
   readonly isLoading: boolean;
   /** The read failed. */
   readonly error: Error | null;
+  /** Reads it again, the held results kept meanwhile. */
+  readonly refetch: () => void;
 }
 
 /**
@@ -52,7 +61,7 @@ export function useLatestFinishedEvalsRead(
 ): LatestFinishedEvalsRead {
   const stigmer = useStigmer();
   const wanted = versions.join("\n");
-  const { data, isLoading, error } = useFetch(
+  const { data, isLoading, error, refetch } = useFetch(
     agentId !== "" && versions.length > 0
       ? async () => {
           const displayed = new Set(versions);
@@ -65,11 +74,22 @@ export function useLatestFinishedEvalsRead(
             if (displayed.has(evalRunVersionOf(evalRun))) scores.add(evalRun);
             if (scores.complete(displayed)) break;
           }
-          return scores.results();
+          const results = scores.results();
+          const whole = new Map<string, EvalRun>();
+          await Promise.all(
+            failedRunIdsOf(results).map(async (id) => {
+              try {
+                whole.set(id, await stigmer.evalrun.get(id));
+              } catch {
+                // Its failed cases keep their counts, without a reason.
+              }
+            }),
+          );
+          return withReasonsFrom(results, whole);
         }
       : null,
     [agentId, wanted, stigmer],
     NONE,
   );
-  return { latest: data, isLoading, error };
+  return { latest: data, isLoading, error, refetch };
 }

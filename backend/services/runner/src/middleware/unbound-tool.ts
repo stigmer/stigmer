@@ -39,9 +39,9 @@
  * cannot simply be left unbuilt there. Required at every install site, so
  * none can forget it.
  *
- * Where it sits: always installed, right after tool truncation and ahead of
- * the tool scope, on the root stack (`index.ts`) and on every sub-agent's
- * (`execute-deep-agent/subagent-wiring.ts`). Ahead of the scope, so a name
+ * Where it sits: always installed, inside tool truncation and tool images
+ * and right ahead of the tool scope, on the root stack (`index.ts`) and on
+ * every sub-agent's (`execute-deep-agent/subagent-wiring.ts`). Ahead of the scope, so a name
  * that does not exist reads as such rather than as one the agent's lists
  * exclude; ahead of the custom-tool gate and the approval gate, so it never
  * reaches a hook or an approval card. It is outside deepagents' own exclusion

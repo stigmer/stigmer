@@ -150,7 +150,7 @@ function rowLines(written: readonly (readonly string[])[], width: number | undef
   );
   return rows.flatMap((row) => {
     const last = row.length - 1;
-    const prefix = INDENT + row.slice(0, last).map((cell, column) => `${cell}${" ".repeat(widths[column] - stringWidth(cell) + 2)}`).join("");
+    const prefix = INDENT + row.slice(0, last).map((cell, column) => `${cell}${" ".repeat((widths[column] ?? 0) - stringWidth(cell) + 2)}`).join("");
     return hang(prefix, [row[last] ?? ""], width);
   });
 }

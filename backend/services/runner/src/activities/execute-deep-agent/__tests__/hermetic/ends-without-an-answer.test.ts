@@ -25,7 +25,7 @@
  *    nothing beside it and after a line of text;
  *  - Gemini: thoughts and `STOP`; thoughts and no finish reason at all;
  *    thoughts and `MALFORMED_FUNCTION_CALL`, which LangChain's Google client
- *    reports as an ordinary stop;
+ *    reports as an ordinary stop; thoughts cut at `MAX_TOKENS`;
  *  - OpenAI: nothing at all; a `write_file` call cut at `length`.
  */
 
@@ -295,6 +295,7 @@ describe("ExecuteDeepAgent hermetic — a turn whose model ends without an answe
       { on: GEMINI, ends: "thoughts, then STOP", reply: gemini("STOP"), calls: 2, note: EMPTY_REPLY_NOTE },
       { on: GEMINI, ends: "thoughts, then no finish reason", reply: gemini(), calls: 2, note: EMPTY_REPLY_NOTE },
       { on: GEMINI, ends: "thoughts, then MALFORMED_FUNCTION_CALL", reply: gemini("MALFORMED_FUNCTION_CALL"), calls: 2, note: EMPTY_REPLY_NOTE },
+      { on: GEMINI, ends: "thoughts, then MAX_TOKENS", reply: gemini("MAX_TOKENS"), calls: 1, note: CUT_REPLY_NOTE },
       { on: GPT, ends: "nothing at all", reply: openAi("stop"), calls: 2, note: EMPTY_REPLY_NOTE },
       { on: GPT, ends: "a write_file call cut at length", reply: openAi("length", OPENAI_CUT_WRITE), calls: 1, note: CUT_REPLY_NOTE },
     ])("$on.modelName, $ends: the person is told after $calls call(s), and the next message is answered", async ({ on, reply, calls, said = "", note }) => {

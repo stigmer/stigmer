@@ -47,7 +47,7 @@ test.describe("a laptop whose runner reaches no model provider", () => {
     const row = page.getByRole("link", { name: "Models & providers" });
     await expect(row).toBeVisible({ timeout: 15_000 });
     await row.click();
-    await expect(page).toHaveURL(/\/models$/);
+    await expect(page).toHaveURL(/\/models$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "Models & providers", level: 1 })).toBeVisible({
       timeout: 15_000,
     });

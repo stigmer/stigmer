@@ -71,6 +71,15 @@ function renderPicture(props: Partial<QualityPictureProps> = {}, results: Readon
 }
 
 describe("QualityPicture", () => {
+  it("says the results couldn't be read, draws no version as never run, and reads them again on Try again", () => {
+    const retry = vi.fn();
+    renderPicture({ cases: { kind: "results-failed", retry } });
+    expect(screen.getByText(/The results couldn\u2019t be read just now\./)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Compare two versions" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it("says how many versions were used when it shows only the newest five, and opens Versions from that line", () => {
     const { onOpenVersions } = renderPicture();
     expect(screen.getByText(/^The 5 newest of/).textContent).toBe(
@@ -108,6 +117,20 @@ describe("QualityPicture", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all 9" }));
     expect(within(grid).getAllByRole("button")).toHaveLength(9);
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+  });
+
+  it("marks a case that ran and wasn't graded apart from not run, and keys the mark only when one is drawn", () => {
+    renderPicture({}, new Map([[CURRENT, { rate: null, runId: "evr_1", cases: [own("late-invoice", true)] }]]));
+    expect(within(screen.getByRole("list", { name: "What the marks mean" })).queryByText("Not graded")).toBeNull();
+    cleanup();
+    const results = new Map([
+      [CURRENT, { rate: null, runId: "evr_1", cases: [], notGraded: [{ set: "agent" as const, plugin: "", caseName: "late-invoice", why: "", runId: "evr_1" }] }],
+    ]);
+    renderPicture({}, results);
+    const row = within(screen.getByRole("list", { name: "Cases on each version" })).getByRole("button");
+    expect(row.textContent).toContain("Version 6: Ran, not graded");
+    expect(row.textContent).not.toContain("Version 6: Not run on this version");
+    expect(within(screen.getByRole("list", { name: "What the marks mean" })).getByText("Not graded")).toBeTruthy();
   });
 
   it("draws a case as running in the current column while a going eval run there hasn't finished it", () => {

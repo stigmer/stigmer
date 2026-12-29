@@ -558,8 +558,8 @@ describe("ScriptedModel — a hermetic build states its provider:model name", ()
     bindScriptedModel(new ScriptedModel(() => ({ turns: [{ text: "hi" }] })));
     const { buildChatModel } = scriptedModelClientModule();
     const factsOf = async (modelName: string) => chatModelFacts((await buildChatModel({ modelName })).model);
-    expect(await factsOf("claude-haiku-4.5")).toEqual({ providerName: "anthropic", requestModel: "claude-haiku-4.5", responseModel: "claude-haiku-4.5" });
-    expect(await factsOf("google:gemini-3-flash")).toEqual({ providerName: "gcp.gemini", requestModel: "google:gemini-3-flash", responseModel: "gemini-3-flash" });
+    expect(await factsOf("claude-haiku-4.5")).toEqual({ provider: "anthropic", providerName: "anthropic", requestModel: "claude-haiku-4.5", responseModel: "claude-haiku-4.5" });
+    expect(await factsOf("google:gemini-3-flash")).toEqual({ provider: "google", providerName: "gcp.gemini", requestModel: "google:gemini-3-flash", responseModel: "gemini-3-flash" });
   });
 
   for (const modelName of ["claude-haiku-4.5", "gpt-5-mini", "gemini-3-flash"]) {

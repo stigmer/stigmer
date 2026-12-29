@@ -20,7 +20,9 @@
  *
  * A second turn calls a tool twice in one reply. The mock streams each call
  * in a frame of its own, as Google does, and both run, each with its own
- * arguments (`shared/google-transport.ts` says what the client would do).
+ * arguments (`shared/google-transport.ts` says what the client would do). In
+ * a third the reply's two calls are gated: they wait for approval together,
+ * and each keeps its arguments and its signature through the resume.
  *
  * No golden: the scripted-model arms own the status shape; this one asserts
  * the provider-facing facts.
@@ -153,5 +155,43 @@ describe("ExecuteDeepAgent hermetic — a Gemini turn with two tool calls and an
     ]);
     const written = (name: string) => readFileSync(join(sessionWorkspaceDir(env), name), "utf8");
     expect([written("first.txt"), written("second.txt")]).toEqual(["one", "two"]);
+  });
+
+  it("waits on both gated calls of one reply, and runs each with its own arguments once approved", async () => {
+    mock
+      .enqueue(
+        anthropicToolUses([
+          { toolCallId: "call_one", toolName: "execute", toolInput: { command: "echo one" } },
+          { toolCallId: "call_two", toolName: "execute", toolInput: { command: "echo two" } },
+        ]),
+      )
+      .enqueue(anthropicText("Both commands ran."));
+    const record = deepAgentExecutionRecord({ message: "Run `echo one` and `echo two`.", modelName: MODEL });
+    const scenario = beginLiveDeepAgentScenario({
+      env,
+      record,
+      config: { checkpointerType: "sqlite", proxyEndpoint: mock.url(), stigmerTokenRef: { current: RUN_TOKEN } },
+    });
+    proxy = await AgentProxy.start(scenario.config);
+    const activityFactory = behindProxy(proxy);
+
+    await runDeepAgentTurn(scenario, { turnSeq: 0, activityFactory });
+    expect(record.persistedPhases.at(-1), record.lastFullStatus?.error ?? "").toBe(RunPhase.RUN_WAITING_FOR_APPROVAL);
+    expect(record.decideWaitingToolCalls(ApprovalAction.APPROVE, DECIDED_AT), "both calls wait together").toBe(2);
+
+    await runDeepAgentTurn(scenario, { turnSeq: 1, activityFactory });
+    expect(record.persistedPhases.at(-1), record.lastFullStatus?.error ?? "").toBe(RunPhase.RUN_COMPLETED);
+    expect(record.toolCalls().map((tc) => [tc.args, tc.result])).toEqual([
+      [{ command: "echo one" }, expect.stringContaining("one")],
+      [{ command: "echo two" }, expect.stringContaining("two")],
+    ]);
+    const sentBack = readGeminiRequest(mock.scriptedRequests().at(-1)!.body)
+      .contents.flatMap((content) => content.parts)
+      .filter((part) => part.functionCall !== undefined)
+      .map((part) => [part.functionCall!.args, part.thoughtSignature]);
+    expect(sentBack, "each call went back with its own signature after the resume").toEqual([
+      [{ command: "echo one" }, mockThoughtSignature("call_one")],
+      [{ command: "echo two" }, mockThoughtSignature("call_two")],
+    ]);
   });
 });

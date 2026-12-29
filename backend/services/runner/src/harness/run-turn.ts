@@ -999,9 +999,8 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
         turn.model.requested,
         executionId,
       );
-      if (extracted !== undefined) {
-        console.log(`${activityName} structured output extracted (LLM): execution=${executionId}`);
-      }
+      if (extracted == null) return undefined;
+      console.log(`${activityName} structured output extracted (LLM): execution=${executionId}`);
       return extracted;
     } catch (extractErr) {
       const errMsg = extractErr instanceof Error ? extractErr.message : String(extractErr);

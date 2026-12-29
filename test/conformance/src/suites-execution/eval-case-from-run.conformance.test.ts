@@ -36,7 +36,9 @@
 //     eval run stamps `case_tools_granted`, and the case's notes name the
 //     tool), writes its own report with no `allow_tools`; the judge reads
 //     the PASS sentence, and a try the judge fails says why on its slot
-//     (`failure`).
+//     (`failure`); the report the answer wrote is a check of its own
+//     (`graders/file-written-1.md`), which that try passes, so it scores
+//     half.
 //
 // The refusals that need no finished run are Class A's
 // (suites/eval-case-from-run.conformance.test.ts).
@@ -371,6 +373,7 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
       "---\nallowed_tools: [Write, Read]\n---\nWrite the variance report.\n",
     );
     expect(files["variance/graders/criteria.md"]).toBe(`---\ntype: llm\n---\n\nPASS if the response does this: ${passWhen}.\n`);
+    expect(files["variance/graders/file-written-1.md"], "the report the answer wrote").toBe(`---\ntype: file_exists\npath: '${REPORT_PATH}'\n---\n`);
 
     mock.reset();
     mock.enqueue(anthropicToolUse("call_try_write", "write_file", { file_path: REPORT_PATH, content: "rent is fine\n" }));
@@ -385,7 +388,7 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     const ended = await awaitEvalRunEnd(clients, evalRun.metadata!.id, 300_000);
     const attempt = ended.status?.evals[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
     const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
-    expect([attempt?.state, attempt?.score], why).toEqual([EvalRunTryState.graded, 0]);
+    expect([attempt?.state, attempt?.score], `the file check passes, the rubric fails: ${why}`).toEqual([EvalRunTryState.graded, 0.5]);
     expect(attempt?.failure).toMatch(/^criteria: .*The judge's failed vote\.$/);
     // No allow_tools on the eval run: the case's own list grants Write, as
     // its creator may edit the agent's evals, and the case's notes say so.

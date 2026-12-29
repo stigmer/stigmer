@@ -7,6 +7,7 @@ export {
 } from "./OrgProvider.js";
 export type { OrgContextValue } from "./OrgProvider.js";
 export { useFollowSessionOrganization } from "./useFollowSessionOrganization.js";
+export { useFollowResourceOrganization } from "./useFollowResourceOrganization.js";
 export { useOrgGate } from "./useOrgGate.js";
 export type {
   UseOrgGateOptions,

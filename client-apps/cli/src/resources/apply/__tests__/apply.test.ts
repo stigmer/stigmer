@@ -91,8 +91,8 @@ describe("applyMessage declared-visibility follow-up", () => {
     const outcome = await applyMessage(controller, handler, agent(ApiResourceVisibility.visibility_child_orgs), "acme", false);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0].resourceId).toBe("agent-1");
-    expect(calls[0].visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
+    expect(calls[0]!.resourceId).toBe("agent-1");
+    expect(calls[0]!.visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
     expect(outcome.warning).toBeUndefined();
     const appliedMeta = (outcome.applied as { metadata?: { visibility?: ApiResourceVisibility } })?.metadata;
     expect(appliedMeta?.visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
@@ -193,8 +193,8 @@ describe("applyMessage declared-slug follow-up", () => {
     const outcome = await applyMessage(controller, handler, organization("acme-corp"), "", false);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0].resourceId).toBe(ACME_ID);
-    expect(calls[0].slug).toBe("acme-corp");
+    expect(calls[0]!.resourceId).toBe(ACME_ID);
+    expect(calls[0]!.slug).toBe("acme-corp");
     expect((outcome.applied as { metadata?: { slug?: string } }).metadata?.slug).toBe("acme-corp");
   });
 
@@ -269,7 +269,7 @@ describe("applyMessage declared-slug follow-up", () => {
       /Agent spec and visibility applied, but the manifest's slug change was rejected: .*the slug is taken\. The slug stays 'reviewer'; choose another slug and apply again\./,
     );
     expect(visibilityCalls).toHaveLength(1);
-    expect(visibilityCalls[0].visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
+    expect(visibilityCalls[0]!.visibility).toBe(ApiResourceVisibility.visibility_child_orgs);
     expect(renameCalls).toHaveLength(1);
   });
 
@@ -365,7 +365,7 @@ describe("applyMessage on a write naming a renamed-away slug", () => {
       "Agent 'reviewer' was renamed to 'code-reviewer'; update the file's metadata.slug to 'code-reviewer' and apply again",
     );
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ kind: ApiResourceKind.agent, org: "acme", slug: "reviewer" });
+    expect(asked[0]!).toMatchObject({ kind: ApiResourceKind.agent, org: "acme", slug: "reviewer" });
   });
 
   it("gives the server's words to a caller who may not read the resource", async () => {
@@ -451,7 +451,7 @@ describe("applyMessage on an organization beside other kinds", () => {
     const outcome = await applyMessage(controller, recording, organization("acme", ""), ACME_ID, false);
     const preview = await applyMessage(controller, recording, organization("acme", ""), ACME_ID, true);
 
-    expect((sent[0] as { metadata?: { org?: string } }).metadata?.org).toBe("");
+    expect((sent[0]! as { metadata?: { org?: string } }).metadata?.org).toBe("");
     expect(outcome.warning).toBeUndefined();
     expect(preview.warning).toBeUndefined();
   });
@@ -684,8 +684,8 @@ describe("applyMessage declared-policies follow-up", () => {
     const outcome = await applyMessage(controller, handler, organizationWithPolicies(false), "", false);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0].orgId).toBe(ACME_ID);
-    expect(calls[0].policies?.membersCanCreateAgents).toBe(false);
+    expect(calls[0]!.orgId).toBe(ACME_ID);
+    expect(calls[0]!.policies?.membersCanCreateAgents).toBe(false);
     expect((outcome.applied as ReturnType<typeof organizationWithPolicies>).spec?.policies?.membersCanCreateAgents).toBe(
       false,
     );

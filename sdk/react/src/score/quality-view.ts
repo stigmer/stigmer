@@ -392,6 +392,28 @@ export interface VersionCaseResult {
   readonly runId: string;
 }
 
+/**
+ * A case that ran on a version and none of whose tries was graded, with
+ * no graded result on that version from any run: the judge's answer
+ * couldn't be read, the platform was busy. It is never "not run", which
+ * says it didn't run at all, and never a failure, which says it was
+ * graded; it counts in no rate.
+ */
+export interface VersionCaseNotGraded {
+  /** The agent's own case, or a plugin's. */
+  readonly set: CaseSet;
+  /** The plugin's id (else its slug) for a plugin's case; empty for the agent's own. */
+  readonly plugin: string;
+  /** The plugin's slug, for a plugin's case; absent for the agent's own. */
+  readonly pluginSlug?: string;
+  /** The case's name, as its folder names it. */
+  readonly caseName: string;
+  /** Why its first try wasn't graded, as the server wrote it; empty until its eval run is read whole. */
+  readonly why: string;
+  /** The eval run it ran in. */
+  readonly runId: string;
+}
+
 /** A version's eval results, case by case. */
 export interface VersionEval {
   /** Cases passing of the cases graded; `null` when none was. */
@@ -400,6 +422,8 @@ export interface VersionEval {
   readonly runId: string;
   /** Each case's latest graded result, the agent's own first, in the order first met. */
   readonly cases: readonly VersionCaseResult[];
+  /** The cases that ran on the version without a graded try in any run; absent or empty when none. */
+  readonly notGraded?: readonly VersionCaseNotGraded[];
 }
 
 /** One case of one eval run, as the run's status lists it. */
@@ -413,6 +437,13 @@ type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
  * tries without the compared plugin, for a run that compares one; the
  * server judges only the with-plugin arm against its threshold, so the
  * other arm passes when every graded try did.
+ *
+ * An eval run read from a list (`listByAgent`, `listByPlugin`) carries
+ * every arm's summary but not its tries, so a list stays small; an arm
+ * with no tries listed counts from its summary: `graded_tries`, and
+ * `perfect_runs` as the tries that passed. Such a result has no `why`,
+ * which only a try holds: {@link failedRunIdsOf} names the runs to read
+ * whole for it.
  */
 export function caseResultOf(
   test: RunCase,
@@ -422,27 +453,143 @@ export function caseResultOf(
 ): VersionCaseResult | undefined {
   if (test.notRunReason !== "") return undefined;
   const armOf = (target: (typeof test.targets)[number]) => (arm === "with" ? target.withPlugin : target.withoutPlugin);
-  const graded = test.targets.filter(
-    (target) =>
-      target.notRunReason === "" &&
-      armOf(target)?.tries.some((attempt) => attempt.state === EvalRunTryState.graded) === true,
-  );
-  if (graded.length === 0) return undefined;
-  const tries = graded.flatMap((target) =>
-    (armOf(target)?.tries ?? []).filter((attempt) => attempt.state === EvalRunTryState.graded),
-  );
-  const failedTry = tries.find((attempt) => !tryPassed(attempt));
+  const counted = test.targets.flatMap((target) => {
+    const side = armOf(target);
+    if (target.notRunReason !== "" || side === undefined) return [];
+    if (side.tries.length === 0) {
+      return side.gradedTries > 0 ? [{ target, tries: side.gradedTries, passed: side.perfectRuns, failedTry: undefined }] : [];
+    }
+    const graded = side.tries.filter((attempt) => attempt.state === EvalRunTryState.graded);
+    if (graded.length === 0) return [];
+    return [{ target, tries: graded.length, passed: graded.filter(tryPassed).length, failedTry: graded.find((attempt) => !tryPassed(attempt)) }];
+  });
+  if (counted.length === 0) return undefined;
+  const tries = counted.reduce((sum, entry) => sum + entry.tries, 0);
+  const triesPassed = counted.reduce((sum, entry) => sum + entry.passed, 0);
+  const failedTry = counted.find((entry) => entry.failedTry !== undefined)?.failedTry;
   return {
     set: source.set,
     plugin: source.plugin,
     ...(source.slug !== "" && { pluginSlug: source.slug }),
     caseName: test.caseName,
-    passed: arm === "with" ? graded.every((target) => target.passed) : failedTry === undefined,
-    tries: tries.length,
-    triesPassed: tries.filter(tryPassed).length,
+    passed: arm === "with" ? counted.every((entry) => entry.target.passed) : triesPassed === tries,
+    tries,
+    triesPassed,
     why: failedTry === undefined ? "" : tryFailureOf(failedTry),
     runId,
   };
+}
+
+/**
+ * One case of one finished eval run that ran and wasn't graded: listed with
+ * an arm, no not-run reason, and no graded try. From a list (no tries) the
+ * arm's `graded_tries` of 0 says so, without the reason; from the run read
+ * whole, the first not-graded try's `not_graded_reason` gives it, and a
+ * case whose tries were only planned (a run stopped before them) is not
+ * one: it didn't run. `undefined` for any other case.
+ */
+export function caseNotGradedOf(
+  test: RunCase,
+  source: { readonly set: CaseSet; readonly plugin: string; readonly slug: string },
+  runId: string,
+): VersionCaseNotGraded | undefined {
+  if (test.notRunReason !== "") return undefined;
+  let ran = false;
+  let why = "";
+  for (const target of test.targets) {
+    const side = target.withPlugin;
+    if (target.notRunReason !== "" || side === undefined) continue;
+    if (side.tries.length === 0) {
+      if (side.gradedTries > 0) return undefined;
+      ran = true;
+      continue;
+    }
+    if (side.tries.some((attempt) => attempt.state === EvalRunTryState.graded)) return undefined;
+    const unscored = side.tries.find((attempt) => attempt.state === EvalRunTryState.not_graded);
+    if (unscored === undefined) continue;
+    ran = true;
+    if (why === "") why = unscored.notGradedReason;
+  }
+  if (!ran) return undefined;
+  return {
+    set: source.set,
+    plugin: source.plugin,
+    ...(source.slug !== "" && { pluginSlug: source.slug }),
+    caseName: test.caseName,
+    why,
+    runId,
+  };
+}
+
+/**
+ * The eval runs whose failed results carry no reason: those folded from a
+ * list, which holds no tries. Reading each whole ({@link withReasonsFrom})
+ * gives the reason the Cases room and a run's results say beside "Failed 2
+ * of 3".
+ */
+export function failedRunIdsOf(results: ReadonlyMap<string, VersionEval>): readonly string[] {
+  const ids = new Set<string>();
+  for (const version of results.values()) {
+    for (const result of version.cases) {
+      if (!result.passed && result.why === "" && result.runId !== "") ids.add(result.runId);
+    }
+    // A case not graded owes its reason the same way: one read per run, only where one is owed.
+    for (const unscored of version.notGraded ?? []) {
+      if (unscored.why === "" && unscored.runId !== "") ids.add(unscored.runId);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * The results again, each failed result missing its reason taking it from
+ * its eval run read whole; a result whose run wasn't read, or whose tries
+ * name no reason, stays as it was.
+ */
+export function withReasonsFrom(
+  results: ReadonlyMap<string, VersionEval>,
+  wholeRuns: ReadonlyMap<string, EvalRun>,
+): ReadonlyMap<string, VersionEval> {
+  if (wholeRuns.size === 0) return results;
+  const out = new Map<string, VersionEval>();
+  const testOf = (runId: string, set: CaseSet, plugin: string, caseName: string) => {
+    const run = wholeRuns.get(runId);
+    const sources =
+      set === "agent"
+        ? (run?.status?.evals ?? [])
+        : (run?.status?.plugins ?? []).filter((source) => (source.pluginId || source.pluginSlug) === plugin);
+    return { read: run !== undefined, test: sources.flatMap((source) => source.cases).find((entry) => entry.caseName === caseName) };
+  };
+  for (const [version, entry] of results) {
+    const notGraded = (entry.notGraded ?? []).flatMap((unscored) => {
+      if (unscored.why !== "") return [unscored];
+      const { read, test } = testOf(unscored.runId, unscored.set, unscored.plugin, unscored.caseName);
+      // Its run, read whole, says whether it ran at all; unread, it keeps what the list said.
+      if (!read) return [unscored];
+      const whole =
+        test === undefined
+          ? undefined
+          : caseNotGradedOf(test, { set: unscored.set, plugin: unscored.plugin, slug: unscored.pluginSlug ?? "" }, unscored.runId);
+      return whole === undefined ? [] : [whole];
+    });
+    out.set(version, {
+      ...entry,
+      ...(entry.notGraded !== undefined ? { notGraded } : {}),
+      cases: entry.cases.map((result) => {
+        if (result.passed || result.why !== "") return result;
+        const run = wholeRuns.get(result.runId);
+        const sources =
+          result.set === "agent"
+            ? (run?.status?.evals ?? [])
+            : (run?.status?.plugins ?? []).filter((source) => (source.pluginId || source.pluginSlug) === result.plugin);
+        const test = sources.flatMap((source) => source.cases).find((entry) => entry.caseName === result.caseName);
+        if (test === undefined) return result;
+        const whole = caseResultOf(test, { set: result.set, plugin: result.plugin, slug: result.pluginSlug ?? "" }, result.runId);
+        return whole === undefined || whole.why === "" ? result : { ...result, why: whole.why };
+      }),
+    });
+  }
+  return out;
 }
 
 /** The key a case is known by within a version: its set, its plugin, its name. */
@@ -459,6 +606,8 @@ interface SourceFold {
 
 interface VersionFold {
   readonly cases: Map<string, VersionCaseResult>;
+  /** The newest run's not-graded entry per case, kept only while no run graded the case. */
+  readonly notGraded: Map<string, VersionCaseNotGraded>;
   readonly sources: Map<string, SourceFold>;
   /** A run that ran every case of every source has been folded. */
   everySource: boolean;
@@ -494,6 +643,34 @@ function foldComplete(fold: VersionFold): boolean {
 }
 
 /**
+ * How many of a run's cases ran and weren't graded on any try, its own and
+ * its plugins' (a case a plugin wasn't picked for is not one): the Runs
+ * row's "4 cases not graded". Read from the listed run, which holds no
+ * tries, so only for a run that finished whole: one stopped at its cost
+ * limit or cancelled leaves the cases it never reached with no graded try
+ * and no reason, alike in a listing to one that ran and wasn't graded.
+ */
+export function casesNotGradedIn(run: EvalRun): number {
+  if (run.status?.phase !== EvalRunPhase.completed) return 0;
+  const runId = run.metadata?.id ?? "";
+  const own = (run.status?.evals ?? []).map((source) => ({ set: "agent" as const, plugin: "", slug: "", source }));
+  const plugins = (run.status?.plugins ?? []).map((source) => ({
+    set: "plugin" as const,
+    plugin: source.pluginId || source.pluginSlug,
+    slug: source.pluginSlug,
+    source,
+  }));
+  let count = 0;
+  for (const { set, plugin, slug, source } of [...own, ...plugins]) {
+    if (source.notRunReason !== "") continue;
+    for (const test of source.cases) {
+      if (caseNotGradedOf(test, { set, plugin, slug }, runId) !== undefined) count += 1;
+    }
+  }
+  return count;
+}
+
+/**
  * Each agent version's latest graded result per case, folded from the
  * agent's eval runs newest first, keeping no run itself (a run carries
  * its tries, which can be large): of its tries, only how many were graded,
@@ -517,7 +694,7 @@ export class VersionEvals {
   add(run: EvalRun): void {
     if (!measuresVersion(run) || run.status === undefined) return;
     const version = evalRunVersionOf(run);
-    const fold = this.versions.get(version) ?? { cases: new Map(), sources: new Map(), everySource: false };
+    const fold = this.versions.get(version) ?? { cases: new Map(), notGraded: new Map(), sources: new Map(), everySource: false };
     this.versions.set(version, fold);
     if (foldComplete(fold)) return;
     const runId = run.metadata?.id ?? "";
@@ -542,6 +719,10 @@ export class VersionEvals {
         if (closed !== null && !closed.has(test.caseName)) continue;
         const result = caseResultOf(test, { set, plugin, slug }, runId);
         if (result !== undefined) fold.cases.set(key, result);
+        else if (!fold.notGraded.has(key)) {
+          const unscored = caseNotGradedOf(test, { set, plugin, slug }, runId);
+          if (unscored !== undefined) fold.notGraded.set(key, unscored);
+        }
       }
       if (closed === null && whole && source.notRunReason === "") {
         sourceFold.closed = new Set(source.cases.map((test) => test.caseName));
@@ -566,13 +747,19 @@ export class VersionEvals {
       const cases = [...fold.cases.values()].sort(
         (a, b) => (a.set === b.set ? 0 : a.set === "agent" ? -1 : 1),
       );
-      if (cases.length === 0) continue;
+      // A case some run graded reads its result; only one no run graded reads "not graded".
+      const notGraded = [...fold.notGraded]
+        .filter(([key]) => !fold.cases.has(key))
+        .map(([, unscored]) => unscored)
+        .sort((a, b) => (a.set === b.set ? 0 : a.set === "agent" ? -1 : 1));
+      if (cases.length === 0 && notGraded.length === 0) continue;
       const passed = cases.filter((result) => result.passed).length;
       const runIds = new Set(cases.map((result) => result.runId));
       scores.set(version, {
-        rate: passRateOf(passed, cases.length - passed),
+        rate: cases.length === 0 ? null : passRateOf(passed, cases.length - passed),
         runId: runIds.size === 1 ? (cases[0]?.runId ?? "") : "",
         cases,
+        ...(notGraded.length > 0 ? { notGraded } : {}),
       });
     }
     return scores;

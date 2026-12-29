@@ -194,7 +194,7 @@ export function writeHandover(handover: AppHandover, mode: AppHandoverMode, root
   return result;
 }
 
-function filesOf(handover: AppHandover): AppHandoverFile[] {
+function filesOf(handover: AppHandover): [AppHandoverFile, ...AppHandoverFile[]] {
   return handover.backend === undefined ? [handover.chat] : [handover.backend, handover.chat];
 }
 

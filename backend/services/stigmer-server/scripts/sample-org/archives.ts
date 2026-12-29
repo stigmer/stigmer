@@ -12,11 +12,7 @@ import yaml from "js-yaml";
 import { writeArchive } from "../../src/archive/write.js";
 import { promptFile } from "../../src/domain/eval/case-files.js";
 import { LIBRARY, LOADED } from "./record/agents.js";
-import {
-  TESTS,
-  type RecordCase,
-  type RecordEvalRun,
-} from "./record/quality.js";
+import { TESTS, type RecordCase } from "./record/quality.js";
 
 const encoder = new TextEncoder();
 const zip = (files: Record<string, string>): Uint8Array =>
@@ -147,8 +143,9 @@ function gradersOf(record: RecordCase): Array<Record<string, unknown>> {
     .filter(([kind]) => kind === "llm-not")
     .map(([, text]) => text);
   const out: Array<Record<string, unknown>> = [];
-  checks.forEach(([kind, value], i) => {
-    const name = `check-${i + 1}`;
+  checks.forEach(([kind, value, named], i) => {
+    // The check's own name leads its failure; an unnamed one keeps a plain place-holder.
+    const name = named ?? `check-${i + 1}`;
     if (kind === "file_exists")
       out.push({ name, type: "file_exists", path: value });
     if (kind === "regex")
@@ -236,16 +233,17 @@ function mockAnswer(tool: string): string {
   return answers[tool] ?? "Done.";
 }
 
-/** One case's files under `<dir><name>/`: its prompt, its case.yaml and a fixed mock per stand-in tool. */
+/** One case's files under `<dir><folder>/`: its prompt, its case.yaml (named `name`) and a fixed mock per stand-in tool. */
 function caseFiles(
   dir: string,
+  folder: string,
   name: string,
   record: RecordCase,
   tags: readonly string[],
 ): Record<string, string> {
   const files: Record<string, string> = {
-    [`${dir}${name}/prompt.md`]: promptFile(record.ask, allowedTools(record)),
-    [`${dir}${name}/case.yaml`]: yaml.dump(
+    [`${dir}${folder}/prompt.md`]: promptFile(record.ask, allowedTools(record)),
+    [`${dir}${folder}/case.yaml`]: yaml.dump(
       {
         schema_version: "1.1",
         name,
@@ -259,7 +257,7 @@ function caseFiles(
   };
   for (const [server, tools] of standsOf(record)) {
     for (const tool of tools.split(", "))
-      files[`${dir}${name}/mocks/${server}/${tool}.md`] =
+      files[`${dir}${folder}/mocks/${server}/${tool}.md`] =
         `---\ntype: fixed\n---\n${mockAnswer(tool)}\n`;
   }
   return files;
@@ -276,12 +274,14 @@ function suiteFiles(
   for (const name of names) {
     const record = tests[name];
     if (record === undefined) throw new Error(`the record has no case ${name}`);
-    // A key that names its folder ("<folder>/<case>") keeps it, so two folders may hold cases of one name.
+    // A key that names its folder ("<place>/<case>") writes the case in that folder, still named by its own name, as the drawing reads it.
+    const own = record.name ?? name.slice(name.lastIndexOf("/") + 1);
     Object.assign(
       files,
       caseFiles(
         dir,
-        name.includes("/") ? name : (record.name ?? name),
+        name.includes("/") ? name : own,
+        own,
         record,
         tags[name] ?? [],
       ),
@@ -291,22 +291,13 @@ function suiteFiles(
 }
 
 /**
- * An agent's own eval suite, its cases at the archive's root, each tagged
- * with the record eval runs that held it, so a run selects its own cases.
+ * An agent's own eval suite, its cases at the archive's root. A record eval
+ * run picks its cases as a person does (`runFilterOf` in evals.ts), so no
+ * case carries a tag the run is chosen by.
  */
 export function evalArchive(
   names: readonly string[],
   tests: Readonly<Record<string, RecordCase>> = TESTS,
-  ran: readonly RecordEvalRun[] = [],
 ): Uint8Array {
-  const tags = Object.fromEntries(
-    names.map((n) => [
-      n,
-      ran
-        .filter((r) => r.r[n] !== undefined)
-        .map((r) => r.id)
-        .reverse(),
-    ]),
-  );
-  return zip(suiteFiles("", names, tests, tags));
+  return zip(suiteFiles("", names, tests));
 }

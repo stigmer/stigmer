@@ -720,13 +720,19 @@ function evalRun(
   });
 }
 
-/** Another organization the agent is shared with, the guest's own. */
+/**
+ * Another organization the agent is shared with, the guest's own: Acme's
+ * child, whose read names its parent (the server fills it), so a guest
+ * reads "acme/ledger-reviewer" and "belong to Acme" without being Acme's.
+ */
 export const GUEST_ORG = create(OrganizationSchema, {
   metadata: {
     id: "org_01jguestguestguestguestgue",
     slug: "globex",
     name: "Globex",
   },
+  spec: { parentOrg: ORGANIZATION.metadata?.id ?? "" },
+  status: { parent: { slug: ORGANIZATION.metadata?.slug ?? "", name: ORGANIZATION.metadata?.name ?? "" } },
 });
 
 /** How Go back's save answers: held open while it is in flight, or refused because Grace Hopper saved version 9 meanwhile. */
@@ -834,7 +840,7 @@ export function agentVersionsScene(
       if (relation === "can_execute") return state !== "refused-subagent";
       return true;
     },
-    ...(viewer === "guest" ? { orgs: [GUEST_ORG, ORGANIZATION] } : {}),
+    ...(viewer === "guest" ? { orgs: [GUEST_ORG] } : {}),
   };
   const routes = agentRoutes(viewer === "owner" ? "owner" : "reader", options);
   return {

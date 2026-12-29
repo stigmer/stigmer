@@ -214,7 +214,7 @@ describe("CostAdvisoryMiddleware", () => {
 
     it("prices a sub-agent's call at the model its request names, and the parent's at the turn's (#1121)", async () => {
       const helperModel = {};
-      recordChatModelFacts(helperModel, { providerName: "anthropic", requestModel: "helper-model", responseModel: "helper-model-api" });
+      recordChatModelFacts(helperModel, { provider: "anthropic", providerName: "anthropic", requestModel: "helper-model", responseModel: "helper-model-api" });
       const tenfold: ModelPricing = { ...RATES, model: "helper-model", inputPricePerMillion: 30, outputPricePerMillion: 150 };
       const parent = createCostAdvisoryMiddleware({ ...BASE_CONFIG, pricingOf: (model) => (model === "helper-model" ? tenfold : RATES) });
 

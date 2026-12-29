@@ -565,9 +565,11 @@ describe("run-turn: the fake adapter through the real runtime", () => {
           const driver = new RuntimeExecutionDriver(harness, id, { structuredOutputSchema: schema });
           const ended = await driver.turn([scenario.say(text)]);
           expect(slimOf(subject, ended).phase, "the run completes with its text either way").toBe("RUN_COMPLETED");
-          const refusals = log.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("structured output refused"));
+          const lines = log.mock.calls.map(([line]) => String(line));
+          const refusals = lines.filter((line) => line.includes("structured output refused"));
+          const extractedLlm = lines.filter((line) => line.includes("structured output extracted (LLM)"));
           const outputs = driver.record.sessionEvents.flatMap((e) => (e.event.case === "stigmerAgentStructuredOutput" ? [e.event.value.output] : []));
-          return { structuredOutput: driver.record.lastFullRows?.structuredOutput, outputs, refusals };
+          return { structuredOutput: driver.record.lastFullRows?.structuredOutput, outputs, refusals, extractedLlm };
         } finally {
           log.mockRestore();
         }
@@ -636,6 +638,15 @@ describe("run-turn: the fake adapter through the real runtime", () => {
         } finally {
           error.mockRestore();
         }
+      });
+
+      it("a bare null from the LLM tier stores no answer, sends no event, and does not log extracted (LLM)", async () => {
+        vi.mocked(extractStructuredOutput).mockResolvedValueOnce(null);
+        const { structuredOutput, outputs, extractedLlm } = await answerWith("fake-structured-llm-null", "no structured answer here");
+        expect(extractStructuredOutput).toHaveBeenCalledTimes(1);
+        expect(structuredOutput).toBeUndefined();
+        expect(outputs).toEqual([]);
+        expect(extractedLlm).toEqual([]);
       });
     });
   });

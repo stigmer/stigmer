@@ -301,12 +301,11 @@ export async function uploadAll(
   progress?: ProgressSink,
 ): Promise<string[]> {
   const ids = jobs.map(() => "");
-  let next = 0;
+  const queue = jobs.map((job, index) => ({ job, index }));
   let failure: UsageError | undefined;
   const worker = async (): Promise<void> => {
-    while (failure === undefined && next < jobs.length) {
-      const index = next++;
-      const job = jobs[index];
+    for (let entry = queue.shift(); failure === undefined && entry !== undefined; entry = queue.shift()) {
+      const { job, index } = entry;
       try {
         const file = await uploadFileFromPath(client.file, { ...target, path: job.path, filename: job.filename });
         ids[index] = file.metadata?.id ?? "";
@@ -333,8 +332,8 @@ function heldTopLevelNames(session: Session): string[] {
   const names: string[] = [];
   for (const resource of session.spec?.resources ?? []) {
     if (resource.resource.case !== "file") continue;
-    const mountPath = resource.resource.value.mountPath;
-    if (mountPath !== "") names.push(mountPath.split("/")[0]);
+    const [top] = resource.resource.value.mountPath.split("/");
+    if (top) names.push(top);
   }
   return names;
 }

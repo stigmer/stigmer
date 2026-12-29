@@ -3,7 +3,7 @@
 // scoping, directory-only patterns, single-name vs glob matching, and the
 // `**` zero-to-many-directories wildcard.
 
-import { matchName } from "./match.js";
+import { compileName } from "./match.js";
 import { trimTrailing } from "../../trim.js";
 
 export enum MatchResult {
@@ -26,12 +26,15 @@ class GitignorePattern implements Pattern {
   readonly inclusion: boolean;
   private readonly domain: readonly string[];
   private readonly parts: readonly string[];
+  /** Each part compiled once: a pattern is matched against every component of every path. */
+  private readonly names: readonly ((name: string) => boolean)[];
   private readonly dirOnly: boolean;
   private readonly isGlob: boolean;
 
   constructor(domain: readonly string[], parts: readonly string[], inclusion: boolean, dirOnly: boolean, isGlob: boolean) {
     this.domain = domain;
     this.parts = parts;
+    this.names = parts.map(compileName);
     this.inclusion = inclusion;
     this.dirOnly = dirOnly;
     this.isGlob = isGlob;
@@ -52,11 +55,16 @@ class GitignorePattern implements Pattern {
 
   private simpleNameMatch(path: readonly string[], isDir: boolean): boolean {
     for (let i = 0; i < path.length; i++) {
-      if (!matchName(this.parts[0] ?? "", path[i] ?? "")) continue;
+      if (!this.nameMatches(0, path[i] ?? "")) continue;
       if (this.dirOnly && !isDir && i === path.length - 1) return false;
       return true;
     }
     return false;
+  }
+
+  private nameMatches(part: number, name: string): boolean {
+    const matches = this.names[part];
+    return matches !== undefined && matches(name);
   }
 
   private globMatch(path: readonly string[], isDir: boolean): boolean {
@@ -87,13 +95,13 @@ class GitignorePattern implements Pattern {
           }
           const e = remaining[0] ?? "";
           remaining = remaining.slice(1);
-          if (matchName(part, e)) {
+          if (this.nameMatches(i, e)) {
             matched = true;
             break;
           }
         }
       } else {
-        if (!matchName(part, remaining[0] ?? "")) return false;
+        if (!this.nameMatches(i, remaining[0] ?? "")) return false;
         matched = true;
         remaining = remaining.slice(1);
       }

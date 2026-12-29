@@ -8,11 +8,11 @@
  * - `displaced/` — a real `.stigmer` entry found in the workspace when the
  *   platform link takes the name, kept rather than deleted (stigmer-link.ts).
  * - `offload/` — what the Stigmer harness offloads from its own context: the
- *   summarized conversation history and tool results too large to keep
- *   (`execute-deep-agent/platform-route.ts` routes deepagents' two roots
- *   here). Beside `platform/`, not under it, so the workspace's `.stigmer`
- *   link and route never expose it, and outside the workspace, like every
- *   tree here.
+ *   summarized conversation history, tool results too large to keep and the
+ *   images tools return (`execute-deep-agent/platform-route.ts` routes
+ *   deepagents' two roots here). Beside `platform/`, not under it, so the
+ *   workspace's `.stigmer` link and route never expose it, and outside the
+ *   workspace, like every tree here.
  * - `claude/` — the Claude engine's own: `transcripts/`, its conversation
  *   when the runner keeps it on disk (`execute-claude/file-store.ts`), and
  *   one `turn-<run>-<seq>/` per invocation, the engine's home and

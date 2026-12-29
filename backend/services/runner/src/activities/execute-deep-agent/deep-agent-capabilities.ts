@@ -18,7 +18,8 @@
  *  - Tool restriction by the agent's tool lists: the tool-scope middleware
  *    (`middleware/tool-scope.ts`) hides every out-of-scope tool from each
  *    model call and refuses a call to one, on the parent and every sub-agent.
- *  - PNG, JPEG, WebP and GIF inline (`shared/attachment-vision.ts`).
+ *  - PNG, JPEG, WebP and GIF inline (`shared/attachment-vision.ts`), each
+ *    sent as it is, so one the provider would refuse is held back first.
  *  - File review under the `stigmer` harness id with nothing excluded:
  *    this harness writes no transient file into the repo (the `.stigmer`
  *    link is the runtime's, created before its baseline pin and git-excluded

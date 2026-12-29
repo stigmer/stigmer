@@ -42,6 +42,8 @@ describe("resolvePlaceholders", () => {
     expect(e.context).toBe("stdio arg[2]");
     expect(e.message).toContain("${MISSING}");
     expect(e.message).toContain("stdio arg[2]");
+    expect(() => resolvePlaceholders("${toString}", {})).toThrow(PlaceholderResolutionError);
+    expect(() => resolvePlaceholders("${constructor}", {})).toThrow(PlaceholderResolutionError);
   });
 
   it("throws on the first unresolved variable even when others resolve", () => {

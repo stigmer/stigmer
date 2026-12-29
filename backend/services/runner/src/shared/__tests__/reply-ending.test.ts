@@ -30,6 +30,7 @@ describe("finishReasonOf", () => {
     ["Anthropic's own", { content: "", response_metadata: { stop_reason: "end_turn" } }],
     ["OpenAI's own", { content: "", response_metadata: { finish_reason: "end_turn" } }],
     ["LangChain's, the only one on a streamed Anthropic or Gemini reply", { content: "", response_metadata: { normalized_finish_reason: "end_turn" } }],
+    ["Gemini's own, on a reply streamed in chunks", { content: "", additional_kwargs: { finishReason: "end_turn" } }],
     ["one among the additional kwargs", { content: "", additional_kwargs: { stop_reason: "end_turn" } }],
   ])("reads %s", (_where, fields) => {
     expect(finishReasonOf(reply(fields))).toBe("end_turn");
@@ -75,7 +76,7 @@ describe("isEmptyReply", () => {
 });
 
 describe("isCutReply", () => {
-  it.each(["length", "max_tokens"])("is cut when the model stopped by %s, whatever it wrote", (reason) => {
+  it.each(["length", "max_tokens", "MAX_TOKENS"])("is cut when the model stopped by %s, whatever it wrote", (reason) => {
     expect(isCutReply(stoppedBy(reason))).toBe(true);
     expect(isCutReply(stoppedBy(reason, { content: "Half of it" }))).toBe(true);
   });

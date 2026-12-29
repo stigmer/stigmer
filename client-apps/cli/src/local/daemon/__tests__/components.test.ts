@@ -203,20 +203,20 @@ describe("buildComponents", () => {
     expect(components.map((c) => c.name)).toEqual(["stigmer-server", "runner"]);
 
     const [server, runner] = components;
-    expect(server.critical).toBe(true);
-    expect(server.gate).toBeDefined();
-    expect(server.resolve().readinessMarker).toBeUndefined();
+    expect(server!.critical).toBe(true);
+    expect(server!.gate).toBeDefined();
+    expect(server!.resolve().readinessMarker).toBeUndefined();
 
-    expect(runner.critical).toBe(true);
-    expect(runner.gate?.description).toBe("runner polling for tasks");
-    expect(runner.resolve().readinessMarker).toBe(RUNNER_READY_MARKER);
-    expect(runner.resolve().args).toEqual(["/repo/runner/dist/main.js"]);
+    expect(runner!.critical).toBe(true);
+    expect(runner!.gate?.description).toBe("runner polling for tasks");
+    expect(runner!.resolve().readinessMarker).toBe(RUNNER_READY_MARKER);
+    expect(runner!.resolve().args).toEqual(["/repo/runner/dist/main.js"]);
   });
 
   // The TS server child is `node <entry>` — the runner's launch shape.
   it("spawns the node-shape server as node + entry", () => {
     const [server] = buildComponents(config, {});
-    const spawn = server.resolve();
+    const spawn = server!.resolve();
     expect(spawn.command).toBe("/bin/node");
     expect(spawn.args).toEqual(["/repo/server/dist/main.js"]);
   });
@@ -230,10 +230,10 @@ describe("buildComponents", () => {
   // so the gate never waits on a port the server was not told to open.
   it("tells the server, the runner and the gate the server port it is given", () => {
     const [server, runner] = buildComponents(config, {}, 7300);
-    expect(server.resolve().env.GRPC_PORT).toBe("7300");
-    expect(server.gate?.description).toBe("stigmer-server gRPC on port 7300");
-    expect(runner.resolve().env.STIGMER_BACKEND_ENDPOINT).toBe("http://localhost:7300");
-    expect(runner.resolve().env.STIGMER_MCP_PUBLIC_ENDPOINT).toBe("http://localhost:7300");
+    expect(server!.resolve().env.GRPC_PORT).toBe("7300");
+    expect(server!.gate?.description).toBe("stigmer-server gRPC on port 7300");
+    expect(runner!.resolve().env.STIGMER_BACKEND_ENDPOINT).toBe("http://localhost:7300");
+    expect(runner!.resolve().env.STIGMER_MCP_PUBLIC_ENDPOINT).toBe("http://localhost:7300");
   });
 });
 

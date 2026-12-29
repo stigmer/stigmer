@@ -11,7 +11,9 @@
  * that still has a live child, and getByExternalId and listChildOrgs are
  * ordinary annotated lanes on the parent (`can_manage_child_orgs`). The
  * composed OrganizationDirectory carries the edition fork of listMine's
- * filtering (see organization-directory.ts).
+ * filtering (see organization-directory.ts). get and listMine answer a
+ * child with its parent's slug and name in `status.parent`, read on every
+ * call and never stored (children.ts, withParentNames).
  *
  * Deleting is "mark, then purge" (deletion.ts, purge/): the delete answers
  * once the organization is marked and its access revoked, the deleting
@@ -139,6 +141,7 @@ import {
   newValidateChildOrganizationStep,
   parentOrgOf,
   releaseExternalIdClaimAfterFailure,
+  withParentNames,
 } from "./children.js";
 import { organizationListIndex } from "./list-index.js";
 import {
@@ -731,7 +734,22 @@ async function get(
     .addStep(newLoadTargetStep(deps.store, OrganizationSchema))
     .build()
     .execute(reqCtx);
-  return reqCtx.get(TARGET_RESOURCE_KEY) as Organization;
+  const [organization] = await readParentNames(deps, [
+    reqCtx.get(TARGET_RESOURCE_KEY) as Organization,
+  ]);
+  return organization as Organization;
+}
+
+/** withParentNames (children.ts) under the reads' store-fault mapping. */
+async function readParentNames(
+  deps: OrganizationControllerDeps,
+  organizations: ReadonlyArray<Organization>,
+): Promise<ReadonlyArray<Organization>> {
+  try {
+    return await withParentNames(deps.store, organizations);
+  } catch (error) {
+    throw internalError(error, "failed to read the parent organization");
+  }
 }
 
 /**
@@ -796,7 +814,7 @@ async function listMine(
         failure: "failed to list organizations",
       });
       return create(OrganizationsSchema, {
-        entries: page.entries,
+        entries: [...(await readParentNames(deps, page.entries))],
         nextPageToken: page.nextPageToken,
       });
     }
@@ -813,7 +831,7 @@ async function listMine(
     failure: "failed to list organizations",
   });
   return create(OrganizationsSchema, {
-    entries: page.entries,
+    entries: [...(await readParentNames(deps, page.entries))],
     nextPageToken: page.nextPageToken,
   });
 }

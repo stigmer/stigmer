@@ -26,6 +26,12 @@
  * read as harmless text. The Claude engine appends its transcript once per
  * turn, so it keeps the bytes inline ({@link toAnthropicImageBlocks}).
  *
+ * An image a tool returns is a pointer in that thread too
+ * (stigmer/stigmer#3102), made when the tool returns
+ * (`middleware/tool-images.ts`) and shown by the same middleware. No message
+ * a person sent bounds how many there are, so the limits below hold over the
+ * whole thread instead of a turn ({@link shownToolImages}).
+ *
  * Trust model: a File's `mime_type` is the uploader's declaration, never
  * verified against the bytes, so the magic-byte sniff here is
  * authoritative. A declared image whose bytes are not a recognizable image
@@ -73,6 +79,29 @@ export const MAX_VISION_TOTAL_BYTES = 4 * 1024 * 1024;
 /** Per-turn cap on inline image count (Anthropic's hard limit is 100). */
 export const MAX_VISION_IMAGES = 10;
 
+/**
+ * The longest side of an image Anthropic takes, in pixels. A screenshot of a
+ * whole page passes it at a few hundred kilobytes, and the provider then
+ * refuses the request, not the image. The image stays in the thread, so every
+ * later request would be refused too. A tool's image is held to it on every
+ * provider, because the agent can take a smaller one; a person's only where
+ * the provider refuses it (`llm-proxy.ts` `refusesLongImages`,
+ * {@link isTooLong}). `limits.vision` does not advertise it, so a client
+ * cannot warn of it before an upload.
+ */
+export const MAX_IMAGE_SIDE_PIXELS = 8000;
+
+/**
+ * Past this many images in one request, a person's and a tool's alike,
+ * Anthropic holds every one of them to a shorter side
+ * ({@link MAX_SIDE_PIXELS_AMONG_MANY}) and refuses the request for one that
+ * passes it.
+ */
+export const MANY_IMAGES = 20;
+
+/** The longest side of an image in a request of more than {@link MANY_IMAGES}, in pixels. */
+export const MAX_SIDE_PIXELS_AMONG_MANY = 3000;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -106,11 +135,16 @@ export interface VisionImage {
 export type VisionDegradedReason =
   /** Raw bytes exceed {@link MAX_VISION_IMAGE_BYTES}. */
   | "too_large"
+  /** A side exceeds {@link MAX_IMAGE_SIDE_PIXELS}, and the model's provider would refuse the request for it. */
+  | "too_long"
   /** Image is fine but the turn's total/count budget is already spent. */
   | "budget_exhausted"
   /** A real image type the current harness cannot display (outside its {@link VisionProfile}). */
   | "unsupported_format"
-  /** Declared as an image but the bytes are not a recognizable image (HEIC named .jpg, corrupt file). */
+  /**
+   * Declared as an image but the bytes are not a recognizable image (HEIC
+   * named .jpg, corrupt file), or state no size where it could be too long.
+   */
   | "type_mismatch"
   /**
    * The model registry explicitly flags the execution's model as unable to
@@ -134,6 +168,8 @@ export type VisionOutcome =
  */
 export interface VisionProfile {
   readonly allowedTypes: ReadonlySet<VisionMimeType>;
+  /** The engine makes a large image smaller itself, so none is too long for it; absent where it sends each as it is. */
+  readonly resizesImages?: boolean;
 }
 
 export const DEEP_AGENT_VISION_PROFILE: VisionProfile = {
@@ -181,6 +217,74 @@ export function sniffImageMime(bytes: Buffer): VisionMimeType | undefined {
 }
 
 // ---------------------------------------------------------------------------
+// Size in pixels
+// ---------------------------------------------------------------------------
+
+/** An image's width and height in pixels. */
+export interface ImageSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where each type's header states the size; reading past the end of one cut short throws. */
+const SIZE_READERS: Readonly<Record<VisionMimeType, (bytes: Buffer) => ImageSize | undefined>> = {
+  "image/png": (bytes) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }),
+  "image/gif": (bytes) => ({ width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) }),
+  "image/webp": webpSize,
+  "image/jpeg": jpegSize,
+};
+
+/**
+ * The size an image's header states, or `undefined` when it is cut short or
+ * states none: a side of 0 is none, as a JPEG writes a height it states only
+ * after its first scan. Nothing is decoded.
+ */
+export function imageSize(bytes: Buffer, mimeType: VisionMimeType): ImageSize | undefined {
+  try {
+    const size = SIZE_READERS[mimeType](bytes);
+    return size !== undefined && size.width > 0 && size.height > 0 ? size : undefined;
+  } catch {
+    return undefined; // A read past the end.
+  }
+}
+
+/**
+ * Whether an image of `size` is one a provider that refuses long images
+ * (`llm-proxy.ts` `refusesLongImages`) would refuse. One of unknown size
+ * counts as too long: it could be, and the refusal takes the whole request.
+ */
+export function isTooLong(size: ImageSize | undefined): boolean {
+  return size === undefined || Math.max(size.width, size.height) > MAX_IMAGE_SIDE_PIXELS;
+}
+
+/** A WebP's size, by the kind of its first chunk: extended, lossless or lossy. */
+function webpSize(bytes: Buffer): ImageSize {
+  switch (bytes.toString("latin1", 12, 16)) {
+    case "VP8X":
+      return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+    case "VP8L": {
+      const sides = bytes.readUInt32LE(21);
+      return { width: (sides & 0x3fff) + 1, height: ((sides >>> 14) & 0x3fff) + 1 };
+    }
+    default:
+      return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  }
+}
+
+/** A JPEG's size, in its frame header: every segment before it is skipped by its length. */
+function jpegSize(bytes: Buffer): ImageSize | undefined {
+  for (let at = 2; bytes.readUInt8(at) === 0xff; at += 2 + bytes.readUInt16BE(at + 2)) {
+    while (bytes.readUInt8(at + 1) === 0xff) at += 1; // Any number of fill bytes may come before a marker.
+    const marker = bytes.readUInt8(at + 1);
+    // SOF0 to SOF15, but for the three other segments in that range.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+    }
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
 // The budget
 // ---------------------------------------------------------------------------
 
@@ -211,6 +315,7 @@ export class VisionBudget {
    * missing would regress behavior that works today.
    */
   private readonly modelVision?: boolean;
+  private readonly refusesLongImages: boolean;
   private totalBytes = 0;
   private imageCount = 0;
 
@@ -221,6 +326,8 @@ export class VisionBudget {
       maxTotalBytes?: number;
       maxImages?: number;
       modelVision?: boolean;
+      /** Whether the model's provider refuses an image over {@link MAX_IMAGE_SIDE_PIXELS} a side (`llm-proxy.ts`). */
+      refusesLongImages?: boolean;
     },
   ) {
     this.profile = profile;
@@ -228,6 +335,7 @@ export class VisionBudget {
     this.maxTotalBytes = options?.maxTotalBytes ?? MAX_VISION_TOTAL_BYTES;
     this.maxImages = options?.maxImages ?? MAX_VISION_IMAGES;
     this.modelVision = options?.modelVision;
+    this.refusesLongImages = options?.refusesLongImages === true && profile.resizesImages !== true;
   }
 
   /** Evaluate one attachment's bytes, the File `fileId`, against every eligibility and budget rule. */
@@ -257,6 +365,10 @@ export class VisionBudget {
     }
     if (bytes.length > this.maxImageBytes) {
       return { kind: "degraded", reason: "too_large" };
+    }
+    const size = imageSize(bytes, sniffed);
+    if (this.refusesLongImages && isTooLong(size)) {
+      return { kind: "degraded", reason: size === undefined ? "type_mismatch" : "too_long" };
     }
     if (this.imageCount >= this.maxImages || this.totalBytes + bytes.length > this.maxTotalBytes) {
       return { kind: "degraded", reason: "budget_exhausted" };
@@ -314,6 +426,61 @@ export class VisionBudget {
   offerBlind(): VisionOutcome {
     return { kind: "degraded", reason: "model_no_vision" };
   }
+}
+
+// ---------------------------------------------------------------------------
+// The window over a thread's tool images
+// ---------------------------------------------------------------------------
+
+/** All the window reads of an image. */
+interface SizedImage {
+  /** Size of the original raw bytes, as the budget counts it. */
+  readonly byteSize: number;
+}
+
+/**
+ * What a request has room for of the tools' images, beside the `others` it
+ * carries anyway: how many, and how long a side each may have. They never
+ * take a request past {@link MANY_IMAGES}, where an image a person sent could
+ * be the one it is refused for, so beside exactly that many there is room for
+ * none. In a request already past it, each is held to the shorter side.
+ */
+export function roomForToolImages(others: number): { readonly count: number; readonly side: number } {
+  return others <= MANY_IMAGES
+    ? { count: Math.min(MAX_VISION_IMAGES, MANY_IMAGES - others), side: MAX_IMAGE_SIDE_PIXELS }
+    : { count: MAX_VISION_IMAGES, side: MAX_SIDE_PIXELS_AMONG_MANY };
+}
+
+/**
+ * The tool images one request shows, of all in a thread it could show: the
+ * newest, no more than `count` ({@link roomForToolImages}) and within the
+ * bytes a turn's attachments have. `rounds` are the images of each round of
+ * tool results, in the thread's order, without those past a limit of their
+ * own or of no known size: one of them here would take the place of an image
+ * the model can see.
+ *
+ * Older images leave in one go, never one per round: a round that takes them
+ * over a limit keeps only what brings them back to half of each. Each time
+ * one leaves, the request changes there, and a provider's prompt cache is
+ * read only up to the first change, so an agent that takes a screenshot
+ * every round would pay for the thread again on every call. The newest round
+ * has not been seen yet: it loses its own oldest only when it passes a limit
+ * by itself. Read from the thread alone, so a retry and a later turn agree.
+ */
+export function shownToolImages<T extends SizedImage>(rounds: readonly (readonly T[])[], count: number): ReadonlySet<T> {
+  /** Whether `images` stay within `share` of the count and of the total. */
+  const within = (share: number, images: readonly T[]): boolean =>
+    images.length <= share * count && images.reduce((sum, image) => sum + image.byteSize, 0) <= share * MAX_VISION_TOTAL_BYTES;
+  let shown: readonly T[] = [];
+  for (const newest of rounds) {
+    let older = shown;
+    if (!within(1, [...older, ...newest])) {
+      while (older.length > 0 && !within(0.5, [...older, ...newest])) older = older.slice(1);
+    }
+    shown = [...older, ...newest];
+    while (!within(1, shown)) shown = shown.slice(1);
+  }
+  return new Set(shown);
 }
 
 // ---------------------------------------------------------------------------
@@ -427,6 +594,8 @@ function reasonLabel(reason: VisionDegradedReason): string {
     case "too_large":
     case "budget_exhausted":
       return "too large";
+    case "too_long":
+      return `over ${MAX_IMAGE_SIDE_PIXELS} pixels a side`;
     case "unsupported_format":
       return "unsupported format";
     case "type_mismatch":

@@ -12,7 +12,9 @@
  * picture to Cases (with only the evals shown, Add a case offers no way to
  * Needs a look); Runs' Run evals opening the form; Compare opened from
  * the picture and closed; a case's Run just this one starting a run and
- * reading the eval runs again, or saying why it couldn't start. What
+ * reading the eval runs again, or saying why it couldn't start; a run
+ * still going, listed with no tries, read whole for its cases' progress;
+ * eval runs that can't be read said so, with Try again reading them again. What
  * each room draws is pinned by its own tests in
  * `../quality/__tests__/` (the whole tab as a person meets it by
  * `QualityRooms.test.tsx`), the report by
@@ -21,6 +23,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Code } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -32,7 +35,7 @@ import { AgentQualityReportSchema, ScoreListSchema } from "@stigmer/apis/ai/stig
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { emptyReport, flaggedScore } from "../../score/__tests__/quality-fixture";
-import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
+import { agentEvalRunWith, asListed } from "../../eval-run/__tests__/eval-fixture.agent";
 import { AgentQualityTab, QualityRoomsView } from "../AgentQualityTab";
 import type { MakeTestDialogProps } from "../quality/MakeTestDialog";
 
@@ -250,6 +253,39 @@ describe("AgentQualityTab's moves between rooms", () => {
     const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
     render(<AgentQualityTab agent={placed} editable place={{ room: "needs-a-look" }} />, { wrapper: orgWrapper(mock, undefined, true) });
     expect(await screen.findByText(/^fails \d+ of \d+$/)).toBeDefined();
+  });
+
+  it("says the results couldn't be read, never that nothing ran, and reads them again on Try again", async () => {
+    const mock = worldClient();
+    const listed = mock.evalrun.listByAgent.getMockImplementation();
+    mock.evalrun.listByAgent.mockRejectedValue(new StigmerError("unavailable", "the server is unavailable", Code.Unavailable));
+    const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
+    render(<AgentQualityTab agent={placed} editable />, { wrapper: orgWrapper(mock, undefined, true) });
+    expect(await screen.findByText("The results couldn\u2019t be read just now.")).toBeDefined();
+    expect(screen.queryByText(/^Not run/)).toBeNull();
+    if (listed !== undefined) mock.evalrun.listByAgent.mockImplementation(listed);
+    const asked = mock.evalrun.listByAgent.mock.calls.length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]!);
+    await waitFor(() => expect(mock.evalrun.listByAgent.mock.calls.length).toBeGreaterThan(asked));
+  });
+
+  it("reads a run still going whole, since its list entry holds no tries, and says each case's progress", async () => {
+    const mock = worldClient({ cases: ["late-invoice", "two-currencies"] });
+    const whole = agentEvalRunWith([], {
+      id: "evr_9",
+      version: V2,
+      phase: EvalRunPhase.running,
+      evals: [{ slug: "triage", cases: [{ name: "late-invoice", score: 1 }, { name: "two-currencies", score: 1 }] }],
+    });
+    const going = whole.status?.evals[0]?.cases.find((test) => test.caseName === "two-currencies")?.targets[0]?.withPlugin?.tries[0];
+    if (going === undefined) throw new Error("the fixture lost its try");
+    going.state = EvalRunTryState.running;
+    mock.evalrun.listByAgent.mockResolvedValue({ entries: [asListed(whole)], nextPageToken: "" });
+    mock.evalrun.get.mockResolvedValue(whole);
+    const placed = create(AgentSchema, { metadata: { id: "agt_1", org: ACME_ID, slug: "triage", name: "triage" }, status: { versionHash: V2 } });
+    render(<AgentQualityTab agent={placed} editable place={{ room: "cases" }} />, { wrapper: orgWrapper(mock, undefined, true) });
+    expect(await screen.findByText("Running, 1 of 2 tries done")).toBeDefined();
+    expect(mock.evalrun.get).toHaveBeenCalledWith("evr_9");
   });
 
   it("says a case made from an answer can't run now, and nothing of one no longer among the cases", async () => {

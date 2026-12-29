@@ -5,7 +5,9 @@
  * rate (stigmer#2548), a prefixed name priced by the row it names
  * (`catalog-name.ts`), the pricing table's failure caching, the lookup
  * following the table past a failed first fetch, one turn's rates by model,
- * held for the turn (stigmer#1121), and how the table parses a step.
+ * held for the turn (stigmer#1121), a model named by its provider's id
+ * priced by its row (the name `getDefaultModel` gives a run that names no
+ * model), and how the table parses a step.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeTurnCost, getModelPricing } from "../model-pricing.js";
@@ -257,6 +259,80 @@ describe("turnPricing: one turn's rates, by model (#1121)", () => {
     const next = pricer.turnPricing("parent-model");
     expect([running(), running("helper-model")].map((rates) => rates.inputPricePerMillion)).toEqual([1, 10]);
     expect([next(), next("helper-model")].map((rates) => rates.inputPricePerMillion)).toEqual([2, 20]);
+  });
+});
+
+describe("getModelPricing for a model named by its provider's id", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  const row = (id: string, apiModelId: string | undefined, inputPricePerMillion: number) => ({
+    id,
+    ...(apiModelId === undefined ? {} : { apiModelId }),
+    displayName: id,
+    provider: "anthropic",
+    harness: "stigmer",
+    costTier: "standard",
+    pricing: { inputPricePerMillion, outputPricePerMillion: inputPricePerMillion * 5, cacheWritePricePerMillion: inputPricePerMillion, cacheReadPricePerMillion: 0 },
+  });
+
+  /** A fresh copy of the pricer over `rows`: the module keeps its lookup and its log for the process. */
+  async function pricerOver(...rows: object[]): Promise<typeof import("../model-pricing.js")> {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ models: rows }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    const pricer = await import("../model-pricing.js");
+    await pricer.ensureLoaded();
+    return pricer;
+  }
+
+  it("prices the provider's id at its row's rates, and names no default rate for it", async () => {
+    const pricer = await pricerOver(row("claude-sonnet-4.6", "claude-sonnet-4-6", 3));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const pricing = pricer.getModelPricing("claude-sonnet-4-6");
+    expect(pricing.model).toBe("claude-sonnet-4.6");
+    expect([pricing.inputPricePerMillion, pricing.outputPricePerMillion]).toEqual([3, 15]);
+    expect(pricer.getModelPricing("claude-sonnet-4.6")).toBe(pricing);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("prices a turn on the provider's id, and a call of it that names that id, at the row's rates", async () => {
+    const pricer = await pricerOver(row("claude-sonnet-4.6", "claude-sonnet-4-6", 3));
+    const pricingOf = pricer.turnPricing("claude-sonnet-4-6");
+    expect(pricingOf().inputPricePerMillion).toBe(3);
+    expect(pricingOf("claude-sonnet-4-6").inputPricePerMillion).toBe(3);
+  });
+
+  it("prices a prefixed provider's id by the row it names, and another provider's prefix at the default", async () => {
+    const pricer = await pricerOver(row("claude-sonnet-4.6", "claude-sonnet-4-6", 3));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(pricer.getModelPricing("anthropic:claude-sonnet-4-6").inputPricePerMillion).toBe(3);
+    expect(pricer.getModelPricing("openai:claude-sonnet-4-6").inputPricePerMillion).toBe(DEFAULT_PRICING.inputPricePerMillion);
+  });
+
+  it("keeps an id for its own row when another row's provider id is the same name, in either order", async () => {
+    const alias = row("model-latest", "model-1", 9);
+    const own = row("model-1", undefined, 2);
+    for (const rows of [[alias, own], [own, alias]]) {
+      const pricer = await pricerOver(...rows);
+      expect(pricer.getModelPricing("model-1").inputPricePerMillion).toBe(2);
+      expect(pricer.getModelPricing("model-latest").inputPricePerMillion).toBe(9);
+    }
+  });
+
+  it("prices both ids of a model two engines' sections list at one row's rates", async () => {
+    const pricer = await pricerOver(row("claude-sonnet-4.6", "claude-sonnet-4-6", 3), { ...row("claude-sonnet-4.6", "claude-sonnet-4-6", 4), harness: "claude" });
+    expect(pricer.getModelPricing("claude-sonnet-4-6")).toBe(pricer.getModelPricing("claude-sonnet-4.6"));
+  });
+
+  it("still counts a name no row lists by either id at the default rate", async () => {
+    const pricer = await pricerOver(row("claude-sonnet-4.6", "claude-sonnet-4-6", 3));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(pricer.getModelPricing("claude-sonnet-4-6-20260101").inputPricePerMillion).toBe(DEFAULT_PRICING.inputPricePerMillion);
   });
 });
 

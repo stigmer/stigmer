@@ -928,6 +928,18 @@ OrganizationStatus is an organization's server-owned state.
   type={{
     audit: { type: "ApiResourceAudit", description: "Audit information tracking creation and modification.", typeDescriptionLink: "/docs/sdk/resources/commons#apiresourceaudit" },
     embeddingVaultAttachers: { type: "Record<string, string>", description: "Who attached each of the embedding settings' vaults, by vault id: the account whose permission to use the vault each app user's run checks." },
+    parent: { type: "OrganizationParent", description: "The organization this one is a child of, named as people read it; empty for an organization that has no parent.", typeDescriptionLink: "#organizationparent" },
+  }}
+/>
+
+### OrganizationParent
+
+The parent of a child organization: its slug and its name.
+
+<TypeTable
+  type={{
+    slug: { type: "string", description: "The parent's slug, the name people type in URLs and --org." },
+    name: { type: "string", description: "The parent's human-readable name." },
   }}
 />
 

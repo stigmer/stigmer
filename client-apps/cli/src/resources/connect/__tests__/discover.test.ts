@@ -44,7 +44,7 @@ describe("localDiscover (stdio subprocess)", () => {
     const tools = await localDiscover(stdioSpec(FIXTURE), {}, 10_000);
 
     expect(tools.map((t) => t.name)).toEqual(["echo", "noop"]);
-    expect(tools[0].description).toContain("token=unset");
+    expect(tools[0]!.description).toContain("token=unset");
     expect(tools.map((t) => t.destructive)).toEqual([false, true]);
   }, 15_000);
 
@@ -53,7 +53,7 @@ describe("localDiscover (stdio subprocess)", () => {
     process.env = { ...original, FIXTURE_TOKEN: "secret-123" };
     try {
       const tools = await localDiscover(stdioSpec(FIXTURE), {}, 10_000);
-      expect(tools[0].description).toContain("token=secret-123");
+      expect(tools[0]!.description).toContain("token=secret-123");
     } finally {
       process.env = original;
     }
@@ -75,8 +75,8 @@ describe("localDiscover (${VAR} argument expansion — issue #141)", () => {
     const tools = await localDiscover(stdioSpecWithPlaceholderArg(FIXTURE), {}, 10_000);
     // The fixture echoes the argv it actually received; the resolved value must
     // reach the subprocess, never the literal placeholder.
-    expect(tools[0].description).toContain('args=["/tmp/from-shell"]');
-    expect(tools[0].description).not.toContain("${ALLOWED_DIR}");
+    expect(tools[0]!.description).toContain('args=["/tmp/from-shell"]');
+    expect(tools[0]!.description).not.toContain("${ALLOWED_DIR}");
   }, 15_000);
 
   it("falls back to the plugin's declared default when the shell has none", async () => {
@@ -87,7 +87,7 @@ describe("localDiscover (${VAR} argument expansion — issue #141)", () => {
       { ALLOWED_DIR: create(EnvVarDeclarationSchema, { value: "/srv/default" }) },
       10_000,
     );
-    expect(tools[0].description).toContain('args=["/srv/default"]');
+    expect(tools[0]!.description).toContain('args=["/srv/default"]');
   }, 15_000);
 
   it("rejects with a placeholder error before spawning when the declared var is unset", async () => {

@@ -1,14 +1,14 @@
-// Declarative mirror of api_resource_kind.proto `kind_meta` for CLI-relevant
-// kinds.
-//
-// A hand-kept table: the CLI reads its kinds from here, and every row is
-// copied verbatim from the proto. protobuf-es does surface the `kind_meta`
-// enum-value option at runtime (`getOption(value, kind_meta)`, the server
-// reads it that way), so the table could be derived; until it is, the parity
-// test (registry/__tests__/kind-meta-parity.test.ts) holds every row to the
-// contract, so a row cannot drift from it unnoticed.
+// The CLI's kind metadata is read from the contract's kind_meta enum-value
+// option. The CLI chooses which kinds it understands; the contract owns
+// their canonical names, display names and ID prefixes. The parity tests
+// pin both the fields and the exact membership of the table.
 
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { getOption, hasOption } from "@bufbuild/protobuf";
+import {
+  ApiResourceKind,
+  ApiResourceKindSchema,
+  kind_meta,
+} from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 export interface KindMeta {
   /** Proto kind_meta.name — also the YAML `kind` value (e.g. "ChannelApp"). */
@@ -19,90 +19,11 @@ export interface KindMeta {
   readonly idPrefix: string;
 }
 
-export const KIND_META: ReadonlyMap<ApiResourceKind, KindMeta> = new Map([
-  [
-    ApiResourceKind.organization,
-    { name: "Organization", displayName: "Organization", idPrefix: "org" },
-  ],
-  [
-    ApiResourceKind.agent,
-    { name: "Agent", displayName: "Agent", idPrefix: "agt" },
-  ],
-  [
-    ApiResourceKind.skill,
-    { name: "Skill", displayName: "Skill", idPrefix: "skl" },
-  ],
-  [
-    ApiResourceKind.plugin,
-    { name: "Plugin", displayName: "Plugin", idPrefix: "plg" },
-  ],
-  [
-    ApiResourceKind.api_key,
-    { name: "ApiKey", displayName: "API Key", idPrefix: "key" },
-  ],
-  [
-    ApiResourceKind.federation_issuer,
-    { name: "FederationIssuer", displayName: "Federation Issuer", idPrefix: "fis" },
-  ],
-  [
-    ApiResourceKind.oauth_app,
-    { name: "OAuthApp", displayName: "OAuth App", idPrefix: "oapp" },
-  ],
-  [
-    ApiResourceKind.vault,
-    { name: "Vault", displayName: "Vault", idPrefix: "vlt" },
-  ],
-  [
-    ApiResourceKind.channel,
-    { name: "Channel", displayName: "Channel", idPrefix: "chn" },
-  ],
-  [
-    ApiResourceKind.channel_app,
-    { name: "ChannelApp", displayName: "Channel App", idPrefix: "chapp" },
-  ],
-  [
-    ApiResourceKind.routine,
-    { name: "Routine", displayName: "Routine", idPrefix: "rtn" },
-  ],
-  [
-    ApiResourceKind.environment,
-    { name: "Environment", displayName: "Environment", idPrefix: "env" },
-  ],
-  [
-    ApiResourceKind.session,
-    { name: "Session", displayName: "Session", idPrefix: "ses" },
-  ],
-  [
-    ApiResourceKind.file,
-    { name: "File", displayName: "File", idPrefix: "file" },
-  ],
-  [
-    ApiResourceKind.run,
-    { name: "Run", displayName: "Run", idPrefix: "run" },
-  ],
-  [
-    ApiResourceKind.score,
-    { name: "Score", displayName: "Score", idPrefix: "scr" },
-  ],
-  [
-    ApiResourceKind.scoring_rule,
-    { name: "ScoringRule", displayName: "Scoring Rule", idPrefix: "srl" },
-  ],
-  [
-    ApiResourceKind.eval,
-    { name: "Eval", displayName: "Eval", idPrefix: "evs" },
-  ],
-  [
-    ApiResourceKind.eval_run,
-    { name: "EvalRun", displayName: "Eval Run", idPrefix: "evr" },
-  ],
-]);
-
 // Kinds that are user-facing in the CLI and therefore registered as addressable
 // types. Note: run is
 // intentionally excluded — it is driven through its dedicated
 // RunQueryController RPCs as a command special-case, not the generic
-// verb dispatch, even though it carries kind metadata above and a verb-support
+// verb dispatch, even though it carries kind metadata below and a verb-support
 // entry below.
 export const CLI_RELEVANT_KINDS: readonly ApiResourceKind[] = [
   ApiResourceKind.organization,
@@ -124,3 +45,26 @@ export const CLI_RELEVANT_KINDS: readonly ApiResourceKind[] = [
   ApiResourceKind.eval,
   ApiResourceKind.eval_run,
 ];
+
+/** Read the canonical fields, failing if a CLI kind has no contract metadata. */
+function readKindMeta(kind: ApiResourceKind): KindMeta {
+  const value = ApiResourceKindSchema.values.find(
+    (entry) => entry.number === kind,
+  );
+  if (value === undefined || !hasOption(value, kind_meta)) {
+    throw new Error(`kind_meta extension not found for kind: ${kind}`);
+  }
+  const meta = getOption(value, kind_meta);
+  return {
+    name: meta.name,
+    displayName: meta.displayName,
+    idPrefix: meta.idPrefix,
+  };
+}
+
+export const KIND_META: ReadonlyMap<ApiResourceKind, KindMeta> = new Map(
+  [...CLI_RELEVANT_KINDS, ApiResourceKind.run].map((kind) => [
+    kind,
+    readKindMeta(kind),
+  ]),
+);

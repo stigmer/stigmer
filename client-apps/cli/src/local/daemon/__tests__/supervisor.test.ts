@@ -84,7 +84,7 @@ class FakeHost implements ProcessHost {
   /** The most-recently-spawned child for a component command. */
   latest(command: string): FakeChild {
     const matches = this.children.filter((c) => c.request.command === command);
-    return matches[matches.length - 1];
+    return matches[matches.length - 1]!;
   }
 
   countOf(command: string): number {
@@ -146,8 +146,8 @@ describe("startAll", () => {
     const result = await sup.startAll();
 
     expect(result.ok).toBe(true);
-    expect(hs.components["stigmer-server"].state).toBe("running");
-    expect(hs.components.runner.state).toBe("running");
+    expect(hs.components["stigmer-server"]!.state).toBe("running");
+    expect(hs.components.runner!.state).toBe("running");
     expect(readPidFile(join(dir, "stigmer-server.pid"))).toBe(host.latest("stigmer-server").handle.pid);
     expect(readPidFile(join(dir, "runner.pid"))).toBe(host.latest("runner").handle.pid);
   });
@@ -158,9 +158,9 @@ describe("startAll", () => {
 
     expect(result.ok).toBe(false);
     expect(result.failedCritical).toBe("stigmer-server");
-    expect(hs.components["stigmer-server"].state).toBe("failed");
+    expect(hs.components["stigmer-server"]!.state).toBe("failed");
     // The runner is registered up front but never started after the abort.
-    expect(hs.components.runner.state).toBe("stopped");
+    expect(hs.components.runner!.state).toBe("stopped");
   });
 
   // stigmer#1845: the record says why, in the child's own words, so `up` and
@@ -191,8 +191,8 @@ describe("startAll", () => {
     host.latest("stigmer-server").stderr = ["waiting for the database…"];
     await started;
 
-    expect(hs.components["stigmer-server"].last_error).toBe("did not become ready");
-    expect(hs.components["stigmer-server"].last_output).toEqual(["waiting for the database…"]);
+    expect(hs.components["stigmer-server"]!.last_error).toBe("did not become ready");
+    expect(hs.components["stigmer-server"]!.last_output).toEqual(["waiting for the database…"]);
   });
 
   it("records no output for a component that could not be spawned", async () => {
@@ -205,8 +205,8 @@ describe("startAll", () => {
     const { sup, hs } = makeSupervisor([broken]);
     await sup.startAll();
 
-    expect(hs.components["stigmer-server"].last_error).toBe("server entry not found");
-    expect(hs.components["stigmer-server"].last_output).toBeUndefined();
+    expect(hs.components["stigmer-server"]!.last_error).toBe("server entry not found");
+    expect(hs.components["stigmer-server"]!.last_output).toBeUndefined();
   });
 });
 
@@ -242,12 +242,12 @@ describe("startAll, a gated runner", () => {
     await vi.waitFor(() => expect(host.countOf("runner")).toBe(1));
     host.latest("runner").triggerReady();
     expect(await started).toEqual({ ok: true });
-    expect(hs.components.runner.ready).toBe(true);
+    expect(hs.components.runner!.ready).toBe(true);
 
     // A gate that took the exit slot would leave this stop waiting forever.
     await sup.shutdown();
     expect(host.latest("runner").signals).toEqual(["SIGTERM"]);
-    expect(hs.components.runner.state).toBe("stopped");
+    expect(hs.components.runner!.state).toBe("stopped");
   });
 });
 
@@ -281,8 +281,8 @@ describe("startAll, stopped while starting", () => {
     expect(result).toEqual({ ok: false, stopped: true });
     expect(host.latest("stigmer-server").signals).toEqual(["SIGTERM"]);
     expect(host.countOf("runner")).toBe(0);
-    expect(hs.components["stigmer-server"].state).toBe("stopped");
-    expect(hs.components["stigmer-server"].last_error).toBeUndefined();
+    expect(hs.components["stigmer-server"]!.state).toBe("stopped");
+    expect(hs.components["stigmer-server"]!.last_error).toBeUndefined();
     expect(readPidFile(join(dir, "stigmer-server.pid"))).toBeNull();
   });
 
@@ -310,7 +310,7 @@ describe("startAll, stopped while starting", () => {
     expect(await sup.startAll(stop.signal)).toEqual({ ok: false, stopped: true });
     expect(host.latest("stigmer-server").signals).toEqual(["SIGTERM"]);
     expect(host.countOf("runner")).toBe(0);
-    expect(hs.components["stigmer-server"].state).toBe("stopped");
+    expect(hs.components["stigmer-server"]!.state).toBe("stopped");
   });
 
   it("stops a gated child when the stop arrives during its own spawn", async () => {
@@ -335,7 +335,7 @@ describe("startAll, stopped while starting", () => {
 
     expect(await sup.startAll(AbortSignal.abort())).toEqual({ ok: false, stopped: true });
     expect(host.children).toEqual([]);
-    expect(hs.components["stigmer-server"].state).toBe("stopped");
+    expect(hs.components["stigmer-server"]!.state).toBe("stopped");
   });
 });
 
@@ -343,9 +343,9 @@ describe("readiness marker", () => {
   it("flips ready false -> true when the child announces it", async () => {
     const { sup, host, hs } = makeSupervisor([spec("runner", { marker: "ready" })]);
     await sup.startAll();
-    expect(hs.components.runner.ready).toBe(false);
+    expect(hs.components.runner!.ready).toBe(false);
     host.latest("runner").triggerReady();
-    expect(hs.components.runner.ready).toBe(true);
+    expect(hs.components.runner!.ready).toBe(true);
   });
 });
 
@@ -356,9 +356,9 @@ describe("settleCheck", () => {
     host.latest("runner").stderr = ["Error: Cannot find module 'x'"];
     host.latest("runner").triggerExit({ code: 1, signal: null });
     sup.settleCheck();
-    expect(hs.components.runner.state).toBe("failed");
-    expect(hs.components.runner.last_error).toBe("crashed during startup (exited with code 1)");
-    expect(hs.components.runner.last_output).toEqual(["Error: Cannot find module 'x'"]);
+    expect(hs.components.runner!.state).toBe("failed");
+    expect(hs.components.runner!.last_error).toBe("crashed during startup (exited with code 1)");
+    expect(hs.components.runner!.last_output).toEqual(["Error: Cannot find module 'x'"]);
   });
 });
 
@@ -371,10 +371,10 @@ describe("restart policy", () => {
     host.latest("runner").triggerExit();
     await sup.tick();
 
-    expect(hs.components.runner.restart_count).toBe(1);
-    expect(hs.components.runner.state).toBe("running");
+    expect(hs.components.runner!.restart_count).toBe(1);
+    expect(hs.components.runner!.state).toBe("running");
     // A fresh start clears the last failure's record.
-    expect(hs.components.runner.last_output).toBeUndefined();
+    expect(hs.components.runner!.last_output).toBeUndefined();
     expect(host.countOf("runner")).toBe(2);
   });
 
@@ -386,9 +386,9 @@ describe("restart policy", () => {
     host.latest("runner").triggerExit({ code: null, signal: "SIGABRT" });
     await sup.tick();
 
-    expect(hs.components.runner.state).toBe("failed");
-    expect(hs.components.runner.last_error).toMatch(/^crashed immediately after start \(was stopped by SIGABRT\)/);
-    expect(hs.components.runner.last_output).toEqual(["fatal: bad config"]);
+    expect(hs.components.runner!.state).toBe("failed");
+    expect(hs.components.runner!.last_error).toMatch(/^crashed immediately after start \(was stopped by SIGABRT\)/);
+    expect(hs.components.runner!.last_output).toEqual(["fatal: bad config"]);
     expect(host.countOf("runner")).toBe(1); // not respawned
   });
 
@@ -409,23 +409,23 @@ describe("restart policy", () => {
     host.latest("runner").triggerExit();
     await sup.tick();
 
-    expect(hs.components.runner.state).toBe("failed");
-    expect(hs.components.runner.last_error).toBe("runner entry not found");
-    expect(hs.components.runner.last_output).toBeUndefined();
+    expect(hs.components.runner!.state).toBe("failed");
+    expect(hs.components.runner!.last_error).toBe("runner entry not found");
+    expect(hs.components.runner!.last_output).toBeUndefined();
   });
 
   it("stops retrying after the max-restart ceiling", async () => {
     const { sup, host, clock, hs } = makeSupervisor([spec("runner")]);
     await sup.startAll();
-    hs.components.runner.restart_count = MAX_RESTARTS;
+    hs.components.runner!.restart_count = MAX_RESTARTS;
     clock.t += 10_000;
     host.latest("runner").stderr = ["out of memory"];
     host.latest("runner").triggerExit();
     await sup.tick();
 
-    expect(hs.components.runner.state).toBe("failed");
-    expect(hs.components.runner.last_error).toMatch(/max restarts/);
-    expect(hs.components.runner.last_output).toEqual(["out of memory"]);
+    expect(hs.components.runner!.state).toBe("failed");
+    expect(hs.components.runner!.last_error).toMatch(/max restarts/);
+    expect(hs.components.runner!.last_output).toEqual(["out of memory"]);
     expect(host.countOf("runner")).toBe(1);
   });
 });
@@ -441,15 +441,15 @@ describe("server health probe", () => {
 
     await sup.tick(); // 1 unhealthy
     await sup.tick(); // 2 unhealthy
-    expect(hs.components["stigmer-server"].state).toBe("unhealthy");
+    expect(hs.components["stigmer-server"]!.state).toBe("unhealthy");
     await sup.tick(); // 3 -> kill + restart
 
-    expect(hs.components["stigmer-server"].restart_count).toBe(1);
+    expect(hs.components["stigmer-server"]!.restart_count).toBe(1);
     expect(host.countOf("stigmer-server")).toBe(2);
 
     healthy = true;
     await sup.tick();
-    expect(hs.components["stigmer-server"].state).toBe("running");
+    expect(hs.components["stigmer-server"]!.state).toBe("running");
   });
 
   it("clears the recorded error and output when an unhealthy server answers again", async () => {
@@ -460,14 +460,14 @@ describe("server health probe", () => {
     await sup.startAll();
     clock.t += 10_000;
     await sup.tick();
-    hs.components["stigmer-server"].last_output = ["stale"];
+    hs.components["stigmer-server"]!.last_output = ["stale"];
 
     healthy = true;
     await sup.tick();
 
-    expect(hs.components["stigmer-server"].state).toBe("running");
-    expect(hs.components["stigmer-server"].last_error).toBeUndefined();
-    expect(hs.components["stigmer-server"].last_output).toBeUndefined();
+    expect(hs.components["stigmer-server"]!.state).toBe("running");
+    expect(hs.components["stigmer-server"]!.last_error).toBeUndefined();
+    expect(hs.components["stigmer-server"]!.last_output).toBeUndefined();
   });
 });
 
@@ -478,8 +478,8 @@ describe("shutdown", () => {
     await sup.shutdown();
 
     expect(host.killOrder).toEqual(["runner", "stigmer-server"]);
-    expect(hs.components.runner.state).toBe("stopped");
-    expect(hs.components["stigmer-server"].state).toBe("stopped");
+    expect(hs.components.runner!.state).toBe("stopped");
+    expect(hs.components["stigmer-server"]!.state).toBe("stopped");
     expect(readPidFile(join(dir, "runner.pid"))).toBeNull();
     expect(readPidFile(join(dir, "stigmer-server.pid"))).toBeNull();
   });
@@ -500,7 +500,7 @@ describe("shutdown", () => {
     await sup.shutdown();
 
     expect(host.latest("stigmer-server").signals).toEqual(["SIGTERM"]);
-    expect(hs.components["stigmer-server"].state).toBe("failed");
+    expect(hs.components["stigmer-server"]!.state).toBe("failed");
     expect(readPidFile(join(dir, "stigmer-server.pid"))).toBeNull();
   });
 });

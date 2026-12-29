@@ -218,6 +218,19 @@ describe("ChannelAppDetailPanel — WhatsApp branch", () => {
     expect(screen.getByText(/messages/)).toBeTruthy();
   });
 
+  it("names the place in Meta's dashboard where the webhook form is", () => {
+    render(
+      <Providers client={createMockStigmer()}>
+        <ChannelAppDetailPanel channelApp={makeWhatsAppApp()} />
+      </Providers>,
+    );
+
+    expect(
+      screen.getByText("Use cases → Customize → Production setup → Configure Webhooks"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/WhatsApp → Configuration/)).toBeNull();
+  });
+
   it("explains the token's one-time visibility when there is no handoff", () => {
     render(
       <Providers client={createMockStigmer()}>

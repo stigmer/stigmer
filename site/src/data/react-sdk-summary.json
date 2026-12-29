@@ -263,7 +263,7 @@
       "slug": "organization",
       "title": "Organization",
       "description": "Hooks and components for organization creation and management.",
-      "hooks": 15,
+      "hooks": 16,
       "components": 9
     },
     {

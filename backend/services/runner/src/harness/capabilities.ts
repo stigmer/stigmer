@@ -49,7 +49,7 @@
  * | `subAgents`       | yes (compiled sub-graphs)   | yes (`AgentDefinition`, in the foreground, one level); a sub-agent's gated call cannot wait, so it is refused; none of the Stigmer harness's built-in helpers, which no benchmark cell needed (#2589) |
  * | tool restriction  | yes (tool list)             | yes (`tools` is the session's pool; each definition's `tools`, `disallowedTools`; the gate per caller) |
  * | `runsHooks`       | yes (in the approval gate)  | yes (in the gate, the Stigmer harness's order; an ask that rewrites the call is refused) |
- * | `visionProfile`   | PNG, JPEG, WebP, GIF        | PNG, JPEG, WebP, GIF (the Stigmer harness's: the same Messages API) |
+ * | `visionProfile`   | PNG, JPEG, WebP, GIF, each sent as it is | the same types (the same Messages API), a large one made smaller by the engine itself |
  * | `fileReview`      | `stigmer`, no excludes      | `claude`, no excludes (its state is outside the workspace) |
  * | `boundaryRewritesRow` | none                    | a call until its gate lets it run, but a helper's start (the gate decides after the call streams) |
  * | sub-agent progress | streamed (sub-graph events) | streamed (`forwardSubagentText`)            |
@@ -129,7 +129,7 @@ export interface HarnessCapabilities {
    * is fetched: a hook that silently does not run is a policy that vanished.
    */
   readonly runsHooks: boolean;
-  /** Which image types the engine can display inline; the runtime degrades the rest before the turn. */
+  /** Which images the engine can display inline; the runtime degrades the rest before the turn. */
   readonly visionProfile: VisionProfile;
   /** How the harness's captured file changes are identified and what its own repo writes are excluded from a diff. */
   readonly fileReview: FileReviewIdentity;

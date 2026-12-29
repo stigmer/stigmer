@@ -40,6 +40,13 @@
  *     all being deleted may be; its purge waits for theirs (deletion.ts
  *     says how the two checks and the create's re-read close the race).
  *
+ *   - The parent's names on read (get and listMine): a child's people may
+ *     read their own organization but not its parent, so a child's
+ *     `status.parent` carries the parent's slug and name, filled from the
+ *     parent's row on every read and never stored (`withParentNames`).
+ *     Create clears a requested status and update keeps the stored one,
+ *     so a caller can never write it.
+ *
  * A child being deleted (lifecycle.ts) is no longer a child for any lane:
  * the composition's lookups, the external-id lookup and the child list
  * leave it out. The one read that names such children is
@@ -64,7 +71,11 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { OwnerAttributionType } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/authorization_config_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import {
+  OrganizationParentSchema,
+  OrganizationSchema,
+  OrganizationStatusSchema,
+} from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import { OrganizationSpecSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/spec_pb";
 
 import type { Logger } from "../../boot/logger.js";
@@ -159,6 +170,36 @@ export async function loadOrganization(
     }
     throw error;
   }
+}
+
+/**
+ * Fills each child's `status.parent` with its parent's slug and name, one
+ * read per distinct parent, and returns the same organizations. A root is
+ * left as it is; a parent whose row is gone leaves the field unset. The
+ * organizations are the caller's own decoded copies, never a stored row.
+ */
+export async function withParentNames<T extends Organization>(
+  store: Pick<Store, "getResource">,
+  organizations: ReadonlyArray<T>,
+): Promise<ReadonlyArray<T>> {
+  const parents = new Map<string, Organization | undefined>();
+  for (const organization of organizations) {
+    const parentId = parentOrgOf(organization);
+    if (parentId !== "" && !parents.has(parentId)) {
+      parents.set(parentId, await loadOrganization(store, parentId));
+    }
+  }
+  for (const organization of organizations) {
+    const parent = parents.get(parentOrgOf(organization));
+    if (parent === undefined) {
+      continue;
+    }
+    (organization.status ??= create(OrganizationStatusSchema)).parent = create(
+      OrganizationParentSchema,
+      { slug: parent.metadata?.slug ?? "", name: parent.metadata?.name ?? "" },
+    );
+  }
+  return organizations;
 }
 
 /**

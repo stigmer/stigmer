@@ -3,7 +3,7 @@
     "cursor-plugins": {
       "repo": "cursor/plugins",
       "marketplace": ".cursor-plugin/marketplace.json",
-      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      "commit": "515153c48278e228906827ef27ff4b20584603b8"
     },
     "claude-code-plugins": {
       "repo": "anthropics/claude-code",
@@ -25,6 +25,13 @@
       "digest": "39d2f74644183eb47f0ba209726039e7baaa83f04e160e78cb1f833f949900cc"
     },
     {
+      "name": "3dstudio",
+      "source": "cursor-plugins",
+      "path": "third_party/3dstudio",
+      "licence": "LICENSE",
+      "digest": "0a953b23d6415f67a26d63de3d7bd327b36d46ce63afaf68c2766ed67879d63c"
+    },
+    {
       "name": "3gpp-scout",
       "source": "cursor-plugins",
       "path": "third_party/3gpp-scout",
@@ -39,11 +46,25 @@
       "digest": "8765c05b67a5564d8fb5925554b2837b77e46cd704296a25b54c389b6e9a5e1e"
     },
     {
+      "name": "admoji",
+      "source": "cursor-plugins",
+      "path": "third_party/admoji",
+      "licence": "LICENSE",
+      "digest": "1d2e30aa759e768a1509c8cd8155ad76ac4f09d5036e242ee600ed2bed906ec8"
+    },
+    {
       "name": "adplug",
       "source": "cursor-plugins",
       "path": "third_party/adplug",
       "licence": "LICENSE",
       "digest": "eed5fe67a914df733b2e6d81592ae2ef260b191a3880a1c8aef150ba874c52dd"
+    },
+    {
+      "name": "adrenalinelist",
+      "source": "cursor-plugins",
+      "path": "third_party/adrenalinelist",
+      "licence": "LICENSE",
+      "digest": "dbeba33c20c6bcff439d9c1c93eb308dd57a30a6bfd26e09439637f851b2ed89"
     },
     {
       "name": "advisor",
@@ -60,6 +81,13 @@
       "digest": "9954e097bf0520f3652f852d0c28747db2fd3e67664657a12d579723566dcbe4"
     },
     {
+      "name": "agent-compatibility",
+      "source": "cursor-plugins",
+      "path": "agent-compatibility",
+      "licence": "LICENSE",
+      "digest": "5851407bade361d44d43100311b41a86fff5cbe79a1df3aff3a7949c514a1032"
+    },
+    {
       "name": "agentline",
       "source": "cursor-plugins",
       "path": "third_party/agentline",
@@ -72,6 +100,13 @@
       "path": "third_party/agentmash",
       "licence": "LICENSE",
       "digest": "a360ee3db82fb5831171a19002853fde6f1a65482471de3389dd00677a4459ac"
+    },
+    {
+      "name": "agile-growth-labs",
+      "source": "cursor-plugins",
+      "path": "third_party/agile-growth-labs",
+      "licence": "LICENSE",
+      "digest": "ca1651b6e7960d8b4faf7e83a37b2835e85f83d162ee2c2dd24be65afc847ed6"
     },
     {
       "name": "ahrefs",
@@ -102,6 +137,20 @@
       "digest": "4163dc5b4b0948ab3fd6101eb9ce1355a55f5acd53e99d2c5ed0aee5652a7b4f"
     },
     {
+      "name": "alchemy",
+      "source": "cursor-plugins",
+      "path": "third_party/alchemy",
+      "licence": "LICENSE",
+      "digest": "b6e5c38b4777dcafc2bb3d100cbc6cebde07858e55f55a95dfcd97510644478f"
+    },
+    {
+      "name": "alfredcamera",
+      "source": "cursor-plugins",
+      "path": "third_party/alfredcamera",
+      "licence": "LICENSE",
+      "digest": "87709710bccd014d355800db0d5772a6a950f338b178b4f0c18884bdd1681ca8"
+    },
+    {
       "name": "ambrook",
       "source": "cursor-plugins",
       "path": "third_party/ambrook",
@@ -123,6 +172,13 @@
       "digest": "fba4e9cd86a72e1d99152d2eb831dc1f4e61438cb788721ddf16b1a242139b1f"
     },
     {
+      "name": "apitally",
+      "source": "cursor-plugins",
+      "path": "third_party/apitally",
+      "licence": "LICENSE",
+      "digest": "078715d2d26cc395f506f15780dcacb54e4eaff3f9d379e32f217a85c3e9c875"
+    },
+    {
       "name": "apogee",
       "source": "cursor-plugins",
       "path": "third_party/apogee",
@@ -130,11 +186,32 @@
       "digest": "a6d9d5b1e92aeff58858d84b03fb218551e4e1dcf4367af27d2aa508cd356e55"
     },
     {
+      "name": "arfiti",
+      "source": "cursor-plugins",
+      "path": "third_party/arfiti",
+      "licence": "LICENSE",
+      "digest": "c3c67e43ebe65ebfbdddf9123cc552c83d28f6954fd0ac08202a253526b6db98"
+    },
+    {
+      "name": "armorial",
+      "source": "cursor-plugins",
+      "path": "third_party/armorial",
+      "licence": "LICENSE",
+      "digest": "39fe5eee3b3eb36b0f2a9991080785883500bb8c00133a53632ec6915945c798"
+    },
+    {
       "name": "artificial-analysis",
       "source": "cursor-plugins",
       "path": "third_party/artificial-analysis",
       "licence": "LICENSE",
       "digest": "6aff23e312b574051b639dd53c6a60426852d1d49bb44c40a6369a77cf2a744a"
+    },
+    {
+      "name": "artisthub24",
+      "source": "cursor-plugins",
+      "path": "third_party/artisthub24",
+      "licence": "LICENSE",
+      "digest": "2fd94362659cdc6eca85e9306100c9aa8561d9b2916e76528abab723642f6efb"
     },
     {
       "name": "ashby",
@@ -165,11 +242,32 @@
       "digest": "27ca652e9434655c397962e03e5365c6c509d3e93b748a3bc05ac028dd712f5d"
     },
     {
+      "name": "assignpoint",
+      "source": "cursor-plugins",
+      "path": "third_party/assignpoint",
+      "licence": "LICENSE",
+      "digest": "72dcae57d017444457e79b7f16ebcb264213eaab4d6fd57536f33c1d78eed175"
+    },
+    {
+      "name": "astorie",
+      "source": "cursor-plugins",
+      "path": "third_party/astorie",
+      "licence": "LICENSE",
+      "digest": "58a65cd1f0bea8962479d0e3c55a847081ab0f7c5f21008d9c7568393a3cd7da"
+    },
+    {
       "name": "attio",
       "source": "cursor-plugins",
       "path": "third_party/attio",
       "licence": "LICENSE",
       "digest": "cafb5fac3cb7a56b456f84c21761ca9d362176d7aad1df5508a8a253a669e4af"
+    },
+    {
+      "name": "auction-scout",
+      "source": "cursor-plugins",
+      "path": "third_party/auction-scout",
+      "licence": "LICENSE",
+      "digest": "77c99f185c61b4a069ef51693c1bcf3a3009b2450edd2b269b663a6065598800"
     },
     {
       "name": "axiom",
@@ -179,6 +277,13 @@
       "digest": "35da0fb22f5a9cfe63cdc4685bf5784763e12916844403f41a51707375fce7d8"
     },
     {
+      "name": "badonion",
+      "source": "cursor-plugins",
+      "path": "third_party/badonion",
+      "licence": "LICENSE",
+      "digest": "1f288e84e3f8730f737bffcdcc7d8e117b4ac689fde6d792a52d0b1f444dfd3c"
+    },
+    {
       "name": "beacons",
       "source": "cursor-plugins",
       "path": "third_party/beacons",
@@ -186,11 +291,32 @@
       "digest": "12a31273f948d6c3703a09b375c4f7c8cda5c81be007b27878705323601a88ff"
     },
     {
+      "name": "beagle-401k",
+      "source": "cursor-plugins",
+      "path": "third_party/beagle-401k",
+      "licence": "LICENSE",
+      "digest": "af1f8a566564cf5945b4e1c0a42c00bb44487286e1cf1138dcfabf02859e41b4"
+    },
+    {
       "name": "beehiiv",
       "source": "cursor-plugins",
       "path": "third_party/beehiiv",
       "licence": "LICENSE",
       "digest": "ee4f8a59564bbcc6148960ddfdc0a5bef7c445930f9ce812baff2001745f0557"
+    },
+    {
+      "name": "befit",
+      "source": "cursor-plugins",
+      "path": "third_party/befit",
+      "licence": "LICENSE",
+      "digest": "e22eb730d02d07bd23224e77b68d644c8397a1f04042fbc980021477c6a64e9c"
+    },
+    {
+      "name": "bigcommerce",
+      "source": "cursor-plugins",
+      "path": "third_party/bigcommerce",
+      "licence": "LICENSE",
+      "digest": "22c6fc0778788ea2c30ad2228b8289abca5fa1890f6d92c8cb5069840f5ed451"
     },
     {
       "name": "bilance",
@@ -207,6 +333,27 @@
       "digest": "153f8a256991b979235cbcd50e16a678ac6900230b0fdb76f0adf66b3859eccb"
     },
     {
+      "name": "bitget",
+      "source": "cursor-plugins",
+      "path": "third_party/bitget",
+      "licence": "LICENSE",
+      "digest": "625e0f365ce991c1e80b53484ccc0c4d53523f55c4b433d0b8593f3fa274fc77"
+    },
+    {
+      "name": "bitly",
+      "source": "cursor-plugins",
+      "path": "third_party/bitly",
+      "licence": "LICENSE",
+      "digest": "afce01389408247db20dbcd8546a23cdd3989ec171013d11a180963df4f945a5"
+    },
+    {
+      "name": "blogr",
+      "source": "cursor-plugins",
+      "path": "third_party/blogr",
+      "licence": "LICENSE",
+      "digest": "7f49577600a5d875c8bca6ab6f1eceb93b022c438536de00f61312831e04b98d"
+    },
+    {
       "name": "blotato",
       "source": "cursor-plugins",
       "path": "third_party/blotato",
@@ -214,11 +361,32 @@
       "digest": "0174a0fadade7e1eaa9521c44700452dd6fcb47b0756be70f040ad2f3b26e82c"
     },
     {
+      "name": "blueprint-by-sourcy",
+      "source": "cursor-plugins",
+      "path": "third_party/blueprint-by-sourcy",
+      "licence": "LICENSE",
+      "digest": "d66d159ed12ee42cd44319346d3645611ad1d3c7fd9af4f21be711f7307bfbc7"
+    },
+    {
       "name": "boltz-api-cli",
       "source": "codex-plugins",
       "path": "plugins/boltz-api-cli",
       "licence": "LICENSE",
       "digest": "d5bd0a20e813e81cc592e4abebf3bc60ed0af7b0d47d69cbd4ac2d4e527563c7"
+    },
+    {
+      "name": "boom-pay",
+      "source": "cursor-plugins",
+      "path": "third_party/boom-pay",
+      "licence": "LICENSE",
+      "digest": "f243336e2aadd7a6cc8ece2015e777bbff2771e953fe1791c882753aa68639b8"
+    },
+    {
+      "name": "bots-incorporated",
+      "source": "cursor-plugins",
+      "path": "third_party/bots-incorporated",
+      "licence": "LICENSE",
+      "digest": "7a736602edb84d388519d61cab1ee11d5618bd7f79810b27d48926a35d580841"
     },
     {
       "name": "brain-memory",
@@ -240,6 +408,13 @@
       "path": "third_party/brex",
       "licence": "LICENSE",
       "digest": "ea4e57fb32645085ad40d32666dfbe29b474b18a61db635134bfcee5b526c39a"
+    },
+    {
+      "name": "brightturn",
+      "source": "cursor-plugins",
+      "path": "third_party/brightturn",
+      "licence": "LICENSE",
+      "digest": "6a4642ac3ddd6e38c3c73ab488df452859f45e8809a8386b86c2fbbac8a85e96"
     },
     {
       "name": "buffer",
@@ -291,11 +466,46 @@
       "digest": "4869f3b98aeb25083e8e57448ae31ee1cd5190c56babde8504ff34dbbc982a8f"
     },
     {
+      "name": "career-adapter",
+      "source": "cursor-plugins",
+      "path": "third_party/career-adapter",
+      "licence": "LICENSE",
+      "digest": "809b011dc7338bf56fecc12e92151e3dd7528ef66ab8dc7453add714637a9f3c"
+    },
+    {
+      "name": "chartd",
+      "source": "cursor-plugins",
+      "path": "third_party/chartd",
+      "licence": "LICENSE",
+      "digest": "1266772b5b51d3be64fbc4729ebcc979e300a41d9e6a59899d45cf93aaaa45cb"
+    },
+    {
+      "name": "chat613",
+      "source": "cursor-plugins",
+      "path": "third_party/chat613",
+      "licence": "LICENSE",
+      "digest": "fcc9849594cdfc4d79ea35f2125b403204fc39c3a057233c0f5883751f33e76f"
+    },
+    {
+      "name": "cheapestinindia",
+      "source": "cursor-plugins",
+      "path": "third_party/cheapestinindia",
+      "licence": "LICENSE",
+      "digest": "8dd5d6391d8d95a31f2b222e1c71693be72be50a541f0eb741a3f87da8fb5cba"
+    },
+    {
       "name": "checkmyads",
       "source": "cursor-plugins",
       "path": "third_party/checkmyads",
       "licence": "LICENSE",
       "digest": "16a0615aa3a7893b778b10c718c032e65a33370ad02a34d57cd5e4db2aee191b"
+    },
+    {
+      "name": "cinebody",
+      "source": "cursor-plugins",
+      "path": "third_party/cinebody",
+      "licence": "LICENSE",
+      "digest": "58d711874019a5864ad7ab3ce7d6bd3ca307134ef2146cae0479a72f589d20d1"
     },
     {
       "name": "circleback",
@@ -312,6 +522,20 @@
       "digest": "2e435bc855acc3c501dc95e0c64af039103cb06a39f631abfea3e2c0d0cccd8d"
     },
     {
+      "name": "clarifo",
+      "source": "cursor-plugins",
+      "path": "third_party/clarifo",
+      "licence": "LICENSE",
+      "digest": "3f3e89f0017f6eb94c35e09005d4f039864d523dca93fe854b31a5f72a3e753e"
+    },
+    {
+      "name": "clave",
+      "source": "cursor-plugins",
+      "path": "third_party/clave",
+      "licence": "LICENSE",
+      "digest": "4527ecbf8d20fe5d9abeb4b380a4010883a9f7f5aab171b6411b6b3125da82fe"
+    },
+    {
       "name": "clay",
       "source": "cursor-plugins",
       "path": "third_party/clay",
@@ -319,11 +543,32 @@
       "digest": "ed3a327fbe1a5bf3cb41b6e0155ac8e4e1503ef4e9760da225b173fe7fb2cdab"
     },
     {
+      "name": "cleri",
+      "source": "cursor-plugins",
+      "path": "third_party/cleri",
+      "licence": "LICENSE",
+      "digest": "c521d5444dd0a60ab868e768a1112cd9cf3039f9ec794f705f64375339a09622"
+    },
+    {
       "name": "cli-for-agent",
       "source": "cursor-plugins",
       "path": "cli-for-agent",
       "licence": "LICENSE",
       "digest": "89e0b168832920afe0a8202a0312f852ebb02f85b178ee4e58b644c3e1055203"
+    },
+    {
+      "name": "clickmassa",
+      "source": "cursor-plugins",
+      "path": "third_party/clickmassa",
+      "licence": "LICENSE",
+      "digest": "6bea655b71fc9d960ed5130768a993a22c83fdb6b2c10ef9f6c40f6979867689"
+    },
+    {
+      "name": "clipy",
+      "source": "cursor-plugins",
+      "path": "third_party/clipy",
+      "licence": "LICENSE",
+      "digest": "d37a573a41d48c2ad3db4a2c818654f5ae8716d9cc701f63e456fb6b6f5804bc"
     },
     {
       "name": "close",
@@ -354,11 +599,25 @@
       "digest": "05c6b1fc8b4e6440f378e5e4b167f6c301e5b7d423f13d6ed728ddf4bcb3278f"
     },
     {
+      "name": "compabase",
+      "source": "cursor-plugins",
+      "path": "third_party/compabase",
+      "licence": "LICENSE",
+      "digest": "fafe3b9245d681580461e6a48d051d00f2fea1fc3ad543d87d8f0251cf9a8177"
+    },
+    {
       "name": "connecteam",
       "source": "cursor-plugins",
       "path": "third_party/connecteam",
       "licence": "LICENSE",
       "digest": "b7f5c1cde2366336d6beb29ca566e8094e70e26b79200169cd7081d7ccf38100"
+    },
+    {
+      "name": "contentgrove",
+      "source": "cursor-plugins",
+      "path": "third_party/contentgrove",
+      "licence": "LICENSE",
+      "digest": "a73af60e383b5473a7deb6585b03c2faf536ed6539e25c544fb2d51e61426549"
     },
     {
       "name": "contextqa",
@@ -380,6 +639,20 @@
       "path": "third_party/convirza",
       "licence": "LICENSE",
       "digest": "e68a8fea30e379491649f3bf93e9ea72b480d67cc75ea6f01cd3073a37f52414"
+    },
+    {
+      "name": "convoke",
+      "source": "cursor-plugins",
+      "path": "third_party/convoke",
+      "licence": "LICENSE",
+      "digest": "e4409955fc443e26bf5eb9489cd186b9a30edf1a5105b9edd728755a786c7811"
+    },
+    {
+      "name": "covanic",
+      "source": "cursor-plugins",
+      "path": "third_party/covanic",
+      "licence": "LICENSE",
+      "digest": "ce8ceb2a57da5e2cbef3f082945e2f7fa032b32cea98741e3499bd8fdde14483"
     },
     {
       "name": "craft",
@@ -410,6 +683,13 @@
       "digest": "404af3418be1405d94d1e3e11fc50a47ff78492387f0d1ffc42ef9829457a2d8"
     },
     {
+      "name": "cs2-pulse",
+      "source": "cursor-plugins",
+      "path": "third_party/cs2-pulse",
+      "licence": "LICENSE",
+      "digest": "b5dd21b13c535aa6b36f95262dd1b9044afb5618ffdab1506320d7c7d2d6d1c2"
+    },
+    {
       "name": "cursor-sdk",
       "source": "cursor-plugins",
       "path": "cursor-sdk",
@@ -431,6 +711,13 @@
       "digest": "6ac25b90abbc7ad2a34235b1d830eab2826394af127e7a666bfa86dddeae3188"
     },
     {
+      "name": "customergpt",
+      "source": "cursor-plugins",
+      "path": "third_party/customergpt",
+      "licence": "LICENSE",
+      "digest": "3f6cca408fc56bc6eff091f76b3387662733264816c3d89050f87d8ba9c6b59f"
+    },
+    {
       "name": "dadan",
       "source": "cursor-plugins",
       "path": "third_party/dadan",
@@ -443,6 +730,27 @@
       "path": "third_party/daloopa",
       "licence": "LICENSE",
       "digest": "d2ba4b5a00e1425b9a9550608c257261b8304a482acf78ff2e49e240dd218f1c"
+    },
+    {
+      "name": "dashlink",
+      "source": "cursor-plugins",
+      "path": "third_party/dashlink",
+      "licence": "LICENSE",
+      "digest": "9d87aab6244268a40c07cec67690b41e8ca9c5b80f7836149164da7f32253ec9"
+    },
+    {
+      "name": "data4ai",
+      "source": "cursor-plugins",
+      "path": "third_party/data4ai",
+      "licence": "LICENSE",
+      "digest": "484d6eb266ece62b410faf73070d36cf645dc7ba3e0921c32ad361a442fe633e"
+    },
+    {
+      "name": "davinci-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/davinci-ai",
+      "licence": "LICENSE",
+      "digest": "a5c24b8a114ff40c49c98aa1dd93b47fe3e75bcee3e6c1c5ebb67b5af298f649"
     },
     {
       "name": "daydream",
@@ -459,11 +767,32 @@
       "digest": "992f0192e6e1a93fc3ce1839ba443995e3ac44962c4076e32fc7f28c11c57a6c"
     },
     {
+      "name": "dearcfo",
+      "source": "cursor-plugins",
+      "path": "third_party/dearcfo",
+      "licence": "LICENSE",
+      "digest": "8f5409c95e0b456bc4b1feb9295fc5efe9d1c7ecf2f942699527f744959d1b65"
+    },
+    {
       "name": "deliverect",
       "source": "cursor-plugins",
       "path": "third_party/deliverect",
       "licence": "LICENSE",
       "digest": "d40339e50da398bb250390918852ab6bb1587f996c8a2b969b6a6cdd7a1f8672"
+    },
+    {
+      "name": "denkbot",
+      "source": "cursor-plugins",
+      "path": "third_party/denkbot",
+      "licence": "LICENSE",
+      "digest": "e7202b101d77a5c1ef3089c124b97315c2fde9c91212e9bf970801b9e268a64d"
+    },
+    {
+      "name": "depthcarve",
+      "source": "cursor-plugins",
+      "path": "third_party/depthcarve",
+      "licence": "LICENSE",
+      "digest": "008b590a329dc4eac064efeaece48fd27cb424920fcb0ff3e6e90a383ce8648c"
     },
     {
       "name": "desert-luxury-estates",
@@ -480,11 +809,25 @@
       "digest": "a81c89c7f7584c53b192a75ed9429c83c5abe5c36cabb4466d5d947315c00fbe"
     },
     {
+      "name": "ditty-cards",
+      "source": "cursor-plugins",
+      "path": "third_party/ditty-cards",
+      "licence": "LICENSE",
+      "digest": "6a3be2062e9acea1b1a915429a469020bdf7acebe1d6a0a4a055ee46e44d7588"
+    },
+    {
       "name": "docs-canvas",
       "source": "cursor-plugins",
       "path": "docs-canvas",
       "licence": "LICENSE",
       "digest": "233bcc38bfceef6873318e7671929f8579aacfed441fbef38b66aed0767aebae"
+    },
+    {
+      "name": "domoai",
+      "source": "cursor-plugins",
+      "path": "third_party/domoai",
+      "licence": "LICENSE",
+      "digest": "31afefeab214bff751be7d52f3d57fbb61933f421cc8bec7b9f231b2a9963f96"
     },
     {
       "name": "dotsy",
@@ -494,11 +837,32 @@
       "digest": "65ee184c260c62ecd284746fb3eac9203f24bb5cd1fe483f2369fc453b223cea"
     },
     {
+      "name": "dover",
+      "source": "cursor-plugins",
+      "path": "third_party/dover",
+      "licence": "LICENSE",
+      "digest": "41c6a2da4c7a3e9c9874ab3a2016557d92144b818f8bb45ebb3b08ca706fd470"
+    },
+    {
+      "name": "dx",
+      "source": "cursor-plugins",
+      "path": "third_party/dx",
+      "licence": "LICENSE",
+      "digest": "d618128f5d4fecbc6e28461c55db9dd38e71453b81ea3fd2740bf03095c4f1e0"
+    },
+    {
       "name": "easypdf",
       "source": "cursor-plugins",
       "path": "third_party/easypdf",
       "licence": "LICENSE",
       "digest": "1963c06dd742fbd7036be27ef9c29505197ecbe1623c101f4316cb1c284fc8b7"
+    },
+    {
+      "name": "easyregistry",
+      "source": "cursor-plugins",
+      "path": "third_party/easyregistry",
+      "licence": "LICENSE",
+      "digest": "776707111447cac95f3e67b8c633129ca5dee406926eb43c1ad8842e75350dea"
     },
     {
       "name": "easyship",
@@ -522,6 +886,13 @@
       "digest": "345a175a358e72abef6eabe2d820379049641af2bd1835327c61bfe20bc73e18"
     },
     {
+      "name": "elioplus",
+      "source": "cursor-plugins",
+      "path": "third_party/elioplus",
+      "licence": "LICENSE",
+      "digest": "e39b52e10f4a9e450ab997c9315b92f66b9b96b0f886462fc1e17c99377c3da7"
+    },
+    {
       "name": "emailit",
       "source": "cursor-plugins",
       "path": "third_party/emailit",
@@ -529,11 +900,39 @@
       "digest": "45ce8b7b5e24f72ce21f233c6558433cb8517c69eab05b269dc9e094119ca09a"
     },
     {
+      "name": "emma",
+      "source": "cursor-plugins",
+      "path": "third_party/emma",
+      "licence": "LICENSE",
+      "digest": "4f7d64a0ac0e326388848aafbc392bfab6131c699dde149de96affe8d872b080"
+    },
+    {
+      "name": "empyrean",
+      "source": "cursor-plugins",
+      "path": "third_party/empyrean",
+      "licence": "LICENSE",
+      "digest": "046e6cbc2588917297cbf71174b7d61ed9ef7070c49dcdb995635c131d9d5258"
+    },
+    {
+      "name": "enterpret",
+      "source": "cursor-plugins",
+      "path": "third_party/enterpret",
+      "licence": "LICENSE",
+      "digest": "7224d9d2df9dad3c627330c6fdb7d6f629fedb1b78eca0da2f23cb2e8750d6ba"
+    },
+    {
       "name": "esky",
       "source": "cursor-plugins",
       "path": "third_party/esky",
       "licence": "LICENSE",
       "digest": "2918cdf60b8ed9c8dca77d28566a04b41709cba5da25b95f682477265726515b"
+    },
+    {
+      "name": "estatereimagine",
+      "source": "cursor-plugins",
+      "path": "third_party/estatereimagine",
+      "licence": "LICENSE",
+      "digest": "efb1c873c295c4ce69cdfddb9368f4dda810b60924b8a9a2a90834dffda68bb0"
     },
     {
       "name": "etoro-trading",
@@ -557,11 +956,32 @@
       "digest": "db48643095a334870860f263a2de49d282e6f7f88d08ffd0b577b97742f664e7"
     },
     {
+      "name": "everything-marketplaces",
+      "source": "cursor-plugins",
+      "path": "third_party/everything-marketplaces",
+      "licence": "LICENSE",
+      "digest": "41a6f0fb1da27c879bc5ac13d30d167929a3f08b76134729d5c00af8300becc1"
+    },
+    {
+      "name": "evpick",
+      "source": "cursor-plugins",
+      "path": "third_party/evpick",
+      "licence": "LICENSE",
+      "digest": "eea68bed5f291de74ec0a1d4f5dfe6e931324701247bf3137b7265de1c81198d"
+    },
+    {
       "name": "excalidraw",
       "source": "cursor-plugins",
       "path": "third_party/excalidraw",
       "licence": "LICENSE",
       "digest": "7ee5be935127ff55634304af8de5a0faa6454ddb92eafb26ba7a59582d8b69b7"
+    },
+    {
+      "name": "exhibitview",
+      "source": "cursor-plugins",
+      "path": "third_party/exhibitview",
+      "licence": "LICENSE",
+      "digest": "29db71c850e40ec822dbb796d95639ecef24ac51c1573faa6232b2e3d48e9b29"
     },
     {
       "name": "expandeo",
@@ -583,6 +1003,13 @@
       "path": "plugins/expo",
       "licence": "LICENSE",
       "digest": "a0708e6f89e9eca9299cc56d8971c1e753eda96660fad2725a3630bbeeac57ca"
+    },
+    {
+      "name": "faceless-video",
+      "source": "cursor-plugins",
+      "path": "third_party/faceless-video",
+      "licence": "LICENSE",
+      "digest": "11bf1db8614c6f481d4a0b1942710731a4c0d2d68075669865f456159cf146a1"
     },
     {
       "name": "facturadirecta",
@@ -641,6 +1068,20 @@
       "digest": "24423d20c30375ef5f0d4263ac03b2dd0c7f88ab2220f05961254c1d4b7532dc"
     },
     {
+      "name": "finimpulse",
+      "source": "cursor-plugins",
+      "path": "third_party/finimpulse",
+      "licence": "LICENSE",
+      "digest": "fe567ff83533b28553300338dfcc2c6da7c3fb67716f41cdd83005f1dd655d2e"
+    },
+    {
+      "name": "fire-your-coach",
+      "source": "cursor-plugins",
+      "path": "third_party/fire-your-coach",
+      "licence": "LICENSE",
+      "digest": "da466419fcd4dce1f120a0231f945ee09967c39a101d9ad1a27c2d90fc048a7b"
+    },
+    {
       "name": "fireflies",
       "source": "cursor-plugins",
       "path": "third_party/fireflies",
@@ -662,6 +1103,13 @@
       "digest": "7ae6b52717160d11dbe6c183537df151d97b2e5e47dd0f62b56641c27e59909a"
     },
     {
+      "name": "fitbest",
+      "source": "cursor-plugins",
+      "path": "third_party/fitbest",
+      "licence": "LICENSE",
+      "digest": "222afab2b3dc6aaefe723b3a91395d47fc870aa23f0ee0810dca7416efcb83a6"
+    },
+    {
       "name": "fitmetrics",
       "source": "cursor-plugins",
       "path": "third_party/fitmetrics",
@@ -674,6 +1122,34 @@
       "path": "third_party/fitnito",
       "licence": "LICENSE",
       "digest": "a99246e52636341df1543e60c1e5acab2d949e0c0bf50d8ed1a12002cd0f0734"
+    },
+    {
+      "name": "flinger",
+      "source": "cursor-plugins",
+      "path": "third_party/flinger",
+      "licence": "LICENSE",
+      "digest": "195bd250cf6fcb933a03988f8103c152508783fbd371f7013a62292f6d5b466d"
+    },
+    {
+      "name": "floor-os",
+      "source": "cursor-plugins",
+      "path": "third_party/floor-os",
+      "licence": "LICENSE",
+      "digest": "99011f66ca4cee4d5544d7e0fe2a31446b2bcf69208eae340a50044254f9a062"
+    },
+    {
+      "name": "fluxnote",
+      "source": "cursor-plugins",
+      "path": "third_party/fluxnote",
+      "licence": "LICENSE",
+      "digest": "a4f36c2a2aa7f184efaf05fa98b5dfb7172ae85873d2e8671e233f6115cd9420"
+    },
+    {
+      "name": "foliyo",
+      "source": "cursor-plugins",
+      "path": "third_party/foliyo",
+      "licence": "LICENSE",
+      "digest": "615dfbc432eed9d779d00cc9abd53e5abd243115b00641abaddb0e2207be4ea7"
     },
     {
       "name": "folk",
@@ -690,11 +1166,39 @@
       "digest": "469d5724209b3a2a6836d86246f2e2418f8f0aaaa3575998fe676d206bf3a8d5"
     },
     {
-      "name": "freshbooks",
+      "name": "forminit",
       "source": "cursor-plugins",
-      "path": "third_party/freshbooks",
+      "path": "third_party/forminit",
       "licence": "LICENSE",
-      "digest": "34c66c3a876da00886b94f0b49908813c413178bac211c083cecc709654eb70e"
+      "digest": "edfdefae6ca6af8a565a063836eb6c934f8987e2d9beee10ff9b81d3f6ece20c"
+    },
+    {
+      "name": "freee",
+      "source": "cursor-plugins",
+      "path": "third_party/freee",
+      "licence": "LICENSE",
+      "digest": "315c702aa5464bb0c2173eabb0bae7f6d2505863cd7f0e633237a59d670cbb68"
+    },
+    {
+      "name": "friday-studio",
+      "source": "cursor-plugins",
+      "path": "third_party/friday-studio",
+      "licence": "LICENSE",
+      "digest": "07dd713c9a4df5c0447a018dd79f46ba8ea66eac64b344ed45484fa12aed4ca9"
+    },
+    {
+      "name": "fun-factory",
+      "source": "cursor-plugins",
+      "path": "third_party/fun-factory",
+      "licence": "LICENSE",
+      "digest": "4e542813daf179d90ab79c3fa16954c82de369f60e5b4fa93c4c809d93569543"
+    },
+    {
+      "name": "fyn",
+      "source": "cursor-plugins",
+      "path": "third_party/fyn",
+      "licence": "LICENSE",
+      "digest": "39750908584b8bf2c695bfbf98560d866b319742d35f4b655e9edae2e9ffec8d"
     },
     {
       "name": "gamma",
@@ -702,6 +1206,27 @@
       "path": "third_party/gamma",
       "licence": "LICENSE",
       "digest": "e1f54722bbfb9ed7b295c4de21677974e5cfedc79be7bb40f7b390075535d300"
+    },
+    {
+      "name": "generaldash",
+      "source": "cursor-plugins",
+      "path": "third_party/generaldash",
+      "licence": "LICENSE",
+      "digest": "a7e0a4587f7e3ba1ebcafcab97eb440d8b7bdfb76d88944c8fef80e478605028"
+    },
+    {
+      "name": "gestaoclick",
+      "source": "cursor-plugins",
+      "path": "third_party/gestaoclick",
+      "licence": "LICENSE",
+      "digest": "e9a1208343c94ae52dfbf73f5fbb0e1726ed351911dc6e1107abd21c24e2f3bf"
+    },
+    {
+      "name": "get-carvis",
+      "source": "cursor-plugins",
+      "path": "third_party/get-carvis",
+      "licence": "LICENSE",
+      "digest": "0f111044e9866df8945405afbc4f60d5c3595658c63da9be3b6af8cdfd1d1749"
     },
     {
       "name": "getimg",
@@ -746,11 +1271,39 @@
       "digest": "92e6fe2e78844871b515b5f02168711e6317b1935290236d6c6a89576fc461a8"
     },
     {
+      "name": "goodspace",
+      "source": "cursor-plugins",
+      "path": "third_party/goodspace",
+      "licence": "LICENSE",
+      "digest": "261a9d27eecb7a947322927c3643846f2009348ace45196f53fea1e718c47bd8"
+    },
+    {
+      "name": "goony",
+      "source": "cursor-plugins",
+      "path": "third_party/goony",
+      "licence": "LICENSE",
+      "digest": "22a706f2fa5d0370595c35f6d3bf5508817b36d4feb3f4d7959669de6e40c8d5"
+    },
+    {
       "name": "grain",
       "source": "cursor-plugins",
       "path": "third_party/grain",
       "licence": "LICENSE",
       "digest": "f4b9bd232755effccf225cd03a30f85d4877219a707e443b567fb07711557a7b"
+    },
+    {
+      "name": "grantdata",
+      "source": "cursor-plugins",
+      "path": "third_party/grantdata",
+      "licence": "LICENSE",
+      "digest": "d7ec7555163cd48a6d1969a2c128ee784e5bce7637b7a12baad2a0653126e4a4"
+    },
+    {
+      "name": "green-room",
+      "source": "cursor-plugins",
+      "path": "third_party/green-room",
+      "licence": "LICENSE",
+      "digest": "cde785c92bec9832881f3a200a702c1a6f2de4d4554aeac1289c731e654abaa6"
     },
     {
       "name": "greenhouse",
@@ -781,6 +1334,13 @@
       "digest": "183ef3efc6f0e9d0aa8c74c1c5e4821f113145ae08228dd4261612f42645d4f6"
     },
     {
+      "name": "guestar",
+      "source": "cursor-plugins",
+      "path": "third_party/guestar",
+      "licence": "LICENSE",
+      "digest": "4a1230e36d000d947fcec34a0bc900211216237bcaf1271e63f65650ee8bbe1c"
+    },
+    {
       "name": "guru",
       "source": "cursor-plugins",
       "path": "third_party/guru",
@@ -802,11 +1362,53 @@
       "digest": "7ad8ef08e852d03ba96c81e92fc5784128747a8f2c5cd5ac59f14f9bc5ac3f0b"
     },
     {
+      "name": "halfway",
+      "source": "cursor-plugins",
+      "path": "third_party/halfway",
+      "licence": "LICENSE",
+      "digest": "eece306bc90bb831efa21cd76ca740f8de198ec015d90b345fc21d1df27f294e"
+    },
+    {
+      "name": "hardly-vacant",
+      "source": "cursor-plugins",
+      "path": "third_party/hardly-vacant",
+      "licence": "LICENSE",
+      "digest": "0908bdbce525485083ba9f04930c82e21ca569f14cbd61701d5458928092e27f"
+    },
+    {
+      "name": "havetml",
+      "source": "cursor-plugins",
+      "path": "third_party/havetml",
+      "licence": "LICENSE",
+      "digest": "ff1cf41e4796458d1e8da714fc254a7664c613ffb693ddd1262e7a324878e5cb"
+    },
+    {
+      "name": "helpcenter-io",
+      "source": "cursor-plugins",
+      "path": "third_party/helpcenter-io",
+      "licence": "LICENSE",
+      "digest": "4098140cb31221edeb525e04d4114bfd30e8ed3ef934291643c75ef5ca59b2df"
+    },
+    {
       "name": "helpdesky",
       "source": "cursor-plugins",
       "path": "third_party/helpdesky",
       "licence": "LICENSE",
       "digest": "42b6e07a52bbbac3ae26d321f10de5bef6ea6294730f67ae4c0b588ae5ef4dd8"
+    },
+    {
+      "name": "heritage-passport",
+      "source": "cursor-plugins",
+      "path": "third_party/heritage-passport",
+      "licence": "LICENSE",
+      "digest": "e63eb755f5d23cb488b6071ac90b5db3c1be272b1a35046968094c3c857bd0aa"
+    },
+    {
+      "name": "hermetiq",
+      "source": "cursor-plugins",
+      "path": "third_party/hermetiq",
+      "licence": "LICENSE",
+      "digest": "2e8d0a16bbab5e742659ed61c93e91d437f8c433405013984faa518b236084f8"
     },
     {
       "name": "hexby",
@@ -828,6 +1430,13 @@
       "path": "third_party/hospitable",
       "licence": "LICENSE",
       "digest": "64802877a9b0ce87d4a13df6fc22b01ef15a3f302da2b889bf3b92ad9b0fac2b"
+    },
+    {
+      "name": "hotelprice",
+      "source": "cursor-plugins",
+      "path": "third_party/hotelprice",
+      "licence": "LICENSE",
+      "digest": "d083b6ef0b106fce110258fbbae658ad2ce7047bc2bacb62634244c799856749"
     },
     {
       "name": "howbridge",
@@ -856,6 +1465,27 @@
       "path": "third_party/hunter",
       "licence": "LICENSE",
       "digest": "065c901fcfa5133dbf15dd54cd17f4d4312f69c9a16d883d4bbe47a357d6e4a9"
+    },
+    {
+      "name": "hypewave",
+      "source": "cursor-plugins",
+      "path": "third_party/hypewave",
+      "licence": "LICENSE",
+      "digest": "98d9eb78779160d44e6f281813f9129e386ee6445fa6e930f33a737ef7cf4bc0"
+    },
+    {
+      "name": "importyeti",
+      "source": "cursor-plugins",
+      "path": "third_party/importyeti",
+      "licence": "LICENSE",
+      "digest": "9bb0a9ca4d1d49993fc6f56e73b863462ee7ac6668a46376108d076f678d7452"
+    },
+    {
+      "name": "impulso-pro",
+      "source": "cursor-plugins",
+      "path": "third_party/impulso-pro",
+      "licence": "LICENSE",
+      "digest": "08d763d975808bb25ede9c1503672a8269fc6d2f436e5dd84f195701c25c5c61"
     },
     {
       "name": "insertchat",
@@ -893,6 +1523,13 @@
       "digest": "3b5c478195b8fc029ee9738eb1e3e5307159e13339a44f5875083fffd1ddc2bb"
     },
     {
+      "name": "is-halal",
+      "source": "cursor-plugins",
+      "path": "third_party/is-halal",
+      "licence": "LICENSE",
+      "digest": "026bdd9084ba529de9b51696a372dae82cc438481e95575dd4b2b36ce9807fdf"
+    },
+    {
       "name": "italic",
       "source": "cursor-plugins",
       "path": "third_party/italic",
@@ -905,6 +1542,13 @@
       "path": "third_party/item",
       "licence": "LICENSE",
       "digest": "98db282d9023d1221351169ec8337485c9002b70d5abdb3fdf0870059459571e"
+    },
+    {
+      "name": "jakssem",
+      "source": "cursor-plugins",
+      "path": "third_party/jakssem",
+      "licence": "LICENSE",
+      "digest": "8eac6b4895568d5a5652f222c5072eec65317e83f18655e95b805e9a74496b50"
     },
     {
       "name": "jepto",
@@ -921,6 +1565,13 @@
       "digest": "b9db4e2dc7ffffb7291e9a6a03ae151421180076c2b85fd21792dacca6192c54"
     },
     {
+      "name": "jobflurry",
+      "source": "cursor-plugins",
+      "path": "third_party/jobflurry",
+      "licence": "LICENSE",
+      "digest": "d069fc8cadf1e96cd79baf3c8eb7382b43a3694da943f2195418768aebf9e225"
+    },
+    {
       "name": "juicebox",
       "source": "cursor-plugins",
       "path": "third_party/juicebox",
@@ -935,6 +1586,20 @@
       "digest": "77a65587f6a2c83a6bda9f12f3519da50734996f8cda4bb3d1c8b0eb2891f066"
     },
     {
+      "name": "kaizer",
+      "source": "cursor-plugins",
+      "path": "third_party/kaizer",
+      "licence": "LICENSE",
+      "digest": "4e7407aa9b6ccd1c53be3b6745ec5eb9041489efd380593e6a1fde81c009b51f"
+    },
+    {
+      "name": "kcalamari",
+      "source": "cursor-plugins",
+      "path": "third_party/kcalamari",
+      "licence": "LICENSE",
+      "digest": "dd72082a5e74adb4012c542c416d08dfe2402007836de69af17845a77fddad3a"
+    },
+    {
       "name": "keboola",
       "source": "cursor-plugins",
       "path": "third_party/keboola",
@@ -942,11 +1607,25 @@
       "digest": "4592e2c5a01a0149b22515b150c0846a6293d333e46db3d0500261ec11d402cb"
     },
     {
+      "name": "kira-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/kira-ai",
+      "licence": "LICENSE",
+      "digest": "32337f7274fd0a595be23e2edf65641f26008a64ff7d132d55ea47e244b48fc8"
+    },
+    {
       "name": "klaviyo",
       "source": "cursor-plugins",
       "path": "third_party/klaviyo",
       "licence": "LICENSE",
       "digest": "1fef29683d71e6541c662a1adf92ed241ab76ffc7597895e481a72259cd81069"
+    },
+    {
+      "name": "koalafix",
+      "source": "cursor-plugins",
+      "path": "third_party/koalafix",
+      "licence": "LICENSE",
+      "digest": "0af15f4618ede90c1a770cd63ca6ee49c756da88f497af12df54556a8e3e52ff"
     },
     {
       "name": "lark",
@@ -991,11 +1670,25 @@
       "digest": "f39ef34d4e625d3437646bd7e473d25459cb90cb22a5c967bfc418e4621043ab"
     },
     {
-      "name": "lemlist",
+      "name": "lido-edu",
       "source": "cursor-plugins",
-      "path": "third_party/lemlist",
+      "path": "third_party/lido-edu",
       "licence": "LICENSE",
-      "digest": "f7183957f13fae887a0f57bad33224bb185a6fb2dc80dbf96ecdec09cc4afc94"
+      "digest": "5e8d769c2ec3f07718170343643a5c667827a78bc46794b2099f35d44c6f5b65"
+    },
+    {
+      "name": "liftplan",
+      "source": "cursor-plugins",
+      "path": "third_party/liftplan",
+      "licence": "LICENSE",
+      "digest": "7fa38989743bbcb5d171c64d0a2db526a1a7f4a2f7d4986a0b483600527d3843"
+    },
+    {
+      "name": "lifttrack",
+      "source": "cursor-plugins",
+      "path": "third_party/lifttrack",
+      "licence": "LICENSE",
+      "digest": "a77f61c15cf7babb1393e16968c0e58f21c640a68e72c2e43c39d6a8e5acd5a6"
     },
     {
       "name": "linqsender",
@@ -1061,11 +1754,46 @@
       "digest": "cd1c12a074972f40954aaf14adca58738c9af766f619298c4cb60eb6e761c401"
     },
     {
+      "name": "manio",
+      "source": "cursor-plugins",
+      "path": "third_party/manio",
+      "licence": "LICENSE",
+      "digest": "1719a8c31ca9f44f68f54c0765a9339c9c5f90dd2b4ceb68fa91b810a47f0a04"
+    },
+    {
+      "name": "manner",
+      "source": "cursor-plugins",
+      "path": "third_party/manner",
+      "licence": "LICENSE",
+      "digest": "1d4cd3999654ab624a50581797d7c900cd86fb6257ba04ac2ce0bf74b35d1c94"
+    },
+    {
+      "name": "mapdove",
+      "source": "cursor-plugins",
+      "path": "third_party/mapdove",
+      "licence": "LICENSE",
+      "digest": "7b04308139d7efeda0f9e8f777e6036fd939092f3cb1e3bb61c4476adca567ed"
+    },
+    {
+      "name": "mapsocket",
+      "source": "cursor-plugins",
+      "path": "third_party/mapsocket",
+      "licence": "LICENSE",
+      "digest": "a1021c51ccdffffaa199219754ca9c05dd0a91c4a499453541b5fe4f2731a4d5"
+    },
+    {
       "name": "masonry",
       "source": "cursor-plugins",
       "path": "third_party/masonry",
       "licence": "LICENSE",
       "digest": "7d72d0c14e5390fe553157aacf961b2462b32501107102bcc8a914f0693aa7e1"
+    },
+    {
+      "name": "mawsool",
+      "source": "cursor-plugins",
+      "path": "third_party/mawsool",
+      "licence": "LICENSE",
+      "digest": "2cf9d30303ee435c1a8564de33c65759d27dfcc3ce75d2b4f856b3e6e06ce2c6"
     },
     {
       "name": "meltwater",
@@ -1096,6 +1824,13 @@
       "digest": "a0b64ecb244ff8e5dc528ec7912d3cf755689d377e8a2c61bce4028075322ec9"
     },
     {
+      "name": "mesh",
+      "source": "cursor-plugins",
+      "path": "third_party/mesh",
+      "licence": "LICENSE",
+      "digest": "3510cb39cee917bae4bc354460489d1b58e10c3d43bed93b6dabb93eebcee041"
+    },
+    {
       "name": "metricool",
       "source": "cursor-plugins",
       "path": "third_party/metricool",
@@ -1103,11 +1838,39 @@
       "digest": "0cfe537f9b6820f2cab76b27c1c39bfc97bdb6ecd7206768073bf535ae3bd3f1"
     },
     {
+      "name": "mindmention",
+      "source": "cursor-plugins",
+      "path": "third_party/mindmention",
+      "licence": "LICENSE",
+      "digest": "4225c4202a9f9b1aa2e035249f69d7f5dd9aebbeec9df566f58d7faa26c32b36"
+    },
+    {
       "name": "minds",
       "source": "cursor-plugins",
       "path": "third_party/minds",
       "licence": "LICENSE",
       "digest": "f2491bceb93ea7dc85a92c7a2a7884a6f44336fac1f7280dbda51cf2fe80641d"
+    },
+    {
+      "name": "mini-course-generator",
+      "source": "cursor-plugins",
+      "path": "third_party/mini-course-generator",
+      "licence": "LICENSE",
+      "digest": "2c3b001fca6bbf227f2a4c3dc0378dc98bb9688fbc85d249b14cbb0b8d2a090e"
+    },
+    {
+      "name": "mirame",
+      "source": "cursor-plugins",
+      "path": "third_party/mirame",
+      "licence": "LICENSE",
+      "digest": "9a80159ed3b7190906d0756ac6f3321c49f1c0240ab4af0cc8ade415fdf047ac"
+    },
+    {
+      "name": "mitti",
+      "source": "cursor-plugins",
+      "path": "third_party/mitti",
+      "licence": "LICENSE",
+      "digest": "3558899619bd9d49c6b07fa7a8eff7004e6f0b99e7dc9313b0d7da2cfce7c2f7"
     },
     {
       "name": "mixpanel",
@@ -1124,11 +1887,11 @@
       "digest": "77d4891b670826e10da7c1edeac5a211559e2aea9187153ff4abc87386330b3c"
     },
     {
-      "name": "molecular-pour",
+      "name": "moldraw",
       "source": "cursor-plugins",
-      "path": "third_party/molecular-pour",
+      "path": "third_party/moldraw",
       "licence": "LICENSE",
-      "digest": "a1172242044a5d72160c62af025d0571959e1b823e7a032ad9dd0a0cfd4b606d"
+      "digest": "2d3e80269334a3731362ba4583059b4947d9bfd33ce5e6c8128c41f144c54a5e"
     },
     {
       "name": "moneycoach",
@@ -1152,6 +1915,34 @@
       "digest": "c80da7445b6e3d79e0e2814211e8837366de0eb5cac8f5c9eb9a1cea130d203e"
     },
     {
+      "name": "muzekit",
+      "source": "cursor-plugins",
+      "path": "third_party/muzekit",
+      "licence": "LICENSE",
+      "digest": "c7920a5f369ddd960735e7dc02ddfacb88c58804ad92469f7bfd4da247f8bd02"
+    },
+    {
+      "name": "my-nexttrain",
+      "source": "cursor-plugins",
+      "path": "third_party/my-nexttrain",
+      "licence": "LICENSE",
+      "digest": "8e94e117a45670f4970580b41028cfded94881b443c6ca4771a2359d114d5623"
+    },
+    {
+      "name": "mydomainer",
+      "source": "cursor-plugins",
+      "path": "third_party/mydomainer",
+      "licence": "LICENSE",
+      "digest": "194bc2c5029c7be4dae243b92690cf0321438ba40c79237c8820511964dca593"
+    },
+    {
+      "name": "mytripdude",
+      "source": "cursor-plugins",
+      "path": "third_party/mytripdude",
+      "licence": "LICENSE",
+      "digest": "2e858a76cc44c69c060907459c30ee34bf630698f546cdf901a08a2a1d570dd2"
+    },
+    {
       "name": "navan",
       "source": "cursor-plugins",
       "path": "third_party/navan",
@@ -1159,11 +1950,74 @@
       "digest": "7932c2b51ff48b4552cd3bc3984e2757e05463c1f7a5a93bdb10b1e216652f90"
     },
     {
-      "name": "newegg",
+      "name": "neatrip",
       "source": "cursor-plugins",
-      "path": "third_party/newegg",
+      "path": "third_party/neatrip",
       "licence": "LICENSE",
-      "digest": "3b54ceb2b170680434aaec0d50a16f995ce020f6d0bd74234bc6a40bad9b61b3"
+      "digest": "5526375cbab7bd747606fd39abae4ed0a9e634b7022923199b0c24134267dcf4"
+    },
+    {
+      "name": "neetocal",
+      "source": "cursor-plugins",
+      "path": "third_party/neetocal",
+      "licence": "LICENSE",
+      "digest": "13246cc73f0547bd65e51b3ac1caf495e1d7786f9b6ba4300169a1c11a72bd42"
+    },
+    {
+      "name": "neetochat",
+      "source": "cursor-plugins",
+      "path": "third_party/neetochat",
+      "licence": "LICENSE",
+      "digest": "d3392315896166494adee47d46bc142aad8d897828a6998b53fb51a9fe83a600"
+    },
+    {
+      "name": "neetodesk",
+      "source": "cursor-plugins",
+      "path": "third_party/neetodesk",
+      "licence": "LICENSE",
+      "digest": "412899b13e8cebe1ba25b7fc1fdb955c372b48a0f7d0227cf05d3bd863e6b0ff"
+    },
+    {
+      "name": "neetoform",
+      "source": "cursor-plugins",
+      "path": "third_party/neetoform",
+      "licence": "LICENSE",
+      "digest": "95e7a059d3385cb5df0633b4da8f5003359664af9097c5841a85c44edd4cd04c"
+    },
+    {
+      "name": "neetoinvoice",
+      "source": "cursor-plugins",
+      "path": "third_party/neetoinvoice",
+      "licence": "LICENSE",
+      "digest": "6ece4e07e91a4a57aea3719a6587111bd4df79c6b2dfd6f90070a41b08419755"
+    },
+    {
+      "name": "neetokb",
+      "source": "cursor-plugins",
+      "path": "third_party/neetokb",
+      "licence": "LICENSE",
+      "digest": "bce1b0af41dce6cb399772b89b27b47712ba2b65d52c0d700fedf333f06af52a"
+    },
+    {
+      "name": "neetorecord",
+      "source": "cursor-plugins",
+      "path": "third_party/neetorecord",
+      "licence": "LICENSE",
+      "digest": "0361242eb1f2c4a84c45de19d5848bdc677d3721e0a4ea599a4934f190942c29"
+    },
+    {
+      "name": "nene-media",
+      "source": "cursor-plugins",
+      "path": "third_party/nene-media",
+      "licence": "LICENSE",
+      "digest": "45912790d98207d23f567752d73d6a2f808069c5defb4af079fa05f3ed1fba2a"
+    },
+    {
+      "name": "nolang",
+      "source": "cursor-plugins",
+      "path": "third_party/nolang",
+      "licence": "LICENSE",
+      "digest": "87768deca3e3d57ad4874b207518a312faa63f98cdf0ad016e261fdb97bb80e0"
     },
     {
       "name": "nonito",
@@ -1194,6 +2048,34 @@
       "digest": "e6ab196d0d2f073933a4d226771876ab8350398f36a8fc350848f280f8f8594d"
     },
     {
+      "name": "okrs-tool",
+      "source": "cursor-plugins",
+      "path": "third_party/okrs-tool",
+      "licence": "LICENSE",
+      "digest": "ff990e2ccd3a0c8fe547dd38b57cbcf69ebe54410ea40c4f8f9222b984f9f254"
+    },
+    {
+      "name": "oliveturn",
+      "source": "cursor-plugins",
+      "path": "third_party/oliveturn",
+      "licence": "LICENSE",
+      "digest": "c4032260b09efa53cb57c82135b16c53485c6ea68b3d5e0a6fb2165f50798929"
+    },
+    {
+      "name": "oltia",
+      "source": "cursor-plugins",
+      "path": "third_party/oltia",
+      "licence": "LICENSE",
+      "digest": "28b556932b6ebfe88bdcfa5dc4f88debe72b920f45cdac00b2287a046170d8df"
+    },
+    {
+      "name": "onarrival",
+      "source": "cursor-plugins",
+      "path": "third_party/onarrival",
+      "licence": "LICENSE",
+      "digest": "b6aab9c96b4802a5ba73829954374bba60068844fda2bc1d9568f9116296b757"
+    },
+    {
       "name": "onepay",
       "source": "cursor-plugins",
       "path": "third_party/onepay",
@@ -1215,11 +2097,25 @@
       "digest": "3096123a489a290cb7a76973950836e90a7ff365d2f1a1107e0c12105fe848f7"
     },
     {
+      "name": "open-academy",
+      "source": "cursor-plugins",
+      "path": "third_party/open-academy",
+      "licence": "LICENSE",
+      "digest": "d468e97dd86df9615bdabe5cd96eed771e617b36f8caeef8a6d74434f3e540e4"
+    },
+    {
       "name": "opendoor",
       "source": "cursor-plugins",
       "path": "third_party/opendoor",
       "licence": "LICENSE",
       "digest": "1355e68ecdab2739e394ce4199b3873f23fcc48817e368e4f4e73ee9e9f1a1fc"
+    },
+    {
+      "name": "opentracks",
+      "source": "cursor-plugins",
+      "path": "third_party/opentracks",
+      "licence": "LICENSE",
+      "digest": "aadac40b8021df249db3fd258ad1d0548fce52cafb2cac5036e8e1a4846124b8"
     },
     {
       "name": "ordalie",
@@ -1243,6 +2139,13 @@
       "digest": "f6718dc336281e9c5a8eaa7ee470683831d69ac9aed73baa90af0fbe51ad0199"
     },
     {
+      "name": "oslo-explore",
+      "source": "cursor-plugins",
+      "path": "third_party/oslo-explore",
+      "licence": "LICENSE",
+      "digest": "be33ffb9315ca5818af0ea3ecc6a91bea2c30f16a9666355883df5f6aa6df9a5"
+    },
+    {
       "name": "otter",
       "source": "cursor-plugins",
       "path": "third_party/otter",
@@ -1255,6 +2158,13 @@
       "path": "third_party/outreach",
       "licence": "LICENSE",
       "digest": "0b2f3c40d63f32a167eb52572e6695d3755f3e9d51be202363b90c172bb7a328"
+    },
+    {
+      "name": "owlixi",
+      "source": "cursor-plugins",
+      "path": "third_party/owlixi",
+      "licence": "LICENSE",
+      "digest": "c2eec05293eb463c251d56b49a7fa0100640f4fe21007f76fc78cc349cacbe44"
     },
     {
       "name": "paidsync",
@@ -1285,11 +2195,39 @@
       "digest": "e8e4dd4d98d8aad590d7063abaa4044d1a8ddb6c9506f97851fb01ad099997bf"
     },
     {
+      "name": "parrotnotes",
+      "source": "cursor-plugins",
+      "path": "third_party/parrotnotes",
+      "licence": "LICENSE",
+      "digest": "b3e352a513fc659af2ae5829352b5f0d0dccd009cee13bd81300e23e948bd4e6"
+    },
+    {
       "name": "paypal",
       "source": "cursor-plugins",
       "path": "third_party/paypal",
       "licence": "LICENSE",
       "digest": "a0e7ac0a55d3be69549a57f1355a992429fc15abf9178f26ee502346c0cb8a84"
+    },
+    {
+      "name": "peakai",
+      "source": "cursor-plugins",
+      "path": "third_party/peakai",
+      "licence": "LICENSE",
+      "digest": "fc8955c752e5d3088186328456f73f81b3df4e928028c213ad2f3f1ab0416fec"
+    },
+    {
+      "name": "peasy",
+      "source": "cursor-plugins",
+      "path": "third_party/peasy",
+      "licence": "LICENSE",
+      "digest": "b6f70baf3e0a303b45d14e7cb36a020f218955703142715f5e2720f5884ff99f"
+    },
+    {
+      "name": "perfectweek",
+      "source": "cursor-plugins",
+      "path": "third_party/perfectweek",
+      "licence": "LICENSE",
+      "digest": "97f9f5ffe2e40395ca9bb55e73e2f8aa89327ef38558496072bd90bb23162a64"
     },
     {
       "name": "perigon",
@@ -1304,6 +2242,20 @@
       "path": "third_party/phare",
       "licence": "LICENSE",
       "digest": "e60f0cbf133e03b70780644eb13078872d04096d72d7dee05f19fb15c6f11848"
+    },
+    {
+      "name": "pierce",
+      "source": "cursor-plugins",
+      "path": "third_party/pierce",
+      "licence": "LICENSE",
+      "digest": "8de49098728973379be4e5ebc2036d6a0877d24de7f5b72fe40e7fa9b8e70aa6"
+    },
+    {
+      "name": "pikzels",
+      "source": "cursor-plugins",
+      "path": "third_party/pikzels",
+      "licence": "LICENSE",
+      "digest": "f7cee46a610ecd4abc2b7f54f4a9276613da24b238bb025777d02186a8fbaa60"
     },
     {
       "name": "pinata",
@@ -1341,6 +2293,13 @@
       "digest": "822ff777a4d9e77cdeca459f32c54e2ceaf101486d45a9c105b1569e38e71586"
     },
     {
+      "name": "platform-executive",
+      "source": "cursor-plugins",
+      "path": "third_party/platform-executive",
+      "licence": "LICENSE",
+      "digest": "334be598873bd73879fb8fa7df0e05dd27528c8b775c275d6f451c78859c61f0"
+    },
+    {
       "name": "plaud",
       "source": "cursor-plugins",
       "path": "third_party/plaud",
@@ -1360,6 +2319,20 @@
       "path": "third_party/ploid",
       "licence": "LICENSE",
       "digest": "543b9392f8bce4da3221c5b34fa1d71f6fa7345c3353edd9d036c002c5c4620c"
+    },
+    {
+      "name": "plumbers-with-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/plumbers-with-ai",
+      "licence": "LICENSE",
+      "digest": "6848ed2c5992c710109ac9889797644fc7dadba86540e56401be8b8f8fd6b923"
+    },
+    {
+      "name": "plunko",
+      "source": "cursor-plugins",
+      "path": "third_party/plunko",
+      "licence": "LICENSE",
+      "digest": "129041b9a02d178dbd3b22a97b36b0a26efcbef8dc292d76b5f4079c8cb4f1be"
     },
     {
       "name": "podtyper",
@@ -1383,6 +2356,20 @@
       "digest": "e7b4e94f954241a4c7df5e8a680df35e2b6730849f2929fd9f5c67f371409a64"
     },
     {
+      "name": "poppin",
+      "source": "cursor-plugins",
+      "path": "third_party/poppin",
+      "licence": "LICENSE",
+      "digest": "29cb5cf7fddac5454f0f6d8d33fb7bf8201606f387f89331dbce3e8839992a10"
+    },
+    {
+      "name": "postcue",
+      "source": "cursor-plugins",
+      "path": "third_party/postcue",
+      "licence": "LICENSE",
+      "digest": "1838be7d8d72025fb8dabc586d8adc9f013483e6ef33e8379ac93cd1e1234fc8"
+    },
+    {
       "name": "posthog-mcp",
       "source": "cursor-plugins",
       "path": "third_party/posthog-mcp",
@@ -1397,6 +2384,13 @@
       "digest": "4e89b4f37be127f3338bd769271a7923669966596d0a68409cb2b0e8f3a13726"
     },
     {
+      "name": "ppl",
+      "source": "cursor-plugins",
+      "path": "third_party/ppl",
+      "licence": "LICENSE",
+      "digest": "6bd175b8e9b519427bfd54ac7c8ded46fa77e32661250c2b07e19d4179f03511"
+    },
+    {
       "name": "pr-review-canvas",
       "source": "cursor-plugins",
       "path": "pr-review-canvas",
@@ -1409,6 +2403,13 @@
       "path": "third_party/premierecopilot",
       "licence": "LICENSE",
       "digest": "abdf92503c09df52f32ea996c584b0fcd0ff89ee762c12c5e0158dd7d00621f0"
+    },
+    {
+      "name": "primed-systems",
+      "source": "cursor-plugins",
+      "path": "third_party/primed-systems",
+      "licence": "LICENSE",
+      "digest": "ad4ec75f7a2f7f2ee134edd98c8b067346d1f1c20a107b7f38759b69d06568f6"
     },
     {
       "name": "process-street",
@@ -1430,6 +2431,13 @@
       "path": "third_party/profound",
       "licence": "LICENSE",
       "digest": "094f215af1795d25731e17b753aad7b2e593f93c8896f5e7f2ee2ea162f59d4f"
+    },
+    {
+      "name": "projekt",
+      "source": "cursor-plugins",
+      "path": "third_party/projekt",
+      "licence": "LICENSE",
+      "digest": "d643b1fda23585cf392938c50b2b75956ec018351efce7cc06c6d259a58f4cf0"
     },
     {
       "name": "proofsource",
@@ -1460,11 +2468,39 @@
       "digest": "32d30e4ff1c7f53b3d4bee536b408eaf1ccccfc73d44cd8e7e32f47ed3bede6a"
     },
     {
+      "name": "pudgy-pms",
+      "source": "cursor-plugins",
+      "path": "third_party/pudgy-pms",
+      "licence": "LICENSE",
+      "digest": "51eda3028d0d3e5562c12e94e01755e4dc3c5ef64da68c3e48e8fec996fe7385"
+    },
+    {
+      "name": "pulsy",
+      "source": "cursor-plugins",
+      "path": "third_party/pulsy",
+      "licence": "LICENSE",
+      "digest": "d5a9a9818f2ef9250315aab4f1f1e8b0941cf24d229170acff697d36ac1c5f9c"
+    },
+    {
       "name": "pylon",
       "source": "cursor-plugins",
       "path": "third_party/pylon",
       "licence": "LICENSE",
       "digest": "70f33c8e8f56c0b53903f258aadad21e0f7e3575c79171d2889c62068474eb25"
+    },
+    {
+      "name": "qa-army",
+      "source": "cursor-plugins",
+      "path": "third_party/qa-army",
+      "licence": "LICENSE",
+      "digest": "00dbdabcef0f9b2975ebbba5318d3835a863c4a7c84372a1e5bbbc351acdbed7"
+    },
+    {
+      "name": "qadvo",
+      "source": "cursor-plugins",
+      "path": "third_party/qadvo",
+      "licence": "LICENSE",
+      "digest": "56c8d89d43f0df2d67ca25009727ead72257157000d89bb76ff5f221d73b2d81"
     },
     {
       "name": "quantum-metric",
@@ -1474,11 +2510,32 @@
       "digest": "032180bd7e5628acfa2dbb0676f592e157e760c7bb8f3e6f175b68587f1a4898"
     },
     {
+      "name": "querybear",
+      "source": "cursor-plugins",
+      "path": "third_party/querybear",
+      "licence": "LICENSE",
+      "digest": "2468908007d900de5ce499322c99d5034737f95d57bd44af58be8004db9908a0"
+    },
+    {
       "name": "questrade",
       "source": "cursor-plugins",
       "path": "third_party/questrade",
       "licence": "LICENSE",
       "digest": "a94ef7c3a4f985ebd0aeb584a6de02195a5ffb0755314bb0050947cfd3cb1ee4"
+    },
+    {
+      "name": "quickbooks-desktop-via-conductor",
+      "source": "cursor-plugins",
+      "path": "third_party/quickbooks-desktop-via-conductor",
+      "licence": "LICENSE",
+      "digest": "b0b5725f840d82e3c76f04e7e4295d29d5492ca2dec3e4f07f6aa64aafede7d9"
+    },
+    {
+      "name": "quillshield",
+      "source": "cursor-plugins",
+      "path": "third_party/quillshield",
+      "licence": "LICENSE",
+      "digest": "cb0121efdba8dd0ebb3b89453c6a6981621e4c17e88c44105f174acaad19213a"
     },
     {
       "name": "raindrop",
@@ -1493,6 +2550,13 @@
       "path": "ralph-loop",
       "licence": "LICENSE",
       "digest": "b7dfaeeae22c19803d7d5941f61c1b41c6104535a778ee000797a7efc269945c"
+    },
+    {
+      "name": "raspberry-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/raspberry-ai",
+      "licence": "LICENSE",
+      "digest": "1a7679ce31dd91be6a098b31d4fc131a705e39574a63879a8f48076499f06761"
     },
     {
       "name": "raygun",
@@ -1514,6 +2578,20 @@
       "path": "third_party/readwise",
       "licence": "LICENSE",
       "digest": "6754ef12e7c622d2a7b52f20f1087d8b6f5fc00e81b2f151cf7b651c5585a092"
+    },
+    {
+      "name": "readyroo",
+      "source": "cursor-plugins",
+      "path": "third_party/readyroo",
+      "licence": "LICENSE",
+      "digest": "e1642500d6ea06fffc45aa2dcb999f368a7475e6f78a75fb611bcf28d8b6a1b6"
+    },
+    {
+      "name": "realanalytica",
+      "source": "cursor-plugins",
+      "path": "third_party/realanalytica",
+      "licence": "LICENSE",
+      "digest": "e0439cd29ccd5ee6db7289a36b94a1af59ab6bb4653ce53b797ef409efd2ac55"
     },
     {
       "name": "reap",
@@ -1549,6 +2627,20 @@
       "path": "third_party/redocly",
       "licence": "LICENSE",
       "digest": "accf1e663017aa0a69f4de7e1300d7c5c96663d4bd02f0d129c654a6cfdcab55"
+    },
+    {
+      "name": "reelsbuilder",
+      "source": "cursor-plugins",
+      "path": "third_party/reelsbuilder",
+      "licence": "LICENSE",
+      "digest": "7475123ee6cfb2fd2386043f9ab6e4e89a0ae0fb9cab76a98dcf54b48f8c1b88"
+    },
+    {
+      "name": "reland",
+      "source": "cursor-plugins",
+      "path": "third_party/reland",
+      "licence": "LICENSE",
+      "digest": "6d671f50112c8cab0381d290c6aaf2bbc6e77a99188d583387d21704df6202cf"
     },
     {
       "name": "releve-de-compte",
@@ -1614,6 +2706,13 @@
       "digest": "4d5bc289baab0575c1dd438871189b69ffe18f3a5042d7bfbe64225f5452a117"
     },
     {
+      "name": "sakura-seats",
+      "source": "cursor-plugins",
+      "path": "third_party/sakura-seats",
+      "licence": "LICENSE",
+      "digest": "be31d6f70c8639458c2ee77cc8a16c8ae595e9190b9eb2275f569c542082a0dc"
+    },
+    {
       "name": "salsmart",
       "source": "cursor-plugins",
       "path": "third_party/salsmart",
@@ -1621,11 +2720,25 @@
       "digest": "7a25957ec5375e8eef2663baa353bafb08f27b5753fbc1565e1478d0ef787608"
     },
     {
+      "name": "sandbox-co",
+      "source": "cursor-plugins",
+      "path": "third_party/sandbox-co",
+      "licence": "LICENSE",
+      "digest": "97129d374572a117bce0a60987fe549154363d59f3d8bd20b8b6209f52f19aba"
+    },
+    {
       "name": "scalable-capital",
       "source": "cursor-plugins",
       "path": "third_party/scalable-capital",
       "licence": "LICENSE",
       "digest": "d78cc5874cf79e46f1bb566ce8da1d21042e2c9c77025336fb2fd98a4ea39499"
+    },
+    {
+      "name": "scalepilot",
+      "source": "cursor-plugins",
+      "path": "third_party/scalepilot",
+      "licence": "LICENSE",
+      "digest": "5c1e8fba49ab75761429cdc1e8e73b9bab4a221ebe83ca3aa928c2dd7cb75ad0"
     },
     {
       "name": "seatgeek",
@@ -1649,11 +2762,32 @@
       "digest": "86a5d02971271c4e6cc1838dd7ba8e9b981be14e89e5ff79fd05e278beba83dc"
     },
     {
+      "name": "seepm",
+      "source": "cursor-plugins",
+      "path": "third_party/seepm",
+      "licence": "LICENSE",
+      "digest": "bb1d97765bb39fe90cc743b72e6acb951b6096ba9404d9e48022bd72d79ccb2d"
+    },
+    {
+      "name": "seline",
+      "source": "cursor-plugins",
+      "path": "third_party/seline",
+      "licence": "LICENSE",
+      "digest": "ad8e9ceded63ac00e071943b7746908d1d8731a79ae1837b2dfdf9e85da3122a"
+    },
+    {
       "name": "semrush",
       "source": "cursor-plugins",
       "path": "third_party/semrush",
       "licence": "LICENSE",
       "digest": "edf39b0bfcecae1dec78e2d86b2538fc601fe736ebab063ab70fe2cf739401b6"
+    },
+    {
+      "name": "sensya",
+      "source": "cursor-plugins",
+      "path": "third_party/sensya",
+      "licence": "LICENSE",
+      "digest": "b7ddbac5f76a0d691a0a404366aa8e9c772c6bee89f158899063772a1d65423d"
     },
     {
       "name": "shiftbrook",
@@ -1668,6 +2802,13 @@
       "path": "third_party/shipbook",
       "licence": "LICENSE",
       "digest": "19bbff9bc1ffe3804480917962296c57e33deddaa007690c0dcc54d0bd377a5f"
+    },
+    {
+      "name": "shopfront",
+      "source": "cursor-plugins",
+      "path": "third_party/shopfront",
+      "licence": "LICENSE",
+      "digest": "5a3ac347938bd3eb067a45225e8ec496c1cbd92c31bb906207aee1ab87653e5f"
     },
     {
       "name": "shopify-store",
@@ -1705,11 +2846,39 @@
       "digest": "77a5d5bc4227f23b735fa42aa46e8fa2d016c292357b462b3a9b541edcb17382"
     },
     {
+      "name": "sinea",
+      "source": "cursor-plugins",
+      "path": "third_party/sinea",
+      "licence": "LICENSE",
+      "digest": "f906486353e0bba1b74d68726e7f6cf7cc20e4f0b20a4f790fdc3b6c9af72b49"
+    },
+    {
+      "name": "sit-connect",
+      "source": "cursor-plugins",
+      "path": "third_party/sit-connect",
+      "licence": "LICENSE",
+      "digest": "6d21acf5b6d09e136b211c363e003e2f483d25645f6e1d3331f896665fe385ec"
+    },
+    {
       "name": "sitewarming",
       "source": "cursor-plugins",
       "path": "third_party/sitewarming",
       "licence": "LICENSE",
       "digest": "33cdf4925349a35d42504f36935240cebf2427ef969de9474dbbce14c9460c85"
+    },
+    {
+      "name": "sitework-by-sourcy",
+      "source": "cursor-plugins",
+      "path": "third_party/sitework-by-sourcy",
+      "licence": "LICENSE",
+      "digest": "39a8a6fe91ecf969e609be248fefb7a8e42cb752ce4fa2491b511e49cb69348e"
+    },
+    {
+      "name": "skilllr",
+      "source": "cursor-plugins",
+      "path": "third_party/skilllr",
+      "licence": "LICENSE",
+      "digest": "9c7ebb615a266562b429853837fb4d3ab249809420ecf8fd168c4280753a4704"
     },
     {
       "name": "sleek",
@@ -1733,6 +2902,13 @@
       "digest": "85f6e122a1a0d109b8c6ceaea81a250a73f12f4f7db127d617d8f156429d7975"
     },
     {
+      "name": "smb-listings",
+      "source": "cursor-plugins",
+      "path": "third_party/smb-listings",
+      "licence": "LICENSE",
+      "digest": "d86d0878a6cf978a7e4f368b4d2e8237b6beebdf8fb7a1e001d7403f5b87c1fa"
+    },
+    {
       "name": "snaplii",
       "source": "cursor-plugins",
       "path": "third_party/snaplii",
@@ -1752,6 +2928,13 @@
       "path": "third_party/sp-global",
       "licence": "LICENSE",
       "digest": "7d741fc88cfbde349bb5fa80ecf9429c2a81aca8218979c723843bc062983ff5"
+    },
+    {
+      "name": "spellingjoy",
+      "source": "cursor-plugins",
+      "path": "third_party/spellingjoy",
+      "licence": "LICENSE",
+      "digest": "d4a33df45078b1e28ed2d0db2ffed991b8b333e512ff274521dfc0348b3ccbd6"
     },
     {
       "name": "spiderlook",
@@ -1803,6 +2986,41 @@
       "digest": "5c1e8ec82f7d954c7a238d472da5bd82ceff81a45303b17cbd054353f09db977"
     },
     {
+      "name": "stocktwits",
+      "source": "cursor-plugins",
+      "path": "third_party/stocktwits",
+      "licence": "LICENSE",
+      "digest": "5cbed18e0f44452164866b1c0330664151cc4bcec0c00e3bee8470422a316c8d"
+    },
+    {
+      "name": "stratosphere-diagrams",
+      "source": "cursor-plugins",
+      "path": "third_party/stratosphere-diagrams",
+      "licence": "LICENSE",
+      "digest": "fac8bc64b99e20a9003dff39aa3bbec872cdd9925efac3612d153f52258964e4"
+    },
+    {
+      "name": "strava",
+      "source": "cursor-plugins",
+      "path": "third_party/strava",
+      "licence": "LICENSE",
+      "digest": "0c3f91472f91fbbae4e44caf5326ad39c671e19073a8c509ebdd3369f207823f"
+    },
+    {
+      "name": "streams",
+      "source": "cursor-plugins",
+      "path": "third_party/streams",
+      "licence": "LICENSE",
+      "digest": "cc86537b87c1bea24ab6e0328a6f3a1fb4989e99a8785f6f81b0a55c1a720798"
+    },
+    {
+      "name": "strokes",
+      "source": "cursor-plugins",
+      "path": "third_party/strokes",
+      "licence": "LICENSE",
+      "digest": "843e80b13a347b7ec7dc7a21a83b4efab6363ff416f1553da1d93f8371afe0db"
+    },
+    {
       "name": "subbly",
       "source": "cursor-plugins",
       "path": "third_party/subbly",
@@ -1831,11 +3049,39 @@
       "digest": "77cf726c269eb63d9793a1c0ce1a7b4f31781b6806aaf426a68ea2cda81e0c73"
     },
     {
+      "name": "supered",
+      "source": "cursor-plugins",
+      "path": "third_party/supered",
+      "licence": "LICENSE",
+      "digest": "d81eb5721561ed4619e38ca19af946a9ee2263d530a5316487694cf144012eaf"
+    },
+    {
       "name": "superpowers",
       "source": "codex-plugins",
       "path": "plugins/superpowers",
       "licence": "LICENSE",
       "digest": "c11d03ae44acf5638bfbcc68697cbdc081057409db5bfe91eb9abe807feffdec"
+    },
+    {
+      "name": "superset",
+      "source": "cursor-plugins",
+      "path": "third_party/superset",
+      "licence": "LICENSE",
+      "digest": "41bb30b89367debeb45b8a42ed834b643931a67525a0c0f5db72089dc32a2d32"
+    },
+    {
+      "name": "surrounders",
+      "source": "cursor-plugins",
+      "path": "third_party/surrounders",
+      "licence": "LICENSE",
+      "digest": "155d130b5b66eefeec417fb77739e672dcce0d9c2b309acf0965acdea61a86c3"
+    },
+    {
+      "name": "synch",
+      "source": "cursor-plugins",
+      "path": "third_party/synch",
+      "licence": "LICENSE",
+      "digest": "d575cf196845a596249bc54ba9b3d5bc65b67a30baa0b9d416bb9329feb7c4e9"
     },
     {
       "name": "tactiq",
@@ -1852,11 +3098,32 @@
       "digest": "873ee1fb8db9873f561427361d13e7e78ebbce00d46f68d729d17fecd2405fb5"
     },
     {
+      "name": "take",
+      "source": "cursor-plugins",
+      "path": "third_party/take",
+      "licence": "LICENSE",
+      "digest": "80d1a5266a5990db48e6aae16d4e421700ec82622e686f79db6c303b2521ba10"
+    },
+    {
       "name": "takeprofit",
       "source": "cursor-plugins",
       "path": "third_party/takeprofit",
       "licence": "LICENSE",
       "digest": "1a4f7be531023abf134a73a9faf0627a8059ecfdb4395f869fd3931ccf0f7482"
+    },
+    {
+      "name": "talkmemo",
+      "source": "cursor-plugins",
+      "path": "third_party/talkmemo",
+      "licence": "LICENSE",
+      "digest": "a1653127370c5308b383064e0043fc943d12f49abbfd0bc692b5d58a9b835efc"
+    },
+    {
+      "name": "tally",
+      "source": "cursor-plugins",
+      "path": "third_party/tally",
+      "licence": "LICENSE",
+      "digest": "5861c9ef98a6794fc8d39a6eabf5472a73da084f70ef173822e1a2adb620a7f5"
     },
     {
       "name": "taskade",
@@ -1873,6 +3140,20 @@
       "digest": "5cdfbd4996f3497ceafdd7d67a24dd1a8312f9401803fb95d8f3a9e2391913c2"
     },
     {
+      "name": "teledirectmd",
+      "source": "cursor-plugins",
+      "path": "third_party/teledirectmd",
+      "licence": "LICENSE",
+      "digest": "4106f986133cde5f9656e753f1fb2ce3c16a8b0429153ba91d9eda243dc0447b"
+    },
+    {
+      "name": "teleion-labs",
+      "source": "cursor-plugins",
+      "path": "third_party/teleion-labs",
+      "licence": "LICENSE",
+      "digest": "85f5866088f25914be6d6edbd9855de680acb90de81bbabdabf2d2a9d4dbb77f"
+    },
+    {
       "name": "templated",
       "source": "cursor-plugins",
       "path": "third_party/templated",
@@ -1885,6 +3166,20 @@
       "path": "plugins/temporal",
       "licence": "LICENSE",
       "digest": "f691456020e76ea5e15e14bdae4a667b7a5100080e88d0459b94bbe515a7061a"
+    },
+    {
+      "name": "tenured",
+      "source": "cursor-plugins",
+      "path": "third_party/tenured",
+      "licence": "LICENSE",
+      "digest": "c4467b9fd79f2f7aa0084c9a128ec26b9687200d287aca3f9305e6a958226e04"
+    },
+    {
+      "name": "the-logging-app",
+      "source": "cursor-plugins",
+      "path": "third_party/the-logging-app",
+      "licence": "LICENSE",
+      "digest": "221ecdd75fc73f735dd4d9a2bcb447309d1524b90a4988df0809cd63f00da63b"
     },
     {
       "name": "thermos",
@@ -1908,11 +3203,32 @@
       "digest": "91ddd7f5a0e762f9ee526f6f26c15048d67d0b93bf2f9b4ab6d6c315b5a29108"
     },
     {
+      "name": "tiro",
+      "source": "cursor-plugins",
+      "path": "third_party/tiro",
+      "licence": "LICENSE",
+      "digest": "77746633fe7b4de3121374063fd27c8f8b018bfc12ee5293b44a9f81141bdc49"
+    },
+    {
+      "name": "todev",
+      "source": "cursor-plugins",
+      "path": "third_party/todev",
+      "licence": "LICENSE",
+      "digest": "19d7404c812dfebe2f927f552ef8c8bf9a9de32bc085594e704fcdc62e51f2e8"
+    },
+    {
       "name": "todoist",
       "source": "cursor-plugins",
       "path": "third_party/todoist",
       "licence": "LICENSE",
       "digest": "1d36101e1d7af898fa39750b4b5bab343591a4fb19a0e2cba3db5054759cd223"
+    },
+    {
+      "name": "toku",
+      "source": "cursor-plugins",
+      "path": "third_party/toku",
+      "licence": "LICENSE",
+      "digest": "05cafa006eb1d4e27722ace2a182492fbd79e94df4953fc92c4b729ebe2b0ddd"
     },
     {
       "name": "tolstoy",
@@ -1929,11 +3245,67 @@
       "digest": "8dc16e03d05682911078f82e64dfe2bdc1c9283efb50ad66baba7ae2a4000edb"
     },
     {
+      "name": "toneclone",
+      "source": "cursor-plugins",
+      "path": "third_party/toneclone",
+      "licence": "LICENSE",
+      "digest": "585f8cdfd9109c17798e2084d3b256cbdc4bb085768835a91f8b6f25555ebb14"
+    },
+    {
+      "name": "torim",
+      "source": "cursor-plugins",
+      "path": "third_party/torim",
+      "licence": "LICENSE",
+      "digest": "372244cddc5cfa74af9bb02f6946815c019e48f7c8533d4cd7187d7a4cadda7c"
+    },
+    {
+      "name": "totem-vc",
+      "source": "cursor-plugins",
+      "path": "third_party/totem-vc",
+      "licence": "LICENSE",
+      "digest": "bf964801da0246dd8a58636af5ce706fd03805f9c6f0d18317a767f1f06918ec"
+    },
+    {
       "name": "tovel-ai",
       "source": "cursor-plugins",
       "path": "third_party/tovel-ai",
       "licence": "LICENSE",
       "digest": "a3c8d9210ec47dbff7b397584f29450cdeeda86c3a1ffac83408b108040271be"
+    },
+    {
+      "name": "trabajos-online",
+      "source": "cursor-plugins",
+      "path": "third_party/trabajos-online",
+      "licence": "LICENSE",
+      "digest": "321e6a48a963b8e251e7fbfce229b32159f44e01f805770c48474573750ba8a1"
+    },
+    {
+      "name": "tradechain",
+      "source": "cursor-plugins",
+      "path": "third_party/tradechain",
+      "licence": "LICENSE",
+      "digest": "b9f77c9a89a31009ba89e6076c1aa67a5e192d5d61de1c21d67c690619d023a6"
+    },
+    {
+      "name": "tradic",
+      "source": "cursor-plugins",
+      "path": "third_party/tradic",
+      "licence": "LICENSE",
+      "digest": "a4735e1f26eeb46628f314fde79855594c3a4b6bc89cdc1abc8b7d2f91d408b6"
+    },
+    {
+      "name": "trafficor",
+      "source": "cursor-plugins",
+      "path": "third_party/trafficor",
+      "licence": "LICENSE",
+      "digest": "70131a7a9aa5d68c36df4047afc09b08e8f968ec73b773f3554b1c16897290c7"
+    },
+    {
+      "name": "traveldeals",
+      "source": "cursor-plugins",
+      "path": "third_party/traveldeals",
+      "licence": "LICENSE",
+      "digest": "078c75796c1c2d8894c2eac4038098fa566d78fabb7a4f2142ee28aab7b1bfd6"
     },
     {
       "name": "trello",
@@ -1943,11 +3315,25 @@
       "digest": "ed8b087457b9e297133c90bb825e80a95b0e3e16d1f6519ea0afcae3d9ae3fe1"
     },
     {
+      "name": "trellodial",
+      "source": "cursor-plugins",
+      "path": "third_party/trellodial",
+      "licence": "LICENSE",
+      "digest": "7703f11ccba33d5ebc5280fa1b9c305ec737bd21e1228f3bca8bb60b8581364a"
+    },
+    {
       "name": "trendwidget",
       "source": "cursor-plugins",
       "path": "third_party/trendwidget",
       "licence": "LICENSE",
       "digest": "330cb9757be150c1fa7a7db5cc9f25185f23839393a43fa35b5f4f020ceebb37"
+    },
+    {
+      "name": "trip-com",
+      "source": "cursor-plugins",
+      "path": "third_party/trip-com",
+      "licence": "LICENSE",
+      "digest": "4cdf5c299987e24accb4b60e6d4ea67b6076a189eb50303b25e7119c44752370"
     },
     {
       "name": "tripsy",
@@ -1964,11 +3350,32 @@
       "digest": "f92a1726fca5af16aff13d2bba83fbdde92fe4c71a846774834380e8d9d985eb"
     },
     {
+      "name": "twelve-data",
+      "source": "cursor-plugins",
+      "path": "third_party/twelve-data",
+      "licence": "LICENSE",
+      "digest": "3e85c1d6fb5451dd22ac2ad09f74002ca8d0a0e7c49d99400251abca6defee7d"
+    },
+    {
+      "name": "twenty",
+      "source": "cursor-plugins",
+      "path": "third_party/twenty",
+      "licence": "LICENSE",
+      "digest": "d8a54534714c0ffdc2546057a38ba350df9aff9265a4b2ff61c6bf10457a58ef"
+    },
+    {
       "name": "typeform",
       "source": "cursor-plugins",
       "path": "third_party/typeform",
       "licence": "LICENSE",
       "digest": "ef89b8fbeaa89e3e1bb5323ca97ee7d8d7ec49dd8515fa15f26151c485bff4ef"
+    },
+    {
+      "name": "upsmith",
+      "source": "cursor-plugins",
+      "path": "third_party/upsmith",
+      "licence": "LICENSE",
+      "digest": "a2e56d1972066e7783cb29a79e15e4a9b19cee286b31ac756d675c0fc6754836"
     },
     {
       "name": "upwork",
@@ -1999,6 +3406,20 @@
       "digest": "d2b5a472dbf06038210ba3552180101e331febfb8f84e0fadaae45050b5d4345"
     },
     {
+      "name": "vinc",
+      "source": "cursor-plugins",
+      "path": "third_party/vinc",
+      "licence": "LICENSE",
+      "digest": "eb8108952f90a45f7a3aa96327c4fdc0d43946404971016e865f82fa8742e1b9"
+    },
+    {
+      "name": "vitalsentinel",
+      "source": "cursor-plugins",
+      "path": "third_party/vitalsentinel",
+      "licence": "LICENSE",
+      "digest": "84ad4d23f8dfb76b8d983d94f74cf58c336b013173c65c22677f7b86aafbecd3"
+    },
+    {
       "name": "vonage",
       "source": "cursor-plugins",
       "path": "third_party/vonage",
@@ -2006,11 +3427,39 @@
       "digest": "3ed81bb6285b8c143277775d70b5546d04a0d8b09b297e395bb95529db5e3dcb"
     },
     {
+      "name": "voyage-labs",
+      "source": "cursor-plugins",
+      "path": "third_party/voyage-labs",
+      "licence": "LICENSE",
+      "digest": "ca88d808e9a656893ca5f37340f3946db94bce030424fe45a07113c637955a7a"
+    },
+    {
+      "name": "wabee",
+      "source": "cursor-plugins",
+      "path": "third_party/wabee",
+      "licence": "LICENSE",
+      "digest": "38707c2ff10d7bbba18188fcbecde80e2d094aa18b4eb056f25d1faa1646fc60"
+    },
+    {
+      "name": "walmart",
+      "source": "cursor-plugins",
+      "path": "third_party/walmart",
+      "licence": "LICENSE",
+      "digest": "f10ec133510a516d69e28f9bda75104aff801f75daaf1933a447d872d53c96bf"
+    },
+    {
       "name": "wander",
       "source": "cursor-plugins",
       "path": "third_party/wander",
       "licence": "LICENSE",
       "digest": "5b81c50760756d39c6911fc9d446dd7a18a58e8ed31a273a161d300f073fcb6b"
+    },
+    {
+      "name": "weddingkart",
+      "source": "cursor-plugins",
+      "path": "third_party/weddingkart",
+      "licence": "LICENSE",
+      "digest": "1ed959bf4564dad4b00d985f4b47fddef5eb991afc9668ef55344871a400518e"
     },
     {
       "name": "wego",
@@ -2027,6 +3476,13 @@
       "digest": "4837356005f6a6316227f7707c919de4e9cb935ffd49b914522a45bf5b92f57a"
     },
     {
+      "name": "while-you-talk",
+      "source": "cursor-plugins",
+      "path": "third_party/while-you-talk",
+      "licence": "LICENSE",
+      "digest": "4b24d9091536aeb4c0e654a7b0254d23f29021c3033ca6620a0740a8bdea631d"
+    },
+    {
       "name": "windsor-ai",
       "source": "cursor-plugins",
       "path": "third_party/windsor-ai",
@@ -2041,11 +3497,25 @@
       "digest": "f0599dd313bda3d7107fdd825947b8159de54c959220cfa134f4ec4aa88a01cd"
     },
     {
+      "name": "wonder-film",
+      "source": "cursor-plugins",
+      "path": "third_party/wonder-film",
+      "licence": "LICENSE",
+      "digest": "2a4577d041aaf50bcfa5a05bf5ef1ca61f94e3df12821c6fe8afb4d14d4977fe"
+    },
+    {
       "name": "workable",
       "source": "cursor-plugins",
       "path": "third_party/workable",
       "licence": "LICENSE",
       "digest": "7ab885757838704dfc42fcad632481f5bd5ef3baef5da181295a15957461e6f1"
+    },
+    {
+      "name": "wren",
+      "source": "cursor-plugins",
+      "path": "third_party/wren",
+      "licence": "LICENSE",
+      "digest": "4859fe1a34cd5836529ef88cfb037d54d32b5897400c154ceb5f6820ec71de9d"
     },
     {
       "name": "wrike",
@@ -2055,11 +3525,39 @@
       "digest": "b39d144279f0ab956b0e0ae8f082220e688bc616cfa96df5c1ab84f6e8892c2e"
     },
     {
+      "name": "y-combinator",
+      "source": "cursor-plugins",
+      "path": "third_party/y-combinator",
+      "licence": "LICENSE",
+      "digest": "24a51b855892e2ac94a2d45bc78fbb0caa41a7f399951d38ff1f19c994be0ac2"
+    },
+    {
+      "name": "yito-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/yito-ai",
+      "licence": "LICENSE",
+      "digest": "c5309c5c15eecb3d81fd73982e46b57c00cd316c86e5a41ec4243216bef2de4c"
+    },
+    {
       "name": "zarla",
       "source": "cursor-plugins",
       "path": "third_party/zarla",
       "licence": "LICENSE",
       "digest": "d0d461c8d88e4ff7ba54ba912d53e50378b05c54e5a740fd9a44c651546d64cf"
+    },
+    {
+      "name": "zolt-ai",
+      "source": "cursor-plugins",
+      "path": "third_party/zolt-ai",
+      "licence": "LICENSE",
+      "digest": "aca22e8122ec7f6dc9dd0d3425454d8b6246d6a09af17ad67376f891f4fe8aae"
+    },
+    {
+      "name": "zuvrel",
+      "source": "cursor-plugins",
+      "path": "third_party/zuvrel",
+      "licence": "LICENSE",
+      "digest": "8d376b0994763ccde417bb3e51d0c5b8c14eaf1a831b3f40766a782e3a0afbd9"
     }
   ],
   "struck": [

@@ -13,6 +13,8 @@
  *   - an external id is unique among one parent's children and free under
  *     another, and of two concurrent creates of one id exactly one wins;
  *   - update and apply keep `parent_org` and `external_id` as stored;
+ *   - get and listMine answer a child with its parent's current slug and
+ *     name, which create never takes from the caller;
  *   - getByExternalId answers the child under its parent alone, every miss
  *     one NotFound; listChildOrgs pages a parent's children newest first;
  *   - a parent with children is not deleted (ORGANIZATION_HAS_CHILDREN),
@@ -39,7 +41,10 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { OrganizationCommandController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/command_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import {
+  OrganizationSchema,
+  OrganizationStatusSchema,
+} from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
@@ -215,6 +220,47 @@ describe("a child's parent and external id after create", () => {
     );
     expect(applied.spec?.parentOrg).toBe(child.spec?.parentOrg);
     expect(applied.spec?.externalId).toBe("cust-5");
+  });
+});
+
+describe("a child's parent, named on read", () => {
+  it("get and listMine answer a child with its parent's current slug and name, never stored or written", async () => {
+    const parentInput = organization("par-names");
+    parentInput.metadata!.name = "Parent Names Inc";
+    const parent = await command.create(parentInput);
+    const childInput = organization("par-names-c", { parentOrg: "par-names" });
+    childInput.status = create(OrganizationStatusSchema, {
+      parent: { slug: "someone-else", name: "Someone Else" },
+    });
+    const child = await command.create(childInput);
+    expect(child.status?.parent, "create clears a requested parent").toBeUndefined();
+    const childId = child.metadata?.id ?? "";
+
+    const read = await query.get({ value: childId });
+    expect(read.status?.parent).toMatchObject({
+      slug: "par-names",
+      name: "Parent Names Inc",
+    });
+    const mine = await query.listMine({ pageSize: 1000 });
+    const listed = mine.entries.find((org) => org.metadata?.id === childId);
+    expect(listed?.status?.parent).toMatchObject({
+      slug: "par-names",
+      name: "Parent Names Inc",
+    });
+    expect(
+      mine.entries.find((org) => org.metadata?.id === parent.metadata?.id)
+        ?.status?.parent,
+      "a root carries no parent",
+    ).toBeUndefined();
+
+    const renamed = organization("par-names", { description: "renamed" });
+    renamed.metadata!.id = parent.metadata?.id ?? "";
+    renamed.metadata!.name = "Parent Renamed";
+    await command.update({ resource: renamed, updateMask: { paths: ["*"] } });
+    expect(
+      (await query.get({ value: childId })).status?.parent?.name,
+      "the name is read from the parent's row on every read",
+    ).toBe("Parent Renamed");
   });
 });
 

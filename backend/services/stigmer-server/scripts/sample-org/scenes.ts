@@ -9,6 +9,8 @@
 // the checklist to print and the walk to rule.
 // Domain: development tool (the sample organization).
 
+import type { SeedMode } from "./mode.js";
+
 /** Which version history a scene's agent is applied with. */
 export type VersionStory =
   | "eight"
@@ -249,7 +251,7 @@ export const SCENES: readonly Scene[] = [
     states: ["quality:many", "versions:twelve", "where:many"],
     differs: [
       "Its 45 answers that need a look are counted, not listed.",
-      "Its 64 cases and their eval runs are not made.",
+      "Its 36 own cases are made, in their two folders; its 28 plugin cases and its eval runs are not.",
     ],
   },
   {
@@ -263,7 +265,7 @@ export const SCENES: readonly Scene[] = [
     states: ["quality:busy"],
     differs: [
       "Its 45 answers that need a look are counted, not listed.",
-      "Its 64 cases and their eval runs are not made.",
+      "Its 36 own cases are made, in their two folders; its 28 plugin cases and its eval runs are not.",
     ],
   },
   {
@@ -345,9 +347,8 @@ export const GALLERY_ONLY: readonly string[] = [
   "list:more-failed",
 ];
 
-/** Differences every scene shares, from the local stack itself. */
-export const STACK_DIFFERENCES: readonly string[] = [
-  'Locally, people\'s names show in lowercase, from their address ("grace hopper"), not "Grace Hopper" (the local tenant names a person from their address).',
+/** Differences every scene shares, from the stack itself, whatever its model. */
+const STACK_DIFFERENCES: readonly string[] = [
   "Weekdays move with the clock: the record's weekend gaps fall on other days.",
   "Version 1 runs on the Stigmer engine: the server refuses the Claude Agent engine on an agent with no computer.",
   "Version 2 has a computer: the server refuses a hook on an agent without one, and version 2 holds the ask-first hook.",
@@ -360,7 +361,43 @@ export const STACK_DIFFERENCES: readonly string[] = [
   '"Many" has no WhatsApp number: a WhatsApp channel needs a business number the local stack does not have.',
   "Every chat link and Slack channel is made by Ada, where the drawing has Grace make Slack #finance: a channel is the agent owner's act, and an admin's.",
   "Globex has no Slack #globex-close on Acme's ledger reviewer: a channel lives in its agent's organization.",
-  "Eval runs cost what the fake model's answers cost, not the drawn amounts.",
   "An answer that needs a look opens for the person who asked it: a conversation is its asker's own, so Grace does not see the reader's \"Anything odd in travel this month?\" the drawing lets her open, and Ada sees none of them.",
-  "Routines are on, as drawn, so each one that fires adds a real run to its agent's counts: check names the drift.",
+  "The agents list shows when each agent was made: Acme's ledger reviewer reads \"Made by ada lovelace\" on its version 1's day, months back, and sorts last, where the drawing's list has it first, \"3 days ago\" (the drawing's list and its versions disagree; the row's day is its making).",
+  "Every agent shows the default picture: a picture is a public image URL, and the sample sets none.",
+  'The ledger reviewer\'s badge reads "Child organizations", not "Organization": Acme shares it with its child organizations so Globex can see it.',
+  "Needs a look counts every answer with a problem, the counted history's included (\"20+\" where the drawing has 3), and those have no conversation: only the record's answers open.",
+  'The run drawn "2 tests from ledger-tools" reads "Vendor lookup typo and Reconcile bank feed only": ledger-tools holds a third case, so the run picks its two by name. Runs of five cases on the agent that holds a sixth read "All 5 cases it had then": its sixth came after them.',
+  'Moving a subagent from "its version 2" to "latest" pins it to its newest version: the server saves "latest" as the version it is at that moment, so receipt-matcher has a version 3 and version 7 of the ledger reviewer names it.',
 ];
+
+/**
+ * How this stack differs from the drawing: what every stack shares, then
+ * what this seed's mode adds. The scripted model runs on the local stack,
+ * whose sign-in names a person from their address.
+ */
+export function stackDifferencesOf(mode: SeedMode): string[] {
+  const cost =
+    mode.model ?? (mode.scripted ? "the fake model" : "the stack's model");
+  return [
+    ...(mode.scripted
+      ? [
+          'Locally, people\'s names show in lowercase, from their address ("grace hopper"), not "Grace Hopper" (the local tenant names a person from their address).',
+        ]
+      : []),
+    ...STACK_DIFFERENCES,
+    `Eval runs cost what ${cost}'s answers cost, not the drawn amounts.`,
+    ...(mode.scripted
+      ? []
+      : [
+          "A run the drawing stops at its cost limit runs under a limit set from the scripted model's costs, so on a real model it stops after another number of tries than drawn.",
+        ]),
+    ...(mode.model === null
+      ? []
+      : [
+          `Every version, eval run and judge runs on ${mode.model}, where the drawing names Claude Sonnet 4.6, Claude Opus 4.6 and GPT-5.2; a version drawn on another model than its agent's first ends its instructions with that model's name, so it stays a version of its own. The judge of "judge has no key" keeps GPT-4o: its organization holds no OpenAI key, which is the state drawn.`,
+        ]),
+    mode.holdRoutines
+      ? "Every routine is held, where the drawing shows most of them on, so none fires a run on the sample's key after the seed."
+      : "Routines are on, as drawn, so each one that fires adds a real run to its agent's counts: check names the drift.",
+  ];
+}

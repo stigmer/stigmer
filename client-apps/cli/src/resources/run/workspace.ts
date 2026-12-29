@@ -128,9 +128,8 @@ function deriveGitRepoName(rawUrl: string): string {
     throw new UsageError(`cannot parse git URL for name derivation: ${rawUrl}`);
   }
   path = path.replace(/\/+$/, "").replace(/\.git$/, "");
-  const segments = path.split("/");
-  for (let i = segments.length - 1; i >= 0; i--) {
-    if (segments[i] !== "") return segments[i];
+  for (const segment of path.split("/").reverse()) {
+    if (segment !== "") return segment;
   }
   throw new UsageError(`cannot derive workspace name from URL: ${rawUrl}`);
 }

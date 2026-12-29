@@ -132,7 +132,7 @@ describe("createCompactionMiddleware", () => {
 
   it("names the model that wrote the summary by the registry id it was built for, so it is priced at that model's rates (#1121)", async () => {
     const model = new RecordingModel({ maxInputTokens: 1_000 });
-    recordChatModelFacts(model, { providerName: "anthropic", requestModel: "claude-opus-4.6", responseModel: "claude-opus-4-6" });
+    recordChatModelFacts(model, { provider: "anthropic", providerName: "anthropic", requestModel: "claude-opus-4.6", responseModel: "claude-opus-4-6" });
     await middleware().wrapModelCall!(request(model, longConversation()), handler());
 
     expect(written).toEqual([{ name: CONTEXT_COMPACTED_EVENT, model: "claude-opus-4.6", usage: SUMMARY_USAGE }]);

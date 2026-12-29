@@ -136,8 +136,8 @@ describe("planFiles", () => {
 
     expect(plan.messageFiles).toEqual([{ path: outside, size: 3 }]);
     expect(plan.folders).toHaveLength(1);
-    expect(plan.folders[0].name).toBe("bundle");
-    expect(plan.folders[0].files.map((f) => [f.relativePath, f.size]).sort()).toEqual([
+    expect(plan.folders[0]!.name).toBe("bundle");
+    expect(plan.folders[0]!.files.map((f) => [f.relativePath, f.size]).sort()).toEqual([
       ["a.txt", 3],
       ["nested/b.txt", 2],
     ]);
@@ -295,7 +295,7 @@ describe("stageFiles, an existing conversation", () => {
     expect(staged.originals, "the conversation's own Files stay").toEqual([]);
 
     expect(server.updates).toHaveLength(1);
-    const update = server.updates[0];
+    const update = server.updates[0]!;
     expect(update.updateMask?.paths).toEqual(["spec.resources"]);
     expect(update.resource?.metadata?.id).toBe("ses_1");
     expect(update.resource?.metadata?.etag).toBe("etag-1");

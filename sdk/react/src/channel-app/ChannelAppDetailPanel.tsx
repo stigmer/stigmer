@@ -428,9 +428,10 @@ function WhatsAppAppDetail({
       <Section title="Finish setup in Meta">
         <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:text-xs stg:text-muted-foreground">
-          On the app&apos;s <span className="stg:font-medium">WhatsApp →
-          Configuration</span> page, set the callback URL and verify token
-          below, click <span className="stg:font-medium">Verify and save</span>{" "}
+          In the app&apos;s dashboard, open{" "}
+          <span className="stg:font-medium">Use cases → Customize → Production
+          setup → Configure Webhooks</span>, set the callback URL and verify
+          token below, click <span className="stg:font-medium">Verify and save</span>{" "}
           (Meta verifies immediately), then subscribe to the{" "}
           <span className="stg:font-medium">
             {WHATSAPP_CHANNEL_APP_WEBHOOK_FIELDS.join(", ")}

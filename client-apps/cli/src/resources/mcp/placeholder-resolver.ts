@@ -38,8 +38,9 @@ export function resolvePlaceholders(
   context?: string,
 ): string {
   return template.replace(PLACEHOLDER_RE, (_match, varName: string) => {
-    if (varName in envVars) {
-      return envVars[varName];
+    const value = Object.hasOwn(envVars, varName) ? envVars[varName] : undefined;
+    if (value !== undefined) {
+      return value;
     }
     throw new PlaceholderResolutionError(varName, context);
   });

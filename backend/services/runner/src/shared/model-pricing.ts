@@ -9,9 +9,14 @@
  * writes included, and each call is priced on its own. The step is Anthropic's
  * stated rule (the whole request pays, not only the tokens past the line).
  *
- * A model is priced by its row's `id`, and a prefixed name
- * (`google:gemini-4-hydrogen`) by the row it names (`catalog-name.ts`): it
- * pays its row's rates, never {@link DEFAULT_PRICING}'s.
+ * A model is priced by its row's `id` or its row's `apiModelId`, and a
+ * prefixed name (`google:gemini-4-hydrogen`) by the row it names
+ * (`catalog-name.ts`): it pays its row's rates, never
+ * {@link DEFAULT_PRICING}'s. The provider's id is a name a turn really
+ * carries: a run that names no model runs on `getDefaultModel`'s answer,
+ * which is the default row's `apiModelId` (`claude-sonnet-4-6` for the row
+ * `claude-sonnet-4.6`). Listed by `id` alone, that model, the one a run gets
+ * without choosing, was the one counted at the default rate.
  *
  * A model the catalog does not price (a model on the team's own endpoint,
  * stigmer#2548) is counted at {@link DEFAULT_PRICING}, so a cost cap still
@@ -52,7 +57,21 @@ export async function ensureLoaded(): Promise<void> {
   const table = await getPricingTable();
   if (table === loadedTable) return;
   loadedTable = table;
-  pricingByModel = new Map(table.map((entry) => [entry.model, entry]));
+  pricingByModel = lookupOf(table);
+}
+
+/**
+ * The table by every name it lists a row by: its `id`, and the provider's id
+ * where no row has that name for its own `id`, so an `id` always names its
+ * own row. An `id` two engines' sections both list is one row here, and its
+ * provider's id names that same row.
+ */
+function lookupOf(table: readonly ModelPricing[]): Map<string, ModelPricing> {
+  const lookup = new Map(table.map((entry) => [entry.model, entry]));
+  for (const entry of [...lookup.values()]) {
+    if (entry.apiModelId !== undefined && !lookup.has(entry.apiModelId)) lookup.set(entry.apiModelId, entry);
+  }
+  return lookup;
 }
 
 function getMap(): Map<string, ModelPricing> {
@@ -63,7 +82,7 @@ function getMap(): Map<string, ModelPricing> {
   return pricingByModel;
 }
 
-/** The id the pricing table lists `model` by: itself, or the row a prefixed name names. */
+/** The name the pricing table lists `model` by: itself, or the rest of a prefixed name whose provider's row lists it. */
 function pricedName(map: Map<string, ModelPricing>, model: string): string {
   return catalogName(model, (reference) => {
     const row = map.get(reference);

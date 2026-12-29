@@ -25,6 +25,7 @@ import {
   ensureProviderKeys,
   ensureTag,
   ensureVisibility,
+  SAMPLE_ORGS,
   shareLibraryWithChildren,
   specOf,
   type AgentPlan,
@@ -92,7 +93,12 @@ const simpleSpec = (row: ListAgent): Spec => ({
   computer: Computer.NONE,
 });
 
-/** A subagent's two versions: the second adds a rule, so the ledger reviewer can pin "its version 2". */
+/**
+ * A subagent's versions, each adding a rule: the ledger reviewer pins "its
+ * version 2", and a later version lets its "latest" (which the server pins
+ * to the newest version when the agent is saved) be a different version
+ * from 2, so the move from one to the other is a change.
+ */
 function subagentPlan(
   org: string,
   slug: string,
@@ -106,12 +112,18 @@ function subagentPlan(
   const specs: Spec[] = [
     { description: desc, instructions: base, computer: Computer.NONE },
   ];
-  if (versions > 1)
+  const rules = [
+    "Say when an item has no match at all.",
+    "Name the source of each match.",
+  ];
+  for (const [i, rule] of rules.entries()) {
+    if (versions <= i + 1) break;
     specs.push({
       description: desc,
-      instructions: `${base}\nSay when an item has no match at all.`,
+      instructions: `${base}\n${rules.slice(0, i + 1).join("\n")}`,
       computer: Computer.NONE,
     });
+  }
   return { org, slug, name, specs, meta: specs.map(() => ({ d, by })) };
 }
 
@@ -129,7 +141,7 @@ function subagentsOf(org: string): AgentPlan[] {
       receipt.desc,
       receipt.by,
       receipt.d,
-      2,
+      3,
     ),
     subagentPlan(
       org,
@@ -360,6 +372,7 @@ export async function seedStructure(
           id(orgSlug),
           agents[key] ?? "",
           w.judge,
+          SAMPLE_ORGS.find((o) => o.slug === orgSlug)?.keys ?? [],
           say,
         );
         if (w.own.length > 0)
@@ -370,7 +383,6 @@ export async function seedStructure(
             scene.slug,
             w.own,
             w.tests,
-            w.ran,
             say,
           );
       }

@@ -34,7 +34,8 @@ import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import type { EvalCase } from "@stigmer/plugin-package";
-import { ACME_ID, GLOBEX_ID, orgWrapper } from "../../../organization/__tests__/org-fixture";
+import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import { ACME_ID, GLOBEX_ID, GUEST_ORGS, ORGS, orgWrapper } from "../../../organization/__tests__/org-fixture";
 import { agentEvalRunWith } from "../../../eval-run/__tests__/eval-fixture.agent";
 import { AgentQualityTab } from "../../AgentQualityTab";
 
@@ -134,6 +135,8 @@ function ranOn(id: string, hash: string, lateInvoice: number, phase = EvalRunPha
 
 interface World {
   readonly org?: string;
+  /** The person's organizations; a guest's by default for Globex's agent. */
+  readonly orgs?: Organization[];
   readonly runs?: readonly EvalRun[];
   readonly editable?: boolean;
 }
@@ -186,7 +189,8 @@ function renderRooms(world: World = {}) {
     identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
   };
   render(<AgentQualityTab agent={agentIn(world.org ?? ACME_ID)} editable={world.editable ?? true} />, {
-    wrapper: orgWrapper(client, undefined, true),
+    // Globex's agent is a guest's: the person belongs to Acme, Globex's child.
+    wrapper: orgWrapper(client, world.orgs ?? (world.org === GLOBEX_ID ? GUEST_ORGS : undefined), true),
   });
   return { client, start, cancel };
 }
@@ -354,6 +358,16 @@ describe("Runs", () => {
     expect(screen.getByRole("region", { name: "Version 2" })).toBeTruthy();
     fireEvent.click(within(v3).getByRole("button", { name: /All 2 of its own cases/ }));
     expect(await screen.findByRole("dialog", { name: /^Eval run of / })).toBeTruthy();
+  });
+});
+
+describe("a member whose active organization is another of theirs", () => {
+  it("reads the agent's cases and eval runs as a member, not as a guest", async () => {
+    // Acme is active; the agent is Globex's, and the person belongs to both.
+    renderRooms({ org: GLOBEX_ID, orgs: ORGS });
+    await openRoom(/^Cases/);
+    await waitFor(() => expect(screen.queryByText(/belong to globex/)).toBeNull());
+    expect(await screen.findAllByText(/late invoice|two currencies/i)).not.toHaveLength(0);
   });
 });
 

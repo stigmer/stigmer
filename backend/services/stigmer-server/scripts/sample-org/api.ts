@@ -74,8 +74,9 @@ import {
   type VersionDef,
   type VersionMeta,
 } from "./record/agents.js";
-import type { RecordCase, RecordEvalRun } from "./record/quality.js";
+import type { RecordCase } from "./record/quality.js";
 import { SAMPLE_LABEL } from "./store.js";
+import { onModel, providerOf } from "./mode.js";
 import type { Signers } from "./people.js";
 
 /** What the API phase says as it goes. */
@@ -284,6 +285,13 @@ export async function ensureProviderKeys(
     for (const provider of org.keys) {
       if (held.entries.some((k) => k.provider === provider)) continue;
       const apiKey = api.file.providerKeys[provider] ?? "";
+      // On one model, a key for another provider runs nothing.
+      if (apiKey === "" && api.mode.model !== null) {
+        say(
+          `the people file has no ${provider} key: ${org.name} runs on ${api.mode.model} without it`,
+        );
+        continue;
+      }
       if (apiKey === "")
         throw new Error(
           `the people file has no ${provider} key for ${org.name}`,
@@ -611,6 +619,8 @@ export async function ensureAgent(
   say: Say,
 ): Promise<string[]> {
   const first = plan.meta[0]?.by ?? "ada";
+  const specs =
+    api.mode.model === null ? plan.specs : onModel(plan.specs, api.mode.model);
   let held =
     (await found(() =>
       api
@@ -620,7 +630,7 @@ export async function ensureAgent(
       ? []
       : await versionsOf(api, "ada", orgId, plan.slug);
   const editors = new Set<string>();
-  for (let i = held.length; i < plan.specs.length; i++) {
+  for (let i = held.length; i < specs.length; i++) {
     const by = plan.meta[i]?.by ?? first;
     const note = plan.meta[i]?.note ?? "";
     if (i > 0 && by !== first && by !== "ada" && !editors.has(by)) {
@@ -639,7 +649,7 @@ export async function ensureAgent(
           : {}),
         version: { message: note },
       },
-      spec: plan.specs[i],
+      spec: specs[i],
     });
     held = await versionsOf(api, "ada", orgId, plan.slug);
     if (held.length !== i + 1)
@@ -647,7 +657,7 @@ export async function ensureAgent(
         `${plan.slug}: version ${i + 1} added no version (it hashes like version ${i})`,
       );
   }
-  if (plan.specs.length > held.length)
+  if (specs.length > held.length)
     say(`applied ${plan.slug} to version ${held.length}`);
   return held.map((v) => v.versionHash);
 }
@@ -840,7 +850,7 @@ export async function ensurePlace(
       spec: {
         cron: place.cron ?? "",
         timeZone: "UTC",
-        enabled: place.enabled,
+        enabled: place.enabled && !api.mode.holdRoutines,
         agent: {
           agentRef,
           message: `${place.name}: go through this period's entries.`,
@@ -895,12 +905,28 @@ export interface JudgePlan {
   readonly model: string;
 }
 
+/**
+ * The judge's model: the record's, or on one model that one, unless the
+ * organization holds no key for the record's provider: that missing key is
+ * the state drawn ("judge has no key"), so the judge keeps it.
+ */
+export function judgeModel(
+  api: Signers,
+  shown: string,
+  orgKeys: readonly string[],
+): string {
+  return api.mode.model === null || !orgKeys.includes(providerOf(shown))
+    ? modelId(shown)
+    : api.mode.model;
+}
+
 /** Makes the agent's scoring rule unless it has one; returns its id. */
 export async function ensureJudge(
   api: Signers,
   orgId: string,
   agentId: string,
   judge: JudgePlan,
+  orgKeys: readonly string[],
   say: Say,
 ): Promise<string> {
   const existing = await found(() =>
@@ -916,7 +942,7 @@ export async function ensureJudge(
       enabled: judge.on,
       sampleRate: 1 / judge.rate,
       monthlyLimitUsd: judge.limit,
-      modelName: modelId(judge.model),
+      modelName: judgeModel(api, judge.model, orgKeys),
     },
   });
   say(`set the judge on ${agentId}`);
@@ -931,7 +957,6 @@ export async function ensureEval(
   slug: string,
   cases: readonly string[],
   tests: Readonly<Record<string, RecordCase>>,
-  ran: readonly RecordEvalRun[],
   say: Say,
 ): Promise<void> {
   const agent = ref(orgId, ApiResourceKind.agent, slug);
@@ -939,7 +964,7 @@ export async function ensureEval(
     api.as(who, EvalQueryController).getByAgent({ agent, version: "" }),
   );
   // An eval's version is its archive's SHA-256, and the archive is written byte for byte alike for one record.
-  const artifact = evalArchive(cases, tests, ran);
+  const artifact = evalArchive(cases, tests);
   if (
     existing?.status?.digest ===
     createHash("sha256").update(artifact).digest("hex")

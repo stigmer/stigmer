@@ -37,6 +37,7 @@ import {
   type AnthropicBlock,
   type ScriptedModel,
 } from "./fixtures.js";
+import { waitsOf } from "./mode.js";
 import type { Signers } from "./people.js";
 import {
   ASKS,
@@ -171,7 +172,8 @@ async function awaitTerminal(
   runId: string,
   label: string,
 ): Promise<RunPhase> {
-  const deadline = Date.now() + 240_000;
+  const wait = waitsOf(api.mode).conversation;
+  const deadline = Date.now() + wait;
   for (;;) {
     const run = await api.as(who, RunQueryController).get({ value: runId });
     const phase = run.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
@@ -184,7 +186,7 @@ async function awaitTerminal(
     }
     if (Date.now() > deadline)
       throw new Error(
-        `the run ${runId} did not end in four minutes (${RunPhase[phase]})`,
+        `the run ${runId} did not end in ${wait / 60_000} minutes (${RunPhase[phase]})`,
       );
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
@@ -196,7 +198,8 @@ async function awaitScore(
   runId: string,
   source: ScoreSource,
 ): Promise<void> {
-  const deadline = Date.now() + 240_000;
+  const wait = waitsOf(api.mode).score;
+  const deadline = Date.now() + wait;
   for (;;) {
     const scores = await api
       .as(who, ScoreQueryController)
@@ -211,7 +214,7 @@ async function awaitScore(
       return;
     if (Date.now() > deadline)
       throw new Error(
-        `the run ${runId} got no ${ScoreSource[source]} score in four minutes`,
+        `the run ${runId} got no ${ScoreSource[source]} score in ${wait / 60_000} minutes`,
       );
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }

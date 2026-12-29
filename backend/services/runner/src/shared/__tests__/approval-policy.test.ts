@@ -208,10 +208,10 @@ describe("resolveApprovalMessage", () => {
   // card, so a secret-keyed placeholder never resolves to the secret.
   it("redacts a secret-keyed placeholder, whatever the key's case, and keeps the rest", () => {
     expect(resolveApprovalMessage(
-      "Push to {{args.repo}} with {{args.token}} ({{args.Api_Key}})?",
+      "Push to {{args.repo}} with {{args.token}} ({{args.Api_Key}}, {{args.api_token}})?",
       "push",
-      { repo: "acme/x", token: "s3cret", Api_Key: "sk-123" },
-    )).toBe("Push to acme/x with [REDACTED] ([REDACTED])?");
+      { repo: "acme/x", token: "s3cret", Api_Key: "sk-123", api_token: "itk-1" },
+    )).toBe("Push to acme/x with [REDACTED] ([REDACTED], [REDACTED])?");
   });
 
   it("handles null arg values", () => {

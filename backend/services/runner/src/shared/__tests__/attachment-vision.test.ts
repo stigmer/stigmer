@@ -4,9 +4,12 @@
  * File each accepted image names, the budget constants the model registry
  * advertises, the deep agent's thread blocks (a label, then a pointer to the
  * File, strictly matched back to its id) and the one inline block a pointer
- * resolves to, the Claude engine's blocks, and the disclosure wording.
+ * resolves to, the Claude engine's blocks, and the disclosure wording. For
+ * the images tools return: the size in pixels each kind's header states, the
+ * room a request has for them, and which of a thread's it shows.
  */
 import { describe, expect, it } from "vitest";
+import { pngFixture } from "../../__test-utils__/png-fixture.js";
 import {
   DEEP_AGENT_VISION_PROFILE,
   MAX_VISION_IMAGES,
@@ -15,6 +18,9 @@ import {
   VisionBudget,
   imageRefOf,
   imageRefText,
+  imageSize,
+  roomForToolImages,
+  shownToolImages,
   sniffImageMime,
   toLangChainImageBlock,
   toLangChainImageRefs,
@@ -84,6 +90,98 @@ describe("sniffImageMime", () => {
     ).toBeUndefined();
     // "RIFF" alone, shorter than the 12 bytes WebP needs.
     expect(sniffImageMime(Buffer.from("RIFF", "ascii"))).toBeUndefined();
+  });
+});
+
+describe("imageSize", () => {
+  /** Real images of 8001 by 2 pixels, as Pillow writes each kind, cut right after the size. The last has three fill bytes put before its frame's marker. */
+  const WIDE: readonly (readonly [string, VisionMimeType, string])[] = [
+    ["PNG", "image/png", "iVBORw0KGgoAAAANSUhEUgAAH0EAAAAC"],
+    ["GIF", "image/gif", "R0lGODdhQR8CAA=="],
+    ["lossy WebP", "image/webp", "UklGRhoBAABXRUJQVlA4IA4BAAAwHgCdASpBHwIA"],
+    ["lossless WebP", "image/webp", "UklGRiIAAABXRUJQVlA4TBUAAAAvQF8AAA=="],
+    ["WebP with alpha", "image/webp", "UklGRjoBAABXRUJQVlA4WAoAAAAQAAAAQB8AAQAA"],
+    ["baseline JPEG", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(86)}wAALCAACH0E=`],
+    ["progressive JPEG", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(86)}wgALCAACH0E=`],
+    ["JPEG with fill bytes", "image/jpeg", `/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP${"/".repeat(90)}wAALCAACH0E=`],
+  ];
+
+  it("reads the size each kind of image states, and none from a header cut short", () => {
+    for (const [kind, mimeType, base64] of WIDE) {
+      const bytes = Buffer.from(base64, "base64");
+      expect(sniffImageMime(bytes), kind).toBe(mimeType);
+      expect(imageSize(bytes, mimeType), kind).toEqual({ width: 8001, height: 2 });
+      expect(imageSize(bytes.subarray(0, -1), mimeType), `${kind}, cut short`).toBeUndefined();
+    }
+  });
+
+  it("reads none from a JPEG whose segments lead to no frame", () => {
+    expect(imageSize(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 2, 0]), "image/jpeg")).toBeUndefined();
+  });
+
+  it("reads none where a side is 0, as the height of a JPEG that states it after its first scan", () => {
+    const frame = (height: number, width: number) => Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, height, 0, width]);
+    expect(imageSize(frame(2, 3), "image/jpeg")).toEqual({ width: 3, height: 2 });
+    expect(imageSize(frame(0, 3), "image/jpeg")).toBeUndefined();
+    expect(imageSize(frame(2, 0), "image/jpeg")).toBeUndefined();
+  });
+});
+
+describe("roomForToolImages", () => {
+  it("leaves the tools' images what keeps the request at twenty, and past it holds each to a shorter side", () => {
+    const rooms = [0, 10, 11, 19, 20, 21].map((others) => [others, roomForToolImages(others)]);
+    expect(rooms).toEqual([
+      [0, { count: 10, side: 8000 }],
+      [10, { count: 10, side: 8000 }],
+      [11, { count: 9, side: 8000 }],
+      [19, { count: 1, side: 8000 }],
+      [20, { count: 0, side: 8000 }],
+      [21, { count: 10, side: 3000 }],
+    ]);
+  });
+});
+
+describe("shownToolImages", () => {
+  const MB = 1024 * 1024;
+
+  /** Which images are shown, by their place in a thread whose rounds returned images of `sizes`. */
+  function shownIn(sizes: readonly (readonly number[])[], count = MAX_VISION_IMAGES): number[] {
+    const rounds = sizes.map((round) => round.map((byteSize) => ({ byteSize })));
+    const shown = shownToolImages(rounds, count);
+    return rounds.flat().flatMap((image, at) => (shown.has(image) ? [at] : []));
+  }
+
+  /** The images from `first` to `last`. */
+  const span = (first: number, last: number): number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+  it("drops the older ones together, so most rounds add an image and change nothing before it", () => {
+    const after = (rounds: number): number[] => shownIn(Array.from({ length: rounds }, () => [1_000]));
+    expect(after(MAX_VISION_IMAGES)).toEqual(span(0, 9));
+    expect(after(11), "half the count is left").toEqual(span(6, 10));
+    expect(after(15)).toEqual(span(6, 14));
+    expect(after(17)).toEqual(span(12, 16));
+  });
+
+  it("holds them to a smaller count, down to the newest alone", () => {
+    const after = (rounds: number, count: number): number[] => shownIn(Array.from({ length: rounds }, () => [1_000]), count);
+    expect([after(4, 4), after(5, 4), after(6, 4)]).toEqual([[0, 1, 2, 3], [3, 4], [3, 4, 5]]);
+    expect([after(1, 1), after(2, 1), after(3, 1)]).toEqual([[0], [1], [2]]);
+  });
+
+  it("holds them to the total as well", () => {
+    expect(shownIn([[MB], [MB], [MB], [MB]])).toEqual([0, 1, 2, 3]);
+    expect(shownIn([[MB], [MB], [MB], [MB], [MB]])).toEqual([3, 4]);
+  });
+
+  it("shows the newest round whole before any older one, and drops its own oldest only when it alone is over", () => {
+    expect(shownIn([[MB], [MB, MB, MB, MB]])).toEqual([1, 2, 3, 4]);
+    expect(shownIn([[1_000], Array.from({ length: 12 }, () => 1_000)])).toEqual(span(3, 12));
+  });
+
+  it("shows none of a thread without one, nor where there is room for none", () => {
+    expect(shownIn([])).toEqual([]);
+    expect(shownIn([[], []])).toEqual([]);
+    expect(shownIn([[1_000], [1_000]], 0)).toEqual([]);
   });
 });
 
@@ -204,6 +302,31 @@ describe("VisionBudget — model vision capability gate", () => {
 
     const sighted = new VisionBudget(DEEP_AGENT_VISION_PROFILE);
     expect(sighted.modelCannotSee()).toBe(false);
+  });
+});
+
+describe("VisionBudget — an image too long for the model's provider", () => {
+  const page = (width: number, height: number): Buffer => pngFixture(64, { width, height });
+
+  it("accepts a side of exactly the limit and degrades one pixel over it, which costs the budget nothing", () => {
+    const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { refusesLongImages: true, maxImages: 1 });
+    for (const long of [page(8001, 1), page(1, 8001)]) {
+      expect(budget.offer("file_test", "page.png", "image/png", long)).toEqual({ kind: "degraded", reason: "too_long" });
+    }
+    expect(budget.offer("file_test", "page.png", "image/png", page(8000, 8000)).kind).toBe("accepted");
+  });
+
+  it("degrades one that states no size it can read, which could be too long", () => {
+    const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { refusesLongImages: true });
+    const cutShort = page(1280, 720).subarray(0, 20);
+    expect(budget.offer("file_test", "page.png", "image/png", cutShort)).toEqual({ kind: "degraded", reason: "type_mismatch" });
+  });
+
+  it("accepts any size where the provider refuses none, or the engine makes a large image smaller itself", () => {
+    const resizing: VisionProfile = { ...DEEP_AGENT_VISION_PROFILE, resizesImages: true };
+    for (const budget of [new VisionBudget(DEEP_AGENT_VISION_PROFILE), new VisionBudget(resizing, { refusesLongImages: true })]) {
+      expect(budget.offer("file_test", "page.png", "image/png", page(1280, 9000)).kind).toBe("accepted");
+    }
   });
 });
 
@@ -398,12 +521,14 @@ describe("visionDisclosureLines", () => {
       [],
       [
         { path: ".stigmer/inputs/big.png", reason: "too_large" },
+        { path: ".stigmer/inputs/page.png", reason: "too_long" },
         { path: ".stigmer/inputs/pic.webp", reason: "unsupported_format" },
         { path: ".stigmer/inputs/broken.jpg", reason: "type_mismatch" },
       ],
     );
     expect(lines[0]).toBe(
       "NOT VIEWABLE INLINE: `.stigmer/inputs/big.png` (too large), " +
+        "`.stigmer/inputs/page.png` (over 8000 pixels a side), " +
         "`.stigmer/inputs/pic.webp` (unsupported format), " +
         "`.stigmer/inputs/broken.jpg` (unreadable image format).",
     );

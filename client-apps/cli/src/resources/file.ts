@@ -75,7 +75,7 @@ export async function uploadFiles(
     );
     await giveFilesToSession(client, session, resources, ids, ids.length === 1 ? "the file" : "the files", progress);
   }
-  return planned.map((file, i) => ({ id: ids[i], filename: file.filename, sizeBytes: file.size }));
+  return planned.map((file, i) => ({ id: ids[i] ?? "", filename: file.filename, sizeBytes: file.size }));
 }
 
 /** The uploaded Files, each name beside the id that names it from now on. */

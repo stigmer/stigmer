@@ -179,6 +179,36 @@ describe("runWhatOf", () => {
   });
 });
 
+describe("a run whose cases weren't graded", () => {
+  it("says how many ran and weren't graded on its row, and nothing when every case was graded", () => {
+    const unjudged = ranOn("evr_3", V3);
+    const side = unjudged.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    side.tries = [];
+    renderRoom({ runs: runsOf([unjudged, ranOn("evr_2", V2, { lateInvoice: 1 })]) });
+    const rows = screen.getAllByRole("button").map((row) => row.textContent ?? "");
+    expect(rows.filter((row) => row.includes("1 case not graded"))).toHaveLength(1);
+    expect(rows.filter((row) => row.includes("not graded"))).toHaveLength(1);
+    // Its one graded case failed, so a cross; a run whose graded cases all passed warns instead.
+    const marked = screen.getAllByRole("button").find((row) => (row.textContent ?? "").includes("1 case not graded"));
+    expect(marked?.querySelector(".lucide-triangle-alert")).toBeNull();
+  });
+
+  it("warns, never crosses, a run whose graded cases all passed and some weren't graded", () => {
+    const unjudged = ranOn("evr_3", V3, { lateInvoice: 1 });
+    const side = unjudged.status!.evals[0]!.cases[1]!.targets[0]!.withPlugin!;
+    side.gradedTries = 0;
+    side.tries = [];
+    unjudged.status!.aggregates = { ...unjudged.status!.aggregates!, casesPassed: 1, casesTotal: 1 };
+    renderRoom({ runs: runsOf([unjudged]) });
+    const marked = screen.getAllByRole("button").find((row) => (row.textContent ?? "").includes("1 case not graded"));
+    expect(marked?.querySelector(".lucide-triangle-alert")).not.toBeNull();
+    expect(marked?.querySelector(".lucide-x")).toBeNull();
+    // Counted against every case that ran, the one not graded among them.
+    expect(marked?.textContent).toContain("1 of 2");
+  });
+});
+
 describe("runEndedOf", () => {
   it("says running while a run is pending or running", () => {
     expect(runEndedOf(bareRun({}, { phase: EvalRunPhase.running }))).toBe("running");
