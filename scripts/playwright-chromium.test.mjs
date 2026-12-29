@@ -18,6 +18,15 @@
 // Playwright 1.60's launcher printed on a bare ubuntu:24.04 host, so the
 // probe is held to what a real image change looks like.
 //
+// The probe's attempts (#1741): a probe the CLI ended as failed runs again, a
+// new call each time, up to three, and the deadline still bounds them all. The
+// failed-screenshot cases feed the fake the lines Playwright 1.60 printed in
+// CI when the browser was up and only the picture failed. They pin that one
+// such failure no longer ends the step, that the passing line says which
+// attempt passed, and that three in a row fail with a message that says the
+// browser launched, not that it did not. The cases wait 0 ms between attempts;
+// the wait itself is pinned by the case that passes the deadline during it.
+//
 // The guard: no workflow and no composite action installs Playwright's
 // browsers except through .github/actions/playwright-chromium (#1663). The
 // real files are read as they are, and fixtures pin each form an install can
@@ -47,6 +56,8 @@ import { parse } from "yaml";
 import {
   ACTION,
   EXEMPT,
+  PROBE_ATTEMPTS,
+  PROBE_PAUSE_MS,
   installChromium,
   installFindings,
   makeInstallTargets,
@@ -86,6 +97,18 @@ const MISSING_LIBRARIES = `Error: command.parse:
 ╚══════════════════════════════════════════════════════╝
 `;
 
+// Playwright 1.60's CLI in CI when the browser launched, opened about:blank
+// and failed the screenshot (#1741): its stdout, then its stderr.
+const CAPTURE_PROGRESS = (file) =>
+  `Navigating to about:blank\nCapturing screenshot into ${file}\n`;
+const CAPTURE_ERROR = `Error: Protocol error (Page.captureScreenshot): Unable to capture screenshot
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+`;
+
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
@@ -93,7 +116,11 @@ const PNG_SIGNATURE = Buffer.from([
 // The fake CLI. FAKE_PLAYWRIGHT picks the behaviour, FAKE_PLAYWRIGHT_LOG
 // collects one line of arguments per call, FAKE_PLAYWRIGHT_PIDS receives the
 // pids of a hanging call and its grandchild, FAKE_PLAYWRIGHT_STDERR is what a
-// failed launch prints.
+// failed launch prints and FAKE_PLAYWRIGHT_STDOUT what it printed before
+// failing (FAKE_PLAYWRIGHT_STDOUT_FIRST, if set, on the first screenshot call
+// only). With FAKE_PLAYWRIGHT_PASSES_ON=N, "probe-fails" fails only the
+// screenshot calls before the Nth. "probe-leaves-png" writes a PNG and fails on
+// the first call, then exits 0 without writing one.
 const FAKE_CLI = `#!/usr/bin/env node
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
@@ -118,9 +145,18 @@ if (command === "install") {
   }
 } else if (command === "screenshot") {
   const file = rest[rest.length - 1];
-  if (mode === "probe-fails") {
+  const nth = fs.readFileSync(process.env.FAKE_PLAYWRIGHT_LOG, "utf8").split("\\n").filter((line) => line.startsWith("screenshot ")).length;
+  const passesOn = Number(process.env.FAKE_PLAYWRIGHT_PASSES_ON || Infinity);
+  if (mode === "probe-fails" && nth < passesOn) {
+    const first = nth === 1 ? process.env.FAKE_PLAYWRIGHT_STDOUT_FIRST : undefined;
+    process.stdout.write(first ?? process.env.FAKE_PLAYWRIGHT_STDOUT ?? "");
     process.stderr.write(process.env.FAKE_PLAYWRIGHT_STDERR);
-    process.exit(1);
+    process.exitCode = 1;
+  } else if (mode === "probe-leaves-png") {
+    if (nth === 1) {
+      fs.writeFileSync(file, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]));
+      process.exitCode = 1;
+    }
   } else if (mode === "probe-hangs") {
     hang();
   } else if (mode === "no-png") {
@@ -222,14 +258,17 @@ function sink() {
 }
 
 /** Runs the installer against a fake CLI, with the fake's environment and a captured log. */
-async function run(fake, { deadlineMs = 20_000, deadline } = {}) {
+async function run(
+  fake,
+  { deadlineMs = 20_000, deadline, probePauseMs = 0, err = sink() } = {},
+) {
   const out = sink();
-  const err = sink();
   const verdict = await installChromium({
     cli: fake.cli,
     probeFile: fake.probeFile,
     deadlineMs,
     deadline,
+    probePauseMs,
     env: { ...process.env, ...fake.env },
     out,
     err,
@@ -239,6 +278,21 @@ async function run(fake, { deadlineMs = 20_000, deadline } = {}) {
     out: out.text(),
     err: err.text(),
   };
+}
+
+/** How many times the installer ran the probe. */
+function screenshots(fake) {
+  return fake.calls().filter((call) => call.startsWith("screenshot ")).length;
+}
+
+/** A fake whose probe fails the way #1741's did, until the call `passesOn` if given. */
+function failedScreenshotCli(passesOn) {
+  const fake = fakeCli("probe-fails", {
+    FAKE_PLAYWRIGHT_STDERR: CAPTURE_ERROR,
+    ...(passesOn ? { FAKE_PLAYWRIGHT_PASSES_ON: String(passesOn) } : {}),
+  });
+  fake.env.FAKE_PLAYWRIGHT_STDOUT = CAPTURE_PROGRESS(fake.probeFile);
+  return fake;
 }
 
 /** Whether a pid still names a live process. */
@@ -368,12 +422,17 @@ test("a browser that cannot launch fails, with Playwright's own missing-library 
   assert.equal(verdict.ok, false);
   assert.equal(verdict.phase, "probe");
   assert.equal(verdict.code, 1);
+  assert.equal(verdict.reached, "launch");
+  assert.equal(verdict.attempts, 3);
   assert.ok(
     err.includes(MISSING_LIBRARIES),
     "Playwright's text reaches the log unchanged",
   );
   const message = verdictMessage(verdict);
-  assert.match(message, /did not launch/);
+  assert.match(
+    message,
+    /the launch probe failed on each of 3 attempts\. On the last, Chromium was installed but did not launch: the screenshot probe exited with code 1\./,
+  );
   assert.match(message, /runner image no longer ships what Chromium needs/);
   assert.match(
     message,
@@ -381,11 +440,160 @@ test("a browser that cannot launch fails, with Playwright's own missing-library 
   );
 });
 
+test("one failed screenshot does not end the step: the next probe passes, and the line says which", async () => {
+  const fake = failedScreenshotCli(2);
+  const { verdict, err } = await run(fake);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.attempts, 2);
+  assert.equal(screenshots(fake), 2);
+  assert.ok(
+    err.includes(CAPTURE_ERROR),
+    "the failed attempt's error stays in the log",
+  );
+  assert.match(
+    err,
+    /^playwright-chromium: launch probe 1 of 3 exited with code 1 at the screenshot, after the browser launched and opened about:blank; trying again$/m,
+  );
+  assert.match(
+    verdictMessage(verdict),
+    /^playwright-chromium: chromium installed and launched in \d+\.\d s, on launch probe 2 of 3 \(#1741\)$/,
+  );
+});
+
+test("the last allowed probe can still pass", async () => {
+  const fake = failedScreenshotCli(PROBE_ATTEMPTS);
+  const { verdict } = await run(fake);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.attempts, PROBE_ATTEMPTS);
+  assert.equal(screenshots(fake), PROBE_ATTEMPTS);
+});
+
+test("a screenshot that fails every time fails the step, and says the browser launched", async () => {
+  const fake = failedScreenshotCli();
+  const { verdict, err } = await run(fake);
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.phase, "probe");
+  assert.equal(verdict.code, 1);
+  assert.equal(verdict.reached, "capture");
+  assert.equal(verdict.attempts, 3);
+  assert.equal(screenshots(fake), 3, "three probes, and no fourth");
+  assert.equal(err.split(CAPTURE_ERROR).length - 1, 3);
+  const message = verdictMessage(verdict);
+  assert.match(
+    message,
+    /the launch probe failed on each of 3 attempts\. On the last, Chromium launched and opened about:blank, and only the screenshot failed: the probe exited with code 1\. .*\(#1741\)$/,
+  );
+  assert.doesNotMatch(message, /did not launch|runner image|--with-deps/);
+});
+
+test("a probe that launches and fails before the page is open says so", async () => {
+  const fake = fakeCli("probe-fails", {
+    FAKE_PLAYWRIGHT_STDOUT: "Navigating to about:blank\n",
+    FAKE_PLAYWRIGHT_STDERR: "Error: page.goto: Target crashed\n",
+  });
+  const { verdict } = await run(fake);
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.reached, "navigation");
+  const message = verdictMessage(verdict);
+  assert.match(
+    message,
+    /failed on each of 3 attempts\. On the last, Chromium launched, but the probe failed before about:blank was open: the probe exited with code 1\./,
+  );
+  assert.doesNotMatch(message, /did not launch|runner image/);
+});
+
+test("with one attempt allowed, a failed probe fails at once, as it did before", async () => {
+  const fake = failedScreenshotCli(2);
+  const out = sink();
+  const err = sink();
+  const verdict = await installChromium({
+    cli: fake.cli,
+    probeFile: fake.probeFile,
+    deadlineMs: 20_000,
+    probeAttempts: 1,
+    env: { ...process.env, ...fake.env },
+    out,
+    err,
+  });
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.attempts, 1);
+  assert.equal(screenshots(fake), 1);
+  assert.doesNotMatch(err.text(), /trying again/);
+  assert.match(
+    verdictMessage(verdict),
+    /^playwright-chromium: Chromium launched and opened about:blank, and only the screenshot failed: the probe exited with code 1\./,
+  );
+});
+
+test("the message says how far the last attempt got, not an earlier one", async () => {
+  const fake = fakeCli("probe-fails", {
+    FAKE_PLAYWRIGHT_STDERR: MISSING_LIBRARIES,
+  });
+  fake.env.FAKE_PLAYWRIGHT_STDOUT_FIRST = CAPTURE_PROGRESS(fake.probeFile);
+  const { verdict, err } = await run(fake);
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.reached, "launch");
+  assert.match(err, /launch probe 1 of 3 exited with code 1 at the screenshot/);
+  assert.match(
+    err,
+    /launch probe 2 of 3 exited with code 1 before the browser launched/,
+  );
+  assert.match(
+    verdictMessage(verdict),
+    /On the last, Chromium was installed but did not launch/,
+  );
+});
+
+test("a PNG a failed attempt left behind does not pass the next attempt", async () => {
+  const fake = fakeCli("probe-leaves-png");
+  const { verdict } = await run(fake);
+  assert.equal(screenshots(fake), 2);
+  assert.equal(verdict.ok, false);
+  assert.match(verdictMessage(verdict), /wrote no PNG/);
+});
+
+test("three probes, two seconds apart", () => {
+  assert.equal(PROBE_ATTEMPTS, 3);
+  assert.equal(PROBE_PAUSE_MS, 2_000);
+});
+
+// The wait is 30 s here, twice the case's own bound, so only the deadline can end it in time.
+// A broken deadline would hang here, so the case has its own bound: it fails, never hangs.
+test(
+  "a deadline that passes between two probes ends the step, and no other probe runs",
+  { timeout: 15_000 },
+  async () => {
+    const fake = failedScreenshotCli();
+    const deadline = new AbortController();
+    const err = sink();
+    const running = run(fake, {
+      deadlineMs: 1_500,
+      deadline: deadline.signal,
+      probePauseMs: 30_000,
+      err,
+    });
+    const until = Date.now() + 10_000;
+    while (Date.now() < until && !/trying again/.test(err.text()))
+      await new Promise((settle) => setTimeout(settle, 20));
+    deadline.abort();
+    const { verdict } = await running;
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.phase, "probe");
+    assert.equal(verdict.timedOut, true);
+    assert.equal(screenshots(fake), 1);
+    assert.match(
+      verdictMessage(verdict),
+      /the launch did not finish within 1\.5 s and was stopped/,
+    );
+  },
+);
+
 test("a launch that exits 0 but writes no screenshot fails", async () => {
   const fake = fakeCli("no-png");
   const { verdict } = await run(fake);
   assert.equal(verdict.ok, false);
   assert.equal(verdict.phase, "probe");
+  assert.equal(screenshots(fake), 1, "not a failure another attempt answers");
   assert.match(verdictMessage(verdict), /wrote no PNG/);
 });
 
@@ -453,6 +661,7 @@ test(
     assert.equal(verdict.ok, false);
     assert.equal(verdict.phase, "probe");
     assert.equal(verdict.timedOut, true);
+    assert.equal(screenshots(fake), 1, "a stopped probe is not tried again");
     assert.ok(
       stoppedMs < 5_000,
       `stopped promptly after the deadline (took ${stoppedMs} ms)`,
