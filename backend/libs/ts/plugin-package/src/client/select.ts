@@ -89,11 +89,11 @@ export function selectPluginFiles(
   const matcher = buildMatcher(sources);
 
   const stats: SelectionStats = { filesIncluded: 0, filesIgnored: 0, dirsSkipped: 0, totalSize: 0 };
-  const skippedDirs = new Set<string>();
+  const dirs: DirVerdicts = { skipped: new Set<string>(), kept: new Set<string>() };
   const entries: PluginFileEntry[] = [];
 
   for (const candidate of [...candidates].sort((a, b) => compareWalkOrder(a.path, b.path))) {
-    if (underSkippedDir(candidate.path, matcher, skippedDirs, stats)) continue;
+    if (underSkippedDir(candidate.path, matcher, dirs, stats)) continue;
     if (matcher.matchWithReason(candidate.path, false).ignored) {
       stats.filesIgnored++;
       continue;
@@ -134,22 +134,30 @@ export function compareWalkOrder(a: string, b: string): number {
   return as.length - bs.length;
 }
 
+/** The directories already judged, so each is matched once however many files it holds. */
+interface DirVerdicts {
+  readonly skipped: Set<string>;
+  readonly kept: Set<string>;
+}
+
 /**
  * True when an ancestor directory of `path` is ignored as a directory. The
  * walk checks a directory once and skips its subtree, so each ignored
  * directory counts once whatever it holds.
  */
-function underSkippedDir(path: string, matcher: Matcher, skipped: Set<string>, stats: SelectionStats): boolean {
+function underSkippedDir(path: string, matcher: Matcher, dirs: DirVerdicts, stats: SelectionStats): boolean {
   const parts = path.split("/");
   let dir = "";
   for (let i = 0; i < parts.length - 1; i++) {
     dir = dir === "" ? (parts[i] ?? "") : `${dir}/${parts[i] ?? ""}`;
-    if (skipped.has(dir)) return true;
+    if (dirs.skipped.has(dir)) return true;
+    if (dirs.kept.has(dir)) continue;
     if (matcher.matchWithReason(dir, true).ignored) {
-      skipped.add(dir);
+      dirs.skipped.add(dir);
       stats.dirsSkipped++;
       return true;
     }
+    dirs.kept.add(dir);
   }
   return false;
 }
