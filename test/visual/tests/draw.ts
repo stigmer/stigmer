@@ -9,7 +9,8 @@
 // every run,
 // with every request off the machine refused, and pictured once its calls
 // have settled, the page's own requests (a part's code loaded on demand
-// after a send, a font) have stopped, and its fonts have loaded. A scene reached by acts (a
+// after a send, a font) have stopped, its fonts have loaded, and what it
+// has drawn has stopped moving. A scene reached by acts (a
 // click that opens it, a form a docs page fills) is pictured, and audited,
 // after them, settled after each.
 import type { Locator, Page } from "@playwright/test";
@@ -48,6 +49,7 @@ export async function draw(
     (route) => route.abort("blockedbyclient"),
   );
   await seedRandom(page);
+  await keepFrames(page);
   if (scene.elapse === undefined) await page.clock.setFixedTime(new Date(SCENARIO_CLOCK));
   else await page.clock.install({ time: new Date(SCENARIO_CLOCK) });
   await page.setViewportSize(size);
@@ -279,7 +281,9 @@ function countRequests(page: Page): void {
  * Waits until the scene has settled: the client's calls quiet (the fake
  * server's `idle`) and the page's own requests quiet for the same window,
  * both at once, since a module loaded late may start a call and a call
- * answered may load a module. Then its fonts.
+ * answered may load a module. Then its fonts, and then its layout
+ * ({@link still}); a layout that moved may have started a call, so the
+ * round starts over until one finds all of them at rest.
  */
 async function settled(page: Page): Promise<void> {
   const requests = REQUESTS.get(page);
@@ -287,11 +291,82 @@ async function settled(page: Page): Promise<void> {
   for (;;) {
     await page.waitForFunction(() => window.gallery?.idle === true);
     const quiet = requests === undefined || (requests.inFlight === 0 && Date.now() - requests.lastMoved >= REQUESTS_QUIET_MS);
-    if (quiet && (await page.evaluate(() => window.gallery?.idle === true))) break;
-    if (Date.now() > deadline) throw new Error(`the page still had ${requests?.inFlight ?? 0} requests in flight after ${SETTLE_LIMIT_MS}ms`);
+    if (quiet && (await page.evaluate(() => window.gallery?.idle === true))) {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      if (await still(page)) break;
+    }
+    if (Date.now() > deadline) throw new Error(`the page had not settled after ${SETTLE_LIMIT_MS}ms: ${requests?.inFlight ?? 0} requests in flight, or a layout that keeps moving`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  await page.evaluate(async () => {
-    await document.fonts.ready;
+}
+
+/**
+ * Whether the page's layout is at rest: the page's height and every
+ * scrolling region's position, height and content height read the same
+ * before and after the browser has drawn it twice.
+ *
+ * The kit answers a resize late: a thread that follows its latest message
+ * hears of its pane's or its content's new height from a `ResizeObserver`,
+ * which the browser calls only while it draws a frame, and scrolls from the
+ * next `requestAnimationFrame`. So a viewport stretched and put back with no
+ * frame drawn in between ({@link growWhole}'s probe) is never heard of, and
+ * the thread stays where the taller pane clamped it, short of its end
+ * (#3939); and a picture taken as a part opens is taken before the thread
+ * has followed it.
+ *
+ * The wait is on the browser's own frames ({@link keepFrames}), since the
+ * page's `requestAnimationFrame` is the suite's clock's, a timer that says
+ * nothing of what was drawn: two frames, the second one's callback running
+ * once the first is drawn whole, its observers called; then one of the
+ * page's own, queued behind the scroll those observers asked for; then a
+ * frame for what that scroll moved. The page's own never comes while the
+ * clock is paused, so a scene is settled only while its clock runs.
+ */
+async function still(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    const read = (): string => {
+      const layout: number[] = [document.documentElement.scrollHeight];
+      for (const element of document.querySelectorAll<HTMLElement>("*")) {
+        const overflow = getComputedStyle(element).overflowY;
+        if (overflow !== "auto" && overflow !== "scroll") continue;
+        layout.push(element.scrollTop, element.clientHeight, element.scrollHeight);
+      }
+      return layout.join(" ");
+    };
+    const drawn = window.galleryFrame;
+    if (drawn === undefined) throw new Error("the browser's own requestAnimationFrame was not kept before the clock replaced it");
+    const frame = (): Promise<void> => new Promise((resolve) => drawn(() => resolve()));
+    const before = read();
+    await frame();
+    await frame();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await frame();
+    return read() === before;
+  });
+}
+
+declare global {
+  interface Window {
+    /** The browser's own `requestAnimationFrame`, kept by {@link keepFrames}. */
+    galleryFrame?: (callback: FrameRequestCallback) => number;
+  }
+}
+
+/** The pages that already keep the browser's frames: an init script runs on every load, so it is added once. */
+const FRAMES_KEPT = new WeakSet<Page>();
+
+/**
+ * Keeps the browser's own `requestAnimationFrame` as `window.galleryFrame`
+ * on every load, for {@link still}. It must be asked for before the page's
+ * clock is set: init scripts run in the order they were added, and the
+ * clock's replaces `requestAnimationFrame` with a timer on its own time.
+ */
+async function keepFrames(page: Page): Promise<void> {
+  if (FRAMES_KEPT.has(page)) return;
+  FRAMES_KEPT.add(page);
+  await page.addInitScript(() => {
+    window.galleryFrame = window.requestAnimationFrame.bind(window);
   });
 }

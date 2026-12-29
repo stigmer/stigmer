@@ -1971,11 +1971,16 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop", "narrow"],
   },
   // Pictured whole: the prompt open on load sits under the cards, below the
-  // fold at both widths, and the page does not scroll to it by itself.
+  // fold at both widths, and the page does not scroll to it by itself. The
+  // first question's code loads on demand, and nothing tells the draw when
+  // it has been drawn, so the scene waits to see the prompt's address, its
+  // last line: measured before it, the page fits its window and is pictured
+  // at the window's height (#3708).
   whole({
     id: "launcher-coding-agent",
     title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address, the launcher pictured whole",
     widths: ["desktop", "narrow"],
+    opens: [{ see: "https://stigmer.acme.example" }],
   }),
   {
     id: "launcher-example-connect",
