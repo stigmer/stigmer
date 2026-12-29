@@ -24,10 +24,11 @@
  * And what holds for both kinds where the provider refuses a long image among
  * more than twenty: a request carries the newest of them, never more than
  * twenty, in place of each older one is a line that says so and where the
- * agent opens it, and the ten images after that only add to the request. A
- * File held back is not read, and one that is gone or a tool's image over a
- * limit takes no place. Any other provider is sent all of a person's. The
- * end-to-end proof is hermetic/attached-images.test.ts.
+ * agent opens it, and the ten images after that only add to the request. The
+ * images of the newest message stay, and the tools' since have the room beside
+ * them. A File held back is not read, and one that is gone or a tool's image
+ * over a limit takes no place. Any other provider is sent all of a person's.
+ * The end-to-end proof is hermetic/attached-images.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -427,10 +428,40 @@ describe("createImageRefMiddleware, for a provider that refuses a long image amo
 
   it("keeps the photos of the message the agent works on while its screenshots come in", async () => {
     mounted(15);
-    const shots = numbers(1, 6).map(shot);
-    const sent = await sendTo(...shots)([photos(numbers(1, 5)), photos(numbers(6, 15)), ...shots.flatMap((image, i) => round(`c${i}`, pointerTo(image)))]);
-    expect(contentsOf(sent.slice(0, 2))).toEqual([photos(numbers(1, 5), heldBack).content, photos(numbers(6, 15), shown).content]);
-    expect(resultsOf(sent)).toEqual(shots.map((image) => [inline(image)]));
+    const shots = numbers(1, 9).map(shot);
+    const send = sendTo(...shots);
+    /** The rounds that returned the first `count` screenshots. */
+    const taken = (count: number): BaseMessage[] => shots.slice(0, count).flatMap((image, i) => round(`c${i}`, pointerTo(image)));
+
+    const older = await send([photos(numbers(1, 5)), photos(numbers(6, 15)), ...taken(6)]);
+    expect(contentsOf(older.slice(0, 2))).toEqual([photos(numbers(1, 5), heldBack).content, photos(numbers(6, 15), shown).content]);
+    expect(resultsOf(older)).toEqual(shots.slice(0, 6).map((image) => [inline(image)]));
+
+    const twelve = await send([photos(numbers(1, 12)), ...taken(9)]);
+    expect(twelve[0]!.content).toEqual(photos(numbers(1, 12), shown).content);
+    expect(resultsOf(twelve), "the ninth passes the room beside them").toEqual(
+      shots.map((image, i) => [i < 5 ? text(TOOL_IMAGE_LINE.older(pathOf(image))) : inline(image)]),
+    );
+  });
+
+  it("says there is no room while the newest message's photos fill the request, as `read_file` could show no other", async () => {
+    mounted(23);
+    const [before, since] = [shot(1), shot(2)];
+    const send = sendTo(before, since);
+    const noRoom = (): object => text(TOOL_IMAGE_LINE.noRoom);
+    /** A photo and a screenshot, a message with `count` photos, one with none, and a screenshot. */
+    const thread = (count: number): BaseMessage[] =>
+      [photos([22]), ...round("before", pointerTo(before)), photos(numbers(1, count)), new HumanMessage("And now?"), ...round("since", pointerTo(since))];
+
+    const filled = await send(thread(20));
+    expect(contentsOf([filled[0]!, filled[3]!])).toEqual([photos([22], noRoom).content, photos(numbers(1, 20), shown).content]);
+    expect(resultsOf(filled)).toEqual([[noRoom()], [noRoom()]]);
+
+    const next = await send([...thread(20), photos([23])]);
+    expect(resultsOf(next), "a newer message leaves room").toEqual([before, since].map((image) => [text(TOOL_IMAGE_LINE.older(pathOf(image)))]));
+    const past = await send(thread(21));
+    expect(past[0]!.content, "so does one that passes the limit by itself").toEqual(photos([22], heldBack).content);
+    expect(resultsOf(past)).toEqual([[text(TOOL_IMAGE_LINE.older(pathOf(before)))], [inline(since)]]);
   });
 
   it("counts an image still inline in the thread as well, and has no path to say for it", async () => {

@@ -227,6 +227,8 @@ describe("shownImages", () => {
     expect(shownIn(sent(5), ...times(10, () => returned(1)))).toEqual(span(0, 14));
     expect(shownIn(sent(5), ...times(11, () => returned(1)))).toEqual([...span(0, 4), ...span(11, 15)]);
     expect(shownIn(sent(5), ...times(5, () => returned(1, MB)))).toEqual([...span(0, 4), 8, 9]);
+    expect(shownIn(sent(5), returned(12)), "those of one round").toEqual([...span(0, 4), ...span(7, 16)]);
+    expect(shownIn(...times(6, () => returned(1)), sent(2), ...times(5, () => returned(1))), "those from before the newest message").toEqual(span(6, 12));
   });
 
   it("keeps what the agent works on: the images of the newest message that has any, and the tools' since", () => {
@@ -239,10 +241,35 @@ describe("shownImages", () => {
     expect(shownIn(sent(10), sent(1), ...oneAtATime, ...times(9, () => returned(1))), "one the tools' own total dropped is no part of it").toEqual([10, ...span(20, 29)]);
   });
 
-  it("keeps the newest round alone where those pass the limit by themselves, and never more than twenty of it", () => {
-    expect(shownIn(sent(15), returnedInline(6))).toEqual(span(11, 20));
-    expect(shownIn(sent(8), returnedInline(13))).toEqual(span(8, 20));
-    expect(shownIn(sent(25))).toEqual(span(5, 24));
+  it("keeps every image of that message where they pass the limit, and gives the tools' the room beside them", () => {
+    for (const shot of [returned, returnedInline]) {
+      expect(shownIn(sent(12), ...times(8, () => shot(1)))).toEqual(span(0, 19));
+      expect(shownIn(sent(12), ...times(9, () => shot(1))), "half of the room is left").toEqual([...span(0, 11), ...span(17, 20)]);
+      expect(shownIn(sent(12), ...times(13, () => shot(1)))).toEqual([...span(0, 11), ...span(17, 24)]);
+      expect(shownIn(sent(15), ...times(6, () => shot(1)))).toEqual([...span(0, 14), 19, 20]);
+      expect(shownIn(sent(15), shot(6)), "of one round as many as fit").toEqual([...span(0, 14), ...span(16, 20)]);
+      expect(shownIn(sent(20), shot(1)), "no room").toEqual(span(0, 19));
+    }
+    expect(shownIn(sent(8), returnedInline(13))).toEqual([...span(0, 7), ...span(9, 20)]);
+    expect(shownIn(sent(8), ...times(6, () => returnedInline(1)), ...times(7, () => returned(1))), "of both kinds together").toEqual([...span(0, 7), ...span(15, 20)]);
+  });
+
+  it("shows of the tools' beside one message what every other provider is sent of them", () => {
+    const sizes = [1, 3, 900, 5, 700, 2, 2_400, 8, 600, 40, 500, 7, 1_300, 60, 3_000, 9, 80, 1_000, 4, 20].map((kilobytes) => kilobytes * 1_024);
+    for (const photos of span(0, 20)) {
+      for (const last of span(1, sizes.length)) {
+        const rounds = sizes.slice(0, last).map((byteSize) => returned(1, byteSize));
+        const tools = shownToolImages(rounds.map(({ images }) => images), roomForToolImages(photos).count);
+        const places = rounds.flatMap(({ images }, at) => (tools.has(images[0]!) ? [photos + at] : []));
+        expect(shownIn(sent(photos), ...rounds), `${photos} photos, ${last} rounds`).toEqual([...span(0, photos - 1), ...places]);
+      }
+    }
+  });
+
+  it("shows the newest twenty of a message that passes the limit by itself, and drops to half once a tool returns one", () => {
+    expect(shownIn(sent(3), sent(25))).toEqual(span(8, 27));
+    expect(shownIn(sent(3), sent(25), returned(1))).toEqual(span(19, 28));
+    expect(shownIn(sent(25), sent(1))).toEqual(span(16, 25));
   });
 
   it("shows none of a thread without one", () => {

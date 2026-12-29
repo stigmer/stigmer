@@ -11,11 +11,14 @@
  * photos from a phone are over that limit.
  *   - Before either half below, a request to such a provider keeps the newest
  *     of the thread's images, a person's and the tools' together, and the
- *     older ones leave together (`attachment-vision.ts` `shownImages`). Every
- *     other provider is sent all of a person's.
+ *     older ones leave together. The newest message's own stay, up to twenty,
+ *     and the tools' since have the room beside them (`attachment-vision.ts`
+ *     `shownImages`). Every other provider is sent all of a person's.
  *   - Where an older one was, the model reads that only the newest are shown,
  *     and the path `read_file` shows it again from, where there is one
- *     ({@link olderImageText}).
+ *     ({@link olderImageText}). Where the newest message's own fill the
+ *     request, it reads that there is no room: `read_file` could not show one
+ *     either.
  *   - The pointers are weighed, before a File is read, so an image held back
  *     is never read. A File the conversation dropped takes no place of one
  *     that is shown, nor does a tool's image over a limit of its own; a
@@ -149,6 +152,7 @@ export const TOOL_IMAGE_LINE = {
     "Make or take a smaller one, or one part at a time.)",
   /** It could be over the limit, and the provider would refuse the request for it. */
   noSize: "(This image is not shown: its size in pixels could not be read. Make or take it again, as a PNG if you can.)",
+  /** In place of a person's image as well, where the newest message's own fill the request. */
   noRoom: "(This image is not shown: the other images in this conversation leave no room for it.)",
   blindModel: "(This image is not shown: this model cannot view images.)",
   /** In the result, where the image is sent after the round's results instead. */
@@ -263,9 +267,12 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
     for (const fileId of held.keys()) if (!paths.has(fileId)) held.delete(fileId);
     const { byBlock, rounds } = threadImages(messages, (message, block) => imageIn(message, block, paths));
     const shown = shownImages(rounds);
+    /** Whether the newest message's own images take every place there is, so `read_file` could show no other. */
+    const full = rounds.filter(({ attached, images }) => attached && images.length > 0).at(-1)?.images.length === MANY_IMAGES;
     return messages.map((message) => withBlocks(message, blocksOf(message).map((block) => {
       const image = byBlock.get(block);
-      return image === undefined || shown.has(image) ? block : textBlock(olderImageText(image.path));
+      if (image === undefined || shown.has(image)) return block;
+      return textBlock(full ? TOOL_IMAGE_LINE.noRoom : olderImageText(image.path));
     })));
   }
 

@@ -463,7 +463,7 @@ export function roomForToolImages(others: number): { readonly count: number; rea
  * bytes a turn's attachments have. `rounds` are the images of each round of
  * tool results, in the thread's order, without those past a limit of their
  * own or of no known size: one of them here would take the place of an image
- * the model can see.
+ * the model can see. One that does not state its bytes takes only a place.
  *
  * Older images leave in one go, never one per round: a round that takes them
  * over a limit keeps only what brings them back to half of each. Each time
@@ -473,10 +473,10 @@ export function roomForToolImages(others: number): { readonly count: number; rea
  * has not been seen yet: it loses its own oldest only when it passes a limit
  * by itself. Read from the thread alone, so a retry and a later turn agree.
  */
-export function shownToolImages<T extends SizedImage>(rounds: readonly (readonly T[])[], count: number): ReadonlySet<T> {
+export function shownToolImages<T extends Partial<SizedImage>>(rounds: readonly (readonly T[])[], count: number): ReadonlySet<T> {
   /** Whether `images` stay within `share` of the count and of the total. */
   const within = (share: number, images: readonly T[]): boolean =>
-    images.length <= share * count && images.reduce((sum, image) => sum + image.byteSize, 0) <= share * MAX_VISION_TOTAL_BYTES;
+    images.length <= share * count && images.reduce((sum, image) => sum + (image.byteSize ?? 0), 0) <= share * MAX_VISION_TOTAL_BYTES;
   let shown: readonly T[] = [];
   for (const newest of rounds) {
     let older = shown;
@@ -509,26 +509,36 @@ export interface ImageRound<T> {
  * every message then reads its prompt cache for the next ten; losing its
  * oldest image with each one, it never would. What the agent works on now
  * stays through that: the images of the newest message that has any, and
- * those its tools returned since, or the newest round's alone where these pass
- * the limit by themselves. Read from the thread alone, so a retry and a later
- * turn agree.
+ * those its tools returned since. Where these pass the limit, the message's
+ * stay, and the tools' have the room beside them, as they do on every
+ * provider ({@link roomForToolImages}). A message that passes the limit by
+ * itself can't stay whole: its newest images count as older ones, which
+ * leaves room for those the agent opens again. Read from the thread alone, so
+ * a retry and a later turn agree.
  */
 export function shownImages<T extends Partial<SizedImage>>(rounds: readonly ImageRound<T>[]): ReadonlySet<T> {
-  const statesBytes = (image: T): image is T & SizedImage => image.byteSize !== undefined;
-  let shown: readonly T[] = [];
-  /** Those of `shown` the agent works on now. */
-  let current: readonly T[] = [];
+  const statesBytes = ({ byteSize }: T): boolean => byteSize !== undefined;
+  /** What is shown, in the thread's order: the older ones, the newest message's own, and the tools' since. */
+  let older: readonly T[] = [];
+  let sent: readonly T[] = [];
+  let returned: readonly T[] = [];
   for (const { attached, images } of rounds) {
     if (images.length === 0) continue;
-    const tools = shownToolImages([shown.filter(statesBytes), images.filter(statesBytes)], MAX_VISION_IMAGES);
-    const stillShown = (image: T): boolean => !statesBytes(image) || tools.has(image);
-    const newest = images.filter(stillShown);
-    shown = [...shown.filter(stillShown), ...newest];
-    current = attached ? newest : [...current.filter(stillShown), ...newest];
-    if (current.length > MANY_IMAGES) current = newest;
-    if (shown.length > MANY_IMAGES) shown = shown.slice(-Math.min(MANY_IMAGES, Math.max(MANY_IMAGES / 2, current.length)));
+    if (attached) {
+      [older, sent, returned] = images.length > MANY_IMAGES
+        ? [images.slice(-MANY_IMAGES), [], []]
+        : [[...older, ...sent, ...returned], images, []];
+    } else {
+      const tools = shownToolImages([[...older, ...returned].filter(statesBytes), images.filter(statesBytes)], roomForToolImages(sent.length).count);
+      const stillShown = (image: T): boolean => !statesBytes(image) || tools.has(image);
+      older = older.filter(stillShown);
+      // One still inline states no bytes: only the room beside the message's holds for it.
+      returned = [...shownToolImages([returned.filter(stillShown), images.filter(stillShown)], MANY_IMAGES - sent.length)];
+    }
+    const current = sent.length + returned.length;
+    if (older.length + current > MANY_IMAGES) older = older.slice(older.length - Math.max(0, MANY_IMAGES / 2 - current));
   }
-  return new Set(shown);
+  return new Set([...older, ...sent, ...returned]);
 }
 
 // ---------------------------------------------------------------------------
