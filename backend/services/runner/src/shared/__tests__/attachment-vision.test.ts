@@ -6,7 +6,9 @@
  * File, strictly matched back to its id) and the one inline block a pointer
  * resolves to, the Claude engine's blocks, and the disclosure wording. For
  * the images tools return: the size in pixels each kind's header states, the
- * room a request has for them, and which of a thread's it shows.
+ * room a request has for them, and which of a thread's it shows. For both
+ * kinds together: which of a thread's a request shows where the provider
+ * refuses a long image among more than twenty.
  */
 import { describe, expect, it } from "vitest";
 import { pngFixture } from "../../__test-utils__/png-fixture.js";
@@ -20,11 +22,13 @@ import {
   imageRefText,
   imageSize,
   roomForToolImages,
+  shownImages,
   shownToolImages,
   sniffImageMime,
   toLangChainImageBlock,
   toLangChainImageRefs,
   visionDisclosureLines,
+  type ImageRound,
   type VisionImage,
   type VisionMimeType,
   type VisionProfile,
@@ -141,18 +145,18 @@ describe("roomForToolImages", () => {
   });
 });
 
-describe("shownToolImages", () => {
-  const MB = 1024 * 1024;
+const MB = 1024 * 1024;
 
+/** The images from `first` to `last`, by their place in a thread. */
+const span = (first: number, last: number): number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+describe("shownToolImages", () => {
   /** Which images are shown, by their place in a thread whose rounds returned images of `sizes`. */
   function shownIn(sizes: readonly (readonly number[])[], count = MAX_VISION_IMAGES): number[] {
     const rounds = sizes.map((round) => round.map((byteSize) => ({ byteSize })));
     const shown = shownToolImages(rounds, count);
     return rounds.flat().flatMap((image, at) => (shown.has(image) ? [at] : []));
   }
-
-  /** The images from `first` to `last`. */
-  const span = (first: number, last: number): number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
 
   it("drops the older ones together, so most rounds add an image and change nothing before it", () => {
     const after = (rounds: number): number[] => shownIn(Array.from({ length: rounds }, () => [1_000]));
@@ -182,6 +186,95 @@ describe("shownToolImages", () => {
     expect(shownIn([])).toEqual([]);
     expect(shownIn([[], []])).toEqual([]);
     expect(shownIn([[1_000], [1_000]], 0)).toEqual([]);
+  });
+});
+
+describe("shownImages", () => {
+  type Image = { readonly byteSize?: number };
+
+  const imagesOf = (count: number, image: Image): Image[] => Array.from({ length: count }, () => ({ ...image }));
+  /** A person's message with `count` images. */
+  const sent = (count: number): ImageRound<Image> => ({ attached: true, images: imagesOf(count, {}) });
+  /** A round of tool results with `count` images. */
+  const returned = (count: number, byteSize = 1_000): ImageRound<Image> => ({ attached: false, images: imagesOf(count, { byteSize }) });
+  /** The same where the images are still inline, and state no bytes. */
+  const returnedInline = (count: number): ImageRound<Image> => ({ attached: false, images: imagesOf(count, {}) });
+  /** `count` of the thread's steps, one after another. */
+  const times = (count: number, step: () => ImageRound<Image>): ImageRound<Image>[] => Array.from({ length: count }, step);
+
+  /** Which images are shown, by their place in the thread. */
+  function shownIn(...rounds: readonly ImageRound<Image>[]): number[] {
+    const shown = shownImages(rounds);
+    return rounds.flatMap(({ images }) => images).flatMap((image, at) => (shown.has(image) ? [at] : []));
+  }
+
+  it("shows all of twenty, and at the next drops the older ones together, so the ten after it only add to a request", () => {
+    const after = (messages: number): number[] => shownIn(...times(messages, () => sent(1)));
+    expect(after(20)).toEqual(span(0, 19));
+    expect(after(21), "half the limit is left").toEqual(span(11, 20));
+    expect(after(22)).toEqual(span(11, 21));
+    expect(after(31)).toEqual(span(11, 30));
+    expect(after(32)).toEqual(span(22, 31));
+  });
+
+  it("counts a person's and the tools' together, and the oldest leave, of either kind", () => {
+    expect(shownIn(...times(8, () => returned(1)), ...times(12, () => sent(1)))).toEqual(span(0, 19));
+    expect(shownIn(...times(8, () => returned(1)), ...times(13, () => sent(1)))).toEqual(span(11, 20));
+    expect(shownIn(...times(12, () => sent(1)), ...times(9, () => returned(1)))).toEqual(span(11, 20));
+  });
+
+  it("holds the tools' to their own count and total as well", () => {
+    expect(shownIn(sent(5), ...times(10, () => returned(1)))).toEqual(span(0, 14));
+    expect(shownIn(sent(5), ...times(11, () => returned(1)))).toEqual([...span(0, 4), ...span(11, 15)]);
+    expect(shownIn(sent(5), ...times(5, () => returned(1, MB)))).toEqual([...span(0, 4), 8, 9]);
+    expect(shownIn(sent(5), returned(12)), "those of one round").toEqual([...span(0, 4), ...span(7, 16)]);
+    expect(shownIn(...times(6, () => returned(1)), sent(2), ...times(5, () => returned(1))), "those from before the newest message").toEqual(span(6, 12));
+  });
+
+  it("keeps what the agent works on: the images of the newest message that has any, and the tools' since", () => {
+    const thread = [sent(5), sent(10), sent(0)];
+    expect(shownIn(...thread, ...times(5, () => returned(1)))).toEqual(span(0, 19));
+    expect(shownIn(...thread, ...times(6, () => returned(1)))).toEqual(span(5, 20));
+    expect(shownIn(...thread, ...times(11, () => returned(1))), "the tools' own count").toEqual([...span(5, 14), ...span(21, 25)]);
+    expect(shownIn(sent(10), ...times(5, () => returned(1)), sent(6)), "a newer message takes over").toEqual(span(11, 20));
+    const oneAtATime = times(10, () => returned(1, 3 * MB));
+    expect(shownIn(sent(10), sent(1), ...oneAtATime, ...times(9, () => returned(1))), "one the tools' own total dropped is no part of it").toEqual([10, ...span(20, 29)]);
+  });
+
+  it("keeps every image of that message where they pass the limit, and gives the tools' the room beside them", () => {
+    for (const shot of [returned, returnedInline]) {
+      expect(shownIn(sent(12), ...times(8, () => shot(1)))).toEqual(span(0, 19));
+      expect(shownIn(sent(12), ...times(9, () => shot(1))), "half of the room is left").toEqual([...span(0, 11), ...span(17, 20)]);
+      expect(shownIn(sent(12), ...times(13, () => shot(1)))).toEqual([...span(0, 11), ...span(17, 24)]);
+      expect(shownIn(sent(15), ...times(6, () => shot(1)))).toEqual([...span(0, 14), 19, 20]);
+      expect(shownIn(sent(15), shot(6)), "of one round as many as fit").toEqual([...span(0, 14), ...span(16, 20)]);
+      expect(shownIn(sent(20), shot(1)), "no room").toEqual(span(0, 19));
+    }
+    expect(shownIn(sent(8), returnedInline(13))).toEqual([...span(0, 7), ...span(9, 20)]);
+    expect(shownIn(sent(8), ...times(6, () => returnedInline(1)), ...times(7, () => returned(1))), "of both kinds together").toEqual([...span(0, 7), ...span(15, 20)]);
+  });
+
+  it("shows of the tools' beside one message what every other provider is sent of them", () => {
+    const sizes = [1, 3, 900, 5, 700, 2, 2_400, 8, 600, 40, 500, 7, 1_300, 60, 3_000, 9, 80, 1_000, 4, 20].map((kilobytes) => kilobytes * 1_024);
+    for (const photos of span(0, 20)) {
+      for (const last of span(1, sizes.length)) {
+        const rounds = sizes.slice(0, last).map((byteSize) => returned(1, byteSize));
+        const tools = shownToolImages(rounds.map(({ images }) => images), roomForToolImages(photos).count);
+        const places = rounds.flatMap(({ images }, at) => (tools.has(images[0]!) ? [photos + at] : []));
+        expect(shownIn(sent(photos), ...rounds), `${photos} photos, ${last} rounds`).toEqual([...span(0, photos - 1), ...places]);
+      }
+    }
+  });
+
+  it("shows the newest twenty of a message that passes the limit by itself, and drops to half once a tool returns one", () => {
+    expect(shownIn(sent(3), sent(25))).toEqual(span(8, 27));
+    expect(shownIn(sent(3), sent(25), returned(1))).toEqual(span(19, 28));
+    expect(shownIn(sent(25), sent(1))).toEqual(span(16, 25));
+  });
+
+  it("shows none of a thread without one", () => {
+    expect(shownIn()).toEqual([]);
+    expect(shownIn(sent(0), returned(0))).toEqual([]);
   });
 });
 

@@ -30,6 +30,8 @@
  *    File the conversation dropped (the File that later took its path
  *    answers its own bytes), for a copy the agent edited or replaced with a
  *    link, or for an index entry bent out of `uploads/`;
+ *  - where the agent finds each File is answered by its id as well, as the
+ *    mount answered it: nothing for a dropped File or a bent entry;
  *  - the door is asked under the run's scoped credential.
  */
 
@@ -50,6 +52,7 @@ import {
   fetchRunFileMounts,
   FileMountError,
   FLUSH_BYTES,
+  mountedFilePaths,
   mountFiles,
   offerMountedImage,
   readMountedFile,
@@ -460,6 +463,27 @@ describe("readMountedFile", () => {
       JSON.stringify({ files: { "../secret.txt": { fileId: "file_bent", sizeBytes: size, mtimeMs } } }),
     );
     expect(await readMountedFile(sessionId, "file_bent")).toBeUndefined();
+  });
+});
+
+describe("mountedFilePaths", () => {
+  it("answers where the agent finds each File of the last mount, by its id, as the mount answered it", async () => {
+    const mounted = await mount([served("file_img", "shots/shot-2.png", PNG), served("file_doc", "notes.md", Buffer.from("notes"))]);
+    expect(await mountedFilePaths(sessionId)).toEqual(new Map(mounted.map(({ fileId, relativePath }) => [fileId, relativePath])));
+    expect((await mountedFilePaths(sessionId)).get("file_img")).toBe(".stigmer/uploads/shots/shot-2.png");
+
+    await mount([served("file_new", "shots/shot-2.png", PNG)]);
+    expect(await mountedFilePaths(sessionId)).toEqual(new Map([["file_new", ".stigmer/uploads/shots/shot-2.png"]]));
+    expect(await mountedFilePaths("ses_never_mounted")).toEqual(new Map());
+  });
+
+  it("leaves out an index entry bent out of uploads/", async () => {
+    await mount([served("file_a", "a.png", PNG)]);
+    const index = join(getPlatformDir(sessionId), UPLOADS_INDEX_FILE);
+    const { files } = JSON.parse(readFileSync(index, "utf8")) as { readonly files: Record<string, object> };
+    const bent = Object.fromEntries(["../secret.txt", "a/../../uploads.index.json", ""].map((path, i) => [path, { ...files["a.png"], fileId: `file_bent_${i}` }]));
+    writeFileSync(index, JSON.stringify({ files: { ...files, ...bent } }));
+    expect(await mountedFilePaths(sessionId)).toEqual(new Map([["file_a", ".stigmer/uploads/a.png"]]));
   });
 });
 

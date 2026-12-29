@@ -35,8 +35,9 @@
  * by the same rule a mount keeps a File: the record names the File and the
  * file on disk is unchanged since it was written. The deep agent's model
  * call reads an earlier turn's image back this way (`attachment-vision.ts`,
- * pointers); a File the conversation dropped has no record, and answers
- * nothing.
+ * pointers), or names the path the agent opens it from where it no longer
+ * shows it ({@link mountedFilePaths}); a File the conversation dropped has no
+ * record, and answers nothing.
  *
  * Every operation goes through `agent-fs.ts`, so in the runner the agent
  * host performs it with the agent's rights. The links stay in the runner:
@@ -162,8 +163,13 @@ export async function mountFiles(entries: readonly FileMount[], options: FileMou
     filename: entry.filename || posix.basename(path),
     mimeType: entry.mimeType,
     sizeBytes: Number(entry.sizeBytes),
-    relativePath: posix.join(STIGMER_LOCAL_STATE_DIR, UPLOADS_SUBDIR, path),
+    relativePath: uploadPath(path),
   }));
+}
+
+/** Where the agent finds the File at `mountPath`: workspace-relative, as the prompts name it. */
+function uploadPath(mountPath: string): string {
+  return posix.join(STIGMER_LOCAL_STATE_DIR, UPLOADS_SUBDIR, mountPath);
 }
 
 /**
@@ -233,6 +239,17 @@ export async function readMountedFile(sessionId: string, fileId: string): Promis
     }
   }
   return undefined;
+}
+
+/**
+ * Where the agent finds each File of the session's last mount, by the File's
+ * id. A File {@link readMountedFile} would refuse for its path is left out
+ * here too.
+ */
+export async function mountedFilePaths(sessionId: string): Promise<Map<string, string>> {
+  const index = await readIndex(getPlatformDir(sessionId));
+  const paths = [...index].map(([path, { fileId }]): [string, string] => [fileId, uploadPath(path)]);
+  return new Map(paths.filter(([, path]) => path.startsWith(uploadPath("/"))));
 }
 
 /** The entry's mount path, refused when empty or when it would leave `uploads/`. */

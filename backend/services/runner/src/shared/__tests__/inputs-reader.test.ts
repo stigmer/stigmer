@@ -4,7 +4,8 @@
  * opened and checks its size, refuses one over the cap without fetching it,
  * asks for fresh links once when the store refuses one, and keys its cache
  * by the run's organization, so one organization's turn never reads bytes
- * another's fetched.
+ * another's fetched. It also answers where the agent finds each of the
+ * conversation's Files.
  */
 import { create } from "@bufbuild/protobuf";
 import { FileMountSchema, type FileMount } from "@stigmer/apis/ai/stigmer/agentic/file/v1/run_files_pb";
@@ -21,6 +22,7 @@ import {
   NO_TURN_INPUTS,
   offerStoredImage,
   readStoredFile,
+  storedFilePaths,
   type InputFetch,
   type RunFileSets,
 } from "../inputs-reader.js";
@@ -149,5 +151,13 @@ describe("the turn's inputs reader", () => {
     const failing = newTurnInputs({ org: "org_1", sets: SETS, refetch: async () => SETS, fetch: served({}, () => 500), cache: newInputCache(1024) });
     expect(await readStoredFile(failing, "file_a")).toBeUndefined();
     expect(await readStoredFile(failing, "file_unknown")).toBeUndefined();
+  });
+
+  it("answers where the agent finds each of the conversation's Files, by its id, and none of its other inputs", async () => {
+    const sets = { ...SETS, entries: [...SETS.entries, mount("file_b", "shots/one.png", 5)] };
+    const reader = newTurnInputs({ org: "org_1", sets, references: new Map([["refs/a.txt", new Uint8Array([1])]]), refetch: async () => sets, fetch: served({}) });
+    expect(await storedFilePaths(reader)).toEqual(new Map([["file_a", ".stigmer/uploads/brief.txt"], ["file_b", ".stigmer/uploads/shots/one.png"]]));
+    reader.replace(SETS);
+    expect([...(await storedFilePaths(reader)).keys()]).toEqual(["file_a"]);
   });
 });

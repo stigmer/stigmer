@@ -41,6 +41,7 @@ import { posix } from "node:path";
 
 import type { VisionBudget, VisionOutcome } from "./attachment-vision.js";
 import { scrubbed, UPLOADS_SUBDIR, type MountedFile } from "./file-mount.js";
+import { STIGMER_LOCAL_STATE_DIR } from "./workspace/stigmer-link.js";
 
 /** The largest input a turn without a computer opens: as large as a skill's file (8 MiB). */
 export const MAX_INPUT_READ_BYTES = 8 * 1024 * 1024;
@@ -224,11 +225,22 @@ export async function offerStoredImage(file: MountedFile, inputs: TurnInputFiles
 /** The bytes of the conversation's File `fileId` among the turn's inputs, or `undefined` when it holds none: the store twin of `file-mount.ts` `readMountedFile`. Never throws. */
 export async function readStoredFile(inputs: TurnInputFiles, fileId: string): Promise<Buffer | undefined> {
   try {
-    const file = (await inputs.list()).find((candidate) => candidate.fileId === fileId && candidate.path.startsWith(`${UPLOADS_SUBDIR}/`));
+    const file = (await inputs.list()).find((candidate) => candidate.fileId === fileId && isUpload(candidate));
     return file === undefined ? undefined : Buffer.from(await inputs.read(file.path));
   } catch {
     return undefined;
   }
+}
+
+/** Where the agent finds each of the conversation's Files, by the File's id: the store twin of `file-mount.ts` `mountedFilePaths`. */
+export async function storedFilePaths(inputs: TurnInputFiles): Promise<Map<string, string>> {
+  const files = (await inputs.list()).filter(isUpload);
+  return new Map(files.map(({ fileId, path }) => [fileId, posix.join(STIGMER_LOCAL_STATE_DIR, path)]));
+}
+
+/** Whether an input is one of the conversation's Files, not an earlier output or an eval reference. */
+function isUpload({ path }: InputFileInfo): boolean {
+  return path.startsWith(`${UPLOADS_SUBDIR}/`);
 }
 
 /** The turn's inputs by path; a later entry at one path wins, as a later mount overwrote an earlier one. */

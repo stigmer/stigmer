@@ -97,7 +97,6 @@ import type { BackgroundCommands } from "../../shared/shell/background-commands.
 import { loadStreamingConfig } from "../../shared/streaming-scheduler.js";
 import { admitsRoutedRead, backgroundOutputPathsIn, mountPlatformRoute, type PlatformRoutedBackend } from "./platform-route.js";
 import { computerlessFileBackend } from "./computerless-files.js";
-import { readStoredFile } from "../../shared/inputs-reader.js";
 import { resolveResumeInput, type GraphStateSnapshot } from "./hitl.js";
 import { RUN_STAMP_KEY, createRunStampMiddleware, stampedRunOf } from "./run-stamp.js";
 import { createTurnInputMiddleware } from "./turn-input-middleware.js";
@@ -912,7 +911,7 @@ export async function buildEngine(
       ...middleware,
       createImageRefMiddleware({
         sessionId,
-        ...(storeInputs !== undefined && { readFile: readStoredFile.bind(undefined, storeInputs) }),
+        ...(storeInputs !== undefined && { inputs: storeInputs }),
         backend: fileBackend,
       }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
