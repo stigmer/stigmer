@@ -19,7 +19,8 @@
 // when it passes them), the run's
 // --approve-default deny, or the person, each without a hint; a sub-agent's
 // count; repeats fold into a count and a group lists at most ten labels;
-// after the live view the turn is read from the session's log. The client
+// after the live view the turn is read from the session's log, and a log
+// that cannot be read leaves the summary without them. The client
 // is a double recording what it was asked.
 
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
@@ -220,6 +221,13 @@ describe("runEpilogue", () => {
     expect(stderr).toContain("⊘ 1 call did not run: nobody could approve it.\n");
   });
 
+  it("still prints the summary when the session's log cannot be read after the live view", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    const failing = { ...d.client, session: { listEvents: async () => Promise.reject(new Error("log unavailable")) } } as unknown as Stigmer;
+    await runEpilogue(failing, "ses_1", "run_1", ok, { readTurn: true });
+    expect(stderr).toEqual(["\n", "✓ Completed\n", "\n", "  To continue:  stigmer resume ses_1\n"]);
+  });
+
   it("names the command's own way to let a call run when the host passes one", async () => {
     const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
     await runEpilogue(
@@ -369,6 +377,23 @@ describe("runEpilogue", () => {
     const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
     await runEpilogue(d.client, "", "run_1", ok);
     expect(stderr).toEqual(["\n", "✓ Run completed\n"]);
+  });
+
+  it("names the refused calls under the completion line outside a session", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    await runEpilogue(
+      d.client,
+      "",
+      "run_1",
+      folded([user("run_1", "go"), use("run_1", "c1", "execute", { permission: "deny" }), phase("run_1", "completed")]),
+    );
+    expect(stderr).toEqual([
+      "\n",
+      "✓ Run completed\n",
+      "⊘ 1 call did not run: nobody could approve it.\n",
+      "    execute\n",
+      "  To let it run, add --approve-default allow (or allow-all).\n",
+    ]);
   });
 
   it("names the first failed tool use's output for a failed run outside a session", async () => {

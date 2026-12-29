@@ -40,8 +40,9 @@ function call(
 }
 
 describe("refusedCalls", () => {
-  it("reads nothing from a turn that refused nothing", () => {
-    expect(refusedCalls({ items: [call("a", { state: "completed", permission: "ask" })] })).toEqual([]);
+  it("reads nothing from a turn that refused nothing, its messages passed over", () => {
+    const said: TurnItem = { kind: "message", id: "m1", text: "Done.", live: false, processedAt: "" };
+    expect(refusedCalls({ items: [said, call("a", { state: "completed", permission: "ask" })] })).toEqual([]);
   });
 
   it("tells nobody, the setting and a person apart", () => {
