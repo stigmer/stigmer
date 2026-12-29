@@ -1,8 +1,8 @@
 /**
  * The schema a Postgres chain leaves, printed from the catalogue as SQL a
  * reviewer reads: one CREATE TABLE per table (columns in their physical
- * order, then every constraint by name), then every index that no
- * constraint owns, then every extended statistics object, each table's in
+ * order, then every constraint by name, then its storage parameters by
+ * name), then every index that no constraint owns, then every extended statistics object, each table's in
  * name order. A chain's committed
  * `schema.snapshot.sql` is this text for a fresh replay; a test replays the
  * chain and compares, so a schema change reaches review as a diff of the
@@ -112,6 +112,16 @@ async function tableText(
     [oid],
   );
 
+  // Storage parameters (`WITH (...)`, `ALTER TABLE ... SET`), as Postgres
+  // holds them in `reloptions`; a table with none gives no rows.
+  const parameters = await client.query<{ entry: string }>(
+    `SELECT o.entry
+       FROM pg_class c CROSS JOIN LATERAL unnest(c.reloptions) AS o(entry)
+      WHERE c.oid = $1
+      ORDER BY split_part(o.entry, '=', 1) COLLATE "C"`,
+    [oid],
+  );
+
   const lines = columns.rows.map((column) => {
     let line = `  ${column.name} ${column.type}`;
     if (column.collation !== null) {
@@ -135,7 +145,11 @@ async function tableText(
     lines.push(`  CONSTRAINT ${constraint.name} ${constraint.def}`);
   }
   const name = `${schema}.${table}`;
-  const out = [`CREATE TABLE ${name} (\n${lines.join(",\n")}\n);`];
+  const storage =
+    parameters.rows.length > 0
+      ? ` WITH (${parameters.rows.map((row) => row.entry).join(", ")})`
+      : "";
+  const out = [`CREATE TABLE ${name} (\n${lines.join(",\n")}\n)${storage};`];
   for (const index of indexes.rows) {
     out.push(`${index.def};`);
   }
