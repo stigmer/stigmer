@@ -5,7 +5,8 @@
  * name, the primary key included; then the indexes no constraint owns, a
  * partial one with its predicate; tables in name order, the chain's ledger
  * left out, quoted names kept quoted, and another schema's tables never
- * read.
+ * read. A table's storage parameters print sorted by name, and none once
+ * they are reset.
  *
  * Gated on TEST_DATABASE_URL (support.ts).
  */
@@ -80,6 +81,34 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
         );
         expect(printed).not.toContain("schema_version");
         expect(printed).not.toContain("elsewhere");
+      } finally {
+        client.release();
+      }
+    });
+
+    it("prints a table's storage parameters by name, and none once reset", async () => {
+      await pool.query(`
+        CREATE SCHEMA printed;
+        CREATE TABLE printed.tuned (a INTEGER)
+          WITH (fillfactor = 90, autovacuum_vacuum_scale_factor = 0.05);
+        CREATE TABLE printed.untuned (a INTEGER) WITH (fillfactor = 90);
+        ALTER TABLE printed.untuned RESET (fillfactor);
+      `);
+      const client = await pool.connect();
+      try {
+        const printed = await snapshotPostgresSchema(client, "printed");
+        expect(printed.split("\n").slice(3).join("\n")).toBe(
+          [
+            "CREATE TABLE printed.tuned (",
+            "  a integer",
+            ") WITH (autovacuum_vacuum_scale_factor=0.05, fillfactor=90);",
+            "",
+            "CREATE TABLE printed.untuned (",
+            "  a integer",
+            ");",
+            "",
+          ].join("\n"),
+        );
       } finally {
         client.release();
       }
