@@ -243,6 +243,11 @@ const multiLineInput = EditorView.domEventHandlers({
     )
       return false;
     event.preventDefault();
+    // CodeMirror reads what the page has selected when the browser says
+    // `selectionchange`. For text put in right behind the selection, a busy
+    // machine says it too late (stigmer#4248). Said here, CodeMirror reads it
+    // first, as it does itself for a paste.
+    view.contentDOM.ownerDocument.dispatchEvent(new Event("selectionchange"));
     view.dispatch(view.state.replaceSelection(text), {
       userEvent: "input.type",
       scrollIntoView: true,

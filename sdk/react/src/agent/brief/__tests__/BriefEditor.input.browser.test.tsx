@@ -5,8 +5,10 @@
  * CodeMirror has placed its cursor ahead of the placeholder, the browser's
  * own edit leaves the placeholder line's break behind the text, which
  * CodeMirror reads as one more, empty line (stigmer#3980: the New agent
- * page's box drawn a line too tall). Pinned in a real browser, through
- * Chromium's own `Input.insertText`, at the order that left the line.
+ * page's box drawn a line too tall). Lines that arrive before the browser's
+ * `selectionchange` still replace the selection (stigmer#4248: they landed in
+ * front of the old text). Both are pinned in a real browser, through
+ * Chromium's own `Input.insertText`, at the order that went wrong.
  */
 import "../../../../dist/styles.css";
 import { afterEach, describe, expect, it } from "vitest";
@@ -33,13 +35,13 @@ async function frames(n: number): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-function renderBox(): {
+function renderBox(initial = ""): {
   readonly value: () => string;
   readonly content: HTMLElement;
 } {
-  let latest = "";
+  let latest = initial;
   function Box() {
-    const [value, setValue] = useState("");
+    const [value, setValue] = useState(initial);
     latest = value;
     return (
       <CodeMirrorBriefEditor
@@ -88,5 +90,26 @@ describe("CodeMirrorBriefEditor: several lines put in as one input", () => {
     await frames(3);
 
     expect(box.value()).toBe("First line.\nSecond line.\nThird line.");
+  });
+
+  it("replaces the selection when it arrives before the browser's `selectionchange`", async () => {
+    const box = renderBox("Review each month's ledger.\n\nSay what changed.");
+    box.content.focus();
+    await frames(5);
+    // As on a busy machine: CodeMirror has not heard of the selection yet when
+    // the text comes.
+    const holdBack = (event: Event): void => {
+      if (event.isTrusted) event.stopImmediatePropagation();
+    };
+    window.addEventListener("selectionchange", holdBack, true);
+    try {
+      window.getSelection()!.selectAllChildren(box.content);
+      await commands.insertText(BRIEF);
+    } finally {
+      window.removeEventListener("selectionchange", holdBack, true);
+    }
+    await frames(3);
+
+    expect(box.value()).toBe(BRIEF);
   });
 });
