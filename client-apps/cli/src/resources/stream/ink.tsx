@@ -22,6 +22,12 @@
 // writes a note in the thread while the view is up and to stderr once it has
 // gone, so nothing is written under Ink's frame. Control returns only once
 // every such action has finished, saying whether one failed.
+//
+// Who answers an ask is the host's decision (answer.ts `whoAnswers`), handed
+// to the view: `canAnswer` says whether a person at this terminal can, and
+// `approveDefault` how an ask nobody there can answer is settled, named by
+// the CLI's own flag (`approveSetting`). The view's own fallback (Ink's raw
+// mode, and deny) never decides for the CLI.
 
 import React from "react";
 import { render } from "ink";
@@ -49,6 +55,12 @@ export interface InkSessionOptions {
   readonly watchRunId?: string;
   /** What the host does when a turn ends; its lines go to `say` (module header). */
   readonly afterTurn?: (turn: Turn, atLoad: boolean, say: (line: string) => void) => Promise<void>;
+  /** Whether a person at this terminal can answer an ask (module header). */
+  readonly canAnswer: boolean;
+  /** How an ask nobody here can answer is settled: allowed or denied. */
+  readonly approveDefault: "approve" | "deny";
+  /** The CLI's setting that allows asks off a terminal, as the view names it. */
+  readonly approveSetting: string;
 }
 
 /** How the view ended for its host. */
@@ -106,6 +118,9 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
         onLeave={leave}
         finalizing={finalizing}
         onTurnEnd={onTurnEnd}
+        canAnswer={opts.canAnswer}
+        approveDefault={opts.approveDefault}
+        approveSetting={opts.approveSetting}
       />
     </InkStigmerProvider>
   );

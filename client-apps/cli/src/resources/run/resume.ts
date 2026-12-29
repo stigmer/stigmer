@@ -16,7 +16,8 @@ import { getSessionById, listRunsBySession, listSessionEvents } from "../session
 import { renderReplay } from "../stream/headless.js";
 import { NdjsonRenderer } from "../stream/render-ndjson.js";
 import { PlaintextRenderer } from "../stream/render-plaintext.js";
-import { isInkSupported } from "../stream/tty.js";
+import { whoAnswers } from "../stream/answer.js";
+import { canAskByLine, isInkSupported } from "../stream/tty.js";
 import { renderSessionHeader, type SessionHeaderInfo, workspaceNames } from "./header.js";
 import { localWorkspaceRoots } from "./workspace.js";
 import type { RunMode } from "./prepare.js";
@@ -78,6 +79,13 @@ export async function openSession(deps: OpenSessionDeps): Promise<void> {
       org,
       mode: effectiveMode,
       approveDefault: "",
+      personCanAnswer: whoAnswers({
+        approveDefault: "",
+        autoApprove: false,
+        detach: false,
+        output: deps.outputMode,
+        personAtTerminal: canAskByLine(),
+      }).personCanAnswer,
       outputMode: deps.outputMode,
       header,
       workspaceRoots: localWorkspaceRoots(session.spec?.resources ?? []),
@@ -113,6 +121,10 @@ async function replaySession(
       until: deps.until ?? "exit",
       bell: deps.bell,
       watchRunId: latestId,
+      // A follow-up sent from this view is a person's turn: they answer its asks.
+      canAnswer: canAskByLine(),
+      approveDefault: "deny",
+      approveSetting: "--approve-default allow",
     });
     // Follow-ups may have been sent in the view: the newest turn decides.
     const stigmer = deps.client.stigmer;

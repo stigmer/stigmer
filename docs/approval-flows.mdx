@@ -173,9 +173,13 @@ terminal, where `stigmer runs logs <run-id>` shows the waiting call and its
 `stigmer resume <session-id>` re-attaches to the waiting run, shows the ask and
 takes the answer, even for a run started in the console. A run started from a
 script answers its own asks with `stigmer run --approve-default allow` (or
-`deny`, or `allow-all`); without it, a run the CLI follows with no one at a
-terminal denies each ask and carries on. A detached run (`--detach`) is followed
-by nobody, so its asks wait for you ([`stigmer run`](/docs/cli/commands/run)).
+`deny`, or `allow-all`). Without it, a run the CLI follows with no one at a
+terminal starts unattended, as a routine's turn does: each call that would ask
+is skipped, the agent is told nobody could approve it, and the run's closing
+lines name each call that did not run. An API caller asks for the same with
+`approval_mode: APPROVAL_MODE_UNATTENDED` on the run. A detached run
+(`--detach`) still waits: it is followed by nobody now, so its asks wait for you
+([`stigmer run`](/docs/cli/commands/run)).
 
 ## Your app's own tools wait the same way
 
@@ -210,10 +214,11 @@ A few principles:
   customer's ledger needs `tools: [Read, Grep, mcp__plugin_<plugin>_<server>]`,
   not an approval on every write.
 - **Approval is for the person at the conversation.** On a Slack or WhatsApp
-  channel, or a chat link's guest, there is no approver, so a tool that asks, by
-  default or because a hook asks, is skipped there; a hook's refusal still
-  holds. Keep the tools such an Agent needs free of `destructiveHint` and of
-  hooks that ask, and confirm intent in the conversation instead.
+  channel, a chat link's guest, a routine's turn, or a script's run with nobody
+  to answer, there is no approver, so a tool that asks, by default or because a
+  hook asks, is skipped there; a hook's refusal still holds. Keep the tools such
+  an Agent needs free of `destructiveHint` and of hooks that ask, and confirm
+  intent in the conversation instead.
 
 The goal is to make the approval decision quick. The human should see the
 request and immediately understand what's happening and whether to allow it.

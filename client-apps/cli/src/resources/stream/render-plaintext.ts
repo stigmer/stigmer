@@ -18,7 +18,7 @@
 // frames. Each fold is compared with the last by reference, so a turn no event
 // touched is not walked again, and everything already written stays written.
 
-import { backgroundEndingLine, extractShellIntent, formatElapsed, SANDBOX_WAIT_PHRASE, type SessionFold, type ToolUse, type Turn, type TurnItem } from "@stigmer/client";
+import { backgroundEndingLine, formatElapsed, SANDBOX_WAIT_PHRASE, toolUseLabel, type SessionFold, type ToolUse, type Turn, type TurnItem } from "@stigmer/client";
 import { answerWord, type AskAnswer } from "./answer.js";
 import type { AnswerSource, HeadlessRenderer } from "./headless.js";
 import type { LineWriter } from "./render-ndjson.js";
@@ -160,7 +160,8 @@ function threadSpan(tool: ToolUse): string {
 
 // One line for a tool use in its current state.
 function toolLine(tool: ToolUse): string {
-  const label = toolLabel(tool);
+  // The run's closing lines name a call the same way (epilogue.ts).
+  const label = toolUseLabel(tool);
   switch (tool.state) {
     case "running":
       return `⠋ ${label}`;
@@ -179,16 +180,6 @@ function toolLine(tool: ToolUse): string {
     case "stopped":
       return `⊘ ${label} (interrupted)`;
   }
-}
-
-/**
- * The status-line label for a tool use: the model-authored intent phrase
- * when the shell call carries one (stigmer#276), the same convention that
- * titles rows in the web console and the Ink TTY path, otherwise the tool's
- * name.
- */
-function toolLabel(tool: ToolUse): string {
-  return extractShellIntent(tool) ?? tool.name;
 }
 
 // Trim and ellipsize.

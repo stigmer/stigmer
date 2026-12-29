@@ -8,8 +8,10 @@
 // session's confirmToolUse. Off a terminal that cannot draw the view but can
 // be asked (a dumb terminal), an inline run with no --approve-default hands
 // the driver a line asker, closed when the drive returns or throws; with the
-// flag, in JSON mode, or where no one can be asked, it opens none. The
-// driver, Ink, the terminal probes, the asker and the epilogue are doubles.
+// flag, in JSON mode, or where no one can be asked, it opens none. The view
+// is told who answers (a person here, or the flag's allow, else deny, named
+// by the CLI's flag), and after it the epilogue reads the turn from the log.
+// The driver, Ink, the terminal probes, the asker and the epilogue are doubles.
 //
 // How a run ends (CLI-11): `--until` reaches the view with the run to watch;
 // under --download each turn the view sees end is saved as it ends (a turn
@@ -73,6 +75,8 @@ function deps(overrides: Partial<StreamDeps> = {}): StreamDeps {
     org: "acme",
     mode: "plan",
     approveDefault: "allow",
+    // The decision answer.ts makes from the terminal (its own table is answer.test.ts).
+    personCanAnswer: tty.canAsk,
     outputMode: "inline",
     header: { agentName: "Helper", sessionId: "ses_1", model: "", mode: "plan", workspaces: [] },
     ...overrides,
@@ -140,9 +144,19 @@ describe("streamAgentRun", () => {
     tty.supported = true;
     const result = await streamAgentRun(deps());
 
-    expect(ink.runInkSession).toHaveBeenCalledWith({ client, sessionId: "ses_1", org: "acme", mode: "plan", until: "exit", watchRunId: "run_1" });
+    expect(ink.runInkSession).toHaveBeenCalledWith({
+      client,
+      sessionId: "ses_1",
+      org: "acme",
+      mode: "plan",
+      until: "exit",
+      watchRunId: "run_1",
+      canAnswer: false,
+      approveDefault: "approve",
+      approveSetting: "--approve-default allow",
+    });
     expect(headless.runHeadlessStream).not.toHaveBeenCalled();
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { readTurn: true });
     expect(result).toBe(FINAL);
   });
 
@@ -167,11 +181,22 @@ describe("streamAgentRun", () => {
       },
     } as unknown as Stigmer;
     await streamAgentRun(deps({ client: listed }));
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { readTurn: true });
     // A list that cannot be read, or holds nothing, keeps the run the command started.
     const empty = { ...client, run: { listBySession: async () => ({ entries: [], nextPageToken: "" }) } } as unknown as Stigmer;
     await streamAgentRun(deps({ client: empty }));
-    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { readTurn: true });
+  });
+
+  it.each([
+    { what: "a person at the terminal answers", personCanAnswer: true, approveDefault: "" as const, want: { canAnswer: true, approveDefault: "deny" } },
+    { what: "--approve-default allow answers for nobody", personCanAnswer: false, approveDefault: "allow" as const, want: { canAnswer: false, approveDefault: "approve" } },
+    { what: "--approve-default allow-all allows each", personCanAnswer: false, approveDefault: "allow-all" as const, want: { canAnswer: false, approveDefault: "approve" } },
+    { what: "--approve-default deny denies", personCanAnswer: false, approveDefault: "deny" as const, want: { canAnswer: false, approveDefault: "deny" } },
+  ])("tells the view who answers (stigmer#4311): $what", async ({ personCanAnswer, approveDefault, want }) => {
+    tty.supported = true;
+    await streamAgentRun(deps({ personCanAnswer, approveDefault }));
+    expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ ...want, approveSetting: "--approve-default allow" }));
   });
 
   it("opens Ink in agent mode for any mode but plan", async () => {

@@ -13,7 +13,13 @@
 // events, only when the summary needs it. Tokens with no metered calls were
 // counted from the runner's own report and carry a "~". A usage report the
 // server will not give, or one that counted no tokens, drops the token part
-// and fails nothing. The client is a double recording what it was asked.
+// and fails nothing. The calls the turn refused are named under the outcome
+// line, grouped by who refused them: nobody (an unattended skip, or the
+// fallback deny saying so, with how to let them run), the run's
+// --approve-default deny, or the person, each without a hint; a sub-agent's
+// count; repeats fold into a count and a group lists at most ten labels;
+// after the live view the turn is read from the session's log. The client
+// is a double recording what it was asked.
 
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { RunSchema, type Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -21,10 +27,11 @@ import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { GetRunUsageReportInput } from "@stigmer/apis/ai/stigmer/agentic/run/v1/io_pb";
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 import type { ListSessionEventsRequest } from "@stigmer/apis/ai/stigmer/agentic/session/v1/io_pb";
-import { foldSession, type Stigmer, type Turn } from "@stigmer/client";
+import { foldSession, NO_ONE_COULD_ANSWER, type Stigmer, type Turn } from "@stigmer/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CliExitError, ExitCode } from "../../../errors/index.js";
-import { background, customUse, failure, note, phase, result, said, threadRunning, use, user } from "../../__test-utils__/session-events.js";
+import { background, customUse, ev, failure, note, phase, result, said, threadRunning, use, user } from "../../__test-utils__/session-events.js";
+import { DENY_REASON } from "../../stream/answer.js";
 import type { HeadlessResult } from "../../stream/headless.js";
 import { runEpilogue } from "../epilogue.js";
 
@@ -84,6 +91,12 @@ function folded(events: SessionEvent[]): HeadlessResult {
   return { phase: turn.status?.phase ?? "", error: "", turn, waitingOnHost: [] };
 }
 
+/** A deny of the tool use `<run>.<call>` with the reason the agent reads. */
+function denied(runId: string, call: string, denyMessage: string): SessionEvent {
+  const toolUseId = `${runId}.${call}`;
+  return ev(runId, { case: "userToolConfirmation", value: { id: `${toolUseId}.c`, toolUseId, result: "deny", denyMessage } });
+}
+
 let stderr: string[];
 
 beforeEach(() => {
@@ -123,7 +136,7 @@ describe("runEpilogue", () => {
     expect(d.eventRequests).toEqual([]);
   });
 
-  it("names the calls nobody could approve above the resume line, and how to let them run", async () => {
+  it("CLI-06 names the calls nobody could approve above the resume line, and how to let them run", async () => {
     const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
     const history = { command: "git log --oneline -20", description: "Read recent commits" };
     await runEpilogue(
@@ -147,6 +160,63 @@ describe("runEpilogue", () => {
       "\n",
       "  To continue:  stigmer resume ses_1\n",
     ]);
+  });
+
+  it("tells the run's own deny and a person's no apart from nobody, with no hint, a sub-agent's included", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    const threadId = "run_1.t1";
+    await runEpilogue(
+      d.client,
+      "ses_1",
+      "run_1",
+      folded([
+        user("run_1", "review"),
+        use("run_1", "a", "execute", { permission: "ask", input: { command: "npm test", description: "Run the tests" } }),
+        denied("run_1", "a", DENY_REASON),
+        use("run_1", "b", "write_file", { permission: "ask" }),
+        denied("run_1", "b", "not on main"),
+        use("run_1", "t1", "task"),
+        threadRunning("run_1", threadId, "reviewer"),
+        use("run_1", "s1", "execute", { threadId, permission: "ask", input: { command: "git log", description: "Read recent commits" } }),
+        denied("run_1", "s1", NO_ONE_COULD_ANSWER),
+        phase("run_1", "completed"),
+      ]),
+    );
+    expect(stderr).toEqual([
+      "\n",
+      "✓ Completed\n",
+      "⊘ 1 call did not run: nobody could approve it.\n",
+      "    Read recent commits\n",
+      "  To let it run, add --approve-default allow (or allow-all).\n",
+      "⊘ 1 call did not run: --approve-default deny.\n",
+      "    Run the tests\n",
+      "⊘ You denied 1 call.\n",
+      "    write_file\n",
+      "\n",
+      "  To continue:  stigmer resume ses_1\n",
+    ]);
+  });
+
+  it("lists at most ten labels of a group and counts the rest", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    const calls = Array.from({ length: 13 }, (_, i) => use("run_1", `c${i}`, `tool_${i}`, { permission: "deny" }));
+    await runEpilogue(d.client, "ses_1", "run_1", folded([user("run_1", "go"), ...calls, phase("run_1", "completed")]));
+    expect(stderr.slice(2, 14)).toEqual([
+      "⊘ 13 calls did not run: nobody could approve them.\n",
+      ...Array.from({ length: 10 }, (_, i) => `    tool_${i}\n`),
+      "    and 3 more\n",
+    ]);
+  });
+
+  it("after the live view, reads the turn from the session's log to name its refusals", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED }), NO_USAGE, [
+      user("run_1", "review"),
+      use("run_1", "c1", "execute", { permission: "deny", input: { command: "git log", description: "Read recent commits" } }),
+      phase("run_1", "completed"),
+    ]);
+    await runEpilogue(d.client, "ses_1", "run_1", ok, { readTurn: true });
+    expect(d.eventRequests).toHaveLength(1);
+    expect(stderr).toContain("⊘ 1 call did not run: nobody could approve it.\n");
   });
 
   it("names each call a turn left waiting on the host app above the resume line", async () => {

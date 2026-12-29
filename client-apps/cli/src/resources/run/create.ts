@@ -10,7 +10,7 @@ import type { Client } from "@connectrpc/connect";
 import { create, type DescService } from "@bufbuild/protobuf";
 import { type Run, RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/command_pb";
-import { InteractionMode, ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { ApprovalMode, InteractionMode, ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import {
   type RunSpec,
   RunSpecSchema,
@@ -86,6 +86,8 @@ export interface CreateRunInput {
   readonly serviceTier: ServiceTierFlag;
   readonly thinking: ThinkingFlag;
   readonly autoApproveAll: boolean;
+  /** Nobody will answer the turn's asks (answer.ts `whoAnswers`): it runs unattended, and a call that would ask is skipped. */
+  readonly unattended?: boolean;
   readonly harness: HarnessFlag;
 }
 
@@ -103,6 +105,7 @@ export async function createAgentRun(
       fileIds: [...input.fileIds],
       workspaceFileRefs: [...input.workspaceFileRefs],
       autoApproveAll: input.autoApproveAll,
+      approvalMode: input.unattended === true ? ApprovalMode.UNATTENDED : ApprovalMode.UNSPECIFIED,
       target: buildTarget(input),
       runConfig: buildRunConfig(input.model, input.serviceTier, input.thinking),
       // Only "plan" maps to a non-default mode; "agent"/"" leave it

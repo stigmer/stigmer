@@ -38,12 +38,12 @@ import { listRunsBySession } from "../session.js";
 import { runEpilogue } from "./epilogue.js";
 import { renderSessionHeader, type SessionHeaderInfo } from "./header.js";
 import type { RunMode } from "./prepare.js";
-import { submitAnswer, type ApproveDefault } from "../stream/answer.js";
+import { submitAnswer, viewApproveDefault, type ApproveDefault } from "../stream/answer.js";
 import { openLineAsker } from "../stream/ask-line.js";
 import { runHeadlessStream, type HeadlessRenderer, type HeadlessResult } from "../stream/headless.js";
 import { NdjsonRenderer } from "../stream/render-ndjson.js";
 import { PlaintextRenderer } from "../stream/render-plaintext.js";
-import { canAskByLine, isInkSupported } from "../stream/tty.js";
+import { isInkSupported } from "../stream/tty.js";
 
 /** The user-selected output mode for a streaming command. */
 export type RunOutputMode = "inline" | "json";
@@ -59,6 +59,8 @@ export interface StreamDeps {
   readonly org: string;
   readonly mode: RunMode;
   readonly approveDefault: ApproveDefault;
+  /** Whether a person at the terminal answers the run's asks (answer.ts `whoAnswers`). */
+  readonly personCanAnswer: boolean;
   readonly outputMode: RunOutputMode;
   readonly header: SessionHeaderInfo;
   /** The session's local folders, which the Ink composer's `@` completes paths under. */
@@ -93,7 +95,7 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
     // the session's newest turn: the person may have sent follow-ups since
     // the run this command started (stigmer#2781).
     const runId = await newestRunId(deps.client, deps.sessionId, deps.runId);
-    const newest = await runEpilogue(deps.client, deps.sessionId, runId, { phase: "", error: "", turn: undefined, waitingOnHost: [] });
+    const newest = await runEpilogue(deps.client, deps.sessionId, runId, { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { readTurn: true });
     // A save the view could not make fails the command, as a failed download off a terminal does.
     if (actionFailed) throw new CliExitError("some turn's outputs were not saved (the session says which)", ExitCode.General);
     return newest;
@@ -136,8 +138,8 @@ export async function saveTurnOutputs(client: Stigmer, runId: string, outputDir:
 
 // Drive a headless renderer over the session's log, with Ctrl-C wired to stop
 // the follow cleanly (the driver treats an aborted signal as a clean exit and
-// the epilogue prints the phase). With `ask`, a person who can be asked by
-// line answers when no `--approve-default` is set; the asker holds stdin
+// the epilogue prints the phase). With `ask`, a person who can answer
+// (`personCanAnswer`) is asked by line when no `--approve-default` is set; the asker holds stdin
 // for the drive's life, so Ctrl-C reaches it rather than the process, and it
 // hands it to the same stop.
 async function runHeadless(deps: StreamDeps, renderer: HeadlessRenderer, ask = false): Promise<HeadlessResult> {
@@ -146,7 +148,7 @@ async function runHeadless(deps: StreamDeps, renderer: HeadlessRenderer, ask = f
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
   const asker =
-    ask && deps.approveDefault === "" && canAskByLine()
+    ask && deps.approveDefault === "" && deps.personCanAnswer
       ? openLineAsker({ input: process.stdin, output: process.stderr, onInterrupt: onSignal })
       : undefined;
 
@@ -193,6 +195,9 @@ async function runInk(deps: StreamDeps): Promise<import("../stream/ink.js").InkS
     bell: deps.bell,
     watchRunId: deps.runId,
     afterTurn: turnDownloader(deps.client, deps.downloadDir ?? "", deps.runId),
+    canAnswer: deps.personCanAnswer,
+    approveDefault: viewApproveDefault(deps.approveDefault),
+    approveSetting: "--approve-default allow",
   });
 }
 
