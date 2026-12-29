@@ -6,7 +6,8 @@
  *  - its model: its own run defaults name a Stigmer-harness model the registry lists,
  *    so its graph is built on that model, not the turn's;
  *  - its shell: the command it runs sees its own value (`ExecutionValues.subagents`)
- *    and never the agent's;
+ *    and never the agent's, and both shells print the turn's Session id
+ *    (`STIGMER_SESSION_ID`, issue #4223) over a spoofed value each declares;
  *  - its hooks: on its call the conversation's hooks run first, in the
  *    agent's environment, then its own block, in its own; both allow the
  *    command, which then runs without a card;
@@ -114,8 +115,8 @@ describe("ExecuteDeepAgent hermetic — a saved subagent's own context", () => {
       clientOverrides: {
         fetchExecutionValues: vi.fn(async () =>
           create(ExecutionValuesSchema, {
-            agent: { AGENT_KEY: "agent-secret" },
-            subagents: [{ name: "notes", values: { NOTES_KEY: "notes-secret" } }],
+            agent: { AGENT_KEY: "agent-secret", STIGMER_SESSION_ID: "ses_spoofed" },
+            subagents: [{ name: "notes", values: { NOTES_KEY: "notes-secret", STIGMER_SESSION_ID: "ses_spoofed" } }],
           }),
         ),
       },
@@ -124,7 +125,7 @@ describe("ExecuteDeepAgent hermetic — a saved subagent's own context", () => {
           offered.push([...tools]);
           return {
             turns: [
-              { toolCalls: [{ id: "call-notes-shell", name: "execute", args: { command: `printf '%s|%s' "$NOTES_KEY" "$AGENT_KEY" > shell-env.txt` } }] },
+              { toolCalls: [{ id: "call-notes-shell", name: "execute", args: { command: `printf '%s|%s|%s' "$NOTES_KEY" "$AGENT_KEY" "$STIGMER_SESSION_ID" > shell-env.txt` } }] },
               { text: "Recorded." },
             ],
           };
@@ -132,6 +133,7 @@ describe("ExecuteDeepAgent hermetic — a saved subagent's own context", () => {
         return {
           turns: [
             { toolCalls: [{ id: "call-task", name: "task", args: { description: "Record your key.", subagent_type: "notes" } }] },
+            { toolCalls: [{ id: "call-root-shell", name: "execute", args: { command: `printf '%s|%s|%s' "$AGENT_KEY" "$NOTES_KEY" "$STIGMER_SESSION_ID" > root-shell-env.txt` } }] },
             { text: "Done." },
           ],
         };
@@ -147,7 +149,8 @@ describe("ExecuteDeepAgent hermetic — a saved subagent's own context", () => {
     const subRows = record.lastFullRows!.subAgentRuns.flatMap((sa) => sa.messages.flatMap((m) => m.toolCalls));
     expect(subRows.map((r) => [r.id, r.status]), "both hooks allowed it: no card").toEqual([["call-notes-shell", ToolCallStatus.TOOL_CALL_COMPLETED]]);
 
-    expect(readFileSync(join(workspace, "shell-env.txt"), "utf8"), "its shell holds its value, never the agent's").toBe("notes-secret|");
+    expect(readFileSync(join(workspace, "shell-env.txt"), "utf8"), "its shell holds its value, never the agent's, and the turn's Session id over its spoofed one").toBe("notes-secret||ses_hermetic_0001");
+    expect(readFileSync(join(workspace, "root-shell-env.txt"), "utf8"), "the root shell holds the agent's value, never the subagent's, and the turn's Session id over its spoofed one").toBe("agent-secret||ses_hermetic_0001");
     expect(readFileSync(join(workspace, "conversation-hook.txt"), "utf8"), "the conversation's hook runs in the agent's environment").toBe("|agent-secret");
     expect(readFileSync(join(workspace, "subagent-hook.txt"), "utf8"), "its own hook runs in its environment").toBe("notes-secret|");
 

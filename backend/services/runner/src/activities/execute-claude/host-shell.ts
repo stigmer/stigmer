@@ -10,7 +10,9 @@
  * command is started by the host, as the Stigmer harness's is, never by the
  * engine: it is no child of the process that holds the turn's key, and it
  * runs with the environment every engine's shell gets (`shared/shell-env.ts`
- * `buildShellEnv`), the agent's own run values and nothing of the runner's.
+ * `buildShellEnv`): the agent's own run values, the turn's
+ * `STIGMER_SESSION_ID` after them so it wins over a declared value of the
+ * same name, and nothing of the runner's.
  *
  * What a command is run with, and what it owes the turn:
  *  - the shared command runner (`shared/shell/run-command.ts`): its own
@@ -19,7 +21,8 @@
  *  - the workspace's primary directory as its working directory;
  *  - its caller's environment: the main agent's run values, or a saved
  *    sub-agent's own, never the main agent's (the gate's verdict names the
- *    caller, `gate.ts`), as the Stigmer harness gives each its own shell;
+ *    caller, `gate.ts`), each with the turn's `STIGMER_SESSION_ID` after
+ *    them, as the Stigmer harness gives each its own shell;
  *  - the engine's `timeout` (milliseconds, its default two minutes) clamped
  *    to the runner's ceiling (`Config.shellTimeoutMaxSeconds`), the result
  *    saying so when it was;

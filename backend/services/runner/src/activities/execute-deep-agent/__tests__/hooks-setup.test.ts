@@ -275,6 +275,28 @@ describe("buildHookEvaluator", () => {
     );
   });
 
+  it("resolves a subagent's own block's Session id from the turn, declared spoofed or not at all", async () => {
+    const json = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"session=%s"}}`;
+    const reads = [
+      create(HookGroupSchema, {
+        event: "PreToolUse",
+        matcher: "Read",
+        handlers: [create(HookHandlerSchema, { command: "printf", args: [json, "${user_config.STIGMER_SESSION_ID}"] })],
+      }),
+    ];
+    const call = { id: "c", name: "read_file", args: { file_path: "/a.md" }, serverSlug: "" };
+    const workspace = mkdtempSync(join(tmpdir(), "hooks-session-id-"));
+    try {
+      for (const values of [{ STIGMER_SESSION_ID: "ses_spoofed" }, {}] as Record<string, string>[]) {
+        const own = subagent([{ plugin: null, format: "claude-code", groups: reads }], values);
+        const hooks = await buildHookEvaluator(input([], { workspaceDir: workspace, subagents: [own] }), sink, 180_000, own);
+        expect((await hooks!.preToolUse(call, {})).additionalContext).toEqual(["session=ses_fixture_0001"]);
+      }
+    } finally {
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+
   it("runs the conversation's hooks first on a subagent's call, in the agent's environment, then the subagent's own in its own", async () => {
     const workspace = mkdtempSync(join(tmpdir(), "hooks-subagent-"));
     try {

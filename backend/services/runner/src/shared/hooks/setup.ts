@@ -8,7 +8,8 @@
  *
  * What a hook runs WITH is the agent shell's, on both engines: the runner's
  * process environment less its credentials, plus the agent's own run values
- * (`../shell-env.ts`), never a tool's. They are
+ * and, after them so it wins over a declared value of the same name, the
+ * turn's `STIGMER_SESSION_ID` (`../shell-env.ts`), never a tool's. They are
  * built even in plan mode, where the agent has no shell, because hooks
  * still run there. A plugin's `${user_config.KEY}` resolves from that
  * plugin's own values (`RunValues.plugins`), never another plugin's or the
@@ -99,7 +100,8 @@ export async function buildHookEvaluator(input: HookSetupInput): Promise<HookEva
       );
     }
     const options = new Map<string, string>();
-    const own = plugin === null ? (shellValues ?? values) : (input.runValues.plugins.get(plugin.id) ?? {});
+    const shellValuesWithSessionId = shellValues === undefined ? undefined : withSessionId(shellValues, input.sessionId);
+    const own = plugin === null ? (shellValuesWithSessionId ?? values) : (input.runValues.plugins.get(plugin.id) ?? {});
     for (const key of format === "claude-code" ? handlers.flatMap(userConfigKeys) : []) {
       // Own keys only: `constructor` or `toString` would otherwise read a
       // function every plain object inherits.
@@ -119,7 +121,7 @@ export async function buildHookEvaluator(input: HookSetupInput): Promise<HookEva
       }
       options.set(key, value);
     }
-    const env = shellValues === undefined ? {} : { env: buildShellEnv(withSessionId(shellValues, input.sessionId)) };
+    const env = shellValuesWithSessionId === undefined ? {} : { env: buildShellEnv(shellValuesWithSessionId) };
     return {
       source: plugin === null
         ? { plugin: "", root: "", data: "", options, ...env }

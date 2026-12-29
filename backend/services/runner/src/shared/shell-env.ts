@@ -8,7 +8,9 @@
  * surface safe even if something re-plants a secret after boot (a test, an
  * embedder, a future regression). The overlay is the run's values the
  * shell may hold (`shellRunValues`): the agent's own group of the run's
- * value fetch, as the server delivered it (shared/run-values.ts). The server
+ * value fetch, as the server delivered it (shared/run-values.ts), with the
+ * turn's `STIGMER_SESSION_ID` added after them so it wins over a declared
+ * value of the same name (issue #4223). The server
  * plans for the agent only the keys the agent declares and no tool of the
  * run declares, and fills them only from secrets by name and plain
  * defaults: a login, a repository's token and a tool's key never reach the
