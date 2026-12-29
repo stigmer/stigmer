@@ -30,6 +30,7 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { strToU8, zipSync } from "fflate";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
+import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
 import { PluginQueryController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
@@ -250,6 +251,7 @@ function pluginRoutes(router: ConnectRouter, may: boolean, page: PluginPage): vo
     list: () => ({ entries: [] }),
     getMine: () => myVault,
   });
+  router.service(EvalRunQueryController, { listByPlugin: () => ({ entries: [], nextPageToken: "" }) });
 }
 
 /** The plugin's page as an admin sees it; with `removing`, its Remove asked first in the destructive confirm. */
