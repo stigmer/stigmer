@@ -12,5 +12,10 @@ export { ConsoleAreaTabs } from "./ConsoleAreaTabs.js";
 export type { ConsoleAreaTabsProps } from "./ConsoleAreaTabs.js";
 export { LibraryBreadcrumb } from "./LibraryBreadcrumb.js";
 export type { LibraryBreadcrumbProps } from "./LibraryBreadcrumb.js";
-export { CONSOLE_AREAS, LIBRARY_SECTIONS, activeConsoleArea, activeAreaTab } from "./areas.js";
+export {
+  CONSOLE_AREAS,
+  LIBRARY_SECTIONS,
+  activeConsoleArea,
+  activeAreaTab,
+} from "./areas.js";
 export type { ConsoleArea, ConsoleAreaId, ConsoleAreaTab } from "./areas.js";

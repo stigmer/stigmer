@@ -49,7 +49,11 @@ const CRUMB_LINK =
  * }
  * ```
  */
-export function LibraryBreadcrumb({ pathname, renderLink, className }: LibraryBreadcrumbProps) {
+export function LibraryBreadcrumb({
+  pathname,
+  renderLink,
+  className,
+}: LibraryBreadcrumbProps) {
   const pageLabel = useBreadcrumbLabel();
   const segments = (pathname.split(/[?#]/, 1)[0] ?? "")
     .replace(/^\/library\/?/, "")
@@ -92,7 +96,10 @@ export function LibraryBreadcrumb({ pathname, renderLink, className }: LibraryBr
           <span className="stg:text-muted-foreground-subtle" aria-hidden="true">
             /
           </span>
-          <span className="stg:text-foreground stg:truncate stg:font-medium" aria-current="page">
+          <span
+            className="stg:text-foreground stg:truncate stg:font-medium"
+            aria-current="page"
+          >
             {pageLabel ?? last}
           </span>
         </li>

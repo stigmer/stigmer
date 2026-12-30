@@ -5,11 +5,16 @@
 // Internal: the console's chrome draws it.
 
 import { cn } from "@stigmer/design-tokens";
-import { CountBadge, type CountBadgeTone } from "../internal/surface/CountBadge.js";
+import {
+  CountBadge,
+  type CountBadgeTone,
+} from "../internal/surface/CountBadge.js";
 
 /** The count in words, for assistive tech and the narrow menu's name. */
 export function wantsHumanWords(count: number): string {
-  return count === 1 ? "1 conversation needs a human" : `${count} conversations need a human`;
+  return count === 1
+    ? "1 conversation needs a human"
+    : `${count} conversations need a human`;
 }
 
 /**

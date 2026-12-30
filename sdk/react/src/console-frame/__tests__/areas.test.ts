@@ -6,17 +6,45 @@
  * from any address under them, none on the Library home.
  */
 import { describe, expect, it } from "vitest";
-import { CONSOLE_AREAS, LIBRARY_SECTIONS, activeAreaTab, activeConsoleArea } from "../areas.js";
+import {
+  CONSOLE_AREAS,
+  LIBRARY_SECTIONS,
+  activeAreaTab,
+  activeConsoleArea,
+} from "../areas.js";
 
 describe("CONSOLE_AREAS", () => {
   it("lists the six areas in the top row's order, by their short names", () => {
-    expect(CONSOLE_AREAS.map((a) => a.label)).toEqual(["Home", "Conversations", "Library", "Models", "Marketplace", "Settings"]);
-    expect(CONSOLE_AREAS.map((a) => a.href)).toEqual(["/dashboard", "/conversations", "/library", "/models", "/marketplace", "/settings"]);
+    expect(CONSOLE_AREAS.map((a) => a.label)).toEqual([
+      "Home",
+      "Conversations",
+      "Library",
+      "Models",
+      "Marketplace",
+      "Settings",
+    ]);
+    expect(CONSOLE_AREAS.map((a) => a.href)).toEqual([
+      "/dashboard",
+      "/conversations",
+      "/library",
+      "/models",
+      "/marketplace",
+      "/settings",
+    ]);
   });
 
   it("gives only the Library tabs, its six sections", () => {
-    expect(CONSOLE_AREAS.filter((a) => a.tabs).map((a) => a.id)).toEqual(["library"]);
-    expect(LIBRARY_SECTIONS.map((t) => t.label)).toEqual(["Agents", "Skills", "Plugins", "Routines", "Environments", "Files"]);
+    expect(CONSOLE_AREAS.filter((a) => a.tabs).map((a) => a.id)).toEqual([
+      "library",
+    ]);
+    expect(LIBRARY_SECTIONS.map((t) => t.label)).toEqual([
+      "Agents",
+      "Skills",
+      "Plugins",
+      "Routines",
+      "Environments",
+      "Files",
+    ]);
   });
 });
 
@@ -38,9 +66,12 @@ describe("activeConsoleArea", () => {
     expect(activeConsoleArea(path)).toBe(area);
   });
 
-  it.each(["/login", "/chat/abc", "/nowhere", "/dashboards", "/librarything"])("lights nothing at %s", (path) => {
-    expect(activeConsoleArea(path)).toBeNull();
-  });
+  it.each(["/login", "/chat/abc", "/nowhere", "/dashboards", "/librarything"])(
+    "lights nothing at %s",
+    (path) => {
+      expect(activeConsoleArea(path)).toBeNull();
+    },
+  );
 });
 
 describe("activeAreaTab", () => {

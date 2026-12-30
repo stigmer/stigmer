@@ -18,7 +18,12 @@ import {
   ServerEdition,
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { ErrorMessage, LibraryBreadcrumbProvider, PageHeader, useBreadcrumbOverride } from "@stigmer/react-sdk";
+import {
+  ErrorMessage,
+  LibraryBreadcrumbProvider,
+  PageHeader,
+  useBreadcrumbOverride,
+} from "@stigmer/react-sdk";
 import {
   ConsoleAreaTabs,
   ConsoleTopBar,
@@ -37,11 +42,26 @@ import {
 import { samples } from "@stigmer/react-sdk/test";
 import { HELP_EXAMPLE } from "../docs-examples.ts";
 import type { Drawing } from "./drawing.ts";
-import { OWNER_SETTINGS_NAV_GROUPS, ownerSettingsNavGroups } from "./settings-pages.tsx";
+import {
+  OWNER_SETTINGS_NAV_GROUPS,
+  ownerSettingsNavGroups,
+} from "./settings-pages.tsx";
 
-const ACME = samples.organization({ id: "org_00000000000000000000000011", name: "Acme", slug: "acme" });
-const ACME_LAB = samples.organization({ id: "org_00000000000000000000000012", name: "Acme Lab", slug: "acme-lab" });
-const GLOBEX = samples.organization({ id: "org_00000000000000000000000013", name: "Globex", slug: "globex" });
+const ACME = samples.organization({
+  id: "org_00000000000000000000000011",
+  name: "Acme",
+  slug: "acme",
+});
+const ACME_LAB = samples.organization({
+  id: "org_00000000000000000000000012",
+  name: "Acme Lab",
+  slug: "acme-lab",
+});
+const GLOBEX = samples.organization({
+  id: "org_00000000000000000000000013",
+  name: "Globex",
+  slug: "globex",
+});
 /** An organization whose name is longer than the bar's 240px for it. */
 const LONG = samples.organization({
   id: "org_00000000000000000000000014",
@@ -55,9 +75,15 @@ const ADA: Person = { name: "Ada Lovelace", email: "ada@acme.example" };
 const GRACE: Person = { name: "Grace Hopper", email: "grace@acme.example" };
 
 /** What the organizations' read does: answer with these, never answer, or fail. */
-type Organizations = readonly ReturnType<typeof samples.organization>[] | "loading" | "failed";
+type Organizations =
+  | readonly ReturnType<typeof samples.organization>[]
+  | "loading"
+  | "failed";
 
-function frameRoutes({ organizations = [ACME, ACME_LAB, GLOBEX], singleOrg = false }: { organizations?: Organizations; singleOrg?: boolean } = {}) {
+function frameRoutes({
+  organizations = [ACME, ACME_LAB, GLOBEX],
+  singleOrg = false,
+}: { organizations?: Organizations; singleOrg?: boolean } = {}) {
   return (router: ConnectRouter) => {
     router.service(PlatformQueryController, {
       getServerInfo: () =>
@@ -72,7 +98,11 @@ function frameRoutes({ organizations = [ACME, ACME_LAB, GLOBEX], singleOrg = fal
     router.service(OrganizationQueryController, {
       listMine: () => {
         if (organizations === "loading") return new Promise<never>(() => {});
-        if (organizations === "failed") throw new ConnectError("the organization store did not answer", Code.Unavailable);
+        if (organizations === "failed")
+          throw new ConnectError(
+            "the organization store did not answer",
+            Code.Unavailable,
+          );
         return samples.organizationList([...organizations]);
       },
       get: () => (Array.isArray(organizations) ? organizations[0] : ACME),
@@ -81,9 +111,21 @@ function frameRoutes({ organizations = [ACME, ACME_LAB, GLOBEX], singleOrg = fal
 }
 
 /** A link that stays on the picture. */
-function renderLink({ id, href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) {
+function renderLink({
+  id,
+  href,
+  className,
+  children,
+  "aria-current": ariaCurrent,
+}: SidebarLinkRenderProps) {
   return (
-    <a key={id} href={href} className={className} aria-current={ariaCurrent} onClick={(event) => event.preventDefault()}>
+    <a
+      key={id}
+      href={href}
+      className={className}
+      aria-current={ariaCurrent}
+      onClick={(event) => event.preventDefault()}
+    >
       {children}
     </a>
   );
@@ -108,9 +150,23 @@ function Frame({
         pathname={pathname}
         renderLink={renderLink}
         wantsHumanCount={waiting}
-        account={<UserMenu variant="avatar" user={person} onSignOut={() => {}} onSettingsClick={() => {}} />}
+        account={
+          <UserMenu
+            variant="avatar"
+            user={person}
+            onSignOut={() => {}}
+            onSettingsClick={() => {}}
+          />
+        }
       />
-      {inLibrary && <ConsoleAreaTabs tabs={LIBRARY_SECTIONS} pathname={pathname} ariaLabel="Library sections" renderLink={renderLink} />}
+      {inLibrary && (
+        <ConsoleAreaTabs
+          tabs={LIBRARY_SECTIONS}
+          pathname={pathname}
+          ariaLabel="Library sections"
+          renderLink={renderLink}
+        />
+      )}
       {children}
     </div>
   );
@@ -120,7 +176,10 @@ function Frame({
 function AgentsPage() {
   return (
     <PageFrame width="wide">
-      <PageHeader title="Agents" description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach." />
+      <PageHeader
+        title="Agents"
+        description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach."
+      />
     </PageFrame>
   );
 }
@@ -139,7 +198,10 @@ export function frameBarScene(): Drawing {
 }
 
 /** The agents' read when the store does not answer, under the page's heading. */
-const UNAVAILABLE = new ConnectError("the agent store did not answer", Code.Unavailable);
+const UNAVAILABLE = new ConnectError(
+  "the agent store did not answer",
+  Code.Unavailable,
+);
 
 /**
  * The deployment's help link where the web console shows it: the bar's help
@@ -154,9 +216,16 @@ export function frameHelpScene(): Drawing {
     render: () => (
       <Frame pathname="/library/agents">
         <PageFrame width="wide">
-          <PageHeader title="Agents" description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach." />
+          <PageHeader
+            title="Agents"
+            description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach."
+          />
           <div style={{ marginTop: "var(--stgm-space-6, 24px)" }}>
-            <ErrorMessage error={UNAVAILABLE} title="Couldn't load your agents." retry={() => {}} />
+            <ErrorMessage
+              error={UNAVAILABLE}
+              title="Couldn't load your agents."
+              retry={() => {}}
+            />
           </div>
         </PageFrame>
       </Frame>
@@ -239,7 +308,10 @@ export function frameLibraryTrailScene(): Drawing {
           <TrailWords words="Ledger reviewer" />
           <PageFrame width="wide">
             <LibraryBreadcrumb pathname={pathname} renderLink={renderLink} />
-            <PageHeader title="Ledger reviewer" description="Reviews each journal entry against the chart of accounts before the books close." />
+            <PageHeader
+              title="Ledger reviewer"
+              description="Reviews each journal entry against the chart of accounts before the books close."
+            />
           </PageFrame>
         </LibraryBreadcrumbProvider>
       </Frame>
@@ -261,7 +333,11 @@ function Settings({
 }) {
   return (
     <Frame pathname={pathname} person={person}>
-      <SettingsArea groups={groups} activePath={pathname} renderLink={renderLink}>
+      <SettingsArea
+        groups={groups}
+        activePath={pathname}
+        renderLink={renderLink}
+      >
         {children}
       </SettingsArea>
     </Frame>
@@ -269,7 +345,10 @@ function Settings({
 }
 
 const MEMBERS_PAGE = (
-  <SettingsPage title="Members" description="Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.">
+  <SettingsPage
+    title="Members"
+    description="Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner."
+  >
     <></>
   </SettingsPage>
 );
@@ -293,7 +372,11 @@ export function frameSettingsMemberScene(): Drawing {
     inOrganization: true,
     routes: frameRoutes({ organizations: [ACME_LAB, ACME, GLOBEX] }),
     render: () => (
-      <Settings groups={SETTINGS_NAV_GROUPS} pathname="/settings/members" person={GRACE}>
+      <Settings
+        groups={SETTINGS_NAV_GROUPS}
+        pathname="/settings/members"
+        person={GRACE}
+      >
         {MEMBERS_PAGE}
       </Settings>
     ),
@@ -306,7 +389,10 @@ export function frameSettingsSingleOrgScene(): Drawing {
     inOrganization: true,
     routes: frameRoutes({ organizations: [ACME], singleOrg: true }),
     render: () => (
-      <Settings groups={ownerSettingsNavGroups(SINGLE_ORG_SETTINGS_NAV_GROUPS)} pathname="/settings/members">
+      <Settings
+        groups={ownerSettingsNavGroups(SINGLE_ORG_SETTINGS_NAV_GROUPS)}
+        pathname="/settings/members"
+      >
         {MEMBERS_PAGE}
       </Settings>
     ),
@@ -320,7 +406,10 @@ export function frameSettingsLandingScene(): Drawing {
     routes: frameRoutes(),
     render: () => (
       <Settings groups={OWNER_SETTINGS_NAV_GROUPS} pathname="/settings">
-        <SettingsOverview groups={OWNER_SETTINGS_NAV_GROUPS} renderLink={renderLink} />
+        <SettingsOverview
+          groups={OWNER_SETTINGS_NAV_GROUPS}
+          renderLink={renderLink}
+        />
       </Settings>
     ),
   };

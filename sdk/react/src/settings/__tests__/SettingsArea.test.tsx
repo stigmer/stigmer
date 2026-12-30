@@ -14,7 +14,14 @@ import { SETTINGS_NAV_GROUPS } from "../settings-nav";
 
 afterEach(cleanup);
 
-const renderLink: RenderSidebarLink = ({ id, href, children, active: _active, entry: _entry, ...rest }) => (
+const renderLink: RenderSidebarLink = ({
+  id,
+  href,
+  children,
+  active: _active,
+  entry: _entry,
+  ...rest
+}) => (
   <a key={id} href={href} {...rest}>
     {children}
   </a>
@@ -22,7 +29,11 @@ const renderLink: RenderSidebarLink = ({ id, href, children, active: _active, en
 
 function renderAt(path: string) {
   return render(
-    <SettingsArea groups={SETTINGS_NAV_GROUPS} activePath={path} renderLink={renderLink}>
+    <SettingsArea
+      groups={SETTINGS_NAV_GROUPS}
+      activePath={path}
+      renderLink={renderLink}
+    >
       <p>The page</p>
     </SettingsArea>,
   );
@@ -40,7 +51,9 @@ describe("SettingsArea", () => {
 
   it("lists the pages beside the page, hidden on a phone", () => {
     renderAt("/settings/members");
-    expect(screen.getByRole("navigation", { name: "Settings" }).className).toContain("stg:max-sm:hidden");
+    expect(
+      screen.getByRole("navigation", { name: "Settings" }).className,
+    ).toContain("stg:max-sm:hidden");
   });
 
   it("opens a page with a way back to the list, on a phone only", () => {

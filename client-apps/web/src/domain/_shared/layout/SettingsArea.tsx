@@ -3,7 +3,10 @@
 import { useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SettingsArea as KitSettingsArea, useSettingsNavGroups } from "@stigmer/react-sdk/console";
+import {
+  SettingsArea as KitSettingsArea,
+  useSettingsNavGroups,
+} from "@stigmer/react-sdk/console";
 import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
 
 /**
@@ -17,8 +20,19 @@ export function SettingsArea({ children }: { children: React.ReactNode }) {
   const groups = useSettingsNavGroups();
 
   const renderLink = useCallback(
-    ({ id, href, className, children: row, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
-      <Link key={id} href={href} aria-current={ariaCurrent} className={className}>
+    ({
+      id,
+      href,
+      className,
+      children: row,
+      "aria-current": ariaCurrent,
+    }: SidebarLinkRenderProps) => (
+      <Link
+        key={id}
+        href={href}
+        aria-current={ariaCurrent}
+        className={className}
+      >
         {row}
       </Link>
     ),
@@ -26,7 +40,11 @@ export function SettingsArea({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <KitSettingsArea groups={groups} activePath={pathname} renderLink={renderLink}>
+    <KitSettingsArea
+      groups={groups}
+      activePath={pathname}
+      renderLink={renderLink}
+    >
       {children}
     </KitSettingsArea>
   );

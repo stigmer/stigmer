@@ -35,8 +35,19 @@ export function TopBar() {
   }, [router]);
 
   const renderLink = useCallback(
-    ({ id, href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
-      <Link key={id} href={href} aria-current={ariaCurrent} className={className}>
+    ({
+      id,
+      href,
+      className,
+      children,
+      "aria-current": ariaCurrent,
+    }: SidebarLinkRenderProps) => (
+      <Link
+        key={id}
+        href={href}
+        aria-current={ariaCurrent}
+        className={className}
+      >
         {children}
       </Link>
     ),

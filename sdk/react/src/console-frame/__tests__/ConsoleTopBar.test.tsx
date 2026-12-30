@@ -7,8 +7,22 @@
  * console, holding help on a phone; three areas and "More" for the desktop).
  */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type ConnectRouter } from "@connectrpc/connect";
@@ -32,11 +46,12 @@ import { ConsoleTopBar, type ConsoleTopBarProps } from "../ConsoleTopBar";
 beforeAll(() => {
   // happy-dom lacks ResizeObserver, which Base UI positioners observe.
   if (!("ResizeObserver" in globalThis)) {
-    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver =
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
   }
 });
 
@@ -61,9 +76,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const HELP = { url: "https://help.acme.example/stigmer", label: "Ask IT on Slack" };
+const HELP = {
+  url: "https://help.acme.example/stigmer",
+  label: "Ask IT on Slack",
+};
 
-function renderBar(props: Partial<ConsoleTopBarProps> & { singleOrg?: boolean; help?: typeof HELP } = {}) {
+function renderBar(
+  props: Partial<ConsoleTopBarProps> & {
+    singleOrg?: boolean;
+    help?: typeof HELP;
+  } = {},
+) {
   const { singleOrg = false, help = HELP, ...barProps } = props;
   const client = new Stigmer({
     baseUrl: "/",
@@ -72,7 +95,15 @@ function renderBar(props: Partial<ConsoleTopBarProps> & { singleOrg?: boolean; h
       router.service(OrganizationQueryController, {
         listMine: () =>
           create(OrganizationsSchema, {
-            entries: [create(OrganizationSchema, { metadata: create(ApiResourceMetadataSchema, { id: "org_acme", slug: "acme", name: "Acme" }) })],
+            entries: [
+              create(OrganizationSchema, {
+                metadata: create(ApiResourceMetadataSchema, {
+                  id: "org_acme",
+                  slug: "acme",
+                  name: "Acme",
+                }),
+              }),
+            ],
             nextPageToken: "",
           }),
       });
@@ -88,7 +119,14 @@ function renderBar(props: Partial<ConsoleTopBarProps> & { singleOrg?: boolean; h
       });
     }),
   });
-  const renderLink: RenderSidebarLink = ({ id, href, children, active: _active, entry: _entry, ...rest }) => (
+  const renderLink: RenderSidebarLink = ({
+    id,
+    href,
+    children,
+    active: _active,
+    entry: _entry,
+    ...rest
+  }) => (
     <a key={id} href={href} {...rest}>
       {children}
     </a>
@@ -101,7 +139,12 @@ function renderBar(props: Partial<ConsoleTopBarProps> & { singleOrg?: boolean; h
     );
   }
   return render(
-    <ConsoleTopBar pathname="/dashboard" renderLink={renderLink} account={<button type="button">User menu</button>} {...barProps} />,
+    <ConsoleTopBar
+      pathname="/dashboard"
+      renderLink={renderLink}
+      account={<button type="button">User menu</button>}
+      {...barProps}
+    />,
     { wrapper: Providers },
   );
 }
@@ -112,7 +155,9 @@ describe("ConsoleTopBar's row", () => {
   it("draws the six areas in order, each to its address, and the mark to Home", async () => {
     renderBar();
     const links = within(nav()).getAllByRole("link");
-    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
       ["Home", "/dashboard"],
       ["Conversations", "/conversations"],
       ["Library", "/library"],
@@ -120,7 +165,9 @@ describe("ConsoleTopBar's row", () => {
       ["Marketplace", "/marketplace"],
       ["Settings", "/settings"],
     ]);
-    expect(screen.getByRole("link", { name: "Stigmer home" }).getAttribute("href")).toBe("/dashboard");
+    expect(
+      screen.getByRole("link", { name: "Stigmer home" }).getAttribute("href"),
+    ).toBe("/dashboard");
     expect(await screen.findByRole("link", { name: HELP.label })).toBeTruthy();
     expect(screen.getByRole("button", { name: "User menu" })).toBeTruthy();
   });
@@ -141,43 +188,63 @@ describe("ConsoleTopBar's row", () => {
 
   it("lights nothing on an address no area owns", () => {
     renderBar({ pathname: "/login" });
-    expect(within(nav()).queryAllByRole("link").filter((link) => link.getAttribute("aria-current"))).toHaveLength(0);
+    expect(
+      within(nav())
+        .queryAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current")),
+    ).toHaveLength(0);
   });
 
   it("counts the conversations that want a person beside Conversations, capped at 99+ and said in full", () => {
     renderBar({ wantsHumanCount: 104 });
-    const conversations = within(nav()).getByRole("link", { name: /Conversations/ });
-    expect(conversations.textContent).toBe("Conversations99+104 conversations need a human");
+    const conversations = within(nav()).getByRole("link", {
+      name: /Conversations/,
+    });
+    expect(conversations.textContent).toBe(
+      "Conversations99+104 conversations need a human",
+    );
   });
 
   it("draws no count when nothing waits", () => {
     renderBar({ wantsHumanCount: 0 });
-    expect(within(nav()).getByRole("link", { name: "Conversations" }).textContent).toBe("Conversations");
+    expect(
+      within(nav()).getByRole("link", { name: "Conversations" }).textContent,
+    ).toBe("Conversations");
   });
 
   it("draws the organization on a server that holds several", async () => {
     renderBar({ singleOrg: false });
-    expect(await screen.findByRole("button", { name: "Organization menu" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Organization menu" }),
+    ).toBeTruthy();
   });
 
   it("leaves the organization out on a server that holds one", async () => {
     renderBar({ singleOrg: true });
     await screen.findByRole("link", { name: HELP.label });
-    expect(screen.queryByRole("button", { name: "Organization menu" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Organization menu" }),
+    ).toBeNull();
   });
 
   it("draws the host's status before help", async () => {
     renderBar({ status: <span>Agents ready</span> });
     const help = await screen.findByRole("link", { name: HELP.label });
     const status = screen.getByText("Agents ready");
-    expect(status.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      status.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
 describe("ConsoleTopBar below 1024px", () => {
   it("folds the web console's areas into a sheet that lights the current one", async () => {
     renderBar({ pathname: "/models", wantsHumanCount: 2 });
-    await openMenu(screen.getByRole("button", { name: "Areas, 2 conversations need a human" }));
+    await openMenu(
+      screen.getByRole("button", {
+        name: "Areas, 2 conversations need a human",
+      }),
+    );
     const rows = await screen.findAllByRole("menuitem");
     expect(rows.map((row) => row.textContent)).toEqual([
       "Home",
@@ -221,13 +288,19 @@ describe("ConsoleTopBar below 1024px", () => {
     expect(more.className).toContain("stg:font-medium");
     await openMenu(more);
     const rows = await screen.findAllByRole("menuitem");
-    expect(rows.map((row) => row.textContent)).toEqual(["Models", "Marketplace", "Settings"]);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Models",
+      "Marketplace",
+      "Settings",
+    ]);
     expect(rows[2]?.getAttribute("aria-current")).toBe("page");
   });
 
   it("keeps the desktop's More unlit when the current area stays on the row", () => {
     renderBar({ narrow: "more", pathname: "/library" });
-    expect(screen.getByRole("button", { name: "More" }).className).not.toContain("stg:font-medium");
+    expect(
+      screen.getByRole("button", { name: "More" }).className,
+    ).not.toContain("stg:font-medium");
   });
 
   it("hides the desktop's last three row links below 1024px and nothing on the web console's row", async () => {
@@ -240,6 +313,12 @@ describe("ConsoleTopBar below 1024px", () => {
     cleanup();
     renderBar({ narrow: "menu" });
     expect(nav().className).toContain("stg:max-lg:hidden");
-    await waitFor(() => expect(within(nav()).getAllByRole("link").some((link) => link.className.includes("stg:max-lg:hidden"))).toBe(false));
+    await waitFor(() =>
+      expect(
+        within(nav())
+          .getAllByRole("link")
+          .some((link) => link.className.includes("stg:max-lg:hidden")),
+      ).toBe(false),
+    );
   });
 });

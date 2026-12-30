@@ -59,10 +59,20 @@ export interface SettingsAreaProps {
  * }
  * ```
  */
-export function SettingsArea({ groups, activePath, renderLink, children }: SettingsAreaProps) {
+export function SettingsArea({
+  groups,
+  activePath,
+  renderLink,
+  children,
+}: SettingsAreaProps) {
   return (
     <div className="stg:flex stg:h-full stg:min-h-0">
-      <SettingsNav groups={groups} activePath={activePath} renderLink={renderLink} className="stg:max-sm:hidden" />
+      <SettingsNav
+        groups={groups}
+        activePath={activePath}
+        renderLink={renderLink}
+        className="stg:max-sm:hidden"
+      />
       {/* Positioned, so a screen-reader-only span is clipped by this region
           and counted in its scroll, never in the document's. */}
       <div className="stg:relative stg:min-w-0 stg:flex-1 stg:overflow-y-auto">

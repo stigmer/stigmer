@@ -9,13 +9,23 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
-import { LibraryBreadcrumbProvider, useBreadcrumbOverride } from "../../library/LibraryBreadcrumbContext";
+import {
+  LibraryBreadcrumbProvider,
+  useBreadcrumbOverride,
+} from "../../library/LibraryBreadcrumbContext";
 import type { RenderSidebarLink } from "../../sidebar/types";
 import { LibraryBreadcrumb } from "../LibraryBreadcrumb";
 
 afterEach(cleanup);
 
-const renderLink: RenderSidebarLink = ({ id, href, children, active: _active, entry: _entry, ...rest }) => (
+const renderLink: RenderSidebarLink = ({
+  id,
+  href,
+  children,
+  active: _active,
+  entry: _entry,
+  ...rest
+}) => (
   <a key={id} href={href} {...rest}>
     {children}
   </a>
@@ -51,27 +61,65 @@ function trail(): string[] {
 }
 
 describe("LibraryBreadcrumb", () => {
-  it.each(["/library", "/library/agents", "/library/skills", "/library/plugins", "/library/routines", "/library/environments", "/library/files", "/library/plugins?add=mcp-server"])(
-    "draws nothing on %s, which the tab row names",
-    (pathname) => {
-      renderTrail(pathname);
-      expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
-    },
-  );
+  it.each([
+    "/library",
+    "/library/agents",
+    "/library/skills",
+    "/library/plugins",
+    "/library/routines",
+    "/library/environments",
+    "/library/files",
+    "/library/plugins?add=mcp-server",
+  ])("draws nothing on %s, which the tab row names", (pathname) => {
+    renderTrail(pathname);
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  });
 
   it.each([
-    ["/library/agents/acme/ledger-reviewer", "Ledger reviewer", "Agents", "/library/agents"],
-    ["/library/skills/acme/close-the-books", "Close the books", "Skills", "/library/skills"],
-    ["/library/plugins/acme/netsuite", "NetSuite", "Plugins", "/library/plugins"],
-    ["/library/routines/acme/month-end", "Month end", "Routines", "/library/routines"],
-    ["/library/environments/acme/finance", "Finance", "Environments", "/library/environments"],
-  ])("trails a thing's own page, %s", (pathname, words, section, sectionHref) => {
-    renderTrail(pathname, words);
-    expect(trail()).toEqual(["Library", section, words]);
-    expect(screen.getByRole("link", { name: "Library" }).getAttribute("href")).toBe("/library");
-    expect(screen.getByRole("link", { name: section }).getAttribute("href")).toBe(sectionHref);
-    expect(screen.getByText(words).getAttribute("aria-current")).toBe("page");
-  });
+    [
+      "/library/agents/acme/ledger-reviewer",
+      "Ledger reviewer",
+      "Agents",
+      "/library/agents",
+    ],
+    [
+      "/library/skills/acme/close-the-books",
+      "Close the books",
+      "Skills",
+      "/library/skills",
+    ],
+    [
+      "/library/plugins/acme/netsuite",
+      "NetSuite",
+      "Plugins",
+      "/library/plugins",
+    ],
+    [
+      "/library/routines/acme/month-end",
+      "Month end",
+      "Routines",
+      "/library/routines",
+    ],
+    [
+      "/library/environments/acme/finance",
+      "Finance",
+      "Environments",
+      "/library/environments",
+    ],
+  ])(
+    "trails a thing's own page, %s",
+    (pathname, words, section, sectionHref) => {
+      renderTrail(pathname, words);
+      expect(trail()).toEqual(["Library", section, words]);
+      expect(
+        screen.getByRole("link", { name: "Library" }).getAttribute("href"),
+      ).toBe("/library");
+      expect(
+        screen.getByRole("link", { name: section }).getAttribute("href"),
+      ).toBe(sectionHref);
+      expect(screen.getByText(words).getAttribute("aria-current")).toBe("page");
+    },
+  );
 
   it.each([
     ["/library/agents/new", "New agent", "Agents"],

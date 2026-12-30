@@ -23,9 +23,19 @@ import { iconButtonClasses } from "../button/buttonClasses.js";
 import { BetaMark } from "../internal/beta-mark.js";
 import { StigmerMark } from "../internal/StigmerMark.js";
 import { useMatchesMedia } from "../internal/useMatchesMedia.js";
-import { Menu, MenuContent, MenuLinkItem, MenuTrigger } from "../internal/menu.js";
+import {
+  Menu,
+  MenuContent,
+  MenuLinkItem,
+  MenuTrigger,
+} from "../internal/menu.js";
 import type { RenderSidebarLink } from "../sidebar/types.js";
-import { CONSOLE_AREAS, activeConsoleArea, type ConsoleArea, type ConsoleAreaId } from "./areas.js";
+import {
+  CONSOLE_AREAS,
+  activeConsoleArea,
+  type ConsoleArea,
+  type ConsoleAreaId,
+} from "./areas.js";
 import { WantsHumanCount, wantsHumanWords } from "./WantsHumanCount.js";
 import { tabLinkClassName } from "./tab-link.js";
 
@@ -135,10 +145,17 @@ export function ConsoleTopBar({
 
       {singleOrg === false && (
         <>
-          <span aria-hidden="true" className="stg:text-muted-foreground-subtle stg:px-1 stg:text-lg stg:select-none">
+          <span
+            aria-hidden="true"
+            className="stg:text-muted-foreground-subtle stg:px-1 stg:text-lg stg:select-none"
+          >
             /
           </span>
-          <OrgSwitcher variant="bar" onOrgChanged={onOrgChanged} className="stg:max-sm:max-w-[40vw]" />
+          <OrgSwitcher
+            variant="bar"
+            onOrgChanged={onOrgChanged}
+            className="stg:max-sm:max-w-[40vw]"
+          />
         </>
       )}
 
@@ -153,7 +170,10 @@ export function ConsoleTopBar({
 
       <nav
         aria-label="Main navigation"
-        className={cn("stg:ml-3 stg:flex stg:gap-0.5 stg:self-stretch", folds && "stg:max-lg:hidden")}
+        className={cn(
+          "stg:ml-3 stg:flex stg:gap-0.5 stg:self-stretch",
+          folds && "stg:max-lg:hidden",
+        )}
       >
         {CONSOLE_AREAS.map((area, index) =>
           renderLink({
@@ -161,8 +181,13 @@ export function ConsoleTopBar({
             href: area.href,
             active: area.id === active,
             "aria-current": area.id === active ? "page" : undefined,
-            className: cn(tabLinkClassName(area.id === active), !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden"),
-            children: <AreaLabel area={area} wantsHumanCount={wantsHumanCount} />,
+            className: cn(
+              tabLinkClassName(area.id === active),
+              !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden",
+            ),
+            children: (
+              <AreaLabel area={area} wantsHumanCount={wantsHumanCount} />
+            ),
           }),
         )}
         {!folds && (
@@ -178,7 +203,10 @@ export function ConsoleTopBar({
       <div className="stg:ml-auto stg:flex stg:shrink-0 stg:items-center stg:gap-1">
         {status}
         {/* On a phone the web console's help moves into the areas' sheet. */}
-        <HelpLink variant="icon" className={folds ? "stg:max-sm:hidden" : undefined} />
+        <HelpLink
+          variant="icon"
+          className={folds ? "stg:max-sm:hidden" : undefined}
+        />
         <span className="stg:flex stg:max-sm:hidden">
           <BetaMark surface="page" />
         </span>
@@ -189,11 +217,19 @@ export function ConsoleTopBar({
 }
 
 /** An area's name, with the wants-a-person count beside Conversations. */
-function AreaLabel({ area, wantsHumanCount }: { readonly area: ConsoleArea; readonly wantsHumanCount: number }) {
+function AreaLabel({
+  area,
+  wantsHumanCount,
+}: {
+  readonly area: ConsoleArea;
+  readonly wantsHumanCount: number;
+}) {
   return (
     <>
       {area.label}
-      {area.id === "conversations" && wantsHumanCount > 0 && <WantsHumanCount count={wantsHumanCount} tone="alert" />}
+      {area.id === "conversations" && wantsHumanCount > 0 && (
+        <WantsHumanCount count={wantsHumanCount} tone="alert" />
+      )}
     </>
   );
 }
@@ -210,7 +246,10 @@ function areaMenuRow(
   return (
     <MenuLinkItem
       key={area.id}
-      className={cn("stg:gap-2.5 stg:px-2 stg:py-2.5", lit && "stg:bg-muted stg:font-medium")}
+      className={cn(
+        "stg:gap-2.5 stg:px-2 stg:py-2.5",
+        lit && "stg:bg-muted stg:font-medium",
+      )}
       render={renderLink({
         id: area.id,
         href: area.href,
@@ -219,7 +258,10 @@ function areaMenuRow(
         className: "",
         children: (
           <>
-            <Icon className="stg:text-muted-foreground stg:size-4" aria-hidden="true" />
+            <Icon
+              className="stg:text-muted-foreground stg:size-4"
+              aria-hidden="true"
+            />
             <span className="stg:flex-1">{area.label}</span>
             {area.id === "conversations" && wantsHumanCount > 0 && (
               <WantsHumanCount count={wantsHumanCount} tone="alert" />
@@ -257,8 +299,14 @@ function AreaSheet({
   return (
     <MenuPrimitive.Root>
       <MenuPrimitive.Trigger
-        aria-label={waiting ? `Areas, ${wantsHumanWords(wantsHumanCount)}` : "Areas"}
-        className={cn(iconButtonClasses("ghost", "sm"), "stg:relative stg:ml-1", className)}
+        aria-label={
+          waiting ? `Areas, ${wantsHumanWords(wantsHumanCount)}` : "Areas"
+        }
+        className={cn(
+          iconButtonClasses("ghost", "sm"),
+          "stg:relative stg:ml-1",
+          className,
+        )}
       >
         <MenuGlyph className="stg:size-4" aria-hidden="true" />
         {waiting && (
@@ -278,16 +326,23 @@ function AreaSheet({
           collisionPadding={0}
         >
           <MenuPrimitive.Popup className="stg:bg-popover stg:text-popover-foreground stg:border-border stg:w-screen stg:border-b stg:px-3 stg:pt-2 stg:pb-3 stg:shadow-md stg:outline-none">
-            {CONSOLE_AREAS.map((area) => areaMenuRow(area, active, renderLink, wantsHumanCount))}
+            {CONSOLE_AREAS.map((area) =>
+              areaMenuRow(area, active, renderLink, wantsHumanCount),
+            )}
             {phone && help !== undefined && (
               <>
                 <MenuPrimitive.Separator className="stg:bg-border stg:-mx-1 stg:my-1 stg:h-px" />
                 <MenuLinkItem
                   href={help.url}
-                  {...(help.url.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                  {...(help.url.startsWith("mailto:")
+                    ? {}
+                    : { target: "_blank", rel: "noopener noreferrer" })}
                   className="stg:gap-2.5 stg:px-2 stg:py-2.5"
                 >
-                  <LifeBuoy className="stg:text-muted-foreground stg:size-4" aria-hidden="true" />
+                  <LifeBuoy
+                    className="stg:text-muted-foreground stg:size-4"
+                    aria-hidden="true"
+                  />
                   {help.label}
                 </MenuLinkItem>
               </>
@@ -318,12 +373,19 @@ function MoreAreas({
   const holdsActive = areas.some((area) => area.id === active);
   return (
     <Menu>
-      <MenuTrigger className={cn(tabLinkClassName(holdsActive), "stg:cursor-pointer stg:lg:hidden")}>
+      <MenuTrigger
+        className={cn(
+          tabLinkClassName(holdsActive),
+          "stg:cursor-pointer stg:lg:hidden",
+        )}
+      >
         More
         <ChevronDown className="stg:size-3.5" aria-hidden="true" />
       </MenuTrigger>
       <MenuContent align="start" className="stg:w-56">
-        {areas.map((area) => areaMenuRow(area, active, renderLink, wantsHumanCount))}
+        {areas.map((area) =>
+          areaMenuRow(area, active, renderLink, wantsHumanCount),
+        )}
       </MenuContent>
     </Menu>
   );

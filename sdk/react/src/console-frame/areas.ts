@@ -6,11 +6,25 @@
 // and no host keeps its own chain of path checks.
 // ---------------------------------------------------------------------------
 
-import { Cpu, House, Library, MessagesSquare, Settings, Store, type LucideIcon } from "lucide-react";
+import {
+  Cpu,
+  House,
+  Library,
+  MessagesSquare,
+  Settings,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { LIBRARY_HREFS } from "../library-pages/navigation.js";
 
 /** One of the console's six areas. */
-export type ConsoleAreaId = "home" | "conversations" | "library" | "models" | "marketplace" | "settings";
+export type ConsoleAreaId =
+  | "home"
+  | "conversations"
+  | "library"
+  | "models"
+  | "marketplace"
+  | "settings";
 
 /** A tab an area draws under the top row (the Library's sections). */
 export interface ConsoleAreaTab {
@@ -47,7 +61,11 @@ export const LIBRARY_SECTIONS: readonly ConsoleAreaTab[] = [
   { id: "skills", label: "Skills", href: LIBRARY_HREFS.skills },
   { id: "plugins", label: "Plugins", href: LIBRARY_HREFS.plugins },
   { id: "routines", label: "Routines", href: LIBRARY_HREFS.routines },
-  { id: "environments", label: "Environments", href: LIBRARY_HREFS.environments },
+  {
+    id: "environments",
+    label: "Environments",
+    href: LIBRARY_HREFS.environments,
+  },
   { id: "files", label: "Files", href: LIBRARY_HREFS.files },
 ];
 
@@ -59,7 +77,13 @@ export const LIBRARY_SECTIONS: readonly ConsoleAreaTab[] = [
  * sessions and your customers' conversations are one area.
  */
 export const CONSOLE_AREAS: readonly ConsoleArea[] = [
-  { id: "home", label: "Home", href: "/dashboard", icon: House, paths: ["/dashboard"] },
+  {
+    id: "home",
+    label: "Home",
+    href: "/dashboard",
+    icon: House,
+    paths: ["/dashboard"],
+  },
   {
     id: "conversations",
     label: "Conversations",
@@ -67,10 +91,35 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     icon: MessagesSquare,
     paths: ["/", "/conversations", "/sessions/", "/runs/"],
   },
-  { id: "library", label: "Library", href: LIBRARY_HREFS.library, icon: Library, paths: ["/library"], tabs: LIBRARY_SECTIONS },
-  { id: "models", label: "Models", href: "/models", icon: Cpu, paths: ["/models"] },
-  { id: "marketplace", label: "Marketplace", href: LIBRARY_HREFS.marketplace, icon: Store, paths: ["/marketplace"] },
-  { id: "settings", label: "Settings", href: "/settings", icon: Settings, paths: ["/settings"] },
+  {
+    id: "library",
+    label: "Library",
+    href: LIBRARY_HREFS.library,
+    icon: Library,
+    paths: ["/library"],
+    tabs: LIBRARY_SECTIONS,
+  },
+  {
+    id: "models",
+    label: "Models",
+    href: "/models",
+    icon: Cpu,
+    paths: ["/models"],
+  },
+  {
+    id: "marketplace",
+    label: "Marketplace",
+    href: LIBRARY_HREFS.marketplace,
+    icon: Store,
+    paths: ["/marketplace"],
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    href: "/settings",
+    icon: Settings,
+    paths: ["/settings"],
+  },
 ];
 
 /** Whether `path` is one of the addresses `owned` names (see {@link ConsoleArea.paths}). */
@@ -99,7 +148,11 @@ function bare(path: string): string {
 export function activeConsoleArea(path: string): ConsoleAreaId | null {
   const p = bare(path);
   // `/sessions/x` is matched before its trailing-slash form is stripped.
-  return CONSOLE_AREAS.find((area) => area.paths.some((owned) => owns(owned, p) || owns(owned, `${p}/`)))?.id ?? null;
+  return (
+    CONSOLE_AREAS.find((area) =>
+      area.paths.some((owned) => owns(owned, p) || owns(owned, `${p}/`)),
+    )?.id ?? null
+  );
 }
 
 /**
@@ -112,7 +165,10 @@ export function activeConsoleArea(path: string): ConsoleAreaId | null {
  * activeAreaTab(LIBRARY_SECTIONS, "/library"); // null
  * ```
  */
-export function activeAreaTab(tabs: readonly ConsoleAreaTab[], path: string): string | null {
+export function activeAreaTab(
+  tabs: readonly ConsoleAreaTab[],
+  path: string,
+): string | null {
   const p = bare(path);
   return tabs.find((tab) => owns(tab.href, p))?.id ?? null;
 }

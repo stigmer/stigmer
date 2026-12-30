@@ -49,7 +49,13 @@ export interface ConsoleAreaTabsProps {
  * }
  * ```
  */
-export function ConsoleAreaTabs({ tabs, pathname, renderLink, ariaLabel, className }: ConsoleAreaTabsProps) {
+export function ConsoleAreaTabs({
+  tabs,
+  pathname,
+  renderLink,
+  ariaLabel,
+  className,
+}: ConsoleAreaTabsProps) {
   const active = activeAreaTab(tabs, pathname);
   return (
     <nav

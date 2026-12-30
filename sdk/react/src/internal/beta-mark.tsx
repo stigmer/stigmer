@@ -15,7 +15,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.js";
  * chrome has room for the word alone. `surface` names the background it
  * sits on, so its hover and focus take that surface's tokens.
  */
-export function BetaMark({ surface }: { readonly surface: "page" | "sidebar" }) {
+export function BetaMark({
+  surface,
+}: {
+  readonly surface: "page" | "sidebar";
+}) {
   return (
     <Tooltip>
       <TooltipTrigger

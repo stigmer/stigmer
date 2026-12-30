@@ -56,7 +56,12 @@ export interface SettingsNavProps {
  * }
  * ```
  */
-export function SettingsNav({ groups, activePath, renderLink, className }: SettingsNavProps) {
+export function SettingsNav({
+  groups,
+  activePath,
+  renderLink,
+  className,
+}: SettingsNavProps) {
   const id = useId();
   return (
     <nav
@@ -66,10 +71,17 @@ export function SettingsNav({ groups, activePath, renderLink, className }: Setti
         className,
       )}
     >
-      <h2 className="stg:text-foreground stg:m-0 stg:px-2 stg:pt-1 stg:text-sm stg:font-semibold">Settings</h2>
+      <h2 className="stg:text-foreground stg:m-0 stg:px-2 stg:pt-1 stg:text-sm stg:font-semibold">
+        Settings
+      </h2>
       {groups.map((group, index) => (
         // The group is named by its own visible heading, so the name is read once.
-        <div key={group.label} role="group" aria-labelledby={`${id}-${index}`} className="stg:flex stg:flex-col stg:gap-0.5">
+        <div
+          key={group.label}
+          role="group"
+          aria-labelledby={`${id}-${index}`}
+          className="stg:flex stg:flex-col stg:gap-0.5"
+        >
           <span
             id={`${id}-${index}`}
             className="stg:text-muted-foreground stg:px-2 stg:pt-3 stg:pb-1 stg:text-2xs stg:leading-4 stg:font-medium stg:tracking-wide stg:uppercase"
@@ -87,7 +99,9 @@ export function SettingsNav({ groups, activePath, renderLink, className }: Setti
               className: cn(
                 "stg:flex stg:items-center stg:gap-2.5 stg:rounded-md stg:px-2 stg:py-1.5 stg:text-sm stg:leading-5 stg:no-underline stg:transition-colors stg:motion-reduce:transition-none",
                 "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none",
-                lit ? "stg:bg-muted stg:text-foreground stg:font-medium" : "stg:text-foreground stg:hover:bg-muted",
+                lit
+                  ? "stg:bg-muted stg:text-foreground stg:font-medium"
+                  : "stg:text-foreground stg:hover:bg-muted",
               ),
               children: (
                 <>
