@@ -432,7 +432,9 @@ function describeNextStep(step: NextStep): string {
     case "run":
       return `Use it in a conversation:  ${step.command}`;
     case "add-to-agent":
-      return `Give it to an agent: add '- slug: ${step.plugin}' under spec.plugins in the agent's YAML, or from the plugin's page in the console`;
+      // The entry as every docs example writes it, and as the agent reads
+      // back once the server fills the kind its field fixes.
+      return `Give it to an agent: under spec.plugins in the agent's YAML, add '- kind: plugin' with 'slug: ${step.plugin}', or use the plugin's page in the console`;
     default: {
       const exhaustive: never = step;
       return exhaustive;

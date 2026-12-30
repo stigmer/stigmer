@@ -102,7 +102,7 @@ describe("stigmer mcp add", () => {
       "Sign in to linear:  stigmer connect plugin linear --server linear",
       "Save WORKSPACE_ID in your vault:  stigmer vault set-secret WORKSPACE_ID --mine",
       "Use it in a conversation:  stigmer run --plugin linear",
-      "Give it to an agent: add '- slug: linear' under spec.plugins in the agent's YAML, or from the plugin's page in the console",
+      "Give it to an agent: under spec.plugins in the agent's YAML, add '- kind: plugin' with 'slug: linear', or use the plugin's page in the console",
     ]);
     expect(payload.data.next).toContainEqual({
       kind: "save-keys",
