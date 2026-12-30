@@ -30,7 +30,7 @@ import {
   AgentQualityReportSchema,
   type AgentQualityReport,
 } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
-import { NeedsALookRoom, type NeedsALookRoomProps } from "../NeedsALookRoom";
+import { AUTO_PAGES, NeedsALookRoom, type NeedsALookRoomProps } from "../NeedsALookRoom";
 import type { MakeTestDialogProps } from "../MakeTestDialog";
 import { useVersionName } from "../../../score/useVersionName";
 import { ACME_ID, orgWrapper } from "../../../organization/__tests__/org-fixture";
@@ -152,6 +152,13 @@ function Room(props: Partial<Omit<NeedsALookRoomProps, "labelOf">>) {
  * Waits for the first page to be asked for: until the organization is
  * active the room reads nothing, and must not be judged by that.
  */
+/** Pages that hold none the viewer can open, each pointing at the next: t{from} to t{from + count - 1}, the last still promising more. */
+function emptyPages(from: number, count: number): Record<string, Page> {
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [`t${from + index}`, { entries: [], nextPageToken: `t${from + index + 1}` }]),
+  );
+}
+
 async function read(mock: ReturnType<typeof client>): Promise<void> {
   await waitFor(() => expect(mock.score.listFlaggedByAgent).toHaveBeenCalled());
 }
@@ -272,24 +279,43 @@ describe("NeedsALookRoom", () => {
     expect(within(thumbs!).getByText("passes now")).toBeDefined();
   });
 
-  it("offers to look further back when a first page is empty but more may follow", async () => {
+  it("reads on by itself when a first page holds none the viewer can open", async () => {
     const mock = client({
       "": { entries: [], nextPageToken: "t1" },
       t1: { entries: twoAnswers(), nextPageToken: "" },
     });
     render(<Room />, { wrapper: orgWrapper(mock) });
+    await rows(2);
+    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+    expect(screen.queryByText("None among the most recent grades.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Look further back" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
+    // Read to its end: the count is the rows listed, and the rest are said once.
+    expect(screen.getByText("2")).toBeDefined();
+    expect(
+      screen.getByText("2 more need a look, in conversations you can\u2019t open: a conversation is private to the person who had it."),
+    ).toBeDefined();
+  });
+
+  it("offers to look further back only once it has read its pages by itself and found none", async () => {
+    const mock = client({ "": { entries: [], nextPageToken: "t1" }, ...emptyPages(1, AUTO_PAGES + 5) });
+    render(<Room />, { wrapper: orgWrapper(mock) });
     const further = await screen.findByRole("button", { name: "Look further back" });
+    expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(AUTO_PAGES + 1);
     // No count while nothing is listed and more may follow, and no claim
     // that the window holds nothing.
     expect(screen.queryByText("More than 20")).toBeNull();
     expect(screen.getByText("None among the most recent grades.")).toBeTruthy();
     expect(screen.queryByText(/^Nothing in the last/)).toBeNull();
     fireEvent.click(further);
-    await rows(2);
-    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+    await waitFor(() =>
+      expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pageToken: `t${AUTO_PAGES + 1}` }),
+      ),
+    );
   });
 
-  it("reads the next page on Show the next 20 when every row read is shown, and lists no grade that names no answer", async () => {
+  it("reads the next page by itself while every row read is shown, and lists no grade that names no answer", async () => {
     const mock = client({
       "": {
         entries: [...twoAnswers(), flaggedScore("s0", "run-health", "", ["loop"])],
@@ -301,8 +327,6 @@ describe("NeedsALookRoom", () => {
       },
     });
     render(<Room />, { wrapper: orgWrapper(mock) });
-    await rows(2);
-    fireEvent.click(screen.getByRole("button", { name: "Show the next 20" }));
     await rows(3);
     expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
@@ -328,13 +352,13 @@ describe("NeedsALookRoom", () => {
     expect(screen.queryByRole("button", { name: "Look further back" })).toBeNull();
   });
 
-  it("says when every problem is in a conversation only others can open", async () => {
+  it("says when every problem is in a conversation the viewer can't open", async () => {
     const mock = client({ "": { entries: [], nextPageToken: "" } });
     render(<Room />, { wrapper: orgWrapper(mock) });
     await read(mock);
     expect(await screen.findByText("None that you can open.")).toBeDefined();
     expect(
-      screen.getByText("4 answers need a look, in conversations only other people can open. They see them here."),
+      screen.getByText("4 answers need a look, in conversations you can\u2019t open: a conversation is private to the person who had it."),
     ).toBeDefined();
   });
 
@@ -350,7 +374,7 @@ describe("NeedsALookRoom", () => {
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
   });
 
-  it("shows twenty more on each press across pages, and reads a page only when every row read is shown", async () => {
+  it("shows twenty more on each press across pages, reading the next page ahead once every row read is shown", async () => {
     const page = (from: number, count: number) =>
       Array.from({ length: count }, (_, index) => flaggedScore(`p${from + index}`, "run-health", `run_${from + index}`, ["loop"]));
     const mock = client({
@@ -361,10 +385,15 @@ describe("NeedsALookRoom", () => {
     await rows(5);
     fireEvent.click(screen.getByRole("button", { name: "Show 15 more" }));
     await rows(20);
-    expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Show the next 20" }));
+    // Every row read is shown: the next page is read ahead, so the button
+    // names rows that are there.
+    await waitFor(() =>
+      expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" })),
+    );
+    expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(2);
+    fireEvent.click(await screen.findByRole("button", { name: "Show the next 15" }));
     await rows(35);
-    expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
+    expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
   });
 
@@ -382,17 +411,20 @@ describe("NeedsALookRoom", () => {
     expect(onVersionChange).toHaveBeenCalledWith(undefined);
   });
 
-  it("says the rest are other people's while a picked version's list has more to read", async () => {
-    const mock = client({ "": { entries: twoAnswers(), nextPageToken: "t1" } });
+  it("says the rest are in conversations the viewer can't open while a picked version's list has more to read", async () => {
+    const mock = client({ "": { entries: twoAnswers(), nextPageToken: "t1" }, ...emptyPages(1, AUTO_PAGES + 5) });
     render(<Room version={VERSION_HASH} />, { wrapper: orgWrapper(mock) });
     await rows(2);
+    await waitFor(() => expect(mock.score.listFlaggedByAgent).toHaveBeenCalledTimes(AUTO_PAGES + 1));
     expect(
       screen.getByText(
-        "3 of 120 answers had a problem. The ones you can open are below; the rest are other people\u2019s conversations.",
+        "3 of 120 answers had a problem. The ones you can open are below; the rest are in conversations you can\u2019t open.",
       ),
     ).toBeDefined();
     expect(screen.queryByText(/You can open/)).toBeNull();
-    expect(screen.getByText("More than 20")).toBeDefined();
+    // Two rows and more may follow: no count that promises rows not there.
+    expect(screen.queryByText("More than 20")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show the next 20" })).toBeDefined();
   });
 
   it("says nobody used a picked version the report doesn't hold", async () => {
