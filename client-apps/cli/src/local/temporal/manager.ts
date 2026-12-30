@@ -170,13 +170,18 @@ export class TemporalManager {
   /**
    * Refuse when something Stigmer didn't start holds the port, naming the
    * holder where it can be named. A server left by an earlier `stigmer up`
-   * passes: start() replaces it.
+   * passes: the recorded process (stigmer#4044), or the port's holder, must
+   * be a Temporal started with this home's database file. start() reuses a
+   * healthy recorded server rather than replacing it.
    */
   async refuseForeignHolder(): Promise<void> {
-    // The record first (stigmer#4044): it names Stigmer's own server without
-    // `lsof`, which a slim Linux machine may not have, and then the port
-    // lookup below can only answer "nobody I can name".
-    if (this.recordedTemporal() !== null) return;
+    // The record first (stigmer#4044): a recorded process of this home's
+    // passes without `lsof`, which a slim Linux machine may not have, and
+    // then the port lookup below can only answer "nobody I can name". A
+    // record without this home's database on its command line is checked
+    // like any other holder (stigmer#4316).
+    const recorded = this.recordedTemporal();
+    if (recorded !== null && isOwnTemporal(recorded, this.dbFile)) return;
     if (!(await tcpConnects(this.port, "127.0.0.1", 1000))) return;
     const holder = findProcessByPort(this.port);
     if (holder !== null && isOwnTemporal(holder, this.dbFile)) return;
