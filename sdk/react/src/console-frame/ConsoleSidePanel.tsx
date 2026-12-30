@@ -151,20 +151,30 @@ export interface ConsoleSidePanelProps {
  *
  * @example
  * ```tsx
- * import { ConsoleSidePanel, ConsoleSidePanelProvider } from "@stigmer/react-sdk/console";
+ * import type { ReactNode } from "react";
+ * import { ConsoleSidePanel, ConsoleSidePanelProvider, type RenderNavLink } from "@stigmer/react-sdk/console";
  *
- * <ConsoleSidePanelProvider>
- *   <div className="relative flex min-h-0 flex-1">
- *     <main className="min-w-0 flex-1">{page}</main>
- *     <ConsoleSidePanel
- *       pathname={pathname}
- *       org={activeOrgId}
- *       sessionHref={(id) => `/sessions/${id}`}
- *       newSessionHref={({ org, slug }) => `/?agent=${org}/${slug}`}
- *       renderLink={renderLink}
- *     />
- *   </div>
- * </ConsoleSidePanelProvider>
+ * function Shell({ pathname, orgId, renderLink, children }: {
+ *   pathname: string;
+ *   orgId: string;
+ *   renderLink: RenderNavLink;
+ *   children: ReactNode;
+ * }) {
+ *   return (
+ *     <ConsoleSidePanelProvider>
+ *       <div className="relative flex min-h-0 flex-1">
+ *         <main className="min-w-0 flex-1">{children}</main>
+ *         <ConsoleSidePanel
+ *           pathname={pathname}
+ *           org={orgId}
+ *           sessionHref={(id) => `/sessions/${id}`}
+ *           newSessionHref={({ org, slug }) => `/?agent=${encodeURIComponent(`${org}/${slug}`)}`}
+ *           renderLink={renderLink}
+ *         />
+ *       </div>
+ *     </ConsoleSidePanelProvider>
+ *   );
+ * }
  * ```
  */
 export function ConsoleSidePanel({ pathname, org, sessionHref, newSessionHref, renderLink, className }: ConsoleSidePanelProps) {

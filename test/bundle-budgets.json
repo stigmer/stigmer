@@ -3,7 +3,7 @@
     "react-sdk/provider": 12500,
     "react-sdk/session": 562703,
     "react-sdk/chat": 333612,
-    "react-sdk/styles": 16291,
+    "react-sdk/styles": 16789,
     "embed/loader": 1558
   },
   "images": {
