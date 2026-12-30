@@ -65,8 +65,8 @@
     "directory": "sdk/embed"
   },
   "devDependencies": {
-    "happy-dom": "^20.8.4",
-    "vite": "^6",
+    "happy-dom": "^21.0.4",
+    "vite": "^6.4.6",
     "vitest": "^3.2.4"
   }
 }
