@@ -6,16 +6,16 @@ description:
   repositories included, with a token that cannot push.
 ---
 
-Your team already has an Agent that reviews code the way you do: built from
-your own skills or your own Claude Code plugin. This guide runs it on every pull
+Your team already has an Agent that reviews code the way you do: built from your
+own Skills or your own Claude Code plugin. This guide runs it on every pull
 request in your GitHub repository. You copy one workflow file into
 `.github/workflows/` and save three settings; from then on, each pull request
 opened from a branch of that repository gets a review comment from your Agent a
 few minutes after it opens, and the same comment is updated on every new push.
 
-The repository can be private. The review borrows GitHub's own short-lived
-token for the job, which can read the code and nothing else, so Stigmer stores
-no GitHub token and nothing the Agent does can push to your repository.
+The repository can be private. The review borrows GitHub's own short-lived token
+for the job, which can read the code and nothing else, so Stigmer stores no
+GitHub token and nothing the Agent does can push to your repository.
 
 <Callout type="info">
   `--git-token-from-env`, the flag that hands a private repository's token to
@@ -57,15 +57,15 @@ as for any run. Then:
    Agent's name.
 
 The service account must be able to run the Agent: an Agent shared with the
-Organization is, and an Agent shared with fewer people needs the service
-account added ([Sharing and access](/docs/sharing-and-access)).
+Organization is, and an Agent shared with fewer people needs the service account
+added ([Sharing and access](/docs/sharing-and-access)).
 
 ## The workflow file
 
 Save this as `.github/workflows/stigmer-review.yaml`. It has two jobs, so the
 token Stigmer holds can only read: `review` runs your Agent with a token that
-reads the code and the pull request, and `comment` posts the result with a
-token that can write comments and never reaches Stigmer.
+reads the code and the pull request, and `comment` posts the result with a token
+that can write comments and never reaches Stigmer.
 
 ```yaml no-validate="a GitHub Actions workflow, not resource YAML; scripts/pull-request-review-docs.test.mjs holds it"
 name: Stigmer review
@@ -179,23 +179,23 @@ What each part does:
   pushed commit with the diff attached. The Agent finds the diff at
   `.stigmer/uploads/pr.diff` and saves its review in `.stigmer/outputs/`, where
   `--download out` collects it ([Files](/docs/files)). A run that saves no
-  review fails the job, saying so. The review is passed to the next job as an
-  artifact kept for one day.
+  review fails the job, saying so. The review reaches the next job through
+  GitHub's storage for the run, kept for one day.
 - **The comment job** finds its own comment by the hidden marker on its first
   line and edits it, or posts it the first time. It cuts a review longer than
   GitHub allows in a comment and says where.
 - **The actions are pinned** by commit, with their version beside each, so an
   update to an action reaches your workflow only when you change the line.
 
-GitHub will not return the diff of a very large pull request; the job then fails
-with a line saying so, and posts nothing.
+GitHub will not return the diff of a pull request past its size limits; the job
+then fails with a line saying so, and posts nothing.
 
 ## The Agent
 
 Any Agent your team already uses can review: name it in `STIGMER_AGENT` and its
-skills, its plugins and its instructions do the review. The message the workflow
-sends tells it where the diff is and where to save the review. An Agent made for
-the job looks like this:
+Skills and plugins do the review, as its instructions say. The message the
+workflow sends tells it where the diff is and where to save the review. An Agent
+made for the job looks like this:
 
 ```yaml
 apiVersion: agentic.stigmer.ai/v1
@@ -231,19 +231,20 @@ The `review` job hands Stigmer the job's own token through
   `pull-requests: read`, and nothing more;
 - **expires with the job**, so there is nothing to rotate or revoke;
 - **is kept sealed** for the conversation, used only to clone, and never
-  returned by a read ([A repository's own token](/docs/vaults#a-repositorys-own-token)).
+  returned by a read
+  ([A repository's own token](/docs/vaults#a-repositorys-own-token)).
 
-When a run that holds a repository's token ends with files changed in the
-clone, Stigmer tries to push them to a new branch. With this token GitHub
-refuses the push, the run records the refusal, and nothing reaches your
-repository. A review that edits nothing never tries.
+When a run that holds a repository's token ends with files changed in the clone,
+Stigmer tries to push them to a new branch. With this token GitHub refuses the
+push, the run records the refusal, and nothing reaches your repository. A review
+that edits nothing never tries.
 
 A team that cannot use the job's token can save a GitHub token as a
 `GITHUB_TOKEN` secret in a shared vault and name the vault with `--vault` in
-place of `--git-token-from-env`
-([where each key comes from](/docs/vaults)). That is a token someone has to
-rotate, and it can push unless it was made to read only, so make it a
-fine-grained token with read access to the repository's contents.
+place of `--git-token-from-env` ([where each key comes from](/docs/vaults)).
+That is a token someone has to rotate, and it can push unless it was made to
+read only, so make it a fine-grained token with read access to the repository's
+contents.
 
 ## Forks and drafts
 
@@ -283,8 +284,8 @@ details.
 ## Cost
 
 Each push to a pull request starts one review. A review already running
-finishes; a newer push replaces one still waiting, so a burst of pushes costs
-at most two reviews. `max_cost_usd` on the Agent bounds each one, and the job
-stops waiting after 30 minutes (`timeout-minutes`); a review it stops waiting
-for keeps running in Stigmer until it ends. On a private repository, both jobs
-spend your GitHub Actions minutes, a few per review.
+finishes; a newer push replaces one still waiting, so a burst of pushes costs at
+most two reviews. `max_cost_usd` on the Agent bounds each one, and the job stops
+waiting after 30 minutes (`timeout-minutes`); a review it stops waiting for
+keeps running in Stigmer until it ends. On a private repository, both jobs spend
+your GitHub Actions minutes, a few per review.
