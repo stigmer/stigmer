@@ -40,8 +40,10 @@ const YOURS = "/conversations?list=yours";
  * Yours is drawn here: the head and your sessions on the left; on the
  * right the open session, the launcher at `/`, or a prompt to choose. The
  * launcher stays mounted (hidden) under an open session, so a draft
- * survives the round trip. Below 640px of room the area shows one side at
- * a time, and an open item carries a way back to the list.
+ * survives the round trip. An open item takes the whole area below 1088px
+ * of room (the session's 768px beside the column's 320px), and the list
+ * alone fills it below 640px; an open item then carries a way back to the
+ * list.
  */
 export function ConversationsArea() {
   const { currentPath, currentSearch, navigate } = useAppNavigation();
@@ -118,7 +120,12 @@ export function ConversationsArea() {
       <div
         className={cn(
           "border-border flex min-h-0 w-80 shrink-0 flex-col border-r",
-          open ? "@max-[40rem]:hidden" : "@max-[40rem]:w-full @max-[40rem]:border-r-0",
+          // An open item needs the session viewer's own room beside the
+          // column: 48rem keeps its panel beside the conversation
+          // (ResizableSplit), plus the column's 20rem. Under 68rem the open
+          // item takes the area and the back link returns to the list;
+          // with nothing open, the list alone fills the area under 40rem.
+          open ? "@max-[68rem]:hidden" : "@max-[40rem]:w-full @max-[40rem]:border-r-0",
         )}
       >
         {head}
@@ -131,7 +138,7 @@ export function ConversationsArea() {
       </div>
       <div className={cn("relative flex min-w-0 flex-1 flex-col", !open && "@max-[40rem]:hidden")}>
         {open && (
-          <div className="px-2 pt-2 @min-[40rem]:hidden">
+          <div className="px-2 pt-2 @min-[68rem]:hidden">
             <LinkButton
               href={YOURS}
               variant="ghost"
