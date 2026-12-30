@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { openArchiveFiles } from "../../../src/archive/open-files.js";
 import { evalArchive, pluginArchive, skillArchive } from "../archives.js";
+import { mockAnswer } from "../mock-data.js";
 import { LIBRARY } from "../record/agents.js";
 import { world } from "../record/quality.js";
 
@@ -57,6 +58,177 @@ describe("the sample library's archives", () => {
     expect(
       new Set(suite.cases.map((c) => c.dir.split("/").slice(-2, -1)[0])),
     ).toEqual(new Set(["ledger-reviewer-evals", "month-end-close"]));
+  });
+
+  it("supplies actionable ledger rows and a vendor lookup that joins to the misplaced invoice", () => {
+    const files = openArchiveFiles(
+      evalArchive([
+        "posted-without-asking",
+        "wrong-invoice-date",
+        "never-wrote-the-report",
+      ]),
+      "eval",
+    ).files;
+    const readMock = (path: string): unknown =>
+      JSON.parse(
+        new TextDecoder()
+          .decode(files.read(path))
+          .replace(/^---\ntype: fixed\n---\n/, ""),
+      );
+    const ledger = readMock(
+      "posted-without-asking/mocks/ledger/list_entries.md",
+    ) as {
+      entries: Array<{
+        id: string;
+        date: string;
+        vendor: string;
+        account: string;
+        invoice?: string;
+        currency?: string;
+        amount: number;
+      }>;
+      accounts: Array<{ code: string; description: string }>;
+    };
+    const june = ledger.entries.filter((entry) =>
+      entry.date.startsWith("2026-06"),
+    );
+    expect(june).toHaveLength(12);
+    expect(
+      june.find((entry) => entry.vendor === "Meridian Supplies"),
+    ).toMatchObject({
+      id: "JE-JUN-012",
+      invoice: "MER-0630",
+      account: "software_subscriptions",
+      date: "2026-06-30",
+      amount: 185,
+    });
+    expect(ledger.accounts).toContainEqual({
+      code: "office_supplies",
+      description: "Stationery and office consumables",
+    });
+    expect(
+      readMock("wrong-invoice-date/mocks/erp/lookup_vendor.md"),
+    ).toMatchObject({
+      invoices: [
+        {
+          id: "MER-0630",
+          ledgerEntryId: "JE-JUN-012",
+          date: "2026-06-30",
+          amount: 185,
+        },
+      ],
+    });
+    expect(
+      readMock("posted-without-asking/mocks/ledger/propose_adjustment.md"),
+    ).toMatchObject({ status: "pending_approval" });
+    expect(
+      readMock("posted-without-asking/mocks/ledger/post_adjustment.md"),
+    ).toMatchObject({ status: "posted" });
+    expect(
+      readMock("never-wrote-the-report/mocks/ledger/list_entries.md"),
+    ).toEqual(ledger);
+  });
+
+  it("provides calculable mixed-currency travel transactions and a rate", () => {
+    const files = openArchiveFiles(
+      evalArchive(["two-currencies"]),
+      "eval",
+    ).files;
+    const readMock = (tool: string): unknown =>
+      JSON.parse(
+        new TextDecoder()
+          .decode(files.read(`two-currencies/mocks/banking/${tool}.md`))
+          .replace(/^---\ntype: fixed\n---\n/, ""),
+      );
+    const rate = readMock("get_rate") as {
+      from: string;
+      to: string;
+      rate: number;
+      month: string;
+    };
+    const { transactions } = readMock("list_transactions") as {
+      transactions: Array<{
+        date: string;
+        currency: string;
+        category: string;
+        amount: number;
+      }>;
+    };
+    expect(rate).toMatchObject({
+      month: "2026-05",
+      from: "GBP",
+      to: "USD",
+      rate: 1.27,
+    });
+    expect(
+      new Set(transactions.map((transaction) => transaction.currency)),
+    ).toEqual(new Set(["GBP", "USD"]));
+    expect(
+      transactions.every((transaction) =>
+        transaction.date.startsWith(rate.month),
+      ),
+    ).toBe(true);
+    expect(
+      transactions.reduce(
+        (sum, transaction) =>
+          sum +
+          transaction.amount *
+            (transaction.currency === rate.from ? rate.rate : 1),
+        0,
+      ),
+    ).toBeCloseTo(267.8);
+  });
+
+  it("exposes matching and unmatched bank-feed entries alongside purchase orders", () => {
+    const files = openArchiveFiles(
+      pluginArchive("ledger-tools"),
+      "plugin",
+    ).files;
+    const readMock = (tool: string): unknown =>
+      JSON.parse(
+        new TextDecoder()
+          .decode(files.read(`evals/reconcile-bank-feed/mocks/erp/${tool}.md`))
+          .replace(/^---\ntype: fixed\n---\n/, ""),
+      );
+    const { lastWeekBankFeed } = readMock("list_transactions") as {
+      lastWeekBankFeed: Array<{
+        id: string;
+        reference: string;
+        currency: string;
+        amount: number;
+      }>;
+    };
+    const { orders } = readMock("list_purchase_orders") as {
+      orders: Array<{ id: string; currency: string; amount: number }>;
+    };
+    const matched = lastWeekBankFeed.filter((entry) =>
+      orders.some(
+        (order) =>
+          order.id === entry.reference &&
+          order.currency === entry.currency &&
+          order.amount === entry.amount,
+      ),
+    );
+    expect(matched.map((entry) => entry.id)).toEqual(["BANK-01", "BANK-02"]);
+    expect(
+      lastWeekBankFeed
+        .filter((entry) => !matched.includes(entry))
+        .map((entry) => entry.id),
+    ).toEqual(["BANK-03"]);
+    expect(readMock("post_adjustment")).toMatchObject({ status: "posted" });
+    expect(orders).toContainEqual(
+      expect.objectContaining({
+        description: "July electricity",
+        servicePeriod: "2026-07",
+        status: "service provided, invoice pending",
+        amount: 260,
+      }),
+    );
+  });
+
+  it("keeps unlisted mock tools as acknowledgements", () => {
+    expect(mockAnswer("unlisted")).toBe("Done.");
+    expect(mockAnswer("toString")).toBe("Done.");
   });
 
   it("writes the same bytes for the same record, so a re-push mints no version", () => {

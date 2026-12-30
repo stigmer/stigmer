@@ -12,8 +12,8 @@
  *     slow start failed) keeps that end: the load plans nothing and writes
  *     nothing, an unreadable suite included;
  *   - a try recorded for an eval gone writes nothing and does not throw; a
- *     try not started because the plugin was updated notes it on its case,
- *     once; a graded try's failure reaches its slot, and a later result
+ *     not-graded try's reason reaches its slot and adds no note to its
+ *     case; a graded try's failure reaches its slot, and a later result
  *     carrying none clears it;
  *   - the finish ends an eval failed with the workflow's error, and writes
  *     nothing for an eval deleted while its workflow ran;
@@ -46,9 +46,8 @@ import { newEvalContextLoader } from "../context.js";
 import {
   FINISH_EVAL_ACTIVITY_NAME,
   LOAD_SUITE_ACTIVITY_NAME,
-  PLUGIN_UPDATED_NOTE,
-  PLUGIN_UPDATED_REASON,
   RECORD_TRY_ACTIVITY_NAME,
+  TRY_NOT_STARTED_REASON,
 } from "../names.js";
 import type { SuiteCell, TryResult } from "../names.js";
 import {
@@ -279,33 +278,23 @@ describe("load-suite against an eval that ends while it reads", () => {
 });
 
 describe("record-try", () => {
-  it("notes on the case, once, that the plugin was updated during the eval", async () => {
+  it("writes a not-graded try's reason into its slot, and no note on its case", async () => {
     await seedPlugin(temp.store);
     await seedEval(temp.store);
     const suite = activities();
     await suite[LOAD_SUITE_ACTIVITY_NAME](EVAL_ID);
-    const updated = {
+    const planned = (await readEval(temp.store)).status?.plugins[0]?.cases[0]?.notes;
+    await suite[RECORD_TRY_ACTIVITY_NAME](EVAL_ID, CELL, {
       ...GRADED,
       state: "not-graded" as const,
       score: 0,
-      notGradedReason: PLUGIN_UPDATED_REASON,
+      notGradedReason: TRY_NOT_STARTED_REASON,
       costUsd: 0,
-    };
-    await suite[RECORD_TRY_ACTIVITY_NAME](EVAL_ID, CELL, updated);
-    await suite[RECORD_TRY_ACTIVITY_NAME](
-      EVAL_ID,
-      { ...CELL, arm: "without" },
-      updated,
-    );
+    });
     const evalCase = (await readEval(temp.store)).status?.plugins[0]?.cases[0];
-    expect(
-      evalCase?.notes.filter((note) => note === PLUGIN_UPDATED_NOTE),
-    ).toHaveLength(1);
-    expect(evalCase?.targets[0]?.withPlugin?.tries[0]?.notGradedReason).toBe(
-      PLUGIN_UPDATED_REASON,
-    );
+    expect(evalCase?.targets[0]?.withPlugin?.tries[0]?.notGradedReason).toBe(TRY_NOT_STARTED_REASON);
+    expect(evalCase?.notes).toEqual(planned);
   });
-
 
   it("writes why a graded try failed into its slot, and clears it for a result that carries none", async () => {
     await seedPlugin(temp.store);

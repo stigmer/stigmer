@@ -45,10 +45,6 @@ export function evalRunOrgMismatchMessage(subject: "agent" | "plugin", org: stri
  * with arm runs the plugin as installed now, so an earlier version's cases
  * would be graded against today's plugin.
  */
-export function evalRunNotCurrentVersionMessage(current: string): string {
-  return `an eval run evaluates the plugin's current version (${current}); evaluating an earlier version is not supported yet`;
-}
-
 /** The refusal of an eval run asking for real servers both beside its mocks and instead of them. */
 export const EVAL_RUN_REAL_SERVERS_CONFLICT_MESSAGE =
   "spec.allow_real_servers starts real servers beside the mocks, and spec.real_mcp_servers ignores the mocks: set one of them";

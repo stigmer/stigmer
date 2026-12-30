@@ -17,6 +17,11 @@ cloud backends, and connect MCP servers — all from the command line.
 brew install stigmer/tap/stigmer
 ```
 
+At a terminal, Homebrew asks before it trusts this formula, which comes from
+Stigmer's own tap rather than Homebrew's main collection, and asks again before
+it installs Node.js with it: answer `y` to both. It trusts this one formula, not
+the whole tap. To upgrade later, run `brew upgrade stigmer/tap/stigmer`.
+
 ### Shell script (macOS / Linux)
 
 No prerequisites — the installer bundles its own Node.js runtime under
@@ -80,14 +85,14 @@ stigmer auth login
 ### Starting the local server
 
 ```bash
-export ANTHROPIC_API_KEY=<your Anthropic API key>
 stigmer up
 ```
 
 `stigmer up` starts the server, the console and the runner (where your Agents
-run) in the background, with Temporal for durable execution. It reads your model
-key from the shell; to save it instead, run `stigmer setup` once. Stop it with
-`stigmer down`.
+run) in the background, with Temporal for durable execution. The first time, it
+asks for your Anthropic key at a prompt that hides what you type, checks it with
+Anthropic, and saves it for this computer's agents. If `ANTHROPIC_API_KEY` is
+set in your shell, it uses that key instead. Stop it with `stigmer down`.
 
 ## Quick start
 

@@ -4,9 +4,10 @@
  * pushed as the CLI pushes them. Pins: create mints the eval's own id,
  * stamps the plugin's current version, plans its tries (the comparison not
  * provisional) and, with no engine to start its workflow, answers the eval
- * failed with the reason; create
- * refuses a digest that is not the plugin's current version (an earlier
- * one, or one that is no version of it), an organization that is not the
+ * failed with the reason; create runs any version in the plugin's history,
+ * named by digest or tag, on that version's own cases, and the current one
+ * for none or "latest"; create
+ * refuses a version the plugin never had, an organization that is not the
  * plugin's, a case_glob that is not a glob, a missing plugin, a
  * version without eval cases, a filter that keeps no case, a suite larger
  * than an eval may run (naming the counts; 200 cases and 1000 tries run,
@@ -56,7 +57,6 @@ import {
   EVAL_RUN_LABEL,
   evalRunActiveDeleteMessage,
   evalRunActiveOnSubjectDeleteMessage,
-  evalRunNotCurrentVersionMessage,
   evalRunTooLargeMessage,
   EVAL_RUN_MAX_CASES,
   EVAL_RUN_MAX_TRIES,
@@ -215,16 +215,16 @@ describe("eval run create", () => {
     expect(read.spec?.pluginDigest).toBe(plugin.status?.digest);
   });
 
-  it("refuses a digest naming an earlier version, and plans by the spec's runs and ablation", async () => {
+  it("runs any version in the plugin's history, named by its digest or its tag, on that version's own cases", async () => {
     const first = await install(CASES, "1.0.0");
-    const firstDigest = first.status!.digest;
+    const slug = first.metadata!.slug;
     const upgraded = await plugins.push({
       org: ORG,
       artifact: archiveOf(
         claudePlugin({
-          name: first.metadata!.slug,
+          name: slug,
           version: "1.1.0",
-          skills: [{ name: `${first.metadata!.slug}-review`, description: "Review code", body: "# Review\nNewer." }],
+          skills: [{ name: `${slug}-review`, description: "Review code", body: "# Review\nNewer." }],
           files: {
             "evals/only/prompt.md": "Just this one.\n",
             "evals/only/graders/says-one.md": "---\ntype: regex\npattern: one\n---\n",
@@ -232,17 +232,31 @@ describe("eval run create", () => {
         }),
       ),
     });
+    const earlier = first.status!.digest;
     const current = upgraded.status!.digest;
-    expect(current).not.toBe(firstDigest);
-    const earlier = await refusal(evals.create(evalOf(first, { pluginDigest: firstDigest })));
-    expect(earlier.code).toBe(Code.FailedPrecondition);
-    expect(earlier.rawMessage).toBe(evalRunNotCurrentVersionMessage(current));
+    expect(current).not.toBe(earlier);
 
-    const created = await evals.create(
-      evalOf(first, { pluginDigest: current, runs: 1, ablation: EvalRunAblation.none }),
-    );
-    expect(created.spec?.pluginDigest).toBe(current);
-    expect(created.status?.triesTotal).toBe(1);
+    // One try a case: the earlier version holds two cases, the current one.
+    for (const [named, digest, tries] of [
+      [earlier, earlier, 2],
+      ["1.0.0", earlier, 2],
+      [current, current, 1],
+      ["1.1.0", current, 1],
+      ["latest", current, 1],
+      ["", current, 1],
+    ] as const) {
+      const created = await evals.create(evalOf(first, { pluginDigest: named, runs: 1, ablation: EvalRunAblation.none }));
+      expect(created.spec?.pluginDigest, `the digest '${named}' is stamped as`).toBe(digest);
+      expect(created.status?.plugins.map((entry) => entry.pluginDigest)).toEqual([digest]);
+      expect(created.status?.triesTotal, `the tries '${named}' plans`).toBe(tries);
+    }
+
+    // Each version holds only its own cases.
+    const oneCase = { runs: 1, ablation: EvalRunAblation.none };
+    const old = await evals.create(evalOf(first, { ...oneCase, pluginDigest: "1.0.0", caseGlob: "review-fires" }));
+    expect(old.status?.triesTotal).toBe(1);
+    const newerCase = await refusal(evals.create(evalOf(first, { ...oneCase, pluginDigest: earlier, caseGlob: "only" })));
+    expect(newerCase.rawMessage).toBe("no eval case matches case_glob and case_tags");
   });
 
   it("refuses what an eval cannot run, before writing anything", async () => {
@@ -254,9 +268,11 @@ describe("eval run create", () => {
     expect(wrongOrg.rawMessage).toBe(`metadata.org must be the plugin's organization (${orgId})`);
     expect(otherOrgId).not.toBe(orgId);
 
-    const unknownDigest = await refusal(evals.create(evalOf(plugin, { pluginDigest: "a".repeat(64) })));
-    expect(unknownDigest.code).toBe(Code.FailedPrecondition);
-    expect(unknownDigest.rawMessage).toBe(evalRunNotCurrentVersionMessage(plugin.status!.digest));
+    for (const unknown of ["a".repeat(64), "9.9.9"]) {
+      const refused = await refusal(evals.create(evalOf(plugin, { pluginDigest: unknown })));
+      expect(refused.code).toBe(Code.NotFound);
+      expect(refused.rawMessage).toBe(`plugin version not found: ${unknown}`);
+    }
 
     const badGlob = await refusal(evals.create(evalOf(plugin, { caseGlob: "review-[z-a]" })));
     expect(badGlob.code).toBe(Code.InvalidArgument);

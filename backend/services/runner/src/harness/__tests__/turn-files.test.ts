@@ -16,7 +16,8 @@
  *    the model the request asked for, and asks nothing when the message
  *    carries no image;
  *  - an image too long for that model's provider is held back, and for no
- *    other provider's, nor on an engine that makes it smaller itself.
+ *    other provider's, nor on an engine that makes it smaller itself;
+ *  - so is an image of a type that provider does not read.
  *
  * The registry module is doubled at its boundary: this test is about WHICH
  * model is asked and what the phase does with the answer; the budget's
@@ -55,7 +56,7 @@ import { newTurnInputs } from "../../shared/inputs-reader.js";
 import type { StigmerClient } from "../../client/stigmer-client.js";
 import { mockStigmerClient } from "../../__test-utils__/mock-client.js";
 import { testConfig } from "../../__test-utils__/config-fixture.js";
-import { pngFixture } from "../../__test-utils__/png-fixture.js";
+import { pngFixture, SMALL_GIF } from "../../__test-utils__/png-fixture.js";
 import { TranscriptBuilder } from "../transcript/builder.js";
 import { mountMessageFiles, mountTurnFiles, readTurnFiles, type ResolutionDeps } from "../turn-context.js";
 import type { TurnInput } from "../types.js";
@@ -292,6 +293,28 @@ describe("mountTurnFiles", () => {
       expect(await heldBackOn(model), model).toBeUndefined();
     }
     expect(await heldBackOn("claude-haiku-4.5", { ...DEEP_AGENT_VISION_PROFILE, resizesImages: true }), "an engine that makes it smaller").toBeUndefined();
+  });
+
+  it("holds back a GIF where the provider of that model reads none, and no other type", async () => {
+    const images = [
+      file("file_gif", "party.gif", SMALL_GIF, "image/gif"),
+      file("file_png", "shot.png", PNG, "image/png"),
+      file("file_jpeg", "shot.jpg", Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 2, 0, 3]), "image/jpeg"),
+      file("file_webp", "shot.webp", Buffer.from("RIFF\0\0\0\0WEBPVP8X\0\0\0\0\0\0\0\0\x1f\x03\0\x57\x02\0", "latin1"), "image/webp"),
+    ];
+    const client = mockStigmerClient({ mountRunFiles: vi.fn().mockResolvedValue(images) });
+    const on = (model: string) => run(client, sessionHolding([]), execution({ model, messageFiles: images.map(({ fileId }) => ["image", fileId]) }));
+    const others = ["image/png", "image/jpeg", "image/webp"];
+
+    for (const model of ["gemini-4-carbon", "google:our-own-name"]) {
+      const files = await on(model);
+      expect(files.visionImages.map((v) => v.mimeType), model).toEqual(others);
+      expect(files.visionNotViewable, model).toEqual([{ path: ".stigmer/uploads/party.gif", reason: "unsupported_format" }]);
+    }
+    for (const model of ["claude-haiku-4.5", "gpt-5.6", "a-model-of-no-known-provider"]) {
+      const files = await on(model);
+      expect(files.visionImages.map((v) => v.mimeType), model).toEqual(["image/gif", ...others]);
+    }
   });
 
   it("asks nothing of the registry when the message carries no image", async () => {

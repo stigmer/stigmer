@@ -80,7 +80,7 @@ describe("buildAppHandover, sign-in", () => {
   });
 
   it.each([
-    ["nextjs", "app/api/stigmer-token/route.ts", "typescript", "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node"],
+    ["nextjs", "app/api/stigmer-token/route.ts", "typescript", "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node"],
     ["node", "server.ts", "typescript", "npm install @stigmer/client @connectrpc/connect-node"],
     ["python", "stigmer_token.py", "python", "pip install stigmer-sdk"],
     ["go", "main.go", "go", "go get go.stigmer.ai/sdk"],
@@ -170,7 +170,7 @@ describe("buildAppHandover, sign-in", () => {
     expect(chat).toMatchObject({
       file: `src/${APP_CHAT_COMPONENT}.tsx`,
       language: "tsx",
-      install: "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf",
+      install: "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react",
     });
     expect(chat.code.startsWith('"use client";\n')).toBe(true);
     expect(chat.code).toContain(`const TOKEN_ROUTE = "${APP_TOKEN_ROUTE}";`);
@@ -255,7 +255,7 @@ describe("buildAppHandover, where each file goes", () => {
   it("Next.js is one app: one install covers the route, the chat and the page", () => {
     const { backend, chat, oneApp } = buildAppHandover({ ...CLOUD, stack: "nextjs" });
     expect(oneApp).toBe(true);
-    expect(backend?.install).toBe("npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node");
+    expect(backend?.install).toBe("npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node");
     expect(backend?.install.startsWith(`${chat.install} `)).toBe(true);
   });
 

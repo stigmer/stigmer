@@ -112,6 +112,7 @@ describe("createToolImagesMiddleware", () => {
     const chart = { type: "image", mimeType: "image/svg+xml", data: Buffer.from("<svg/>").toString("base64") };
     const answer = await returned(routed, result([{ type: "text", text: "The chart." }, chart] as MessageContent));
     expect(answer.content).toEqual([{ type: "text", text: "The chart." }, { type: "text", text: UNREADABLE_IMAGE_TEXT }]);
+    expect(UNREADABLE_IMAGE_TEXT, "types every model reads").toContain("Convert it to a PNG or JPEG");
     expect(await readdir(kept)).toEqual([]);
   });
 

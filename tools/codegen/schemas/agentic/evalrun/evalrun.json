@@ -52,10 +52,10 @@
       "type": {
         "kind": "string"
       },
-      "description": "The version (archive digest) of the plugin evaluated. Empty evaluates\n its current version. Only with plugin_id.",
+      "description": "The version of the plugin evaluated, an archive digest or a tag. Empty\n or \"latest\" evaluates its current version. Only with plugin_id.",
       "required": false,
       "validation": {
-        "pattern": "^$|^[a-f0-9]{64}$"
+        "maxLength": 128
       }
     },
     {

@@ -10,12 +10,14 @@
 //   - create on an installed plugin whose archive carries evals/ stamps the
 //     plugin's current digest, mints the eval run's own id and counts its
 //     tries (cases x targets x arms x runs);
+//   - create naming a version in the plugin's history, by digest or tag,
+//     stamps that version's digest and plans that version's cases;
 //   - get answers what create stored; listByPlugin answers the plugin's
 //     eval runs newest first, and no other plugin's;
 //   - create refuses, before anything is stored: no subject, a compared
 //     plugin or case sources on an eval run about a plugin (the subject
 //     rules every eval run keeps), a plugin version with no evals/ or with
-//     no case in it, a digest that is not the plugin's current version, an
+//     no case in it, a version the plugin never had, an
 //     organization that is not the plugin's, a target model the catalog
 //     does not know, a suite past the limits (with the computed counts), an
 //     allow_tools entry naming MCP tools of a plugin no try loads, and a
@@ -75,9 +77,9 @@ import {
   awaitEvalRunEnd,
   cancelAndDeleteEvalRun,
   evalRunNoCasesMessage,
-  evalRunNotCurrentVersionMessage,
   evalRunOrgMismatchMessage,
   evalRunOtherPluginToolMessage,
+  evalRunPluginVersionNotFoundMessage,
   evalRunTooLargeMessage,
   installPlugin,
   isActivePhase,
@@ -90,7 +92,7 @@ import {
 } from "../support/eval-runs";
 import { makeAgentExecution } from "../support/runs";
 import { makeSession } from "../support/sessions";
-import { claudePlugin, withFile } from "../support/plugins";
+import { claudePlugin, pluginArchive, withFile } from "../support/plugins";
 import { createTarget, enforcingLaneOf, type EnforcingLane, type TargetProfile } from "../targets";
 import type { TenancyContext } from "../targets/target";
 
@@ -197,6 +199,31 @@ describe("EvalRun about a plugin — create, get and listByPlugin", () => {
     ]);
   });
 
+  it("[rpc:EvalRunCommandController.create] an earlier version, named by its digest or its tag, is stamped and runs its own cases; latest is the current version", async () => {
+    const name = uniqueName("evr-old");
+    const skill = skillOf(name);
+    const versionWith = (version: string, evalCase: string) =>
+      skillPluginWithEvals(name, { skill, version, cases: [caseNamed(evalCase, skill)] });
+    const earlier = await installPlugin(clients, fixtures, tenancy.org, versionWith("1.0.0", "before"));
+    const current = await clients.pluginCommand.push({
+      org: tenancy.org,
+      artifact: pluginArchive(versionWith("1.1.0", "after")),
+    });
+    expect(current.status!.digest).not.toBe(earlier.status!.digest);
+
+    // Each version holds one case, so the glob keeps one only at the version that has it.
+    for (const [version, stamped, caseGlob] of [
+      [earlier.status!.digest, earlier.status!.digest, "before"],
+      ["1.0.0", earlier.status!.digest, "before"],
+      ["latest", current.status!.digest, "after"],
+    ] as const) {
+      const created = await createEval(current, { pluginDigest: version, caseGlob });
+      expect(created.spec?.pluginDigest, `what '${version}' is stamped as`).toBe(stamped);
+      expect(created.status?.plugins.map((p) => p.pluginDigest)).toEqual([stamped]);
+      expect(created.status?.triesTotal).toBe(1);
+    }
+  });
+
   it("[rpc:EvalRunQueryController.get] get answers what create stored", async () => {
     const plugin = await installedWithEvals();
     const created = await createEval(plugin, { caseGlob: "fir*" });
@@ -259,18 +286,19 @@ describe("EvalRun about a plugin — create refusals", () => {
     expect(err.rawMessage).toBe(evalRunNoCasesMessage("evals"));
   });
 
-  it("[rpc:EvalRunCommandController.create] a digest that is not the plugin's current version is FAILED_PRECONDITION naming the current one", async () => {
+  it("[rpc:EvalRunCommandController.create] a version the plugin never had, a digest or a tag, is NOT_FOUND naming it", async () => {
     const plugin = await installedWithEvals();
-    const digest = "0".repeat(64);
-    const err = await expectGrpcCode(
-      () =>
-        clients.evalRunCommand.create(
-          makeEvalRun({ org: tenancy.org, pluginId: plugin.metadata!.id, pluginDigest: digest }),
-        ),
-      Code.FailedPrecondition,
-      "create naming a digest other than the current version",
-    );
-    expect(err.rawMessage).toBe(evalRunNotCurrentVersionMessage(plugin.status!.digest));
+    for (const version of ["0".repeat(64), "9.9.9"]) {
+      const err = await expectGrpcCode(
+        () =>
+          clients.evalRunCommand.create(
+            makeEvalRun({ org: tenancy.org, pluginId: plugin.metadata!.id, pluginDigest: version }),
+          ),
+        Code.NotFound,
+        "create naming a version the plugin never had",
+      );
+      expect(err.rawMessage).toBe(evalRunPluginVersionNotFoundMessage(version));
+    }
   });
 
   it("[rpc:EvalRunCommandController.create] an organization that is not the plugin's is FAILED_PRECONDITION naming the plugin's", async () => {
@@ -356,8 +384,8 @@ describe("EvalRun about a plugin — create refusals", () => {
         clients.evalRunCommand.create(
           makeEvalRun({ org: tenancy.org, pluginId: plugin.metadata!.id, pluginDigest: "f".repeat(64) }),
         ),
-      Code.FailedPrecondition,
-      "create naming a digest other than the current version",
+      Code.NotFound,
+      "create naming a digest the plugin never had",
     );
     const list = await clients.evalRunQuery.listByPlugin({ pluginId: plugin.metadata!.id });
     expect(list.entries).toEqual([]);

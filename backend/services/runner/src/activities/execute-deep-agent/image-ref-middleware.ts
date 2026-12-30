@@ -39,8 +39,10 @@
  *     (`attachment-vision.ts` `isTooLong`) becomes {@link imageTooLongText}.
  *     The turn's budget held back such an image of its own message; the thread
  *     may hold one from before that rule, or from a turn on another provider.
+ *   - An image of a type that provider does not read (`llm-proxy.ts`
+ *     `imageTypes`: a GIF, on a Gemini model) becomes {@link imageTypeText}.
  *   - A thread saved before pointers holds data URLs; they are sent as
- *     they are.
+ *     they are, but for one of such a type.
  *
  * Every image a call could name is on disk when the call is made: a turn
  * mounts the conversation's Files before its graph runs, and a message sent
@@ -61,7 +63,8 @@
  *     ({@link TOOL_IMAGE_LINE}), and for an older one the path `read_file`
  *     shows it again from.
  *   - A model the registry says cannot see images is sent none, as with an
- *     attachment: it would refuse the request, and every later one.
+ *     attachment: it would refuse the request, and every later one. For the
+ *     same reason none is sent of a type its provider does not read.
  *   - Where the provider takes no image inside a tool's result
  *     (`llm-proxy.ts` `imagesInToolResults`), the images of a round go in one
  *     user message after its last result, each under the call it came from.
@@ -111,11 +114,13 @@ import {
   type ImageSize,
   type LangChainContentBlock,
   type LangChainImageBlock,
+  type VisionImage,
+  type VisionMimeType,
 } from "../../shared/attachment-vision.js";
 import { mountedFilePaths, readMountedFile } from "../../shared/file-mount.js";
 import { readStoredFile, storedFilePaths, type TurnInputFiles } from "../../shared/inputs-reader.js";
 import { LLM_PROVIDERS } from "../../shared/llm-proxy.js";
-import { chatModelFacts } from "../../shared/model-facts.js";
+import { chatModelFacts, type ChatModelFacts } from "../../shared/model-facts.js";
 import { getModelVisionCapability } from "../../shared/model-registry.js";
 import { imageFromBlock } from "../../shared/status-offload.js";
 import { ENGINE_TOOL } from "./engine-tools.js";
@@ -128,6 +133,16 @@ export const IMAGE_REMOVED_TEXT = "(This image was removed from the conversation
 export function imageTooLongText(size: ImageSize | undefined): string {
   const why = size === undefined ? "its size in pixels could not be read" : `it is ${size.width} by ${size.height} pixels, over the limit of ${MAX_IMAGE_SIDE_PIXELS} a side`;
   return `(This image is not shown: ${why}. If you need it, ask the user for a smaller PNG or JPEG of it, or for one part at a time.)`;
+}
+
+/** Why an image of a type the model's provider does not read is not shown. */
+function whyNotRead(type: VisionMimeType): string {
+  return `it is a ${type.slice("image/".length).toUpperCase()}, which this model cannot read`;
+}
+
+/** What the model reads in place of an image a person sent that is of a type its provider does not read. */
+export function imageTypeText(type: VisionMimeType): string {
+  return `(This image is not shown: ${whyNotRead(type)}. If you need it, ask the user for a PNG or JPEG of it.)`;
 }
 
 /**
@@ -150,6 +165,7 @@ export const TOOL_IMAGE_LINE = {
   tooLong: (size: ImageSize, side: number): string =>
     `(This image is not shown: it is ${size.width} by ${size.height} pixels, over the limit of ${side} a side. ` +
     "Make or take a smaller one, or one part at a time.)",
+  unreadType: (type: VisionMimeType): string => `(This image is not shown: ${whyNotRead(type)}. Convert it to a PNG or JPEG, or ask for one.)`,
   /** It could be over the limit, and the provider would refuse the request for it. */
   noSize: "(This image is not shown: its size in pixels could not be read. Make or take it again, as a PNG if you can.)",
   /** In place of a person's image as well, where the newest message's own fill the request. */
@@ -205,11 +221,22 @@ function withBlocks(message: BaseMessage, blocks: readonly object[]): BaseMessag
  * The image a block holds inline, in any shape the person's row reads one in;
  * `undefined` for any other block, and for an image of a type no model reads.
  */
-function inlineImage(block: object): LangChainImageBlock | undefined {
+function inlineImage(block: object): Pick<VisionImage, "mimeType" | "base64"> | undefined {
   const image = imageFromBlock(block as Record<string, unknown>);
   if (image === null) return undefined;
   const mimeType = sniffImageMime(Buffer.from(image.base64.slice(0, 64), "base64")); // The first bytes tell.
-  return mimeType === undefined ? undefined : toLangChainImageBlock({ mimeType, base64: image.base64 });
+  return mimeType === undefined ? undefined : { mimeType, base64: image.base64 };
+}
+
+/** The message with a line in place of each image inline in it, a person's or a tool's, that is not of one of `types`. */
+function onlyOfTypes(message: BaseMessage, types: ReadonlySet<VisionMimeType>): BaseMessage {
+  const returned = ToolMessage.isInstance(message);
+  if (!returned && !HumanMessage.isInstance(message)) return message;
+  return withBlocks(message, blocksOf(message).map((block) => {
+    const type = inlineImage(block)?.mimeType;
+    if (type === undefined || types.has(type)) return block;
+    return textBlock(returned ? TOOL_IMAGE_LINE.unreadType(type) : imageTypeText(type));
+  }));
 }
 
 /** An image a person sent, as a graph holds it: the block a call sends, and what decides whether it may. */
@@ -283,7 +310,9 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
       const refusesLongImages = facts !== undefined && LLM_PROVIDERS[facts.provider].refusesLongImages;
       const thread = refusesLongImages ? await newestOnly(request.messages) : request.messages;
       const messages = await Promise.all(thread.map((message) => inlined(message, refusesLongImages)));
-      return handler({ ...request, messages: await withToolImages(messages, request.model) });
+      const types = facts && LLM_PROVIDERS[facts.provider].imageTypes;
+      const readable = types === undefined ? messages : messages.map((message) => onlyOfTypes(message, types));
+      return handler({ ...request, messages: await withToolImages(readable, request.model) });
     },
   });
 }
@@ -361,14 +390,17 @@ function toolImagesOf(backend: AnyBackendProtocol): (messages: BaseMessage[], mo
   }
 
   /** The messages with each pointer replaced by its image, or by the line that says why not. */
-  async function resolved(messages: BaseMessage[], requestModel: string | undefined): Promise<BaseMessage[]> {
+  async function resolved(messages: BaseMessage[], facts: ChatModelFacts | undefined): Promise<BaseMessage[]> {
     const { byBlock, rounds } = threadImages(messages, (message, block) => (ToolMessage.isInstance(message) ? keptImageOf(block) : undefined));
     if (byBlock.size === 0) return messages;
-    const blind = requestModel !== undefined && (await getModelVisionCapability(requestModel)) === false;
+    const blind = facts !== undefined && (await getModelVisionCapability(facts.requestModel)) === false;
+    const types = facts && LLM_PROVIDERS[facts.provider].imageTypes;
     const { count, side } = roomForToolImages(messages.flatMap(blocksOf).filter((block) => inlineImage(block) !== undefined).length);
     /** What the model reads for an image this request could not show even alone; `undefined` for one it could. */
     const barred = (image: KeptImage): string | undefined => {
       if (blind) return TOOL_IMAGE_LINE.blindModel;
+      const type = mimeTypeOf(image.path) as VisionMimeType; // `keptImage` ends the path by it.
+      if (types?.has(type) === false) return TOOL_IMAGE_LINE.unreadType(type);
       return overItsLimit(image, side) ?? (count === 0 ? TOOL_IMAGE_LINE.noRoom : undefined);
     };
     const shown = shownToolImages(rounds.map(({ images }) => images.filter((image) => barred(image) === undefined)), count);
@@ -386,7 +418,7 @@ function toolImagesOf(backend: AnyBackendProtocol): (messages: BaseMessage[], mo
 
   return async (messages, model) => {
     const facts = chatModelFacts(model);
-    const sent = await resolved(messages, facts?.requestModel);
+    const sent = await resolved(messages, facts);
     return facts === undefined || LLM_PROVIDERS[facts.provider].imagesInToolResults ? sent : imagesAfterResults(sent);
   };
 }
@@ -404,7 +436,7 @@ function imagesAfterResults(messages: readonly BaseMessage[]): BaseMessage[] {
     const content = blocksOf(message).map((block) => {
       const image = inlineImage(block);
       if (image === undefined) return block;
-      images.push(textBlock(TOOL_IMAGE_LINE.from(message)), image);
+      images.push(textBlock(TOOL_IMAGE_LINE.from(message)), toLangChainImageBlock(image));
       return textBlock(TOOL_IMAGE_LINE.after);
     });
     sent.push(images.length > before ? withContent(message, content) : message);

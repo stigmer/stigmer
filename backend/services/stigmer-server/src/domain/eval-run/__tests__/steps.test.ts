@@ -19,7 +19,8 @@
  * defaults refuse a request with no organization or no spec, a plugin
  * with no version to run, and an allow_tools entry naming an MCP server
  * segment that is not one of the plugin's (another plugin's), while the
- * plugin's own entries are kept as written; a suite past the limits is refused with its counts and no cell
+ * plugin's own entries are kept as written, the plugin's servers being the
+ * evaluated version's; a suite past the limits is refused with its counts and no cell
  * planned; a failed start's write answers NOT_FOUND for a row gone and
  * INTERNAL for a store fault; a chain built wrong (the plugin, the
  * cancel's target or the delete's row never stashed) fails loudly as
@@ -691,6 +692,30 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     await newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(ctx);
     expect(ctx.newState.spec?.allowTools).toEqual(tools);
     expect(ctx.newState.metadata?.id).toMatch(/^evr_/);
+  });
+
+  it("holds allow_tools to the servers of the version it evaluates, not the current one's", async () => {
+    const earlier = "b".repeat(64);
+    const row = evalRow("", EvalRunPhase.unspecified);
+    row.spec!.pluginDigest = earlier;
+    row.spec!.allowTools = ["mcp__plugin_thermos_jira__search"];
+    const ctx = evaluated(row);
+    const head = (ctx.get(EVAL_RUN_SUBJECT_KEY) as LoadedSubject & { kind: "plugin" }).row;
+    await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, head);
+    const archived = create(PluginSchema, {
+      metadata: { id: "plg_1", org: "org_1", name: "thermos", slug: "thermos" },
+      status: { digest: earlier, mcpServers: [{ name: "jira" }] },
+    });
+    await temp.store.saveAudit(ApiResourceKind.plugin, "plg_1", PluginSchema, archived, earlier, "1.0.0");
+    await newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(ctx);
+    expect(ctx.newState.spec?.allowTools).toEqual(["mcp__plugin_thermos_jira__search"]);
+
+    const current = evalRow("", EvalRunPhase.unspecified);
+    current.spec!.allowTools = ["mcp__plugin_thermos_jira__search"];
+    const refused = await failure(() =>
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(evaluated(current)),
+    );
+    expect(refused.code).toBe(Code.InvalidArgument);
   });
 });
 

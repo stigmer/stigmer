@@ -60,7 +60,7 @@ export default async function ReleasesPage() {
       <p className="mt-7 max-w-[44rem] rounded border border-border bg-card px-4 py-3.5 text-sm leading-relaxed text-muted-foreground">
         <span className="font-medium text-foreground">On an earlier version?</span> Run{" "}
         <code className={INLINE_CODE}>npm install -g @stigmer/cli</code> again, or{" "}
-        <code className={INLINE_CODE}>brew upgrade stigmer</code> (Homebrew follows about a day after a
+        <code className={INLINE_CODE}>brew upgrade stigmer/tap/stigmer</code> (Homebrew follows about a day after a
         release), then <code className={INLINE_CODE}>stigmer up</code>. The latest is {releases[0].version}.
       </p>
 

@@ -77,8 +77,8 @@ message EvalRunPlugin {
   string plugin_slug = 2;
 
   // The plugin version (archive digest) every try runs: the version the
-  // agent's reference names, or the one installed when the eval run was
-  // created.
+  // agent's reference or spec.plugin_digest names, or the one installed
+  // when the eval run was created.
   string plugin_digest = 3;
 
   // Whether the agent attaches the plugin; false for a compared plugin

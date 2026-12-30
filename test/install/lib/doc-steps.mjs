@@ -20,8 +20,11 @@
  * targets, so neither tab goes unrun.
  *
  * A few lines are the install's, not the page's: they install the CLI or the
- * SDK, or hand Stigmer a model key. The page shows them; the harness performs
- * them its own way (the build under test, the fake model's key). Each is
+ * SDK. The page shows them; the harness performs them its own way (the build
+ * under test). The Homebrew lines come from scripts/homebrew-lines.mjs, the
+ * one home of what we print for Homebrew. No page hands Stigmer a model key
+ * on a command line (`stigmer up` asks for it at a hidden prompt); the
+ * smokes give the fake model's key in the shell. Each is
  * matched exactly and named in HARNESS_LINES with what the harness does
  * instead. Any other command that holds a placeholder (`<your-org>`, `…`)
  * fails the parse, and so does any other line that installs the CLI, so a
@@ -47,6 +50,7 @@
  * Plain node, no dependencies, like its neighbours.
  */
 
+import { HOMEBREW_INSTALL } from "../../../scripts/homebrew-lines.mjs";
 import { splitSnippetSetup } from "../../../site/src/lib/snippet-setup.mjs";
 
 /** The page's own lines the harness performs instead of running, each with what it does instead. */
@@ -56,11 +60,10 @@ export const HARNESS_LINES = Object.freeze([
   // and every later line runs in the folder the clone made.
   { line: 'git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git', performs: "checkout" },
   { line: "cd stigmer", performs: "cwd" },
-  { line: "brew install stigmer/tap/stigmer", performs: "cli" },
+  ...HOMEBREW_INSTALL.map((line) => ({ line, performs: "cli" })),
   { line: "curl -fsSL https://stigmer.ai/install.sh | sh", performs: "cli" },
   { line: "npm install -g @stigmer/cli", performs: "cli" },
   { line: "npm install @stigmer/client @connectrpc/connect-node", performs: "sdk" },
-  { line: "export ANTHROPIC_API_KEY=<your Anthropic API key>", performs: "model-key" },
   // The quickstart's Stigmer Cloud tab, run by test/e2e's first-hour journey:
   // the Organization the person just signed up to, which it reads, not types.
   { line: "stigmer config context set --org <your-org>", performs: "org-context" },

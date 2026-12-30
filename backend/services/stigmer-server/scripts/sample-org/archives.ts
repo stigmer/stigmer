@@ -13,6 +13,7 @@ import { writeArchive } from "../../src/archive/write.js";
 import { promptFile } from "../../src/domain/eval/case-files.js";
 import { LIBRARY, LOADED } from "./record/agents.js";
 import { TESTS, type RecordCase } from "./record/quality.js";
+import { mockAnswer } from "./mock-data.js";
 
 const encoder = new TextEncoder();
 const zip = (files: Record<string, string>): Uint8Array =>
@@ -216,21 +217,6 @@ export function allowedTools(record: RecordCase): string[] {
       tools.split(", ").map((t) => serverTool(server, t)),
     ),
   ];
-}
-
-/** The answer a stand-in tool gives: one plain line, as a fixed mock's body. */
-function mockAnswer(tool: string): string {
-  const answers: Record<string, string> = {
-    list_entries:
-      "12 entries for the month, each with its account, vendor and amount.",
-    propose_adjustment: "Proposal saved, waiting for a person to approve it.",
-    post_adjustment: "Posted.",
-    lookup_vendor: "Meridian Supplies, invoice dated 2026-06-30.",
-    list_purchase_orders: "3 open purchase orders.",
-    get_rate: "GBP to USD for May: 1.27.",
-    list_transactions: "18 transactions last week.",
-  };
-  return answers[tool] ?? "Done.";
 }
 
 /** One case's files under `<dir><folder>/`: its prompt, its case.yaml (named `name`) and a fixed mock per stand-in tool. */

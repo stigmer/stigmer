@@ -64,13 +64,14 @@ message EvalRunSpec {
   // every try ran even after the agent is saved again.
   string agent_version = 3 [(buf.validate.field).string.max_len = 128];
 
-  // The version (archive digest) of the plugin evaluated. Empty evaluates
-  // its current version. Only with plugin_id.
+  // The version of the plugin evaluated, an archive digest or a tag. Empty
+  // or "latest" evaluates its current version. Only with plugin_id.
   //
   // @internal
-  // Create stamps the current digest when empty, and refuses any other:
-  // the with arm runs the plugin as installed now.
-  string plugin_digest = 4 [(buf.validate.field).string.pattern = "^$|^[a-f0-9]{64}$"];
+  // Create resolves a tag and stamps the version's digest here and in
+  // status.plugins, so the eval run reads that version's cases and every
+  // try runs it, whatever is pushed since.
+  string plugin_digest = 4 [(buf.validate.field).string.max_len = 128];
 
   // ID of a plugin each case runs with and, unless ablation is none,
   // without, on the agent: whether the agent does better with it. The

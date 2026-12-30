@@ -31,8 +31,13 @@ variance report as a file:
 
 ```bash
 brew install stigmer/tap/stigmer
-export ANTHROPIC_API_KEY=<your Anthropic API key>
 stigmer up
+```
+
+`stigmer up` asks for your Anthropic key the first time, at a prompt that hides
+what you type, and saves it. Then:
+
+```bash
 mkdir -p stigmer-quickstart && cd ./stigmer-quickstart
 curl -fsSLO https://raw.githubusercontent.com/stigmer/stigmer/main/examples/variance-report/variance-reporter.yaml
 curl -fsSLO https://raw.githubusercontent.com/stigmer/stigmer/main/examples/variance-report/ledger.csv

@@ -40,11 +40,9 @@ stigmer setup [flags]
 ### Common patterns
 
 ```bash
-# Interactive setup
+# Interactive setup: the prompt hides the key, checks it with Anthropic and
+# asks again if it is refused
 stigmer setup
-
-# Non-interactive: configure Anthropic
-stigmer setup --provider anthropic --api-key sk-ant-xxx
 
 # The key through stdin: it stays out of your shell's history and out of a
 # coding agent's transcript (or: printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin)
@@ -58,7 +56,7 @@ stigmer setup --provider skip
 
 | Flag               | Type     | Default | Description                                                                     |
 | ------------------ | -------- | ------- | ------------------------------------------------------------------------------- |
-| `--api-key`        | `string` |         | Anthropic API key                                                               |
+| `--api-key`        | `string` |         | Anthropic API key (kept in shell history; prefer --api-key-stdin)               |
 | `--api-key-stdin`  | `bool`   |         | read the Anthropic API key from stdin (keeps it out of history and transcripts) |
 | `--json`           | `bool`   |         | emit the result as JSON                                                         |
 | `--operator-email` | `string` |         | operator identity for local caller attribution (non-interactive)                |
@@ -88,7 +86,7 @@ stigmer setup --provider anthropic --api-key "$ANTHROPIC_API_KEY"
 ### Apply a new provider to a running stack
 
 ```bash
-stigmer setup --provider anthropic --api-key sk-ant-xxx
+stigmer setup
 stigmer down && stigmer up
 ```
 
