@@ -206,6 +206,13 @@ describe("ConsoleTopBar's row", () => {
     );
   });
 
+  it("speaks the singular for one conversation", () => {
+    renderBar({ wantsHumanCount: 1 });
+    expect(
+      within(nav()).getByRole("link", { name: /Conversations/ }).textContent,
+    ).toBe("Conversations11 conversation needs a human");
+  });
+
   it("draws no count when nothing waits", () => {
     renderBar({ wantsHumanCount: 0 });
     expect(

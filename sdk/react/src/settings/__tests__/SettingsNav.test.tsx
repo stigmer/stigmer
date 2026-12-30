@@ -51,6 +51,27 @@ describe("SettingsNav", () => {
     }
   });
 
+  it("draws every row 32px tall: 14/20 labels on 6px above and below (stigmer#3037)", () => {
+    render(
+      <SettingsNav
+        groups={SETTINGS_NAV_GROUPS}
+        activePath="/settings/members"
+        renderLink={renderLink}
+      />,
+    );
+    const links = within(
+      screen.getByRole("navigation", { name: "Settings" }),
+    ).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) {
+      const classes = link.className.split(" ");
+      expect(classes).toEqual(
+        expect.arrayContaining(["stg:py-1.5", "stg:text-sm", "stg:leading-5"]),
+      );
+      expect(classes).not.toContain("stg:leading-4");
+    }
+  });
+
   it("names each row by its route's basename", () => {
     render(
       <SettingsNav
