@@ -785,7 +785,7 @@ person's organizations, and the id itself otherwise.
 
 ### OrgSwitcher
 
-Organization switcher dropdown for sidebar navigation.
+Organization switcher dropdown, for the console's top bar or a sidebar.
 
 Shows the active organization (name + slug), lists every organization the
 caller belongs to in the order the server returns them, and provides a
@@ -799,8 +799,8 @@ Child organizations list), the menu lists it first, checked, with
 one of those switches to it, and the opened organization leaves the
 menu: the menu never lists children the caller has not opened.
 
-Designed for sidebar placement — the trigger uses `sidebar-*` design
-tokens. The portaled dropdown and dialog use standard `popover-*` /
+The `sidebar` trigger uses `sidebar-*` design tokens and the `bar`
+trigger the page's. The portaled dropdown and dialog use standard `popover-*` /
 main-area tokens, because portaled content renders outside the sidebar's
 DOM tree (the theme-token reference in the repository's
 sdk-console-architecture skill).
@@ -813,6 +813,7 @@ Must be rendered inside an [`OrgProvider`](#orgprovider).
   type={{
     className: { type: "string", description: "Additional CSS class names merged onto the trigger (or root in error/loading states)." },
     onOrgChanged: { type: "(org: Organization) => void", description: "Called when the user explicitly switches to a different organization or creates a new one.  This fires only on user-initiated changes — not on initial load, background refresh, or programmatic context updates. Use it to trigger side effects like navigation without fragile `useEffect` guards on the active org." },
+    variant: { type: "\"sidebar\" | \"bar\"", description: "The trigger's shape. `sidebar`: the name over the slug, filling a sidebar's row, on the sidebar's tokens. `bar`: one line (the building mark, then the name, cut at 240px with the whole name on hover), on the page's tokens, for the console's top bar; the mark drops on a phone." },
   }}
 />
 

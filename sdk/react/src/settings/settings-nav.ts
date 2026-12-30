@@ -22,7 +22,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-/** Single navigable entry in the settings sidebar. */
+/** Single navigable entry in the settings list. */
 export interface SettingsNavItem {
   /** Route for the settings page entry. */
   readonly href: string;
@@ -59,7 +59,7 @@ export interface SettingsNavGroup {
   readonly items: readonly SettingsNavItem[];
 }
 
-/** Canonical settings sidebar/grouped navigation model. */
+/** Canonical grouped settings navigation model. */
 export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   {
     label: "Organization",
@@ -275,3 +275,12 @@ export const PLATFORM_SETTINGS_NAV_GROUP: SettingsNavGroup = {
     },
   ],
 };
+
+/**
+ * Whether a settings entry is where `path` is: the entry's own address or
+ * any address under it (a member's page lights Members). `null` lights none.
+ * The settings list and the sidebar share it. @internal
+ */
+export function isSettingsItemActive(href: string, path: string | null): boolean {
+  return path !== null && (path === href || path.startsWith(`${href}/`));
+}

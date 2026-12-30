@@ -27,6 +27,7 @@ import { Menu, MenuContent, MenuLinkItem, MenuTrigger } from "../internal/menu.j
 import type { RenderSidebarLink } from "../sidebar/types.js";
 import { CONSOLE_AREAS, activeConsoleArea, type ConsoleArea, type ConsoleAreaId } from "./areas.js";
 import { WantsHumanCount, wantsHumanWords } from "./WantsHumanCount.js";
+import { tabLinkClassName } from "./tab-link.js";
 
 /** The kit's phone width: below its `sm` step (640px). */
 const PHONE = "(max-width: 639.98px)";
@@ -76,20 +77,17 @@ export interface ConsoleTopBarProps {
  *
  * @example
  * ```tsx
- * import Link from "next/link";
- * import { usePathname } from "next/navigation";
  * import { ConsoleTopBar, UserMenu } from "@stigmer/react-sdk/console";
  *
- * function TopBar({ waiting }: { waiting: number }) {
- *   const pathname = usePathname();
+ * function TopBar({ pathname, waiting }: { pathname: string; waiting: number }) {
  *   return (
  *     <ConsoleTopBar
  *       pathname={pathname}
  *       wantsHumanCount={waiting}
- *       renderLink={({ id, href, children, ...rest }) => (
- *         <Link key={id} href={href} {...rest}>
+ *       renderLink={({ id, href, children, active: _active, ...rest }) => (
+ *         <a key={id} href={href} {...rest}>
  *           {children}
- *         </Link>
+ *         </a>
  *       )}
  *       account={<UserMenu variant="avatar" user={{ name: "Ada Lovelace", email: "ada@acme.example" }} />}
  *     />
@@ -163,7 +161,7 @@ export function ConsoleTopBar({
             href: area.href,
             active: area.id === active,
             "aria-current": area.id === active ? "page" : undefined,
-            className: cn(areaLinkClassName(area.id === active), !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden"),
+            className: cn(tabLinkClassName(area.id === active), !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden"),
             children: <AreaLabel area={area} wantsHumanCount={wantsHumanCount} />,
           }),
         )}
@@ -187,17 +185,6 @@ export function ConsoleTopBar({
         <div className="stg:ml-1.5 stg:flex">{account}</div>
       </div>
     </header>
-  );
-}
-
-/** One area's link classes on the row: muted, or the foreground with a 2px underline when lit. */
-function areaLinkClassName(active: boolean): string {
-  return cn(
-    "stg:relative stg:inline-flex stg:items-center stg:gap-1.5 stg:rounded-sm stg:px-2.5 stg:text-sm stg:whitespace-nowrap stg:no-underline stg:transition-colors stg:motion-reduce:transition-none",
-    "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none stg:focus-visible:ring-inset",
-    active
-      ? "stg:text-foreground stg:font-medium stg:after:bg-foreground stg:after:absolute stg:after:inset-x-2 stg:after:-bottom-px stg:after:h-0.5 stg:after:rounded-sm"
-      : "stg:text-muted-foreground stg:hover:text-foreground",
   );
 }
 
@@ -331,7 +318,7 @@ function MoreAreas({
   const holdsActive = areas.some((area) => area.id === active);
   return (
     <Menu>
-      <MenuTrigger className={cn(areaLinkClassName(holdsActive), "stg:cursor-pointer stg:lg:hidden")}>
+      <MenuTrigger className={cn(tabLinkClassName(holdsActive), "stg:cursor-pointer stg:lg:hidden")}>
         More
         <ChevronDown className="stg:size-3.5" aria-hidden="true" />
       </MenuTrigger>

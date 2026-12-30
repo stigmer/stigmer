@@ -82,6 +82,7 @@ export const DEFAULT_PRELUDE = { typescript: "client", go: "sdk", python: "sdk",
  * holds the two together).
  */
 export const PAGE_PRELUDES = [
+  { page: "docs/sdk/react/console-frame.mdx", typescript: "react-console" },
   { page: "docs/sdk/react/conversations-area.mdx", typescript: "react-console" },
   { page: "docs/sdk/react/gate.mdx", typescript: "react-console" },
   { page: "docs/sdk/react/help.mdx", typescript: "react-console" },

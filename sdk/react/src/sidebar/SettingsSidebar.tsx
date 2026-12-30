@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import type { SettingsNavGroup } from "../settings/settings-nav.js";
+import { isSettingsItemActive, type SettingsNavGroup } from "../settings/settings-nav.js";
 import {
   SidebarChrome,
   SidebarSeparator,
@@ -123,10 +123,7 @@ export function SettingsSidebar({
               {group.label}
             </span>
             {group.items.map((item) => {
-              const active =
-                activePath != null &&
-                (activePath === item.href ||
-                  activePath.startsWith(`${item.href}/`));
+              const active = isSettingsItemActive(item.href, activePath);
 
               return (
                 <SettingsNavRow

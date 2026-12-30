@@ -1,0 +1,16 @@
+// The console's frame — the parts every signed-in page stands in: the top
+// bar with the six areas, the model of those areas and the addresses each
+// owns, an area's tab row, and the Library's trail.
+//
+// Console-only (`@stigmer/react-sdk/console`): the web console and the
+// desktop app compose these around their own routing, their own account
+// menu and (the desktop app's) agents' status.
+
+export { ConsoleTopBar } from "./ConsoleTopBar.js";
+export type { ConsoleTopBarProps } from "./ConsoleTopBar.js";
+export { ConsoleAreaTabs } from "./ConsoleAreaTabs.js";
+export type { ConsoleAreaTabsProps } from "./ConsoleAreaTabs.js";
+export { LibraryBreadcrumb } from "./LibraryBreadcrumb.js";
+export type { LibraryBreadcrumbProps } from "./LibraryBreadcrumb.js";
+export { CONSOLE_AREAS, LIBRARY_SECTIONS, activeConsoleArea, activeAreaTab } from "./areas.js";
+export type { ConsoleArea, ConsoleAreaId, ConsoleAreaTab } from "./areas.js";

@@ -226,6 +226,41 @@ Open action that makes the child the active organization.
 Settings section for creating and managing service accounts.
 
 
+### SettingsNav
+
+The Settings area's grouped list of pages.
+
+**Props** — `SettingsNavProps`
+
+<TypeTable
+  type={{
+    activePath: { type: "string | null", description: "The current address; the page it is (or sits under) is lit. `null` lights none.", required: true },
+    className: { type: "string", description: "Additional CSS class names merged onto the list's column." },
+    groups: { type: "readonly SettingsNavGroup[]", description: "The groups to list. The console passes `useSettingsNavGroups()` (permission-aware); a host with no server passes `SETTINGS_NAV_GROUPS` or a subset.", required: true },
+    renderLink: { type: "RenderSidebarLink", description: "Renders each row as the host's own link element. Row ids are the settings route basenames (`\"api-keys\"`, `\"members\"`). Apply `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+  }}
+/>
+
+```tsx
+import { SettingsNav, useSettingsNavGroups } from "@stigmer/react-sdk/console";
+
+function SettingsColumn({ pathname }: { pathname: string }) {
+  const groups = useSettingsNavGroups();
+  return (
+    <SettingsNav
+      groups={groups}
+      activePath={pathname}
+      renderLink={({ id, href, children, active: _active, ...rest }) => (
+        <a key={id} href={href} {...rest}>
+          {children}
+        </a>
+      )}
+    />
+  );
+}
+```
+
+
 ### SettingsOverview
 
 The settings landing: each settings group as a list of its pages, each
@@ -348,7 +383,7 @@ but not another sees exactly their slice of this group.
 
 ### SETTINGS_NAV_GROUPS
 
-Canonical settings sidebar/grouped navigation model.
+Canonical grouped settings navigation model.
 
 
 ### SettingsNavGroup
@@ -366,7 +401,7 @@ Grouping model used to render settings navigation sections.
 
 ### SettingsNavItem
 
-Single navigable entry in the settings sidebar.
+Single navigable entry in the settings list.
 
 <TypeTable
   type={{
