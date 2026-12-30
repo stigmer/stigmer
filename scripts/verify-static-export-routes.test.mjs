@@ -1,6 +1,7 @@
+/** Pin the nginx model against the shipped routing rules and their past failures. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,13 +20,13 @@ import {
 // Fixtures
 // ---------------------------------------------------------------------------
 
-/**
- * The serving shape shipped by client-apps/web/nginx.conf (comments
- * stripped): the probe chain, trailing-slash canonicalization, the honest
- * not-found posture, and the cache headers — one server-level `no-cache`
- * every location without its own header inherits.
- */
-const PROBE_CONFIG = `
+const PROBE_CONFIG = readFileSync(
+  new URL("../client-apps/web/nginx.conf", import.meta.url),
+  "utf8",
+);
+
+// The page-only rules answered dynamic flight requests with HTML or a 404.
+const PAGE_ONLY_CONFIG = `
 server {
     listen 3000;
     root /usr/share/nginx/html;
@@ -125,12 +126,42 @@ const FILES = new Set([
  * revalidation rule provably fails on the config that had the bug.
  */
 const PRE_REVALIDATION_CONFIG = PROBE_CONFIG.replace(
-  `    add_header Cache-Control "no-cache";\n\n    location ^~`,
-  `    location ^~`,
+  'add_header Cache-Control "no-cache";',
+  "",
 );
 
 const probeModel = buildServerModel(parseNginxConfig(PROBE_CONFIG));
 const resolveProbe = (uri) => resolveRequest(probeModel, uri, FILES);
+
+test("flight requests keep the payload suffix and prefer the longest literal prefix", () => {
+  const files = new Set([
+    ...FILES,
+    "/sessions/new.txt",
+    "/sessions/new/__next.x.txt",
+    "/sessions/__placeholder__.txt",
+    "/sessions/__placeholder__/__next.x.txt",
+    "/conversations/__placeholder__/__placeholder__.txt",
+    "/conversations/__placeholder__/__placeholder__/__next.a.b.txt",
+    "/conversations/archived/__placeholder__.txt",
+    "/conversations/archived/__placeholder__/__next.a.b.txt",
+  ]);
+  for (const [url, expected] of [
+    ["/sessions/new.txt", "/sessions/new.txt"],
+    ["/sessions/new/__next.x.txt", "/sessions/new/__next.x.txt"],
+    ["/sessions/ses_abc.txt", "/sessions/__placeholder__.txt"],
+    ["/sessions/ses_abc/__next.x.txt", "/sessions/__placeholder__/__next.x.txt"],
+    ["/conversations/a/b.txt", "/conversations/__placeholder__/__placeholder__.txt"],
+    ["/conversations/a/b/__next.a.b.txt", "/conversations/__placeholder__/__placeholder__/__next.a.b.txt"],
+    ["/conversations/archived/b.txt", "/conversations/archived/__placeholder__.txt"],
+    ["/conversations/archived/b/__next.a.b.txt", "/conversations/archived/__placeholder__/__next.a.b.txt"],
+    ["/sessions/__next.missing.txt", "/404.html"],
+    ["/sessions/ses_abc/__next.missing.txt", "/404.html"],
+    ["/conversations/a/__next.missing.txt", "/404.html"],
+    ["/unknown/path.txt", "/404.html"],
+  ]) {
+    assert.equal(resolveRequest(probeModel, url, files), expected, url);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Resolution semantics under the probe rule
@@ -219,7 +250,10 @@ test("trailing-slash URLs canonicalize to the same document (301 followed)", () 
 });
 
 test("^~ prefix locations win over regex blocks (asset serving)", () => {
-  const files = new Set([...FILES, "/_next/static/chunks/app.js"]);
+  const asset = "/_next/static/chunks/app.txt";
+  const files = new Set([...FILES, "/_next/static/chunks/app.js", asset]);
+  assert.equal(resolveRequest(probeModel, asset, files), asset);
+  assert.equal(headersOf(probeModel, asset, files)["Cache-Control"], "public, max-age=31536000, immutable");
   assert.equal(
     resolveRequest(probeModel, "/_next/static/chunks/app.js", files),
     "/_next/static/chunks/app.js",
@@ -495,6 +529,18 @@ test("refuses catch-all segments and route groups", () => {
   }
 });
 
+test("verifyRoutes rejects the page-only rules for both flight requests", () => {
+  const dir = makeAppDir([["sessions", "[id]"]]);
+  try {
+    const model = buildServerModel(parseNginxConfig(PAGE_ONLY_CONFIG));
+    const failures = verifyRoutes(enumerateRoutes(dir), model).join("\n");
+    assert.match(failures, /\/sessions\/zz-id\.txt.*__placeholder__\.html/);
+    assert.match(failures, /\/sessions\/zz-id\/__next\..*\.txt.*404\.html/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("verifyRoutes passes the probe config and fails the historical one, naming the route", () => {
   const dir = makeAppDir([
     [],
@@ -508,15 +554,14 @@ test("verifyRoutes passes the probe config and fails the historical one, naming 
     const routes = enumerateRoutes(dir);
     assert.deepEqual(verifyRoutes(routes, probeModel), []);
 
-    // The historical config carried all three defects this gate now
-    // asserts against: the guessed-shape blank page, unknown
-    // URLs serving the shell, and trailing-slash URLs falling through.
+    // The older blank-page config also lacked flight handling.
     const historical = buildServerModel(parseNginxConfig(HISTORICAL_CONFIG));
     const failures = verifyRoutes(routes, historical);
-    assert.equal(failures.length, 4);
+    assert.equal(failures.length, 5);
     const joined = failures.join("\n");
     assert.match(joined, /conversations\/\[channelId\]\/\[key\]/);
     assert.match(joined, /blank-page failure/);
+    assert.match(joined, /flight payloads/);
     assert.match(joined, /not-found posture/);
     assert.match(joined, /trailing-slash posture/);
     assert.match(joined, /revalidation posture/);
@@ -536,14 +581,35 @@ test("verifyRoutes fails a page or payload that would not revalidate, naming the
     assert.equal(failures.length, 1);
     const [failure] = failures;
     assert.match(failure, /revalidation posture/);
-    // The page by its URL and its payload by its export path, each with
-    // the location that served it. The root document revalidates through
-    // its own exact location; its .txt payload does not.
+    // Both session payload URLs must reach the page-payload location.
+    // Only the root document revalidates through its own exact location.
     assert.match(failure, /\/conversations \("\/conversations", served by location \/\)/);
-    assert.match(failure, /"\/sessions\/__placeholder__\.txt", served by location ~ \^\(\.\+\)\/\[\^\/\]\+\$/);
+    assert.match(failure, /"\/sessions\/zz-id\.txt", served by location ~ \^\(\.\+\)\/\[\^\/\]\+\\\.txt\$\)/);
+    assert.match(failure, /"\/sessions\/__placeholder__\.txt", served by location ~ \^\(\.\+\)\/\[\^\/\]\+\\\.txt\$\)/);
     assert.match(failure, /"\/index\.txt"/);
     assert.doesNotMatch(failure, /\("\/",/);
     assert.match(failure, /add_header Cache-Control "no-cache";/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("verifyRoutes catches a cache override confined to nested flight payloads", () => {
+  const dir = makeAppDir([["sessions", "[id]"]]);
+  try {
+    const location = String.raw`location ~ ^(.+)/[^/]+/(__next\.[^/]*\.txt)$ {`;
+    const cached = PROBE_CONFIG.replace(
+      location,
+      '$&\n        add_header Cache-Control "public, max-age=31536000";',
+    );
+    const failures = verifyRoutes(
+      enumerateRoutes(dir),
+      buildServerModel(parseNginxConfig(cached)),
+    );
+    assert.equal(failures.length, 1);
+    assert.match(failures[0], /revalidation posture: 2 page\(s\) or payload\(s\)/);
+    assert.match(failures[0], /"\/sessions\/zz-id\/__next\._tree\.txt"/);
+    assert.match(failures[0], /"\/sessions\/__placeholder__\/__next\._tree\.txt"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -553,8 +619,8 @@ test("verifyRoutes fails a Cache-Control that is present but lets the browser re
   const dir = makeAppDir([[], ["conversations"]]);
   try {
     const cached = PROBE_CONFIG.replace(
-      `add_header Cache-Control "no-cache";\n\n    location ^~`,
-      `add_header Cache-Control "public, max-age=3600";\n\n    location ^~`,
+      'add_header Cache-Control "no-cache";',
+      'add_header Cache-Control "public, max-age=3600";',
     );
     const failures = verifyRoutes(
       enumerateRoutes(dir),
@@ -565,8 +631,8 @@ test("verifyRoutes fails a Cache-Control that is present but lets the browser re
     assert.match(failures[0], /\("\/conversations", served by location \/\): Cache-Control "public, max-age=3600"/);
     // `no-store` revalidates too, and directive case does not matter.
     const stored = PROBE_CONFIG.replace(
-      `add_header Cache-Control "no-cache";\n\n    location ^~`,
-      `add_header Cache-Control "private, No-Store";\n\n    location ^~`,
+      'add_header Cache-Control "no-cache";',
+      'add_header Cache-Control "private, No-Store";',
     );
     assert.deepEqual(
       verifyRoutes(enumerateRoutes(dir), buildServerModel(parseNginxConfig(stored))),
@@ -589,8 +655,9 @@ test("verifyRoutes reports a payload whose resolution fails under the revalidati
       enumerateRoutes(dir),
       buildServerModel(parseNginxConfig(looping)),
     );
-    assert.equal(failures.length, 1);
-    assert.match(failures[0], /"\/conversations\.txt"\): resolution error — internal redirect loop/);
+    assert.equal(failures.length, 2);
+    assert.match(failures[0], /flight payloads: .*internal redirect loop/);
+    assert.match(failures[1], /"\/conversations\.txt"\): resolution error — internal redirect loop/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

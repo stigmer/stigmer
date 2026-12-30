@@ -12,14 +12,10 @@
  *
  * Hermetic by construction: the export file set is SYNTHESIZED from the
  * enumerated routes via the gate's own exportFileOf (each page's .html
- * plus its .txt flight twin plus /404.html — the gate's out-less mode),
+ * plus both flight payload shapes and /404.html),
  * so this test never needs a built client-apps/web/out.
  *
- * The RSC flight arms assert against the derived twins directly (the
- * nginx model is NOT the oracle there: nginx never handled flight
- * rewrites — the disclosed cloud-side gap this lane deliberately fixes).
- * The header arm requests each payload by its export path, which both
- * serve. 404 responses are left out: nginx sends no Cache-Control on one,
+ * Header comparisons exclude 404s. nginx omits Cache-Control for them
  * and the lane deliberately sends `no-cache`.
  */
 import { readFileSync } from "node:fs";
@@ -30,6 +26,7 @@ import {
   buildServerModel,
   enumerateRoutes,
   exportFileOf,
+  flightPayloadsOf,
   headersOf,
   parseNginxConfig,
   representativeUrlOf,
@@ -49,13 +46,11 @@ const model = buildServerModel(
   parseNginxConfig(readFileSync(nginxConfPath, "utf8")),
 );
 
-// The gate's own synthesis (verifyRoutes): every page's .html, its .txt
-// flight twin, and the export's always-emitted 404 document.
+// Match the synthesized export used by verifyRoutes.
 const files = new Set<string>();
 for (const route of routes) {
-  const html = exportFileOf(route);
-  files.add(html);
-  files.add(html.replace(/\.html$/, ".txt"));
+  files.add(exportFileOf(route));
+  for (const { file } of flightPayloadsOf(route)) files.add(file);
 }
 if (model.errorPage) {
   files.add(model.errorPage.uri);
@@ -127,6 +122,9 @@ describe("console resolver ≡ nginx model (the route-tree equivalence)", () => 
       "/zz-no/zz-such",
       "/zz-no/zz-such/zz-route",
       "/zz-no/zz-such/zz-route/zz-deep",
+      "/zz-no/zz-such.txt",
+      "/zz-no/zz-such/__next.x.txt",
+      "/sessions/ses_abc/__next.missing.txt",
     ]) {
       const nginxDocument = resolveRequest(model, url, files);
       expect(nginxDocument, url).not.toBe("/index.html");
@@ -136,16 +134,13 @@ describe("console resolver ≡ nginx model (the route-tree equivalence)", () => 
 });
 
 describe("RSC flight payloads across the whole route tree", () => {
-  it("serves every route's flight request its export's .txt twin", () => {
+  it("serves each page and nested flight payload from the same file as nginx", () => {
     for (const route of routes) {
-      if (route.segments.length === 0) continue; // the root's payloads are literal __next.* files
-      const url = `${representativeUrlOf(route)}.txt`;
-      const expected = exportFileOf(route).replace(/\.html$/, ".txt");
-      const resolution = resolveConsoleRequest(url, index);
-      expect(
-        resolution.kind === "file" ? resolution.file : resolution.kind,
-        `route ${route.url} (${url})`,
-      ).toBe(expected);
+      for (const { url, file } of flightPayloadsOf(route)) {
+        const nginxDocument = resolveRequest(model, url, files);
+        expect(nginxDocument, url).toBe(file);
+        expect(tsResolverDocumentOf(url), url).toBe(nginxDocument);
+      }
     }
   });
 });
@@ -176,8 +171,12 @@ describe("Cache-Control ≡ nginx model", () => {
 
   it("sends every route's document and payload the same Cache-Control as nginx", () => {
     for (const route of routes) {
-      const payload = exportFileOf(route).replace(/\.html$/, ".txt");
-      for (const url of [representativeUrlOf(route), payload]) {
+      const urls = new Set([representativeUrlOf(route)]);
+      for (const { url, file } of flightPayloadsOf(route)) {
+        urls.add(url);
+        urls.add(file);
+      }
+      for (const url of urls) {
         expect(laneCacheControlOf(url), `route ${route.url} (${url})`).toBe(
           headersOf(model, url, servedFiles)["Cache-Control"],
         );

@@ -53,6 +53,7 @@
  * response carries only the `always` ones. A `return 30x` response is
  * the redirecting location's own, so it carries that location's headers,
  * not the destination's.
+ * For every route the gate checks the page and both flight payload forms.
  * Beyond per-route resolution, the gate asserts three standing postures:
  * unknown URLs never serve the blank app shell, trailing-slash URLs
  * reach the same document as their canonical form, and every page and its
@@ -158,6 +159,20 @@ export function representativeUrlOf(route) {
       .map((s) => (s.dynamic ? `zz-${s.name.toLowerCase()}` : s.name))
       .join("/")
   );
+}
+
+/**
+ * Flight requests use real ids, but the exported files use placeholders.
+ * One representative nested filename exercises the whole suffix verbatim.
+ */
+export function flightPayloadsOf(route) {
+  const url = representativeUrlOf(route);
+  const stem = exportFileOf(route).slice(0, -".html".length);
+  const segment = "__next._tree.txt";
+  return [
+    { url: url === "/" ? "/index.txt" : `${url}.txt`, file: `${stem}.txt` },
+    { url: joinUri(url, segment), file: joinUri(url === "/" ? "/" : stem, segment) },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -599,15 +614,13 @@ export function verifyRoutes(routes, model) {
     );
   }
 
-  // The export set the routes imply: every page's .html plus its .txt RSC
-  // payload sibling (requests for those must keep resolving via $uri).
+  // Synthesize both flight payload shapes beside each page.
   // Next.js static export also always emits a root 404 document; the
   // cross-check verifies it against the real artifact.
   const files = new Set();
   for (const route of routes) {
-    const html = exportFileOf(route);
-    files.add(html);
-    files.add(html.replace(/\.html$/, ".txt"));
+    files.add(exportFileOf(route));
+    for (const { file } of flightPayloadsOf(route)) files.add(file);
   }
   if (model.errorPage) files.add(model.errorPage.uri);
 
@@ -633,24 +646,49 @@ export function verifyRoutes(routes, model) {
     }
   }
 
+  const flightOffenders = [];
+  for (const route of routes) {
+    for (const { url, file } of flightPayloadsOf(route)) {
+      try {
+        const served = serve(model, url, files);
+        if (served.status !== 200 || served.file !== file) {
+          flightOffenders.push(
+            `${route.url}: "${url}" serves ${served.file ?? "nothing"} (${served.status}) instead of ${file}`,
+          );
+        }
+      } catch (error) {
+        flightOffenders.push(`${route.url}: resolution error on "${url}" — ${error.message}`);
+      }
+    }
+  }
+  if (flightOffenders.length > 0) {
+    failures.push(`flight payloads: ${flightOffenders.join("; ")}`);
+  }
+
   // Not-found posture: an unknown URL must NEVER serve the app shell —
   // /index.html deliberately renders nothing, so the shell under a 200
   // is a blank page that reports success. With an error_page declared,
   // the export's real not-found document must serve instead. One
   // coalesced failure names the offenders.
-  const unknownUrls = ["/zz-no-such-route", "/zz-no/zz-such", "/zz-no/zz-such/zz-route"];
+  const unknownUrls = [
+    "/zz-no-such-route",
+    "/zz-no/zz-such",
+    "/zz-no/zz-such/zz-route",
+    "/zz-no/zz-such.txt",
+    "/zz-no/zz-such/__next.x.txt",
+  ];
   const notFoundOffenders = [];
   for (const url of unknownUrls) {
     let served;
     try {
-      served = resolveRequest(model, url, files);
+      served = serve(model, url, files);
     } catch (error) {
       failures.push(`not-found posture: resolution error on "${url}" — ${error.message}`);
       continue;
     }
     const expectedNotFound = model.errorPage ? model.errorPage.uri : null;
-    if (served === "/index.html" || (model.errorPage && served !== expectedNotFound)) {
-      notFoundOffenders.push(`"${url}" → ${served ?? "nothing"}`);
+    if (served.status !== 404 || served.file !== expectedNotFound) {
+      notFoundOffenders.push(`"${url}" → ${served.file ?? "nothing"} (${served.status})`);
     }
   }
   if (notFoundOffenders.length > 0) {
@@ -688,16 +726,17 @@ export function verifyRoutes(routes, model) {
     );
   }
 
-  // Revalidation posture: every page, requested by its URL, and its .txt
-  // payload, requested by its export path (what in-console navigation
-  // fetches), must be sent with a Cache-Control that revalidates. A page
-  // the browser may reuse unasked keeps a returning visitor on the
-  // previous deploy's console, pointing at chunks the new deploy no
-  // longer serves. One coalesced failure names the offenders.
+  // Navigation URLs and literal exports can hit different locations with
+  // different cache headers. Check both, counting each URL only once when
+  // they coincide on a static route.
   const staleOffenders = [];
   for (const route of routes) {
-    const payload = exportFileOf(route).replace(/\.html$/, ".txt");
-    for (const url of [representativeUrlOf(route), payload]) {
+    const urls = new Set([representativeUrlOf(route)]);
+    for (const { url, file } of flightPayloadsOf(route)) {
+      urls.add(url);
+      urls.add(file);
+    }
+    for (const url of urls) {
       let served;
       try {
         served = serve(model, url, files);
