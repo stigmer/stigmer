@@ -188,8 +188,14 @@ export interface PlacementBreak {
  *   1px, not transparent) from outside it, or over it by any amount, while
  *   running alongside that side by 2px or more. A line of text is one side
  *   of a pair too: the part of its glyphs that shows, against any visible
- *   border side of an element that does not contain it; words inside a
- *   bordered box are still `edge-inset`'s, never that box's neighbour.
+ *   border side of an element that does not contain it. Nor is a line read
+ *   against a box inside its own element: a bare text node wrapped round a
+ *   bordered chip, or a label around its field, holds the box and is not
+ *   paired with it. Words inside a bordered box are still `edge-inset`'s,
+ *   never that box's neighbour. A line inside a control that is a neighbour
+ *   is reported under the control's name (the nearer of the two distances
+ *   wins), so the control's rectangle and its words make one break; against
+ *   a bordered chip inside the control the line keeps its own name.
  *   4px is the kit's smallest gap between separate things (`gap-1`);
  *   closer, the eye reads the two as one. Neither may contain the other:
  *   a field in its card, or a tab on its own list's line, is where the box
@@ -535,6 +541,12 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     readonly filled: boolean;
     /** A line of text: only its glyphs' rectangle is the side it shows. */
     readonly text: boolean;
+    /**
+     * The control neighbour a line's words sit in, if one does: the line is
+     * reported under the control's name (the nearer distance wins), except
+     * against a box inside the control, where it keeps its own name.
+     */
+    readonly controlOf: Element | null;
     /** The floating layer it is in (anything fixed, in the top layer, or portaled), or the page's (`null`). */
     readonly layer: Element | null;
     /** The table it is in or is, if any: a table's parts and contents are drawn as one grid. */
@@ -558,6 +570,9 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     return result;
   };
   const neighbours: Neighbour[] = [];
+  // The controls that became neighbours: a line of text inside one is not
+  // read again, the control's rectangle is the side that shows.
+  const controlNeighbours = new Set<Element>();
   for (const element of root.querySelectorAll("*")) {
     if (element.closest("svg, script, style, [data-layout-audit='skip']") !== null) continue;
     const style = styleOf(element);
@@ -615,7 +630,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     if (sides.size === 0 && !control) continue;
     const table = element.closest("table");
     const filled = alpha(style.backgroundColor) > 0 || style.backgroundImage !== "none";
-    neighbours.push({ element, rect, bordered: sides, cut, control, filled, text: false, layer: layerOf(element), table });
+    neighbours.push({ element, rect, bordered: sides, cut, control, filled, text: false, controlOf: null, layer: layerOf(element), table });
+    if (control) controlNeighbours.add(element);
   }
   // A line of text has no border of its own: the part of its glyphs that
   // shows is its side, against any bordered element that does not contain
@@ -624,6 +640,19 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   // on by an overflow ancestor is cut for the line too: what the element
   // draws near that edge scrolls out of sight with it.
   for (const line of lines) {
+    // The nearest control neighbour on the line's ancestor chain (itself
+    // included): the line is reported under that control's name, so the
+    // control's rectangle and its words make one break, the nearer of the
+    // two distances winning. Against a box inside the control (a bordered
+    // chip or badge in a tab) the control's rectangle never pairs, and the
+    // line keeps its own name.
+    let controlOf: Element | null = null;
+    for (let at: Element | null = line.element; at !== null && at !== document.documentElement; at = at.parentElement) {
+      if (controlNeighbours.has(at)) {
+        controlOf = at;
+        break;
+      }
+    }
     const cut = new Set<Side>();
     for (const side of Object.keys(line.cut) as Side[]) cut.add(side);
     const outer = line.element.getBoundingClientRect();
@@ -647,6 +676,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
       control: false,
       filled: false,
       text: true,
+      controlOf,
       layer: layerOf(line.element),
       table: line.element.closest("table"),
     });
@@ -756,9 +786,14 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         if (rounded >= NEIGHBOUR_GAP) continue;
         // One break per pair. Where both touch each other's border, the
         // later on the page names it: it sits on the earlier one's border.
-        const [first, second] = order(box.element, other.element);
-        const where = describe(other.element);
-        const rank = rounded + (other.element === first ? 0.5 : 0);
+        // A line inside a control neighbour is named by that control, so the
+        // control's own rectangle and the line are one pair and the nearer
+        // distance wins; against a box inside the control it keeps its own
+        // name.
+        const named = other.controlOf !== null && !other.controlOf.contains(box.element) ? other.controlOf : other.element;
+        const [first, second] = order(box.element, named);
+        const where = describe(named);
+        const rank = rounded + (named === first ? 0.5 : 0);
         note(`touching ${idOf(first)} ${idOf(second)}`, { rule: "touching", where, detail: `${rounded}px from the ${side} border of ${describe(box.element)}` }, rank);
       }
     }
