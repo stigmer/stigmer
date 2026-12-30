@@ -41,7 +41,7 @@ import { goSDKEnumGoType, goTypeForTypeSpec, resolveType, SDK_PROTO_IMPORT_PREFI
 import { resolveJavaFQCN } from "./sdk-client-java.js";
 import { pyMethodTypePb2Prefix } from "./sdk-client-python.js";
 import type { SdkResourceConfig } from "./sdk-resource-config.js";
-import type { FieldSchema, TypeSchema, TypeSpec } from "./schema.js";
+import type { FieldSchema, SpecSchema, TypeSchema, TypeSpec } from "./schema.js";
 import { readDirSorted } from "./schema.js";
 
 /** The four languages a resource page shows. */
@@ -171,6 +171,8 @@ function compareStrings(a: string, b: string): number {
 export interface DocExampleEnv {
   readonly schema: ServiceSchemaFile;
   readonly cfg: SdkResourceConfig;
+  /** The resource's spec schema, when it has one (for locating its `.proto` field rules). */
+  readonly specSchema?: SpecSchema | null;
   /** The nested types of the resource's SDK input, by message name. */
   readonly specTypes: ReadonlyMap<string, TypeSchema>;
   /** The schema's method types, by message name. */
@@ -306,11 +308,268 @@ function pyProtoModule(env: DocExampleEnv, fullType: string, protoFile: string):
   return env.imports.pyName(pkg, `${module} as ${pyProtoModuleAlias(pkg, module)}`);
 }
 
-/** Enum `enumType`'s first named value, as `lang` writes it, its type imported. */
-function enumValue(env: DocExampleEnv, ts: TypeSpec, lang: DocLang): string {
+/** Protovalidate `enum` rule values extracted from a `.proto` field option. */
+export interface ProtoEnumRule {
+  readonly in?: readonly number[];
+  readonly notIn?: readonly number[];
+}
+
+/** Locates the `.proto` field whose enum validation rules apply to an example value. */
+interface EnumFieldRef {
+  readonly protoFile: string;
+  readonly messageName: string;
+  readonly fieldName: string;
+}
+
+/** Removes `//` and `/* *\/` comments from `.proto` source while keeping string literals intact. */
+function stripProtoComments(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"' || c === "'") {
+      out += c;
+      i++;
+      while (i < text.length) {
+        const ch = text[i];
+        out += ch;
+        i++;
+        if (ch === "\\" && i < text.length) {
+          out += text[i];
+          i++;
+        } else if (ch === c) {
+          break;
+        }
+      }
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "/") {
+      i += 2;
+      while (i < text.length && text[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++;
+      i += 2;
+      out += " ";
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/** Extracts the body inside balanced delimiters starting at `openIdx`, or null when unbalanced. */
+function extractBalanced(text: string, openIdx: number, openChar: string, closeChar: string): { body: string; end: number } | null {
+  let depth = 0;
+  let inStr: string | null = null;
+  for (let i = openIdx; i < text.length; i++) {
+    const c = text[i];
+    if (inStr !== null) {
+      if (c === "\\") {
+        i++;
+      } else if (c === inStr) {
+        inStr = null;
+      }
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      inStr = c;
+      continue;
+    }
+    if (c === openChar) {
+      depth++;
+    } else if (c === closeChar) {
+      depth--;
+      if (depth === 0) return { body: text.slice(openIdx + 1, i), end: i + 1 };
+    }
+  }
+  return null;
+}
+
+/** Body of `message <name>` or `enum <name>` in comment-stripped `.proto` text. */
+function extractProtoBlock(cleanProto: string, kind: "message" | "enum", name: string): string | null {
+  const re = new RegExp(`\\b${kind}\\s+${name}\\s*\\{`, "g");
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(cleanProto)) !== null) {
+    const openIdx = match.index + match[0].length - 1;
+    const block = extractBalanced(cleanProto, openIdx, "{", "}");
+    if (block !== null) return block.body;
+  }
+  return null;
+}
+
+/** Removes nested `message` and `enum` declarations from a message body (keeping `oneof` blocks). */
+function stripNestedProtoDecls(messageBody: string): string {
+  const re = /\b(?:message|enum)\s+\w+\s*\{/g;
+  let out = "";
+  let pos = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(messageBody)) !== null) {
+    if (match.index < pos) continue;
+    out += messageBody.slice(pos, match.index);
+    const openIdx = match.index + match[0].length - 1;
+    const block = extractBalanced(messageBody, openIdx, "{", "}");
+    if (block === null) {
+      pos = messageBody.length;
+      break;
+    }
+    pos = block.end;
+    re.lastIndex = pos;
+  }
+  return out + messageBody.slice(pos);
+}
+
+/** Parses integer numbers from a list body like `1, 2` or a single integer literal. */
+function parseIntList(listBody: string | undefined, single: string | undefined): number[] {
+  const raw = listBody !== undefined ? listBody : (single ?? "");
+  const out: number[] = [];
+  for (const m of raw.matchAll(/-?\d+/g)) {
+    out.push(Number.parseInt(m[0], 10));
+  }
+  return out;
+}
+
+/** Maps each enum value name in `enum <enumName>` to its numeric proto value. */
+export function parseProtoEnumNumbers(protoText: string, enumName: string): Map<string, number> {
+  const clean = stripProtoComments(protoText);
+  const body = extractProtoBlock(clean, "enum", enumName);
+  const numbers = new Map<string, number>();
+  if (body === null) return numbers;
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === "[" || c === "{") depth++;
+    else if (c === "]" || c === "}") depth--;
+    else if (c === ";" && depth === 0) {
+      const stmt = body.slice(start, i).trim();
+      start = i + 1;
+      if (stmt.startsWith("option ") || stmt.startsWith("reserved ")) continue;
+      const m = /^([A-Za-z_]\w*)\s*=\s*(-?\d+)\b/.exec(stmt);
+      if (m !== null) numbers.set(m[1], Number.parseInt(m[2], 10));
+    }
+  }
+  return numbers;
+}
+
+/**
+ * Extracts `(buf.validate.field).enum` `in` / `not_in` / `const` rules for
+ * `fieldName` inside `message <messageName>`, or null when none are declared.
+ */
+export function parseProtoFieldEnumRule(protoText: string, messageName: string, fieldName: string): ProtoEnumRule | null {
+  const clean = stripProtoComments(protoText);
+  const rawBody = extractProtoBlock(clean, "message", messageName);
+  if (rawBody === null) return null;
+  const body = stripNestedProtoDecls(rawBody);
+  const fieldRe = new RegExp(`\\b${fieldName}\\s*=\\s*\\d+\\s*\\[`, "g");
+  let optionsBody: string | null = null;
+  let match: RegExpExecArray | null;
+  while ((match = fieldRe.exec(body)) !== null) {
+    let bracketDepth = 0;
+    for (let i = 0; i < match.index; i++) {
+      if (body[i] === "[") bracketDepth++;
+      else if (body[i] === "]") bracketDepth--;
+    }
+    if (bracketDepth !== 0) continue;
+    const openIdx = match.index + match[0].length - 1;
+    const block = extractBalanced(body, openIdx, "[", "]");
+    if (block !== null) {
+      optionsBody = block.body;
+      break;
+    }
+  }
+  if (optionsBody === null) return null;
+
+  const inVals: number[] = [];
+  const notInVals: number[] = [];
+
+  const enumBlockRe = /\(buf\.validate\.field\)\.enum\s*=\s*\{/g;
+  let eb: RegExpExecArray | null;
+  while ((eb = enumBlockRe.exec(optionsBody)) !== null) {
+    const openIdx = eb.index + eb[0].length - 1;
+    const block = extractBalanced(optionsBody, openIdx, "{", "}");
+    if (block === null) continue;
+    for (const m of block.body.matchAll(/(?<![\w_])in\s*:\s*(?:\[([^\]]*)\]|(-?\d+))/g)) {
+      inVals.push(...parseIntList(m[1], m[2]));
+    }
+    for (const m of block.body.matchAll(/(?<![\w_])not_in\s*:\s*(?:\[([^\]]*)\]|(-?\d+))/g)) {
+      notInVals.push(...parseIntList(m[1], m[2]));
+    }
+    for (const m of block.body.matchAll(/(?<![\w_])const\s*:\s*(-?\d+)/g)) {
+      inVals.push(Number.parseInt(m[1], 10));
+    }
+  }
+
+  for (const m of optionsBody.matchAll(/\(buf\.validate\.field\)\.enum\.in\s*=\s*(?:\[([^\]]*)\]|(-?\d+))/g)) {
+    inVals.push(...parseIntList(m[1], m[2]));
+  }
+  for (const m of optionsBody.matchAll(/\(buf\.validate\.field\)\.enum\.not_in\s*=\s*(?:\[([^\]]*)\]|(-?\d+))/g)) {
+    notInVals.push(...parseIntList(m[1], m[2]));
+  }
+  for (const m of optionsBody.matchAll(/\(buf\.validate\.field\)\.enum\.const\s*=\s*(-?\d+)/g)) {
+    inVals.push(Number.parseInt(m[1], 10));
+  }
+
+  if (inVals.length === 0 && notInVals.length === 0) return null;
+  return {
+    ...(inVals.length > 0 && { in: inVals }),
+    ...(notInVals.length > 0 && { notIn: notInVals }),
+  };
+}
+
+/**
+ * Picks the first named enum value in `enumValues` permitted by `rule`:
+ * keeps to `rule.in` when present and skips any value named by `rule.notIn`.
+ */
+export function selectEnumValue(
+  enumType: string,
+  enumValues: readonly string[],
+  enumNumbers: ReadonlyMap<string, number>,
+  rule: ProtoEnumRule | null,
+): string {
+  if (enumValues.length === 0) throw new Error(`sdk-docs: enum ${enumType} lists no named value`);
+  if (rule === null) return enumValues[0];
+  const allowed = rule.in !== undefined ? new Set(rule.in) : null;
+  const disallowed = rule.notIn !== undefined ? new Set(rule.notIn) : null;
+  for (const v of enumValues) {
+    const num = enumNumbers.get(v);
+    if (allowed !== null && (num === undefined || !allowed.has(num))) continue;
+    if (disallowed !== null && num !== undefined && disallowed.has(num)) continue;
+    return v;
+  }
+  throw new Error(`sdk-docs: enum ${enumType} has no named value allowed by validation rule`);
+}
+
+function readRepoProto(protoFile: string): string | null {
+  try {
+    return fs.readFileSync(path.join(repoApisDir, protoFile.replace(/^apis\//, "")), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+function resolveFieldEnumValue(ts: TypeSpec, fieldRef?: EnumFieldRef): string {
   const enumType = ts.enumType ?? "";
-  const value = (ts.enumValues ?? [])[0];
-  if (value === undefined) throw new Error(`sdk-docs: enum ${enumType} lists no named value`);
+  const values = ts.enumValues ?? [];
+  if (values.length === 0) throw new Error(`sdk-docs: enum ${enumType} lists no named value`);
+  if (fieldRef === undefined) return values[0];
+  const fieldProto = readRepoProto(fieldRef.protoFile);
+  if (fieldProto === null) return values[0];
+  const rule = parseProtoFieldEnumRule(fieldProto, fieldRef.messageName, fieldRef.fieldName);
+  if (rule === null) return values[0];
+  const enumFile = protoFileOfEnum(enumType);
+  const enumProto = enumFile === null ? null : readRepoProto(enumFile);
+  const numbers = enumProto === null ? new Map<string, number>() : parseProtoEnumNumbers(enumProto, protoShortName(enumType));
+  return selectEnumValue(enumType, values, numbers, rule);
+}
+
+/** Enum `enumType`'s first allowed named value, as `lang` writes it, its type imported. */
+function enumValue(env: DocExampleEnv, ts: TypeSpec, lang: DocLang, fieldRef?: EnumFieldRef): string {
+  const enumType = ts.enumType ?? "";
+  const value = resolveFieldEnumValue(ts, fieldRef);
   const name = protoShortName(enumType);
   switch (lang) {
     case "typescript": {
@@ -474,6 +733,15 @@ function goPackagePath(pkg: string): string {
  * an organization is the page's example one.
  */
 function protoEntries(env: DocExampleEnv, lang: DocLang, containerFull: string, fields: readonly FieldSchema[]): Entry[] {
+  const containerName = protoShortName(containerFull);
+  let containerProtoFile = env.methodTypes.get(containerName)?.protoFile;
+  if (!containerProtoFile) {
+    try {
+      containerProtoFile = protoFileOfMessage(containerFull);
+    } catch {
+      containerProtoFile = undefined;
+    }
+  }
   const entries: Entry[] = [];
   const oneofsSeen = new Set<string>();
   for (const f of fields) {
@@ -484,10 +752,12 @@ function protoEntries(env: DocExampleEnv, lang: DocLang, containerFull: string, 
       if (oneofsSeen.has(group)) continue;
       oneofsSeen.add(group);
     }
+    const fieldRef =
+      containerProtoFile !== undefined ? { protoFile: containerProtoFile, messageName: containerName, fieldName: f.protoField } : undefined;
     const value =
       f.protoField === "org" && f.type.kind === "string" && !isEnum(f.type)
         ? `"${DOC_EXAMPLE_ORG}"`
-        : protoValue(env, lang, f.type, containerFull);
+        : protoValue(env, lang, f.type, containerFull, fieldRef);
     if (value === null) continue;
     entries.push(protoEntry(env, lang, f, value, containerFull));
   }
@@ -555,8 +825,8 @@ function goPresenceHelper(ts: TypeSpec): string {
 }
 
 /** A placeholder of protobuf type `ts`, or null when its message cannot be named. */
-function protoValue(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, containerFull: string): string | null {
-  if (isEnum(ts)) return enumValue(env, ts, lang);
+function protoValue(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, containerFull: string, fieldRef?: EnumFieldRef): string | null {
+  if (isEnum(ts)) return enumValue(env, ts, lang, fieldRef);
   switch (ts.kind) {
     case "string":
       return PLACEHOLDER;
@@ -707,10 +977,14 @@ export interface DocInputField {
  */
 export function docSdkInput(env: DocExampleEnv, lang: DocLang, fields: readonly DocInputField[]): string {
   const inputName = env.cfg.inputPrefix + "Input";
+  const spec = env.specSchema ?? null;
   const set = new Set(oneMemberPerOneof(fields.map((f) => f.field)));
   const entries = fields
     .filter(({ field }) => set.has(field))
-    .map(({ field, value }) => sdkEntry(env, lang, field, value ?? sdkValue(env, lang, field.type, 0)));
+    .map(({ field, value }) => {
+      const fieldRef = spec !== null ? { protoFile: spec.protoFile, messageName: spec.name, fieldName: field.protoField } : undefined;
+      return sdkEntry(env, lang, field, value ?? sdkValue(env, lang, field.type, 0, fieldRef));
+    });
   return sdkConstruct(env, lang, inputName, entries);
 }
 
@@ -770,8 +1044,8 @@ function sdkEntry(env: DocExampleEnv, lang: DocLang, f: FieldSchema, value: stri
 const MAX_NESTING = 3;
 
 /** A placeholder of SDK input field type `ts`. */
-function sdkValue(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, depth: number): string {
-  if (isEnum(ts)) return enumValue(env, ts, lang);
+function sdkValue(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, depth: number, fieldRef?: EnumFieldRef): string {
+  if (isEnum(ts)) return enumValue(env, ts, lang, fieldRef);
   switch (ts.kind) {
     case "string":
     case "timestamp":
@@ -823,7 +1097,10 @@ function sdkMessage(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, depth: numb
   if (isSpecialType(messageType)) return sdkResourceRef(env, lang);
   const nested = env.specTypes.get(messageType);
   const required = nested === undefined || depth >= MAX_NESTING ? [] : oneMemberPerOneof(nested.fields.filter((f) => f.required));
-  const entries = required.map((f) => sdkEntry(env, lang, f, sdkValue(env, lang, f.type, depth + 1)));
+  const entries = required.map((f) => {
+    const fieldRef = nested !== undefined ? { protoFile: nested.protoFile, messageName: nested.name, fieldName: f.protoField } : undefined;
+    return sdkEntry(env, lang, f, sdkValue(env, lang, f.type, depth + 1, fieldRef));
+  });
   return sdkConstruct(env, lang, messageType + "Input", entries, true);
 }
 

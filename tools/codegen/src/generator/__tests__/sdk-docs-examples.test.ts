@@ -24,7 +24,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DocImports, protoCapCamel } from "../sdk-docs-examples.js";
+import {
+  DocImports,
+  parseProtoEnumNumbers,
+  parseProtoFieldEnumRule,
+  protoCapCamel,
+  selectEnumValue,
+} from "../sdk-docs-examples.js";
 import { runSDKDocsGeneration } from "../sdk-docs.js";
 
 const SCHEMAS = path.resolve(__dirname, "../../../schemas");
@@ -150,6 +156,79 @@ describe("the SDK resource pages' examples", () => {
         expect(fence.body, `${file}: ${fence.body}`).not.toMatch(/[(,=]\s*(id|input)\)/);
       }
     }
+  });
+
+  it("honors enum not_in validation rules in generated resource examples (RunSpec.approval_mode)", () => {
+    const run = read("run");
+    const exampleBodies = fences(run)
+      .filter((f) => !f.info.endsWith(" prelude"))
+      .map((f) => f.body)
+      .join("\n");
+    expect(exampleBodies).toContain("  approvalMode: ApprovalMode.UNATTENDED,");
+    expect(exampleBodies).toContain("  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_UNATTENDED,");
+    expect(exampleBodies).toContain("    approval_mode=enum_pb2.APPROVAL_MODE_UNATTENDED,");
+    expect(exampleBodies).toContain("    .approvalMode(ApprovalMode.APPROVAL_MODE_UNATTENDED)");
+    expect(exampleBodies).not.toContain("ApprovalMode.INTERACTIVE");
+    expect(exampleBodies).not.toContain("APPROVAL_MODE_INTERACTIVE");
+  });
+});
+
+describe("enum validation rule selection", () => {
+  const SAMPLE_ENUM_PROTO = `
+enum Mode {
+  MODE_UNSPECIFIED = 0;
+  MODE_FIRST = 1;
+  MODE_SECOND = 2;
+  MODE_THIRD = 3;
+}
+`;
+  const SAMPLE_MSG_PROTO = `
+message Other {
+  Mode mode = 1 [(buf.validate.field).enum = { in: [3] }];
+}
+
+message Target {
+  message Nested {
+    Mode mode = 1 [(buf.validate.field).enum = { not_in: [2] }];
+  }
+  Mode mode = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [1]
+  }];
+  Mode allow_only = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    in: [3]
+  }];
+  Mode dotted_rule = 4 [(buf.validate.field).enum.not_in = 1];
+}
+`;
+
+  it("skips values listed in not_in and picks the next allowed enum value", () => {
+    const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    const rule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "mode");
+    expect(rule).toEqual({ notIn: [1] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, rule)).toBe("MODE_SECOND");
+  });
+
+  it("keeps to the in list when a field declares one", () => {
+    const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    const rule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "allow_only");
+    expect(rule).toEqual({ in: [3] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, rule)).toBe("MODE_THIRD");
+  });
+
+  it("supports dotted (buf.validate.field).enum options", () => {
+    const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    const rule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "dotted_rule");
+    expect(rule).toEqual({ notIn: [1] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, rule)).toBe("MODE_SECOND");
+  });
+
+  it("throws when validation rules disallow every named enum value", () => {
+    const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    expect(() => selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], numbers, { notIn: [1, 2] })).toThrow(
+      /no named value allowed/,
+    );
   });
 });
 
