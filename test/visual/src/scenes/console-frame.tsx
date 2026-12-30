@@ -11,9 +11,10 @@
 // area's tab row, then the page. The desktop app's frame
 // (`client-apps/desktop/src/shell/AppShell.tsx`) is the same parts with its
 // agents' status in the bar: each of its six states, the first three areas
-// and More below 1024px (More open), the status as its dot there (the dot
-// open on why the agents couldn't start), and the bar at 1024 with the longest
-// organization name and the longest status words.
+// and More below 1280px (More open), the status as its dot below 1024px (the
+// dot open on why the agents couldn't start), and the bar at 1024 with the
+// longest organization name and the longest status words, the fit that put
+// the desktop's fold at 1280.
 import { useEffect, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
@@ -142,7 +143,7 @@ function renderLink({
  * The frame around a page: the bar, the area's tab row where it has one, then
  * the page, as the console's shell lays them. `status` draws the desktop
  * app's frame: its agents' status in the bar, and three areas and More below
- * 1024px.
+ * 1280px.
  */
 function Frame({
   pathname,
@@ -451,8 +452,8 @@ export type RunnerFace = keyof typeof RUNNER;
 
 /**
  * The desktop app's frame over the Library's agents, its agents' status in
- * the bar: in words at 1024px and up, its dot below, where the first three
- * areas stay and the rest go under More.
+ * the bar: in words at 1024px and up, its dot below; below 1280px the first
+ * three areas stay and the rest go under More.
  */
 export function desktopFrameScene(face: RunnerFace = "ready"): Drawing {
   return {

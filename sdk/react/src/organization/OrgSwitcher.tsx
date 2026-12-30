@@ -50,7 +50,9 @@ export interface OrgSwitcherProps {
  *
  * Its trigger is one line: the building mark (dropped on a phone), then the
  * active organization's name, cut at 240px with the whole name on hover.
- * Its menu lists every organization the
+ * A crowded bar shortens the name further, never below four characters'
+ * width, so a few letters of it always show; a name that short keeps its
+ * own width. Its menu lists every organization the
  * caller belongs to in the order the server returns them, and provides a
  * "Create organization" action that opens an inline dialog with
  * {@link CreateOrganizationForm}.
@@ -139,7 +141,7 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
           <Building2
             className="stg:text-muted-foreground stg:size-3.5 stg:shrink-0 stg:max-sm:hidden" aria-hidden="true" />
           {hasOrgs ? (
-            <TruncatedText text={activeOrg.metadata?.name || activeOrg.metadata?.slug || ""} side="bottom" />
+            <TruncatedText text={activeOrg.metadata?.name || activeOrg.metadata?.slug || ""} side="bottom" className="stg:min-w-[4ch]" />
           ) : (
             <span
               className="stg:text-muted-foreground stg:truncate">No organizations</span>

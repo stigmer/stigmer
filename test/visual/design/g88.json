@@ -3473,7 +3473,11 @@
         "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
         "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
-      "ruled": {},
+      "ruled": {
+        "word Models": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there.",
+        "word Marketplace": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there.",
+        "word Settings": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there."
+      },
       "pending": {}
     },
     {

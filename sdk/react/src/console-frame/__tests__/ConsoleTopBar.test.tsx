@@ -322,13 +322,14 @@ describe("ConsoleTopBar below 1024px", () => {
     ).not.toContain("stg:font-medium");
   });
 
-  it("hides the desktop's last three row links below 1024px and nothing on the web console's row", async () => {
+  it("hides the desktop's last three row links below 1280px, More above it, and nothing on the web console's row", async () => {
     renderBar({ narrow: "more" });
     const hidden = within(nav())
       .getAllByRole("link")
-      .filter((link) => link.className.includes("stg:max-lg:hidden"))
+      .filter((link) => link.className.includes("stg:max-xl:hidden"))
       .map((link) => link.textContent);
     expect(hidden).toEqual(["Models", "Marketplace", "Settings"]);
+    expect(screen.getByRole("button", { name: "More" }).className).toContain("stg:xl:hidden");
     cleanup();
     renderBar({ narrow: "menu" });
     expect(nav().className).toContain("stg:max-lg:hidden");

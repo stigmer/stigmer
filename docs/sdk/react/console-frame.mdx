@@ -90,7 +90,7 @@ mark and the account.
   type={{
     account: { type: "ReactNode", description: "The account control at the right end: `<UserMenu variant=\"avatar\" … />`.", required: true },
     className: { type: "string", description: "Additional CSS class names merged onto the bar." },
-    narrow: { type: "\"menu\" | \"more\"", description: "What the areas do below 1024px. `menu` (the web console): they fold into a sheet opened from a button after the organization, which also holds help and Beta on a phone. `more` (the desktop app): the first three stay and the rest go under a \"More\" menu." },
+    narrow: { type: "\"menu\" | \"more\"", description: "What the areas do when the bar runs short. `menu` (the web console): below 1024px they fold into a sheet opened from a button after the organization, which also holds help and Beta on a phone. `more` (the desktop app): below 1280px the first three stay and the rest go under a \"More\" menu, leaving room for the agents' status." },
     onOrgChanged: { type: "(org: Organization) => void", description: "Called after the organization switches, with the new one." },
     pathname: { type: "string", description: "The current address; the area that owns it is lit.", required: true },
     renderLink: { type: "RenderNavLink", description: "Renders each link (the mark and every area) as the host's own link element: `next/link` in the web console, a `react-router` link in the desktop app. Apply the given `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "#rendernavlink" },

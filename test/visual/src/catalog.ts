@@ -41,11 +41,13 @@ export const MODES = ["light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 
 /**
- * The widths a scene is drawn at: the console's desktop; the 1024-wide
- * window where the console's top bar first draws every area beside the
- * organization (below it they fold into a menu); the 800-wide window, the
- * desktop app's narrowest, where the web console's areas sit behind the menu
- * and the desktop app keeps three of them beside More; and the 390-wide
+ * The widths a scene is drawn at: the console's desktop, where the desktop
+ * app's bar first draws every area; the 1024-wide window where the web
+ * console's top bar first draws every area beside the organization (below it
+ * they fold into a menu) and the desktop app's agents' status first takes its
+ * words; the 800-wide window, the desktop app's narrowest, where the web
+ * console's areas sit behind the menu and the desktop app keeps three of them
+ * beside More; and the 390-wide
  * column a side panel or a popup gives the chat, which is also a phone. The
  * height is the first screen's; the picture takes the whole page.
  */
@@ -3402,7 +3404,7 @@ const LISTED: readonly Scene[] = [
   { id: "frame-settings-landing", title: "The Settings landing on a phone: the list itself", widths: ["narrow"] },
   {
     id: "desktop-frame",
-    title: "The desktop app's top bar over the Library: the agents' status in words, and at 800 three areas beside More and the status as its dot",
+    title: "The desktop app's top bar over the Library: every area and the agents' status in words at 1280, three areas beside More below it, and the status as its dot at 800",
     widths: ["desktop", "fold", "small"],
   },
   {

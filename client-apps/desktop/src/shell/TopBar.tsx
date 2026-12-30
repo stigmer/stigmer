@@ -9,7 +9,7 @@ import { useWorkspaceActivity } from "./workspace-activity";
 /**
  * The desktop app's top bar, under the system title bar: a thin bridge from
  * React Router, the shell's one activity read and the embedded runner into
- * the kit's {@link ConsoleTopBar}. Below 1024px the first three areas stay
+ * the kit's {@link ConsoleTopBar}. Below 1280px the first three areas stay
  * and the rest go under "More"; the agents' status sits before help.
  */
 export function TopBar() {

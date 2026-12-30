@@ -234,6 +234,8 @@ describe("OrgSwitcher", () => {
     const trigger = screen.getByRole("button", { name: "Organization menu" });
     const triggerName = within(trigger).getByText(name);
     expect(triggerName.className).toContain("stg:truncate");
+    // A crowded bar shortens the name, never past a few letters: the name keeps a floor.
+    expect(triggerName.className).toContain("stg:min-w-[4ch]");
     // One line: the slug lives in the menu.
     expect(within(trigger).queryByText(slug)).toBeNull();
 
