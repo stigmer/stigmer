@@ -2,7 +2,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import type { CustomToolInput, ResourceRef } from "@stigmer/client";
 import type { UseGitHubConnectionReturn } from "../github/useGitHubConnection.js";
-import type { InteractionModeOption } from "../composer/index.js";
+import type { BeforeSendHandler, InteractionModeOption } from "../composer/index.js";
 import { SessionComposer, type SessionComposerHandle, type SessionComposerProps } from "../composer/index.js";
 import type { HarnessOption } from "@stigmer/react-core";
 import type { AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
@@ -70,6 +70,8 @@ export interface NewSessionViewerProps {
    * (its `reason`); the launcher shows the end user's words under its box.
    */
   readonly onError?: (message: string, error: Error) => void;
+  /** Optional pre-send check forwarded to {@link SessionComposer}. */
+  readonly onBeforeSend?: BeforeSendHandler;
 
   /**
    * GitHub connection state for the workspace repo picker.
@@ -393,6 +395,7 @@ export function NewSessionViewer({
   org,
   onSessionCreated,
   onError,
+  onBeforeSend,
   gitHubConnection,
   enableGitHub = true,
   enableLocal = false,
@@ -716,6 +719,7 @@ export function NewSessionViewer({
       modelReadinessOf: isGuest ? undefined : hub.readinessOf,
       modelNotReadyLabel: asksForKey ? undefined : NOT_AVAILABLE_HERE,
       onSubmit: submitKeepingMessage,
+      onBeforeSend,
       isSubmitting: flow.isSubmitting,
       org,
       // An agent without a computer takes no repositories or folders.

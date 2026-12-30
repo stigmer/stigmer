@@ -46,6 +46,7 @@ import { Check, ChevronDown, LoaderCircle, MessageCircle, X } from "lucide-react
 import type { CustomToolInput, ResourceRef } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import { ToolTokensProvider, type ToolTokens } from "@stigmer/react-core";
+import type { BeforeSendHandler } from "../composer/before-send.js";
 import { useAgent } from "../agent/useAgent.js";
 import { DialogShell } from "../internal/DialogShell.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
@@ -316,6 +317,14 @@ export interface AgentChatProps {
    *   `ToolTokenUnavailableError`, whose `address` names its server.
    */
   readonly onError?: (message: string, error: Error) => void;
+  /**
+   * Optional pre-send check called with the trimmed message text and attached
+   * file metadata before any message (first message or follow-up) is sent.
+   * Return `{ action: "block", reason }` to stop the send and show `reason`
+   * under the composer, or `{ action: "rewrite", message }` to send modified
+   * text instead.
+   */
+  readonly onBeforeSend?: BeforeSendHandler;
   readonly className?: string;
 }
 
@@ -369,6 +378,7 @@ export function AgentChat({
   showWorkingSteps,
   showNewConversation = true,
   onError,
+  onBeforeSend,
   className,
 }: AgentChatProps) {
   const agentRef = useMemo(() => parseAgent(agent), [agent]);
@@ -478,6 +488,7 @@ export function AgentChat({
           threadSlots={threadSlots}
           messageActions={messageActions}
           onCustomToolUse={onCustomToolUse}
+          onBeforeSend={onBeforeSend}
           enableGitHub={enableGitHub}
           showModelSelector={showModelSelector}
           showInteractionModePicker={showInteractionModePicker}
@@ -514,6 +525,7 @@ export function AgentChat({
         autoFocus={variant === "page"}
         onSessionCreated={handleCreated}
         onError={handleError}
+        onBeforeSend={onBeforeSend}
         footerContent={
           submitError ? (
             <p role="alert" className="stg:text-center stg:text-xs stg:text-destructive">

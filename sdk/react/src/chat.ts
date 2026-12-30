@@ -9,6 +9,12 @@ export { AgentChat } from "./agent-chat/AgentChat.js";
 export type { AgentChatProps, AgentChatVariant } from "./agent-chat/AgentChat.js";
 export { AgentChatSetupError } from "./agent-chat/setup-error.js";
 export type { AgentChatSetupReason } from "./agent-chat/setup-error.js";
+export type {
+  BeforeSendAttachment,
+  BeforeSendHandler,
+  BeforeSendMessage,
+  BeforeSendResult,
+} from "./composer/before-send.js";
 export { StigmerProvider, type StigmerProviderProps } from "./provider.js";
 export { useStigmer } from "@stigmer/react-core";
 // The host's own tool servers' tokens (`toolTokens` on the chat) and the

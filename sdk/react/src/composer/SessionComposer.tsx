@@ -4,6 +4,7 @@ import { forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, u
 import { cn } from "@stigmer/design-tokens";
 import { getUserMessage, type ResourceRef } from "@stigmer/client";
 import type { EnvVarInput } from "../vault/types.js";
+import type { BeforeSendAttachment, BeforeSendHandler, BeforeSendResult } from "./before-send.js";
 import { useComposer } from "./useComposer.js";
 import { ComposerToolbar } from "./ComposerToolbar.js";
 import { type ConfigureMenuItem } from "./ConfigureMenu.js";
@@ -269,6 +270,14 @@ export interface SessionComposerProps {
     modelName?: string,
     context?: SessionComposerSubmitContext,
   ) => void;
+  /**
+   * Optional pre-send check invoked with the trimmed message and attached file
+   * metadata before `onSubmit`. Returning `{ action: "block", reason }` keeps
+   * the message in the box without sending it and shows `reason` below the
+   * composer; `{ action: "rewrite", message }` sends the replacement text.
+   * Rejections fail closed (the message is not sent).
+   */
+  readonly onBeforeSend?: BeforeSendHandler;
   /** Shows loading indicator on the send button. */
   readonly isSubmitting?: boolean;
   /**
@@ -804,6 +813,7 @@ export interface SessionComposerProps {
  */
 const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerProps>(function SessionComposer({
   onSubmit,
+  onBeforeSend,
   isSubmitting = false,
   disabled = false,
   sendBlockedReason,
@@ -1396,7 +1406,19 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // Submit — the vault pick and the per-message choices
   // ---------------------------------------------------------------------------
 
-  const handleSubmit = useCallback(
+  const [beforeSendReason, setBeforeSendReason] = useState<string | null>(null);
+  const [isCheckingBeforeSend, setIsCheckingBeforeSend] = useState(false);
+  const checkingBeforeSendRef = useRef(false);
+  const clearComposerRef = useRef<() => void>(() => {});
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const dispatchSubmit = useCallback(
     (
       message: string,
       overrides?: {
@@ -1473,11 +1495,84 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     [onSubmit, effective, serviceTierPick, thinkingModePick, enableFiles, uploads.handOff, enableFileReferences, fileRefs.hasRefs, fileRefs.refs, fileRefs.clear, showInteractionModePicker, interactionMode, vaultPick, showEnvironment, environmentPick],
   );
 
+  const handleSubmit = useCallback(
+    (
+      message: string,
+      overrides?: {
+        interactionMode?: InteractionModeOption;
+        fileIds?: string[];
+        buildFromPlan?: boolean;
+      },
+    ): boolean => {
+      if (!onBeforeSend) {
+        dispatchSubmit(message, overrides);
+        return true;
+      }
+      if (checkingBeforeSendRef.current) return false;
+
+      const files: BeforeSendAttachment[] = enableFiles
+        ? uploads.entries.map((entry) => ({
+            name: entry.file.name,
+            size: entry.file.size,
+            contentType: entry.contentType || undefined,
+          }))
+        : [];
+
+      const applyResult = (result: BeforeSendResult | void): boolean => {
+        if (result?.action === "block") {
+          setBeforeSendReason(result.reason);
+          return false;
+        }
+        setBeforeSendReason(null);
+        dispatchSubmit(result?.action === "rewrite" ? result.message : message, overrides);
+        return true;
+      };
+
+      let outcome: BeforeSendResult | void | Promise<BeforeSendResult | void>;
+      try {
+        outcome = onBeforeSend({ message, files });
+      } catch {
+        setBeforeSendReason("Message could not be checked before sending.");
+        return false;
+      }
+
+      if (isPromiseLike(outcome)) {
+        checkingBeforeSendRef.current = true;
+        setIsCheckingBeforeSend(true);
+        void Promise.resolve(outcome)
+          .then(
+            (resolved) => {
+              if (!mountedRef.current) return;
+              if (applyResult(resolved)) {
+                clearComposerRef.current();
+              }
+            },
+            () => {
+              if (!mountedRef.current) return;
+              setBeforeSendReason("Message could not be checked before sending.");
+            },
+          )
+          .finally(() => {
+            checkingBeforeSendRef.current = false;
+            if (mountedRef.current) setIsCheckingBeforeSend(false);
+          });
+        return false;
+      }
+
+      return applyResult(outcome);
+    },
+    [onBeforeSend, dispatchSubmit, enableFiles, uploads.entries],
+  );
+
   const composer = useComposer({
     onSubmit: handleSubmit,
     disabled: isDisabled,
     initialMessage,
   });
+  clearComposerRef.current = composer.clear;
+  useEffect(() => {
+    setBeforeSendReason(null);
+  }, [composer.message]);
 
   useImperativeHandle(ref, () => ({
     setMessage: composer.setMessage,
@@ -2236,7 +2331,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
         {/* Zone 3: Toolbar */}
         <ComposerToolbar
           disabled={isDisabled}
-          isSubmitting={isSubmitting}
+          isSubmitting={isSubmitting || isCheckingBeforeSend}
           canSend={canSend}
           sendBlockedReasonId={heldReason === undefined ? undefined : heldReasonId}
           onSend={composer.submit}
@@ -2309,6 +2404,11 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           )}
         </div>
       )}
+      {beforeSendReason !== null && (
+        <p role="alert" className="stg:mt-2 stg:px-1 stg:text-xs stg:text-destructive">
+          {beforeSendReason}
+        </p>
+      )}
       {disclosePersonalKeys && shownVaults.includeMyVault && agentRef && org && (
         <PersonalKeyDisclosure
           agentRef={agentRef}
@@ -2338,6 +2438,10 @@ const AGENT_LOADING_REASON = "Loading the agent\u2026";
  * agent's panel (opened for it) asks for; or failed, in the error's words,
  * with a retry when it was the read that failed.
  */
+function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
+  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
+}
+
 function agentWaitOf(setup: AgentSetupState): { readonly reason: string; readonly retry: boolean } {
   if (setup.error !== null) return { reason: getUserMessage(setup.error), retry: setup.status === "resolving" };
   if (setup.status === "needsEnvVars" || setup.status === "submitting") {

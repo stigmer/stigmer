@@ -531,3 +531,15 @@ describe("AgentChat on the server", () => {
     expect(renderToString(<AgentChat agent="acme/billing-agent" variant="panel" />)).toContain("Billing agent");
   });
 });
+
+describe("AgentChat pre-send hook", () => {
+  it("forwards onBeforeSend to both the launcher and the conversation view", async () => {
+    const onBeforeSend = vi.fn(() => ({ action: "send" as const }));
+    render(<AgentChat agent="acme/billing-agent" onBeforeSend={onBeforeSend} />);
+    expect(newSessionViewerProps.at(-1)?.onBeforeSend).toBe(onBeforeSend);
+
+    startConversation("ses_before_send");
+    await screen.findByTestId("session-probe");
+    expect(sessionViewerProps.at(-1)?.onBeforeSend).toBe(onBeforeSend);
+  });
+});

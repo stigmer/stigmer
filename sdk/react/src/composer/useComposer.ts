@@ -11,8 +11,12 @@ import {
 
 /** Options for {@link useComposer}. */
 export interface UseComposerOptions {
-  /** Called with the trimmed message when the user submits. */
-  readonly onSubmit: (message: string) => void;
+  /**
+   * Called with the trimmed message when the user submits.
+   * Return `false` to keep the message in the textarea (for example, when a
+   * pre-send check blocks or defers the send).
+   */
+  readonly onSubmit: (message: string) => void | boolean;
   /** Prevents submission and disables the textarea. */
   readonly disabled?: boolean;
   /**
@@ -156,7 +160,7 @@ export function useComposer({
   const submit = useCallback(() => {
     const trimmed = message.trim();
     if (!trimmed || disabled) return;
-    onSubmit(trimmed);
+    if (onSubmit(trimmed) === false) return;
     clear();
   }, [message, disabled, onSubmit, clear]);
 

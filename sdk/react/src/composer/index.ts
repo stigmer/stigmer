@@ -1,3 +1,10 @@
+export type {
+  BeforeSendAttachment,
+  BeforeSendHandler,
+  BeforeSendMessage,
+  BeforeSendResult,
+} from "./before-send.js";
+
 export { useComposer } from "./useComposer.js";
 export type { UseComposerOptions, UseComposerReturn } from "./useComposer.js";
 
