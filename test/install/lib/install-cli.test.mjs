@@ -42,7 +42,11 @@ test("kill() ends the command's whole group, and done says the caller killed it"
     `setInterval(() => {}, 1000);`;
   const child = spawnCommand(node, ["-e", script], process.env, 60_000);
   try {
-    const grandchild = await until("the grandchild's pid", () => (existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : undefined));
+    const grandchild = await until("the grandchild's pid", () => {
+      if (!existsSync(pidFile)) return undefined;
+      const pid = Number(readFileSync(pidFile, "utf8").trim());
+      return Number.isInteger(pid) && pid > 0 ? pid : undefined;
+    });
     assert.equal(alive(grandchild), true);
     child.kill();
     const result = await child.done;
