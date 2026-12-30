@@ -172,6 +172,15 @@ import { normalizeTsRankScore, renderTsQueryExpression } from "./tsquery.js";
  */
 const TEXT_SEARCH_CONFIG = "english";
 
+/** What an upsert does to a row that is already there. */
+const UPSERT_RESOURCE_CONFLICT_SQL = `ON CONFLICT (kind, id) DO UPDATE SET
+    data = excluded.data,
+    updated_at = excluded.updated_at,
+    list_org = excluded.list_org,
+    list_created_at = excluded.list_created_at,
+    list_index_revision = excluded.list_index_revision,
+    list_indexed_at = excluded.list_indexed_at`;
+
 /**
  * The one upsert every resource write goes through: the row, its
  * `updated_at`, and the list index's facts stamped with the SAME `now()`
@@ -184,13 +193,16 @@ const UPSERT_RESOURCE_SQL = `
   INSERT INTO resources
     (kind, id, data, updated_at, list_org, list_created_at, list_index_revision, list_indexed_at)
   VALUES ($1, $2, $3, now(), $4, $5, $6, now())
-  ON CONFLICT (kind, id) DO UPDATE SET
-    data = excluded.data,
-    updated_at = excluded.updated_at,
-    list_org = excluded.list_org,
-    list_created_at = excluded.list_created_at,
-    list_index_revision = excluded.list_index_revision,
-    list_indexed_at = excluded.list_indexed_at`;
+  ${UPSERT_RESOURCE_CONFLICT_SQL}`;
+
+/** The same upsert for many rows of one kind, a column to an array (saveResources). */
+const UPSERT_RESOURCES_SQL = `
+  INSERT INTO resources
+    (kind, id, data, updated_at, list_org, list_created_at, list_index_revision, list_indexed_at)
+  SELECT $1, r.id, r.data, now(), r.list_org, r.list_created_at, r.list_index_revision, now()
+  FROM unnest($2::text[], $3::bytea[], $4::text[], $5::text[], $6::integer[])
+    AS r (id, data, list_org, list_created_at, list_index_revision)
+  ${UPSERT_RESOURCE_CONFLICT_SQL}`;
 
 /** insertResource's create-only write: the primary key (kind, id) decides, and a held id changes nothing. */
 const INSERT_NEW_RESOURCE_SQL = `
@@ -475,6 +487,60 @@ export class PostgresStore implements Store {
         facts.revision,
       ]);
       await replaceListKeys(client, kindName, id, facts);
+    });
+  }
+
+  /**
+   * saveResource for many rows of one kind, in one transaction of three
+   * statements however many rows there are, for a writer far from its
+   * database (the sample organization's seeder). The ids must differ.
+   */
+  async saveResources<Desc extends DescMessage>(
+    kind: ApiResourceKind,
+    schema: Desc,
+    rows: ReadonlyArray<{ readonly id: string; readonly msg: MessageShape<Desc> }>,
+  ): Promise<void> {
+    const kindName = apiResourceKindName(kind);
+    const entries = rows.map(({ id, msg }) => {
+      stampEtag(schema, msg);
+      return {
+        id,
+        data: Buffer.from(toBinary(schema, msg)),
+        facts: this.listIndexes.factsOf(kind, msg),
+      };
+    });
+    const keys = entries.flatMap(({ id, facts }) =>
+      (facts?.keys ?? []).map((entry) => ({
+        id,
+        ...entry,
+        createdAt: facts?.createdAt,
+      })),
+    );
+    await this.withTransaction(async (client) => {
+      await client.query(UPSERT_RESOURCES_SQL, [
+        kindName,
+        entries.map((e) => e.id),
+        entries.map((e) => e.data),
+        entries.map((e) => e.facts?.org ?? null),
+        entries.map((e) => e.facts?.createdAt ?? null),
+        entries.map((e) => e.facts?.revision ?? null),
+      ]);
+      await client.query(
+        `DELETE FROM resource_list_keys WHERE kind = $1 AND id = ANY($2::text[])`,
+        [kindName, entries.filter((e) => e.facts !== undefined).map((e) => e.id)],
+      );
+      await client.query(
+        `INSERT INTO resource_list_keys (kind, id, key, value, created_at)
+         SELECT $1, k.id, k.key, k.value, k.created_at
+         FROM unnest($2::text[], $3::text[], $4::text[], $5::text[]) AS k (id, key, value, created_at)`,
+        [
+          kindName,
+          keys.map((k) => k.id),
+          keys.map((k) => k.key),
+          keys.map((k) => k.value),
+          keys.map((k) => k.createdAt),
+        ],
+      );
     });
   }
 

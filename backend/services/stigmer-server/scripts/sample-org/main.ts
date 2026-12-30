@@ -42,7 +42,7 @@ import {
   type DatedLook,
 } from "./history.js";
 import { sampleClock } from "./clock.js";
-import { openSampleStore } from "./store.js";
+import { SampleStoreInterrupted, openSampleStore } from "./store.js";
 import { checkSample } from "./check.js";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 
@@ -236,7 +236,9 @@ async function main(argv: readonly string[]): Promise<number> {
 main(process.argv.slice(2)).then(
   (code) => process.exit(code),
   (error: unknown) => {
-    console.error(error);
+    console.error(
+      error instanceof SampleStoreInterrupted ? error.message : error,
+    );
     process.exit(1);
   },
 );
