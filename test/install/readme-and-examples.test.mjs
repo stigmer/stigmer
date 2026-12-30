@@ -44,8 +44,8 @@ const quickstart = docSteps(read("docs/getting-started/quickstart.mdx"));
 const quickstartCommands = quickstart.filter((step) => step.kind === "command").map((step) => step.line);
 const quickstartFiles = quickstart.filter((step) => step.kind === "file");
 
-/** The bash fences of the README's quick start, in order. */
-const readmeQuickStartFences = fencesOf(sectionOf(read("README.md"), "Quick start")).filter(
+/** The bash fences of the README's quick start, in order, before its folded "Other install methods". */
+const readmeQuickStartFences = fencesOf(sectionOf(read("README.md"), "Quick start").split("<details>")[0]).filter(
   ({ info }) => info.trim().split(/\s+/)[0] === "bash",
 );
 

@@ -30,7 +30,8 @@
  * installed, so each newcomer meets Homebrew's questions afresh.
  *
  * It installs into the machine's Homebrew, so it refuses to run outside
- * GitHub Actions unless given --this-mac-is-disposable. It never touches the
+ * GitHub Actions unless given --this-mac-is-disposable. The terminal is the
+ * install smokes' own pseudo-terminal, test/install/lib/pty-run.py. It never touches the
  * caller's home: the trust store and brew.env it reads live in a scratch
  * folder.
  *
@@ -42,8 +43,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { HOMEBREW_FORMULA, HOMEBREW_INSTALL, HOMEBREW_UPGRADE } from "../../scripts/homebrew-lines.mjs";
 
@@ -72,56 +74,23 @@ function runLine(line, env) {
   return run("/bin/zsh", ["-c", line], env);
 }
 
-/**
- * The pseudo-terminal a person's Terminal would be: a small Python driver
- * (python3 ships with macOS's command line tools) that runs the command on a
- * pty, copies what it prints, and answers `y` to each `[y/n]` question once
- * the terminal is in the raw mode Homebrew's one-key read uses (a key sent
- * earlier would be flushed). Node's own pipes are sockets, which macOS
- * `script` refuses.
- */
-const PTY_DRIVER = `
-import os, pty, sys, termios, time
-pid, fd = pty.fork()
-if pid == 0:
-    os.execvp(sys.argv[1], sys.argv[1:])
-def wait_raw(limit=10.0):
-    end = time.time() + limit
-    while time.time() < end:
-        if not termios.tcgetattr(fd)[3] & termios.ICANON:
-            return
-        time.sleep(0.05)
-seen = b""
-answered = 0
-while True:
-    try:
-        data = os.read(fd, 4096)
-    except OSError:
-        break
-    if not data:
-        break
-    sys.stdout.buffer.write(data)
-    sys.stdout.buffer.flush()
-    seen += data
-    while seen.count(b"[y/n]") > answered:
-        answered += 1
-        wait_raw()
-        os.write(fd, b"y")
-_, status = os.waitpid(pid, 0)
-sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
-`;
+/** The install smokes' pseudo-terminal: it types each answer when its text shows. */
+const PTY_RUN = join(dirname(fileURLToPath(import.meta.url)), "lib", "pty-run.py");
+
+/** Homebrew's question before it records trust, and before an install whose plan brings dependencies. */
+const TRUST_QUESTION = "proceed with the trust change? [y/n]";
+const INSTALL_QUESTION = "proceed with the installation? [y/n]";
 
 /**
- * Runs one printed line in zsh at a terminal, answering `y` to each question.
- * Returns the status, the transcript and the questions asked.
+ * Runs one printed line in zsh at a terminal, answering `y` to each of
+ * `questions` in order, as a person would. pty-run.py exits 125 when a
+ * question never shows. Returns the status, the screen and the questions asked.
  */
-function runLineAtTerminal(line, env) {
-  const result = run("python3", ["-c", PTY_DRIVER, "/bin/zsh", "-c", line], env);
-  const questions = result.output
-    .split("\n")
-    .filter((text) => text.includes("[y/n]"))
-    .map((text) => text.replace(/\u001b\[[0-9;]*m/g, "").trim());
-  return { ...result, questions };
+function runLineAtTerminal(line, env, questions) {
+  const answers = questions.flatMap((question) => ["--answer", `${question}=y`]);
+  const result = run("python3", [PTY_RUN, "--timeout", String(CASE_TIMEOUT_MS / 1000), ...answers, "--", "/bin/zsh", "-c", line], env);
+  const asked = result.output.split("\n").filter((text) => text.includes("[y/n]")).map((text) => text.trim());
+  return { ...result, asked };
 }
 
 function trustedOfOurs(env) {
@@ -188,20 +157,17 @@ const CASES = [
   {
     name: "b. a newcomer at a terminal runs the install lines, answering y",
     async run(env, baseline) {
-      const asked = [];
+      // The pages say Homebrew asks before it trusts the formula, and before
+      // it installs Node.js with it when the Mac has none from Homebrew.
+      const questions = baseline.has("node") ? [TRUST_QUESTION] : [TRUST_QUESTION, INSTALL_QUESTION];
       for (const line of HOMEBREW_INSTALL) {
         console.log(`   $ ${line}   (at a terminal)`);
-        const result = runLineAtTerminal(line, env);
-        for (const question of result.questions) console.log(`   asked: ${question} -> y`);
-        if (result.questions.length === 0) console.log("   asked nothing");
+        const result = runLineAtTerminal(line, env, questions);
+        for (const question of result.asked) console.log(`   asked: ${question} -> y`);
+        if (result.status === 125) {
+          throw new CaseFailure(`Homebrew never asked what the pages say it asks (${questions.join("; ")}):\n${result.output.trim()}`);
+        }
         expectNoRefusal(line, result);
-        asked.push(...result.questions);
-      }
-      if (!asked.some((question) => question.includes("trust change"))) {
-        throw new CaseFailure("Homebrew never asked before trusting the formula, which the pages say it does");
-      }
-      if (!baseline.has("node") && !asked.some((question) => question.includes("installation"))) {
-        throw new CaseFailure("Homebrew never asked before installing Node.js with the formula, which the pages say it does");
       }
     },
   },

@@ -256,6 +256,8 @@ export const LANES = {
       // modules it loads (the fake model and its wire); the rest of
       // test/support is the contract and e2e suites' machinery.
       "test/install/lib/**",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       // The hidden-setup split doc-steps.mjs writes a page's files through.
       "site/src/lib/snippet-setup.mjs",
       "test/support/src/fake-llm-upstream.ts",
@@ -328,6 +330,8 @@ export const LANES = {
       // its runner-traces probe reads); the rest of test/support is the
       // contract and e2e suites' machinery.
       "test/install/lib/**",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       // The hidden-setup split doc-steps.mjs writes a page's files through.
       "site/src/lib/snippet-setup.mjs",
       "test/support/src/fake-llm-upstream.ts",
@@ -498,6 +502,8 @@ export const LANES = {
       "brand/**",
       "blog/**",
       "test/install/lib/doc-steps.mjs",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       "test/visual/src/shown.ts",
       "test/visual/src/docs-examples.ts",
       "test/visual/tests/__shown__/**",
@@ -569,6 +575,8 @@ export const LANES = {
       "docs/getting-started/make-the-chat-your-own.mdx",
       "docs/getting-started/quickstart.mdx",
       "test/install/lib/doc-steps.mjs",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       "site/src/lib/snippet-setup.mjs",
       // The console-login stack shape runs the shared OIDC issuer
       // (test/support's local-oidc-issuer-main) as a process.
@@ -614,6 +622,8 @@ export const LANES = {
       "test/e2e/**",
       "docs/getting-started/**",
       "test/install/lib/doc-steps.mjs",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       "site/src/lib/snippet-setup.mjs",
       "client-apps/cli/**",
       "coding-agents/**",
@@ -749,6 +759,7 @@ export const LANES = {
     paths: [
       "scripts/homebrew-lines.mjs",
       "test/install/smoke-homebrew.mjs",
+      "test/install/lib/pty-run.py",
       ".github/workflows/ci.homebrew-install.yaml",
     ],
   },
@@ -870,6 +881,8 @@ export const LANES = {
       // modules it loads (the fake model and its wire); the rest of
       // test/support is the contract and e2e suites' machinery.
       "test/install/lib/**",
+      // doc-steps.mjs builds its Homebrew harness lines from it.
+      "scripts/homebrew-lines.mjs",
       // The hidden-setup split doc-steps.mjs writes a page's files through.
       "site/src/lib/snippet-setup.mjs",
       "test/support/src/fake-llm-upstream.ts",
