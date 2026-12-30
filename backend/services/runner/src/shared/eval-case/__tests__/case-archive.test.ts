@@ -1,9 +1,11 @@
 /**
  * Pins how a try reads its case from its source's archive
  * (`case-archive.ts`): the archive at the eval's digest is fetched, verified
- * and indexed by cleaned path; a plugin that cannot be read, moved past the
- * eval's version, records no archive, cannot be fetched, holds no bytes or
- * serves bytes of another digest is refused with a sentence naming why. An
+ * and indexed by cleaned path; a plugin is asked for at the eval's digest, so
+ * a version the plugin has moved past still serves its own case; one that
+ * cannot be read, is answered at another version, records no archive, cannot
+ * be fetched, holds no bytes or serves bytes of another digest is refused
+ * with a sentence naming why. An
  * Eval's archive is read through the run's own door, under the run's
  * scoped credential acquired once, never via a plugin (stigmer#2364): its
  * link, or its inline read when the link says the server has no transfer
@@ -19,6 +21,8 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { EvalCaseContextSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/eval_case_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { buildZip } from "@stigmer/zip-structure/testing";
 import { describe, expect, it } from "vitest";
 import type { StigmerClient } from "../../../client/stigmer-client.js";
@@ -42,12 +46,12 @@ const pluginRecord = (status: { digest?: string; artifactStorageKey?: string }):
 
 /** A client whose transfer lane serves `bytes`, or whose mint fails with `fetchError`. */
 function clientServing(fields: {
-  plugin?: () => Promise<Plugin>;
+  plugin?: (ref: ApiResourceReference) => Promise<Plugin>;
   bytes?: Uint8Array;
   fetchError?: Error;
 }): StigmerClient {
   return {
-    getPlugin: fields.plugin ?? (() => Promise.resolve(pluginRecord({}))),
+    getPluginByReference: fields.plugin ?? (() => Promise.resolve(pluginRecord({}))),
     getPluginArtifactDownloadUrl: () =>
       fields.fetchError !== undefined ? Promise.reject(fields.fetchError) : Promise.resolve(mintedDownload(fields.bytes ?? ARCHIVE)),
   } as unknown as StigmerClient;
@@ -60,10 +64,30 @@ describe("fetchCaseArchive", () => {
     expect(archive.under("evals/fix/resources").map(([path]) => path)).toEqual(["a.md", "b.md"]);
   });
 
+  it("reads the eval's version of a plugin that has moved past it", async () => {
+    const pushed = buildZip([{ name: "evals/fix/case.yaml", content: "name: newer\n" }]);
+    const asked: ApiResourceReference[] = [];
+    const client = {
+      // The server's ladder: the version named, else the current one.
+      getPluginByReference: (ref: ApiResourceReference) => {
+        asked.push(ref);
+        return Promise.resolve(
+          ref.version === DIGEST
+            ? pluginRecord({})
+            : pluginRecord({ digest: createHash("sha256").update(pushed).digest("hex"), artifactStorageKey: "plugins/new.zip" }),
+        );
+      },
+      getPluginArtifactDownloadUrl: (key: string) => Promise.resolve(mintedDownload(key === "plugins/abc.zip" ? ARCHIVE : pushed)),
+    } as unknown as StigmerClient;
+    const archive = await fetchCaseArchive(client, context(), RUN_ID);
+    expect(archive.text("evals/fix/case.yaml")).toBe("name: fix\n");
+    expect(asked.map(({ kind, id, version }) => [kind, id, version])).toEqual([[ApiResourceKind.plugin, "plg_1", DIGEST]]);
+  });
+
   it.each([
     ["the plugin cannot be read", { plugin: () => Promise.reject(new Error("not found")) }, context(), "the plugin could not be read (not found)"],
     ["the read fails with a non-error", { plugin: () => Promise.reject("gone") }, context(), "the plugin could not be read (gone)"],
-    ["the plugin moved past the eval", {}, context("b".repeat(64)), "the plugin has moved past the eval's version"],
+    ["the server answers another version", {}, context("b".repeat(64)), "the server answered another version of the plugin than the eval's"],
     ["the plugin records no archive", { plugin: () => Promise.resolve(pluginRecord({ artifactStorageKey: "" })) }, context(), "the plugin records no archive"],
     ["the fetch fails", { fetchError: new Error("connection reset") }, context(), "the archive could not be fetched (connection reset)"],
     ["the server holds no bytes", { bytes: new Uint8Array() }, context(), "the server holds no archive for the plugin"],
@@ -76,7 +100,7 @@ describe("fetchCaseArchive", () => {
 
   it("refuses a plugin whose status carries no digest", async () => {
     const client = clientServing({ plugin: () => Promise.resolve(create(PluginSchema, {})) });
-    await expect(fetchCaseArchive(client, context(), RUN_ID)).rejects.toThrow("the plugin has moved past the eval's version");
+    await expect(fetchCaseArchive(client, context(), RUN_ID)).rejects.toThrow("the server answered another version of the plugin than the eval's");
   });
 });
 
@@ -86,7 +110,7 @@ const evalContext = (digest = DIGEST) => create(EvalCaseContextSchema, { evalId:
 /**
  * A client serving an Eval's reads through the run's door, recording each
  * ask of its link and of its inline read and each credential acquired;
- * `getPlugin` is never asked. The link answers as `door` says, by default
+ * `getPluginByReference` is never asked. The link answers as `door` says, by default
  * as a server with no transfer lane.
  */
 function evalClient(fields: {
@@ -97,7 +121,7 @@ function evalClient(fields: {
   acquired?: string[];
 }): StigmerClient {
   return {
-    getPlugin: () => Promise.reject(new Error("an Eval's case reads no plugin")),
+    getPluginByReference: () => Promise.reject(new Error("an Eval's case reads no plugin")),
     acquireScopedRunnerToken: ({ agentExecutionId }: { agentExecutionId: string }) => {
       fields.acquired?.push(agentExecutionId);
       return Promise.resolve(agentExecutionId === RUN_ID ? SCOPED : undefined);

@@ -1306,7 +1306,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "The plugin version (archive digest) every try runs: the version the\n agent's reference names, or the one installed when the eval run was\n created.",
+          "description": "The plugin version (archive digest) every try runs: the version the\n agent's reference or spec.plugin_digest names, or the one installed\n when the eval run was created.",
           "required": false
         },
         {

@@ -21,11 +21,7 @@
  *     key for the target's model reads admission's FAILED_PRECONDITION
  *     copy on each try); a session left by a refused run is deleted. A
  *     caller the seam refuses is "cannot-act", with the refusal's own
- *     not-graded reason when it names one. On an eval run of a plugin, a
- *     try whose plugin has moved past the stamped digest is not started:
- *     the eval run evaluates the plugin as installed when it was created,
- *     so it would grade a newer plugin against its suite
- *     (PLUGIN_UPDATED_REASON). Every other try runs the agent at its
+ *     not-graded reason when it names one. Every try runs the agent at its
  *     stamped version (none on an eval run of a plugin) with every plugin
  *     listed at its stamped digest, the same session in both arms, the
  *     without arm's run leaving out the compared plugin (context.ts
@@ -84,13 +80,11 @@ import { Context } from "@temporalio/activity";
 
 import { parseTryStop } from "@stigmer/eval-runtime";
 import type { EvalGrader } from "@stigmer/plugin-package";
-import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 import type { Logger } from "../../boot/logger.js";
 import { gradeChecks } from "../../domain/eval-run/graders/grade.js";
@@ -161,7 +155,6 @@ import {
   caseServersOf,
   cellOf,
   indicatorsLeaveScore,
-  loadOrUndefined,
   loadRun,
   otherServersOf,
   pluginNameOf,
@@ -175,7 +168,6 @@ import {
   DELETE_VOTE_ACTIVITY_NAME,
   GRADE_TRY_ACTIVITY_NAME,
   EVAL_RUN_BUSY_FAILURE_TYPE,
-  PLUGIN_UPDATED_REASON,
   POLL_RUN_ACTIVITY_NAME,
   READ_VOTE_ACTIVITY_NAME,
   RECORD_SCORE_ACTIVITY_NAME,
@@ -334,13 +326,6 @@ export function createCaseActivities(deps: CaseActivityDeps): CaseActivities {
           kind: "refused",
           failure: "not-started",
           reason: TRY_UNPLANNED_REASON,
-        };
-      }
-      if (context.agent === undefined && source.kind === "plugin" && (await pluginMoved(deps.store, source.plugin, source.digest))) {
-        return {
-          kind: "refused",
-          failure: "not-started",
-          reason: PLUGIN_UPDATED_REASON,
         };
       }
       const attachment = attachmentOf(context, input.arm);
@@ -869,12 +854,6 @@ const EXTRA_TRY_RUN_REASON = "a second run of the same try";
  * runs are read through the run list index's `eval_run` key, so only
  * they are decoded, never every run of the platform.
  */
-/** Whether a plugin's head has moved past the digest the eval run stamped for it; a plugin gone has moved. */
-async function pluginMoved(store: Store, plugin: Plugin, digest: string): Promise<boolean> {
-  const head = await loadOrUndefined(store, ApiResourceKind.plugin, plugin.metadata?.id ?? "", PluginSchema);
-  return (head?.status?.digest ?? "") !== digest;
-}
-
 /** A plugin's skills' names by their path in the plugin. */
 function skillNamesOf(plugin: Plugin): ReadonlyMap<string, string> {
   return new Map((plugin.status?.skills ?? []).map((skill) => [skill.path, skill.name]));

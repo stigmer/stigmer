@@ -10,7 +10,8 @@
  *     retry with no earlier run; a run under the try's name adopted on a
  *     first attempt too, and before the caller is minted, so a refused
  *     mint adopts it all the same; the attempt read from the activity
- *     context; a plugin moved past the eval's version (no try starts); a
+ *     context; a plugin pushed during the eval run (the remaining tries
+ *     start, on the recorded version and its cases); a
  *     create that fails outside the RPC contract, an RPC code
  *     no refusal covers, an empty and an over-long refusal; a refused run
  *     whose session has no id;
@@ -54,7 +55,7 @@
  * The suite here is one case with the two AI-graded types: a `baseline`
  * check over a reference transcript and an `llm` check over one file.
  */
-import { create } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import type { JsonObject, MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -115,7 +116,6 @@ import {
   DELETE_VOTE_ACTIVITY_NAME,
   GRADE_TRY_ACTIVITY_NAME,
   EVAL_RUN_BUSY_FAILURE_TYPE,
-  PLUGIN_UPDATED_REASON,
   READ_VOTE_ACTIVITY_NAME,
   RECORD_SCORE_ACTIVITY_NAME,
   START_TRY_ACTIVITY_NAME,
@@ -408,25 +408,58 @@ describe("start-try beside its main path", () => {
     expect(record.sessions).toEqual([]);
   });
 
-  it("starts no try once the plugin has moved past the eval's version", async () => {
+  it("starts the remaining tries after the plugin is pushed during the eval run, on the recorded version and its cases", async () => {
     await seeded();
+    const pushed = "b".repeat(64);
+    const suiteAt = (digest: string) =>
+      suiteFiles({
+        "evals/versioned/case.yaml": [
+          'schema_version: "1.1"',
+          "name: versioned",
+          // A scaffold gives the try a case context, which names the archive its runner reads.
+          "context: { scaffold_script: setup.sh }",
+          `execution: { prompt: "The ${digest === DIGEST ? "recorded" : "pushed"} version's case." }`,
+          "graders: [{ name: done, type: regex, pattern: done }]",
+        ].join("\n"),
+        "evals/versioned/setup.sh": "#!/bin/sh\n",
+      });
+    // Every activity loads the eval run afresh, as after a worker restart.
     const { cases, record } = build({
-      wrap: (real) => async (evalId) => {
-        const context = await real(evalId);
-        // The plugin's head moves after the eval run planned its tries.
-        const head = await temp.store.getResource(ApiResourceKind.plugin, PLUGIN_ID, PluginSchema);
-        head.status!.digest = "b".repeat(64);
-        await temp.store.saveResource(ApiResourceKind.plugin, PLUGIN_ID, PluginSchema, head);
-        return context;
-      },
+      wrap: () => (evalId) =>
+        newEvalContextLoader({
+          store: temp.store,
+          suites: { readArchive: async ({ digest }) => suiteAt(digest) },
+          catalog,
+        })(evalId),
     });
-    expect(await cases[START_TRY_ACTIVITY_NAME](CELL)).toEqual({
-      kind: "refused",
-      failure: "not-started",
-      reason: PLUGIN_UPDATED_REASON,
-    });
-    expect(record.sessions).toEqual([]);
-    expect(record.runs).toEqual([]);
+    expect((await cases[START_TRY_ACTIVITY_NAME](CELL)).kind).toBe("started");
+
+    // The push: the head archived under its digest, then replaced.
+    const head = await temp.store.getResource(ApiResourceKind.plugin, PLUGIN_ID, PluginSchema);
+    await temp.store.saveAudit(ApiResourceKind.plugin, PLUGIN_ID, PluginSchema, head, DIGEST, "1.0.0");
+    head.status!.digest = pushed;
+    await temp.store.saveResource(ApiResourceKind.plugin, PLUGIN_ID, PluginSchema, head);
+
+    expect((await cases[START_TRY_ACTIVITY_NAME]({ ...CELL, tryIndex: 1 })).kind).toBe("started");
+    expect((await cases[START_TRY_ACTIVITY_NAME]({ ...CELL, arm: "without" })).kind).toBe("started");
+    expect(record.sessions.map(({ session }) => session.spec?.plugins.map((ref) => [ref.id, ref.version]))).toEqual(
+      Array.from({ length: 3 }, () => [[PLUGIN_ID, DIGEST]]),
+    );
+    expect(record.runs.map(({ run }) => [run.spec?.evalCase?.pluginDigest, run.spec?.message.trim()])).toEqual(
+      Array.from({ length: 3 }, () => [DIGEST, "The recorded version's case."]),
+    );
+    const recorded = await temp.store.getResource(ApiResourceKind.eval_run, EVAL_ID, EvalRunRowSchema);
+    expect([recorded.spec?.pluginDigest, recorded.status?.plugins[0]?.pluginDigest]).toEqual([DIGEST, DIGEST]);
+
+    // An eval run of the pushed version, after it, runs that version's case.
+    const next = clone(EvalRunRowSchema, recorded);
+    next.metadata!.id = "evr_next";
+    next.spec!.pluginDigest = pushed;
+    next.status!.plugins[0]!.pluginDigest = pushed;
+    await temp.store.saveResource(ApiResourceKind.eval_run, "evr_next", EvalRunRowSchema, next);
+    expect((await cases[START_TRY_ACTIVITY_NAME]({ ...CELL, evalId: "evr_next" })).kind).toBe("started");
+    const last = record.runs.at(-1)?.run.spec;
+    expect([last?.evalCase?.pluginDigest, last?.message.trim()]).toEqual([pushed, "The pushed version's case."]);
   });
 
   it("adopts a run under the try's name on a first attempt too, creating no second one", async () => {

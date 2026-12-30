@@ -45,9 +45,9 @@ import {
   evalRunActiveDeleteMessage,
   evalRunActiveOnSubjectDeleteMessage,
   evalRunNoCasesMessage,
-  evalRunNotCurrentVersionMessage,
   evalRunOrgMismatchMessage,
   evalRunOtherPluginToolMessage,
+  evalRunPluginVersionNotFoundMessage,
   evalRunTooLargeMessage,
   evalRunUnknownServerToolMessage,
   evalRunUnloadedCaseSourceMessage,
@@ -404,9 +404,7 @@ describe("the copy the suites assert", () => {
     expect(EVAL_RUN_COMPARED_DENIED_MESSAGE).toBe("unauthorized to compare a plugin you cannot view");
     expect(evalRunOrgMismatchMessage("plugin", "acme")).toBe("metadata.org must be the plugin's organization (acme)");
     expect(evalRunOrgMismatchMessage("agent", "acme")).toBe("metadata.org must be the agent's organization (acme)");
-    expect(evalRunNotCurrentVersionMessage("abc")).toBe(
-      "an eval run evaluates the plugin's current version (abc); evaluating an earlier version is not supported yet",
-    );
+    expect(evalRunPluginVersionNotFoundMessage("abc")).toBe("plugin version not found: abc");
     expect(evalRunNoCasesMessage("evals")).toBe(
       "this plugin version has no eval cases: add a case directory under evals/ holding a prompt.md or a case.yaml",
     );

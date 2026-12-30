@@ -25,14 +25,18 @@
  * refusal among them, fails the try naming the Eval: falling back past it
  * would hide the gate's answer.
  *
- * A plugin that moved past the eval's version is refused: the case workflow
- * starts no try then, so meeting it here means a push landed between the
- * workflow's check and the turn, and the try must not run another version's
- * case. An Eval never moves: every version stays readable by its digest.
+ * Neither source moves: every version of a plugin or an Eval stays readable
+ * by its digest, so a push during the eval run, or an eval run of an earlier
+ * version, reads the stamped version's case. The plugin is asked for at that
+ * digest, as a mount asks for a pinned one (`blueprint-resolver.ts`), under
+ * the same `can_view`; an answer at any other digest is refused.
  */
 
+import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import type { EvalCaseContext } from "@stigmer/apis/ai/stigmer/agentic/run/v1/eval_case_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import type { StigmerClient } from "../../client/stigmer-client.js";
 import { downloadArchive } from "../archive-mount.js";
 import { cleanEntryPath } from "../plugin-mount.js";
@@ -102,12 +106,17 @@ function runScopedToken(client: StigmerClient, executionId: string): () => Promi
 
 /** A plugin's archive at the eval's digest, by its storage key, as a mount reads it. */
 async function fetchPluginArchive(client: StigmerClient, context: EvalCaseContext): Promise<CaseArchive> {
-  const plugin = await client.getPlugin(context.pluginId).catch((err: unknown) => {
+  const ref = create(ApiResourceReferenceSchema, {
+    kind: ApiResourceKind.plugin,
+    id: context.pluginId,
+    version: context.pluginDigest,
+  });
+  const plugin = await client.getPluginByReference(ref).catch((err: unknown) => {
     throw new CaseArchiveError(`the plugin could not be read (${err instanceof Error ? err.message : String(err)})`, { cause: err });
   });
   const digest = plugin.status?.digest ?? "";
   if (digest !== context.pluginDigest) {
-    throw new CaseArchiveError("the plugin has moved past the eval's version");
+    throw new CaseArchiveError("the server answered another version of the plugin than the eval's");
   }
   const storageKey = plugin.status?.artifactStorageKey ?? "";
   if (storageKey === "") throw new CaseArchiveError("the plugin records no archive");

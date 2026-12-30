@@ -150,8 +150,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The plugin version (archive digest) every try runs: the version the
-   * agent's reference names, or the one installed when the eval run was
-   * created.
+   * agent's reference or spec.plugin_digest names, or the one installed
+   * when the eval run was created.
    * </pre>
    *
    * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -173,8 +173,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The plugin version (archive digest) every try runs: the version the
-   * agent's reference names, or the one installed when the eval run was
-   * created.
+   * agent's reference or spec.plugin_digest names, or the one installed
+   * when the eval run was created.
    * </pre>
    *
    * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -1084,8 +1084,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The plugin version (archive digest) every try runs: the version the
-     * agent's reference names, or the one installed when the eval run was
-     * created.
+     * agent's reference or spec.plugin_digest names, or the one installed
+     * when the eval run was created.
      * </pre>
      *
      * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -1106,8 +1106,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The plugin version (archive digest) every try runs: the version the
-     * agent's reference names, or the one installed when the eval run was
-     * created.
+     * agent's reference or spec.plugin_digest names, or the one installed
+     * when the eval run was created.
      * </pre>
      *
      * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -1129,8 +1129,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The plugin version (archive digest) every try runs: the version the
-     * agent's reference names, or the one installed when the eval run was
-     * created.
+     * agent's reference or spec.plugin_digest names, or the one installed
+     * when the eval run was created.
      * </pre>
      *
      * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -1148,8 +1148,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The plugin version (archive digest) every try runs: the version the
-     * agent's reference names, or the one installed when the eval run was
-     * created.
+     * agent's reference or spec.plugin_digest names, or the one installed
+     * when the eval run was created.
      * </pre>
      *
      * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>
@@ -1164,8 +1164,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The plugin version (archive digest) every try runs: the version the
-     * agent's reference names, or the one installed when the eval run was
-     * created.
+     * agent's reference or spec.plugin_digest names, or the one installed
+     * when the eval run was created.
      * </pre>
      *
      * <code>string plugin_digest = 3 [json_name = "pluginDigest"];</code>

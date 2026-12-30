@@ -35,8 +35,8 @@ service EvalRunCommandController {
   //    it and stamped; a compared plugin the agent does not attach needs
   //    can_view and is stamped at its current version; each case source
   //    must be an attached plugin or the compared one. On a plugin:
-  //    spec.plugin_digest, when set, must be its current version, and
-  //    empty is stamped with it.
+  //    spec.plugin_digest, an archive digest or tag (empty: the current
+  //    version), is resolved and stamped as the version's digest.
   // 4. Each vault must be usable by the caller (the routine's rule), and
   //    none may be a My vault: every viewer of the subject reads the
   //    tries.
@@ -58,8 +58,7 @@ service EvalRunCommandController {
   // - FAILED_PRECONDITION: the organization is not the subject's; there
   //   are no cases to run (an agent attaching no plugin with none
   //   compared, a plugin version with no evals/ cases, no case matching
-  //   case_glob and case_tags); spec.plugin_digest names anything but the
-  //   plugin's current version; the cases are more than an eval run may
+  //   case_glob and case_tags); the cases are more than an eval run may
   //   run; a named vault is a My vault
   // - PERMISSION_DENIED: the caller may not edit the subject, may not view
   //   a compared plugin the agent does not attach, or may not use a named
