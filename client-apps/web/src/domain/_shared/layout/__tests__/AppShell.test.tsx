@@ -4,13 +4,16 @@
  * resolved, without a page load. A run that resolves to no session says the
  * run was not found; a failed read offers a retry instead. Off the run zone, the page's own content renders.
  * A public route (a Connect link's page, the sign-in callback a popup returns
- * to) renders with no sidebar, which would read a session it does not have,
+ * to) renders with no top bar, which would read a session it does not have,
  * and with no Desktop banner, which reads the organization's journey and would
  * seed its first-seen key before the person ever signed in (stigmer#3194).
  * A new session, a session and every `/conversations…` address draw the
  * Conversations area, which the shell hands its one read of your sessions.
- * The kit's run view, the sidebars, the banner and the area are stubbed;
- * their wiring is pinned in their own suites.
+ * The Library draws its sections' tab row under the bar, and no other area
+ * does. Conversations and Settings own their scroll (each keeps a column
+ * beside its page); every other page scrolls in the shell's region.
+ * The kit's run view and tab row, the top bar, the banner and the area are
+ * stubbed; their wiring is pinned in their own suites.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -50,10 +53,17 @@ vi.mock("@stigmer/react-sdk", async () => {
 
 // The run view is the kit's (its states pinned in @stigmer/react-sdk); this
 // stand-in resolves the run the way it does, so the test holds what the
-// shell hands it and where the resolved session goes.
+// shell hands it and where the resolved session goes. The areas' model is
+// the kit's own.
 vi.mock("@stigmer/react-sdk/console", async () => {
   const { useEffect } = await import("react");
+  const kit = await vi.importActual<typeof import("@stigmer/react-sdk/console")>("@stigmer/react-sdk/console");
   return {
+    CONSOLE_AREAS: kit.CONSOLE_AREAS,
+    activeConsoleArea: kit.activeConsoleArea,
+    ConsoleAreaTabs: ({ ariaLabel, tabs }: { ariaLabel: string; tabs: readonly { label: string }[] }) => (
+      <nav aria-label={ariaLabel}>{tabs.map((tab) => tab.label).join(" ")}</nav>
+    ),
     RunResolveView: ({ runId, onResolved }: { runId: string; onResolved: (sessionId: string) => void }) => {
       shell.resolving.push(runId);
       const sessionId = shell.sessionFor.get(runId) ?? null;
@@ -80,17 +90,12 @@ vi.mock("@/domain/conversations/ConversationsArea", () => ({
 vi.mock("../workspace-activity", () => ({
   WorkspaceActivityProvider: ({ children }: { children: ReactNode }) => <div data-testid="activity">{children}</div>,
 }));
-vi.mock("../Sidebar", () => ({ Sidebar: () => <nav>sidebar</nav> }));
-vi.mock("../ManagementSidebar", () => ({ ManagementSidebar: () => null }));
+vi.mock("../TopBar", () => ({ TopBar: () => <header>top bar</header> }));
 vi.mock("../DesktopAppBanner", () => ({
   ShellDesktopBanner: () => {
     shell.bannerMounts += 1;
     return null;
   },
-}));
-vi.mock("../use-layout-state", () => ({
-  LG_BREAKPOINT: 1024,
-  useSidebarOpen: () => ({ isOpen: true, open: () => undefined, close: () => undefined }),
 }));
 
 import { AppShell } from "../AppShell";
@@ -159,18 +164,18 @@ describe("web AppShell — the run zone", () => {
 
 describe("web AppShell — the public routes", () => {
   it.each(["/connect/a-link-secret", "/auth/oauth/callback", "/invite/abc", "/login", "/chat/a-share"])(
-    "renders %s with no sidebar and no Desktop banner",
+    "renders %s with no top bar and no Desktop banner",
     (path) => {
       renderShell(path);
       expect(screen.getByText("page content")).toBeTruthy();
-      expect(screen.queryByText("sidebar")).toBeNull();
+      expect(screen.queryByText("top bar")).toBeNull();
       expect(shell.bannerMounts).toBe(0);
     },
   );
 
-  it("renders the sidebar and mounts the Desktop banner on a signed-in route", () => {
+  it("renders the top bar and mounts the Desktop banner on a signed-in route", () => {
     renderShell("/dashboard");
-    expect(screen.getByText("sidebar")).toBeTruthy();
+    expect(screen.getByText("top bar")).toBeTruthy();
     expect(shell.bannerMounts).toBeGreaterThan(0);
   });
 });
@@ -185,15 +190,43 @@ describe("web AppShell — Conversations", () => {
     },
   );
 
-  it("draws the sidebar and the area inside the shell's one read of your sessions", () => {
+  it("draws the top bar and the area inside the shell's one read of your sessions", () => {
     renderShell("/conversations");
     const activity = screen.getByTestId("activity");
-    expect(activity.contains(screen.getByText("sidebar"))).toBe(true);
+    expect(activity.contains(screen.getByText("top bar"))).toBe(true);
     expect(activity.contains(screen.getByText("conversations area"))).toBe(true);
   });
 
   it("leaves a run's address to the run zone", () => {
     renderShell("/runs/run_missing");
     expect(screen.queryByText("conversations area")).toBeNull();
+  });
+});
+
+describe("web AppShell — the area's tab row", () => {
+  it.each(["/library", "/library/agents", "/library/plugins/acme/netsuite"])("draws the Library's sections under the bar at %s", (path) => {
+    renderShell(path);
+    expect(screen.getByRole("navigation", { name: "Library sections" }).textContent).toBe(
+      "Agents Skills Plugins Routines Environments Files",
+    );
+  });
+
+  it.each(["/dashboard", "/models", "/settings/members", "/conversations"])("draws no tab row at %s", (path) => {
+    renderShell(path);
+    expect(screen.queryByRole("navigation", { name: /sections$/ })).toBeNull();
+  });
+});
+
+describe("web AppShell — who scrolls", () => {
+  const region = () => screen.getByRole("main").firstElementChild as HTMLElement;
+
+  it.each(["/settings", "/settings/members", "/conversations", "/sessions/ses_1"])("lets %s own its scroll", (path) => {
+    renderShell(path);
+    expect(region().className).toContain("overflow-hidden");
+  });
+
+  it.each(["/dashboard", "/library/agents", "/models", "/runs/run_missing"])("scrolls %s in the shell's region", (path) => {
+    renderShell(path);
+    expect(region().className).toContain("overflow-y-auto");
   });
 });

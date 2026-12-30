@@ -10,6 +10,7 @@ import { useAuth } from "@/auth";
 import { triggerDesktopDownload } from "@/lib/desktop-download";
 import { DropdownMenuItem } from "@/domain/_shared/ui/dropdown-menu";
 
+/** The person's account at the top bar's right end: their initial, opening their menu. */
 export function UserMenu() {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -21,6 +22,7 @@ export function UserMenu() {
 
   return (
     <SdkUserMenu
+      variant="avatar"
       user={user ? { name: user.name, email: user.email } : null}
       colorMode={(theme ?? "system") as ColorMode}
       onColorModeChange={setTheme}

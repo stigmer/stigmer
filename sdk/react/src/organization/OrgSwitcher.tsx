@@ -148,13 +148,19 @@ export function OrgSwitcher({ onOrgChanged, variant = "sidebar", className }: Or
               className,
             )}
           >
-            <Building2 className="stg:text-muted-foreground stg:size-3.5 stg:shrink-0 stg:max-sm:hidden" aria-hidden="true" />
+            <Building2
+              // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+              className="stg:text-muted-foreground stg:size-3.5 stg:shrink-0 stg:max-sm:hidden" aria-hidden="true" />
             {hasOrgs ? (
               <TruncatedText text={activeOrg.metadata?.name || activeOrg.metadata?.slug || ""} side="bottom" />
             ) : (
-              <span className="stg:text-muted-foreground stg:truncate">No organizations</span>
+              <span
+                // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+                className="stg:text-muted-foreground stg:truncate">No organizations</span>
             )}
-            <ChevronsUpDown className="stg:text-muted-foreground stg:size-3 stg:shrink-0" aria-hidden="true" />
+            <ChevronsUpDown
+              // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+              className="stg:text-muted-foreground stg:size-3 stg:shrink-0" aria-hidden="true" />
           </MenuTrigger>
         ) : (
           <MenuTrigger

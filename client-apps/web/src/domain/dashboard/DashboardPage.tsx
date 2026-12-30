@@ -35,7 +35,7 @@ export function DashboardPage() {
     <PageFrame width="wide">
       <PageHeader
         className="mb-8"
-        title="Dashboard"
+        title="Home"
         description="What your organization's agents did this week, in conversations you can see."
       />
 

@@ -202,17 +202,4 @@ describe("zone derivation", () => {
     expect(result.current.session.activeSessionId).toBe("s_2");
     expect(result.current.execution.isExecutionZone).toBe(false);
   });
-
-  it("captures the last session-zone path when leaving for a non-zone route", () => {
-    const { result } = renderHook(useZones, { wrapper });
-
-    act(() => result.current.session.navigateToSession("s_keep"));
-    act(() => result.current.session.navigateToHome());
-    // navigateToHome stays in the session zone, so nothing captured yet.
-    expect(result.current.session.lastSessionZonePath).toBeNull();
-
-    act(() => result.current.execution.navigateToRun("run_x"));
-    // Left the session zone (home) for the run zone.
-    expect(result.current.session.lastSessionZonePath).toBe("/");
-  });
 });

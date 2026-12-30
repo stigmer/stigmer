@@ -157,6 +157,7 @@ export function UserMenu({
         <MenuTrigger
           aria-label={triggerLabel}
           className={cn(
+            // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the avatar trigger sits on the page (the top bar), never in a sidebar
             "stg:bg-muted stg:text-foreground stg:hover:bg-accent-hover stg:flex stg:size-7 stg:shrink-0 stg:cursor-pointer stg:items-center stg:justify-center stg:rounded-full stg:text-xs stg:font-semibold stg:transition-colors stg:motion-reduce:transition-none",
             "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none",
             className,
@@ -206,13 +207,19 @@ export function UserMenu({
             <MenuGroup aria-label="Signed in as" className="stg:flex stg:max-w-64 stg:min-w-0 stg:flex-col stg:px-1.5 stg:py-1">
               {user ? (
                 <>
-                  {name !== undefined && <span className="stg:text-foreground stg:truncate stg:text-sm stg:font-medium">{name}</span>}
-                  <span className={cn("stg:truncate", name !== undefined ? "stg:text-muted-foreground stg:text-xs" : "stg:text-foreground stg:text-sm stg:font-medium")}>
+{name !== undefined && <span
+                    // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                    className="stg:text-foreground stg:truncate stg:text-sm stg:font-medium">{name}</span>}
+                  <span
+                    // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                    className={cn("stg:truncate", name !== undefined ? "stg:text-muted-foreground stg:text-xs" : "stg:text-foreground stg:text-sm stg:font-medium")}>
                     {user.email}
                   </span>
                 </>
               ) : (
-                <span className="stg:text-muted-foreground stg:text-sm">Local mode</span>
+                <span
+                  // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                  className="stg:text-muted-foreground stg:text-sm">Local mode</span>
               )}
             </MenuGroup>
             {(hasContentBeforeSignOut || showSignOut) && <MenuSeparator />}

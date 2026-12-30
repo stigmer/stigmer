@@ -135,7 +135,7 @@ export function ConsoleTopBar({
 
       {singleOrg === false && (
         <>
-          <span aria-hidden="true" className="stg:text-muted-foreground/50 stg:px-1 stg:text-lg stg:select-none">
+          <span aria-hidden="true" className="stg:text-muted-foreground-subtle stg:px-1 stg:text-lg stg:select-none">
             /
           </span>
           <OrgSwitcher variant="bar" onOrgChanged={onOrgChanged} className="stg:max-sm:max-w-[40vw]" />
@@ -269,7 +269,7 @@ function AreaSheet({
         )}
       </MenuPrimitive.Trigger>
       <MenuPrimitive.Portal container={portalContainer}>
-        <MenuPrimitive.Backdrop className="stg:fixed stg:inset-0 stg:top-12 stg:z-40 stg:bg-black/20" />
+        <MenuPrimitive.Backdrop className="stg:bg-backdrop stg:fixed stg:inset-0 stg:top-12 stg:z-40" />
         <MenuPrimitive.Positioner
           className="stg:isolate stg:z-50 stg:outline-none"
           side="bottom"

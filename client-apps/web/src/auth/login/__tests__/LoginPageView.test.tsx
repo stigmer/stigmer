@@ -4,7 +4,7 @@
 // /login is the signed-out landing. Every edition signs in through the
 // deployment's own issuer, so the page is the logo and one "Sign in"
 // button, and that button starts the configured issuer's flow with the
-// post-login path set to the console's home.
+// post-login path set to the console's Home (the dashboard).
 //
 // The page has a second arrival: /login?signup=1, the website's "Start
 // free". It goes straight on to the issuer's create-account screen with the
@@ -122,7 +122,7 @@ describe("LoginPageView", () => {
       audience: "https://api.example.com",
     });
     expect(mocks.signinRedirect).toHaveBeenCalledTimes(1);
-    expect(sessionStorage.getItem("stigmer:auth:redirect_path")).toBe("/");
+    expect(sessionStorage.getItem("stigmer:auth:redirect_path")).toBe("/dashboard");
   });
 });
 
@@ -168,7 +168,7 @@ describe("LoginPageView: the sign-up arrival, /login?signup=1", () => {
       prompt: "create",
       redirectMethod: "replace",
     });
-    expect(sessionStorage.getItem("stigmer:auth:redirect_path")).toBe("/");
+    expect(sessionStorage.getItem("stigmer:auth:redirect_path")).toBe("/dashboard");
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -176,7 +176,7 @@ describe("LoginPageView: the sign-up arrival, /login?signup=1", () => {
     mocks.getUser.mockResolvedValue({ expired: false });
     render(<LoginPageView />);
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.signinRedirect).not.toHaveBeenCalled();
   });
 
@@ -192,7 +192,7 @@ describe("LoginPageView: the sign-up arrival, /login?signup=1", () => {
     mocks.authConfig = { mode: "disabled" };
     render(<LoginPageView />);
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.createUserManager).not.toHaveBeenCalled();
   });
 
