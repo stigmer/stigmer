@@ -243,7 +243,8 @@ describe("AgentDetailView environment", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
     fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    // The dialog opens before its form: the form waits for the server's info.
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByRole("radio", { name: /month-end/ })).toBeNull();
   });
