@@ -2,8 +2,7 @@
  * Pins the web console's top bar bridge: the kit's bar is handed the app's
  * current path (which follows a session's or a Library detail's in-place
  * moves), the shell's one count of conversations wanting a person, the
- * account menu, and links that are Next.js links carrying the kit's class
- * and current-page mark. Switching the organization lands on Home, the
+ * account menu, and the console's one Next.js link renderer. Switching the organization lands on Home, the
  * organization-neutral page. The kit's bar is stubbed; its drawing is
  * pinned in the kit's own suite.
  */
@@ -11,6 +10,7 @@ import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
+import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 
 const bar = vi.hoisted(() => ({
   path: "/sessions/ses_1",
@@ -78,23 +78,8 @@ describe("TopBar", () => {
     expect(bar.pushed).toEqual(["/dashboard"]);
   });
 
-  it("draws each link as a Next.js link with the kit's class and current-page mark", () => {
+  it("draws the bar's links with the console's one Next.js link renderer", () => {
     render(<TopBar />);
-    render(
-      <>
-        {bar.props?.renderLink({
-          id: "library",
-          href: "/library",
-          active: true,
-          "aria-current": "page",
-          className: "the-kit-class",
-          children: "Library",
-        })}
-      </>,
-    );
-    const link = screen.getByRole("link", { name: "Library" });
-    expect(link.getAttribute("href")).toBe("/library");
-    expect(link.getAttribute("aria-current")).toBe("page");
-    expect(link.className).toBe("the-kit-class");
+    expect(bar.props?.renderLink).toBe(renderNextLink);
   });
 });

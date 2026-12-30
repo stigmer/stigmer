@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConsoleTopBar } from "@stigmer/react-sdk/console";
-import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
+import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 import { UserMenu } from "./UserMenu";
 import { useWorkspaceActivity } from "./workspace-activity";
 
@@ -34,30 +33,10 @@ export function TopBar() {
     router.push("/dashboard");
   }, [router]);
 
-  const renderLink = useCallback(
-    ({
-      id,
-      href,
-      className,
-      children,
-      "aria-current": ariaCurrent,
-    }: SidebarLinkRenderProps) => (
-      <Link
-        key={id}
-        href={href}
-        aria-current={ariaCurrent}
-        className={className}
-      >
-        {children}
-      </Link>
-    ),
-    [],
-  );
-
   return (
     <ConsoleTopBar
       pathname={currentPath}
-      renderLink={renderLink}
+      renderLink={renderNextLink}
       wantsHumanCount={wantsHumanCount}
       onOrgChanged={handleOrgChanged}
       account={<UserMenu />}

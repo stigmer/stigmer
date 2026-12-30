@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@stigmer/design-tokens";
 import {
@@ -9,12 +7,12 @@ import {
   ConsoleAreaTabs,
   RunResolveView,
   activeConsoleArea,
-  type SidebarLinkRenderProps,
 } from "@stigmer/react-sdk/console";
 import { renderJourneyLink } from "@/domain/journey/journey-links";
 import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
+import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 import { AttentionNotifier } from "@/domain/session/AttentionNotifier";
 import { ConversationsArea } from "@/domain/conversations/ConversationsArea";
 import { isConversationsAreaPath } from "@/domain/conversations/conversations-area-path";
@@ -46,15 +44,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/connect/") ||
     pathname.startsWith("/auth/oauth/callback");
 
-  const renderTabLink = useCallback(
-    ({ id, href, className, children: label, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
-      <Link key={id} href={href} aria-current={ariaCurrent} className={className}>
-        {label}
-      </Link>
-    ),
-    [],
-  );
-
   if (isPublicZone) {
     return (
       <div className="bg-background text-foreground min-h-screen">
@@ -82,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             tabs={area.tabs}
             pathname={currentPath}
             ariaLabel={`${area.label} sections`}
-            renderLink={renderTabLink}
+            renderLink={renderNextLink}
           />
         )}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
