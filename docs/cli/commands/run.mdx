@@ -69,6 +69,11 @@ A call that `--approve-default deny` refused, or that you denied yourself, is
 named the same way. A run with refused calls still exits `0` when its turn
 completed.
 
+Allow with care on your own machine: there is no sandbox there, so an allowed
+command runs on this computer, as you, in the folder `-w` names and not a copy
+of it. Stigmer Cloud runs each conversation in a sandbox of its own
+([where each place runs it](/docs/environments#what-your-server-can-do)).
+
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
 
