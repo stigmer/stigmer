@@ -30,6 +30,8 @@ import { requireOrganization } from "../client/single-org.js";
 import { BELL_HELP, SESSION_HELP, UNTIL_HELP } from "./session-help.js";
 
 interface RunFlags extends AgentExecOptions, OutputFlags {
+  /** The `--json-schema` object, read before connecting; set by runRun, never by commander. */
+  structuredOutputSchema?: import("@bufbuild/protobuf").JsonObject;
   download?: string;
   until?: string;
   bell?: boolean;
@@ -60,6 +62,12 @@ async function runRun(
   options: RunFlags,
   command: Command,
 ): Promise<void> {
+  // The schema is read and checked before connecting: a bad --json-schema
+  // file refuses the command with nothing sent to the server.
+  if ((options.jsonSchema ?? "") !== "") {
+    const { readJsonSchema } = await import("../resources/run/prepare.js");
+    options.structuredOutputSchema = await readJsonSchema(options.jsonSchema ?? "");
+  }
   const { connectBackend } = await import("../backend.js");
   const client = connectBackend();
   ensureAuthenticated(client.config);
@@ -197,6 +205,9 @@ async function runResolvedAgent(
       ),
       agentSpec: agent?.spec,
       org,
+      ...(options.structuredOutputSchema === undefined
+        ? {}
+        : { structuredOutputSchema: options.structuredOutputSchema }),
     },
   );
   await executeResolvedAgent({

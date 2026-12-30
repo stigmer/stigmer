@@ -4,7 +4,10 @@
 // conversation now holds copies of, then
 // either detach (print header + re-attach hint) or stream, saving each
 // turn's outputs as it ends under --download, and exit by how the newest
-// turn ended (stream.ts), for `run`. A new conversation names its agent by
+// turn ended (stream.ts), for `run`. Who answers the run's asks is decided
+// once, before the run exists (stream/answer.ts `whoAnswers`): a run nobody
+// can answer is created unattended, and the stream reads the same decision.
+// A new conversation names its agent by
 // reference (org and slug) on the embedded session_spec; the backend resolves
 // it and pins the session to the agent's current version. With no agent the
 // same flow runs the built-in assistant: the run names no agent, the
@@ -20,6 +23,8 @@ import { deleteFiles, stageFiles } from "./files.js";
 import { type AgentRefInput, createAgentRun } from "./create.js";
 import { renderSessionHeader, type SessionHeaderInfo, workspaceNames } from "./header.js";
 import { localWorkspaceRoots } from "./workspace.js";
+import { whoAnswers } from "../stream/answer.js";
+import { canAskByLine } from "../stream/tty.js";
 import type { PreparedRun } from "./prepare.js";
 import { exitByTurn, streamAgentRun, type RunOutputMode, type RunUntil } from "./stream.js";
 
@@ -42,6 +47,13 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
   const { prepared, org, client } = input;
   const controller = client.controller.bind(client);
   const progress = stderrProgress();
+  const answers = whoAnswers({
+    approveDefault: prepared.approveDefault,
+    autoApprove: prepared.autoApproveAll,
+    detach: prepared.detach,
+    output: input.outputMode,
+    personAtTerminal: canAskByLine(),
+  });
 
   // The conversation does not exist yet, so the attached files are uploaded
   // as the person's own; the run's conversation takes its own copy of each.
@@ -70,7 +82,9 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
       serviceTier: prepared.serviceTier,
       thinking: prepared.thinking,
       autoApproveAll: prepared.autoApproveAll,
+      unattended: answers.nobody,
       harness: prepared.harness,
+      ...(prepared.structuredOutputSchema === undefined ? {} : { structuredOutputSchema: prepared.structuredOutputSchema }),
     });
   } finally {
     // Once the run exists its conversation holds copies; when it was never
@@ -110,6 +124,7 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
     org,
     mode: prepared.mode,
     approveDefault: prepared.approveDefault,
+    personCanAnswer: answers.personCanAnswer,
     outputMode: input.outputMode,
     header,
     workspaceRoots: localWorkspaceRoots(prepared.resources),
@@ -117,6 +132,7 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
     until: input.until ?? "exit",
     bell: input.bell,
     downloadDir: input.downloadDir,
+    structuredOutput: prepared.structuredOutputSchema !== undefined,
     progress,
   });
   exitByTurn(finalExec);

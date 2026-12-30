@@ -6,7 +6,7 @@
 
 import { foldSession, toManagedAgentsJson, type ToolUse } from "@stigmer/client";
 import { describe, expect, it } from "vitest";
-import { asked, phase, said, use, user } from "../../__test-utils__/session-events.js";
+import { asked, ev, phase, said, use, user } from "../../__test-utils__/session-events.js";
 import type { HeadlessRenderer } from "../headless.js";
 import { NdjsonRenderer } from "../render-ndjson.js";
 
@@ -30,6 +30,20 @@ describe("NdjsonRenderer", () => {
     expect(lines[1].content).toEqual([{ type: "text", text: "Hello." }]);
     expect(lines[2].phase).toBe("completed");
     expect(ctx.status()).toBe("");
+  });
+
+  it("carries the structured output as its own stigmer.agent.structured_output line", () => {
+    const events = [
+      user("run_a", "hi"),
+      ev("run_a", { case: "stigmerAgentStructuredOutput", value: { id: "run_a.so", output: { answer: 42 } } }),
+      phase("run_a", "completed"),
+    ];
+    const ctx = renderer();
+    for (const event of events) ctx.r.event(event);
+
+    const lines = ctx.data().trimEnd().split("\n").map((line) => JSON.parse(line));
+    expect(lines.map((line) => line.type)).toEqual(["user.message", "stigmer.agent.structured_output", "stigmer.run.status"]);
+    expect(lines[1].output).toEqual({ answer: 42 });
   });
 
   it("notes a deny on stderr only when --approve-default is unset", () => {

@@ -3,7 +3,9 @@
 // --vault in order), and the layered engine/model seeds (flag, the
 // agent's run defaults, the account preference), and the plan for --attach:
 // an attached file inside a --workspace folder is a mention, any other is
-// carried by the message, and nothing is uploaded here. Uploading is covered
+// carried by the message, and nothing is uploaded here; and the git token
+// --git-token-from-env names, read from that variable onto the one git
+// workspace. Uploading is covered
 // in files.test.ts and agent-exec.test.ts.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +17,7 @@ import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { Stigmer } from "@stigmer/client";
-import { type AgentExecFlags, prepareAgentExec, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
+import { type AgentExecFlags, prepareAgentExec, readJsonSchema, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
 
 describe("validateMode", () => {
   it("accepts empty, agent, and plan", () => {
@@ -86,6 +88,7 @@ const BASE_FLAGS: AgentExecFlags = {
   workspace: [],
   branch: "",
   commit: "",
+  gitTokenFromEnv: "",
   vault: [],
   myVault: true,
   plugin: [],
@@ -96,6 +99,7 @@ const BASE_FLAGS: AgentExecFlags = {
   serviceTier: "",
   thinking: "",
   harness: "",
+  jsonSchema: "",
 };
 
 // prepareAgentExec asks the client only for what a flag names by id or by
@@ -173,6 +177,46 @@ describe("prepareAgentExec files", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("prepareAgentExec git token", () => {
+  const GIT_FLAGS: AgentExecFlags = {
+    ...BASE_FLAGS,
+    workspace: ["https://github.com/acme/app"],
+    branch: "feature",
+    commit: "abc123",
+    gitTokenFromEnv: "GITHUB_TOKEN",
+  };
+
+  it("reads the token from the named variable onto the git workspace", async () => {
+    const prepared = await prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: { GITHUB_TOKEN: "ghs_job" } });
+    const resource = prepared.resources[0]?.resource;
+    expect(resource?.case).toBe("gitRepository");
+    expect(resource?.case === "gitRepository" ? resource.value.token : undefined).toBe("ghs_job");
+  });
+
+  it("refuses an unset variable before anything is sent", async () => {
+    await expect(prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: {} })).rejects.toThrow(
+      "environment variable GITHUB_TOKEN is not set or empty",
+    );
+  });
+
+  it("refuses an empty variable in the same words", async () => {
+    await expect(
+      prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: { GITHUB_TOKEN: "" } }),
+    ).rejects.toThrow("environment variable GITHUB_TOKEN is not set or empty");
+  });
+
+  it("reads no variable and sends no token when the flag is unset", async () => {
+    const prepared = await prepareAgentExec(
+      { ...GIT_FLAGS, gitTokenFromEnv: "" },
+      STUB_CLIENT,
+      undefined,
+      { env: { GITHUB_TOKEN: "ghs_job" } },
+    );
+    const resource = prepared.resources[0]?.resource;
+    expect(resource?.case === "gitRepository" ? resource.value.token : undefined).toBe("");
   });
 });
 
@@ -549,5 +593,78 @@ describe("prepareAgentExec harness-aware model fill (oss#293)", () => {
     expect(explicit.harness).toBe("stigmer");
     expect(explicit.model).toBe("gpt-5.3");
     expect(skipped.calls(), "explicit flags leave nothing to fill — no round trip").toBe(0);
+  });
+});
+
+describe("readJsonSchema (--json-schema)", () => {
+  const SCHEMA = { type: "object", properties: { answer: { type: "number" } }, required: ["answer"] };
+
+  function schemaFile(content: string): string {
+    const dir = mkdtempSync(join(tmpdir(), "stigmer-schema-"));
+    const path = join(dir, "schema.json");
+    writeFileSync(path, content);
+    return path;
+  }
+
+  it("is undefined when the flag was not given", async () => {
+    await expect(readJsonSchema("")).resolves.toBeUndefined();
+    const prepared = await prepareAgentExec(BASE_FLAGS, STUB_CLIENT);
+    expect(prepared.structuredOutputSchema).toBeUndefined();
+  });
+
+  it("reads a schema object from a file onto the prepared run", async () => {
+    const path = schemaFile(JSON.stringify(SCHEMA));
+    await expect(readJsonSchema(path)).resolves.toEqual(SCHEMA);
+    const prepared = await prepareAgentExec({ ...BASE_FLAGS, jsonSchema: path }, STUB_CLIENT);
+    expect(prepared.structuredOutputSchema).toEqual(SCHEMA);
+  });
+
+  it("reads the schema from stdin for -", async () => {
+    async function* stdin(): AsyncGenerator<string> {
+      yield '{"type":"object",';
+      yield '"properties":{"answer":{"type":"number"}}}';
+    }
+    await expect(readJsonSchema("-", stdin())).resolves.toEqual({
+      type: "object",
+      properties: { answer: { type: "number" } },
+    });
+  });
+
+  it("accepts a BOM, CRLF, nested values and an empty object", async () => {
+    await expect(readJsonSchema(schemaFile("\uFEFF{\r\n  \"type\": \"object\"\r\n}"))).resolves.toEqual({ type: "object" });
+    await expect(readJsonSchema(schemaFile("{}"))).resolves.toEqual({});
+    await expect(
+      readJsonSchema(schemaFile('{"$defs":{"A":{"type":"array","items":[{"type":"string"}]}},"$ref":"#/$defs/A"}')),
+    ).resolves.toMatchObject({ $ref: "#/$defs/A" });
+  });
+
+  it.each([
+    ["not json at all", /not valid JSON/],
+    ["", /not valid JSON/],
+    ["   \n ", /not valid JSON/],
+    ["[]", /must be a JSON object/],
+    ['"x"', /must be a JSON object/],
+    ["3", /must be a JSON object/],
+    ["null", /must be a JSON object/],
+    ["true", /must be a JSON object/],
+  ])("rejects %j naming the file, before any client call", async (content, message) => {
+    const path = schemaFile(content);
+    await expect(readJsonSchema(path)).rejects.toThrow(new RegExp(`--json-schema ${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`));
+    await expect(readJsonSchema(path)).rejects.toThrow(message);
+    // prepareAgentExec refuses the same way, so no run is created.
+    await expect(prepareAgentExec({ ...BASE_FLAGS, jsonSchema: path }, STUB_CLIENT)).rejects.toThrow(message);
+  });
+
+  it("rejects a missing file and a directory, naming the path", async () => {
+    const missing = join(tmpdir(), "stigmer-schema-does-not-exist.json");
+    await expect(readJsonSchema(missing)).rejects.toThrow(/cannot read the schema file/);
+    await expect(readJsonSchema(tmpdir())).rejects.toThrow(/cannot read the schema file/);
+  });
+
+  it("rejects empty stdin and an oversized schema", async () => {
+    async function* empty(): AsyncGenerator<string> {}
+    await expect(readJsonSchema("-", empty())).rejects.toThrow(/--json-schema stdin: not valid JSON/);
+    const big = schemaFile(`{"type":"object","description":"${"x".repeat(10 * 1024 * 1024)}"}`);
+    await expect(readJsonSchema(big)).rejects.toThrow(/larger than/);
   });
 });
