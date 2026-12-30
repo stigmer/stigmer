@@ -745,6 +745,13 @@ export const LANES = {
       ".github/workflows/ci.go-sdk.yaml",
     ],
   },
+  "ci.homebrew-install.yaml": {
+    paths: [
+      "scripts/homebrew-lines.mjs",
+      "test/install/smoke-homebrew.mjs",
+      ".github/workflows/ci.homebrew-install.yaml",
+    ],
+  },
   "ci.install-script.yaml": {
     paths: [
       "site/public/install.sh",

@@ -1,0 +1,47 @@
+# =============================================================================
+# Homebrew Install CI
+# =============================================================================
+# The Homebrew lines we print (scripts/homebrew-lines.mjs, copied by every
+# page, prompt and release note; test/install/printed-lines.test.mjs holds the
+# copies) install and upgrade the CLI on a clean macOS runner's current
+# Homebrew. Homebrew 6.0 began refusing formulae from untrusted taps and the
+# printed line broke with nothing in CI to see it, so this lane runs those
+# lines from the live tap (stigmer/homebrew-tap) as a newcomer off a terminal,
+# a newcomer at a terminal, and an existing user upgrading
+# (test/install/smoke-homebrew.mjs). It runs in the gate when the lines or the
+# smoke change, and daily from reconcile-homebrew.yaml after the formula is
+# pushed, so a Homebrew release that changes what our lines need is seen the
+# day it ships.
+# =============================================================================
+
+name: ci.homebrew-install
+
+on:
+  # Called by ci.gate.yaml when scripts/ci-lanes.mjs finds the change needs
+  # this lane (the path list and its reasons live there), and by
+  # reconcile-homebrew.yaml daily; `Gate` is the required check.
+  workflow_call:
+  workflow_dispatch:
+
+env:
+  # Inside the gate a missing test dependency fails instead of skipping; a
+  # caller's env does not reach a called workflow, so each lane sets it itself.
+  STIGMER_TEST_GATE: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew-macos:
+    name: Homebrew lines on macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Plain Node, no dependency: the runner's own Node runs it.
+      - name: The printed Homebrew lines install and upgrade the CLI
+        run: node test/install/smoke-homebrew.mjs
