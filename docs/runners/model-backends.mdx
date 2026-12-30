@@ -236,9 +236,15 @@ export STIGMER_ANTHROPIC_BACKEND=foundry
 # exactly one of the two.
 export ANTHROPIC_FOUNDRY_RESOURCE=my-foundry-resource
 
-# API-key auth; omit to authenticate with Microsoft Entra ID instead.
-export ANTHROPIC_FOUNDRY_API_KEY=...
+# API-key auth; omit to authenticate with Microsoft Entra ID instead. Paste
+# the key at the prompt, which shows nothing and keeps it out of your shell's
+# history.
+read -rs ANTHROPIC_FOUNDRY_API_KEY && export ANTHROPIC_FOUNDRY_API_KEY
+```
 
+Then start Stigmer from the same shell:
+
+```bash
 stigmer up
 ```
 
@@ -320,11 +326,11 @@ with `OPENAI_BASE_URL`. It is the API root the endpoint serves, including its
 `/v1`:
 
 ```bash
-read -rs OPENAI_API_KEY && export OPENAI_API_KEY
 export OPENAI_BASE_URL=https://llm-gateway.internal/v1
+read -rs OPENAI_API_KEY && export OPENAI_API_KEY
 ```
 
-The first line waits for you to paste your endpoint's key and press Enter. It
+The last line waits for you to paste your endpoint's key and press Enter. It
 shows nothing as you paste, and the key stays out of your shell's history (bash
 and zsh).
 

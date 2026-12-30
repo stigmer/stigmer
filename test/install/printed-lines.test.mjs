@@ -17,8 +17,10 @@
 //    help puts a model key on a command line, where it stays in the shell's
 //    history and in a coding agent's transcript: `stigmer up` asks for the
 //    Anthropic key at a hidden prompt, and a key that must be in the shell is
-//    read with `read -rs`. A key given from a variable (`"$ANTHROPIC_API_KEY"`)
-//    is fine. The self-hosting pages are not scanned yet (their own issue).
+//    read with `read -rs`, which ends its block, so lines pasted after it
+//    cannot arrive as the key. A key given from a variable
+//    (`"$ANTHROPIC_API_KEY"`) is fine. The self-hosting pages are not scanned
+//    yet (their own issue).
 //
 // Each failure names the file and line.
 
@@ -58,8 +60,16 @@ const KEY_SURFACES = [
 ];
 
 const HOMEBREW_COMMAND = /\bbrew +(?:install|upgrade|reinstall|trust|tap)\b.*\bstigmer\b/;
-/** A key assigned a literal or a placeholder, not a variable. */
-const KEY_ON_COMMAND_LINE = /\b(?:ANTHROPIC|OPENAI|GEMINI)_API_KEY=(?!["']?\$)\S/;
+/**
+ * A model key assigned a literal or a placeholder, not a variable: any
+ * provider's `*_API_KEY` (ANTHROPIC_FOUNDRY_API_KEY included), so the next
+ * provider's name is held too. STIGMER_API_KEY, a Stigmer server key, is not
+ * a model key and is not judged here.
+ */
+const KEY_ON_COMMAND_LINE = /\b(?!STIGMER_)[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
+/** A line that waits at a hidden prompt: anything pasted after it in the same block would arrive as the key. */
+const HIDDEN_PROMPT = /^\s*read -rs\b/;
+const FENCE_LINE = /^\s*`{3,}/;
 const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?sk-/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
@@ -139,6 +149,12 @@ test("no local-edition page, the installer, the formula or the CLI's help puts a
     if (!KEY_SURFACES.some((pattern) => pattern.test(path))) continue;
     lines.forEach((text, index) => {
       if (KEY_ON_COMMAND_LINE.test(text) || API_KEY_FLAG_LITERAL.test(text)) leaks.push(`${path}:${index + 1}: ${text.trim()}`);
+      if (HIDDEN_PROMPT.test(text)) {
+        const next = lines.slice(index + 1).find((line) => line.trim() !== "");
+        if (next === undefined || !FENCE_LINE.test(next)) {
+          leaks.push(`${path}:${index + 1}: ${text.trim()}   (end its block here: a pasted line after it arrives as the key)`);
+        }
+      }
     });
   }
   assert.deepEqual(
