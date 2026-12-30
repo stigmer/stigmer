@@ -17,8 +17,6 @@ const area = vi.hoisted(() => ({
   path: "/conversations",
   search: "",
   navigated: [] as string[],
-  openedSessions: [] as string[],
-  homes: 0,
   wantsHuman: { count: 0, isLoading: false },
   sessions: {
     entries: [] as Array<{ id: string; subject: string; updatedAt: Date }>,
@@ -43,8 +41,6 @@ vi.mock("@/domain/session/session-navigation", () => {
     useSessionNavigation: () => ({
       activeSessionId: sessionId(),
       isSessionZone: area.path === "/" || sessionId() !== null,
-      navigateToSession: (id: string) => area.openedSessions.push(id),
-      navigateToHome: () => (area.homes += 1),
     }),
   };
 });
@@ -71,8 +67,6 @@ beforeEach(() => {
   area.path = "/conversations";
   area.search = "";
   area.navigated.length = 0;
-  area.openedSessions.length = 0;
-  area.homes = 0;
   area.wantsHuman = { count: 0, isLoading: false };
   area.sessions = {
     entries: [{ id: "ses_1", subject: "Is the July rent accrual on the right account?", updatedAt: new Date(NOW - 3_600_000) }],
@@ -166,12 +160,13 @@ describe("web ConversationsArea — Yours", () => {
     area.search = "?list=yours";
     render(<ConversationsArea />);
     const row = screen.getByRole("link", { name: /July rent accrual/ });
+    expect(row.getAttribute("href")).toBe("/sessions/ses_1");
     fireEvent.click(row, { metaKey: true });
-    expect(area.openedSessions).toEqual([]);
+    expect(area.navigated).toEqual([]);
     fireEvent.click(row);
-    expect(area.openedSessions).toEqual(["ses_1"]);
+    expect(area.navigated).toEqual(["/sessions/ses_1"]);
     fireEvent.click(screen.getByRole("link", { name: "New session" }));
-    expect(area.homes).toBe(1);
+    expect(area.navigated).toEqual(["/sessions/ses_1", "/"]);
   });
 
   it("gives an open session a way back to the list, to Yours by name", () => {

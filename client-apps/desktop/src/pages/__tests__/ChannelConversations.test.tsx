@@ -1,16 +1,15 @@
 /**
  * Pins the desktop From channels half's wiring: the route names the selected
  * conversation, a selection change navigates the hash router (leaving one
- * returns to this list by name), the area's column head is drawn above the
- * list, the header
- * mounts the CHANNEL's access dialog (participant grants are per channel,
+ * returns to this list by name), the route takes the area's column head
+ * from the layout above it and draws it above the list, the header mounts the CHANNEL's access dialog (participant grants are per channel,
  * never per conversation), and a channel links to its agent's Channels tab.
  * The workbench itself is pinned in @stigmer/react-sdk.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 interface WorkbenchProps {
@@ -48,19 +47,25 @@ vi.mock("@stigmer/react-sdk", () => ({
   useOrgSlugForId: () => (id: string) => (id === "org_acme" ? "acme" : id),
 }));
 
-import { ChannelConversations } from "../conversations/ChannelConversations";
+import ChannelConversationsRoute from "../conversations/ChannelConversations";
+import type { ConversationsOutletContext } from "../conversations/ConversationsArea";
 
 function LocationProbe() {
   const { pathname, search } = useLocation();
   return <span data-testid="location">{pathname + search}</span>;
 }
 
+/** What the Conversations area's layout hands its From channels routes. */
+const AREA: ConversationsOutletContext = { listHeader: <h1>Conversations</h1> };
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/conversations" element={<ChannelConversations listHeader={<h1>Conversations</h1>} />} />
-        <Route path="/conversations/:channelId/:key" element={<ChannelConversations listHeader={<h1>Conversations</h1>} />} />
+        <Route element={<Outlet context={AREA} />}>
+          <Route path="/conversations" element={<ChannelConversationsRoute />} />
+          <Route path="/conversations/:channelId/:key" element={<ChannelConversationsRoute />} />
+        </Route>
       </Routes>
       <LocationProbe />
     </MemoryRouter>,

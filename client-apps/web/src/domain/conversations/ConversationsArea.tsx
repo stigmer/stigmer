@@ -45,7 +45,7 @@ const YOURS = "/conversations?list=yours";
  */
 export function ConversationsArea() {
   const { currentPath, currentSearch, navigate } = useAppNavigation();
-  const { activeSessionId, isSessionZone, navigateToSession, navigateToHome } = useSessionNavigation();
+  const { activeSessionId, isSessionZone } = useSessionNavigation();
   const { sessions, wantsHuman } = useWorkspaceActivity();
 
   const list = useConversationsListChoice(
@@ -55,19 +55,18 @@ export function ConversationsArea() {
 
   const handleListChange = useCallback((next: ConversationsList) => navigate(`/conversations?list=${next}`), [navigate]);
 
-  // Rows keep real hrefs so modifier-clicks open new tabs; plain clicks
-  // route through the navigation providers (static export cannot
-  // soft-navigate to un-prerendered dynamic routes).
+  // Every link the area draws (a session row, New session) carries its
+  // address: real hrefs so modifier-clicks open new tabs, plain clicks moved
+  // in place through app navigation (static export cannot soft-navigate to
+  // un-prerendered dynamic routes).
   const renderLink = useCallback(
-    ({ id, href, className, children, entry, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
+    ({ href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
       <a
         href={href}
         onClick={(e: MouseEvent) => {
           if (!isPlainClick(e)) return;
           e.preventDefault();
-          if (entry) navigateToSession(entry.id);
-          else if (id === "new-session") navigateToHome();
-          else navigate(href);
+          navigate(href);
         }}
         aria-current={ariaCurrent}
         className={className}
@@ -75,7 +74,7 @@ export function ConversationsArea() {
         {children}
       </a>
     ),
-    [navigate, navigateToHome, navigateToSession],
+    [navigate],
   );
 
   // The narrow back link: a real link whose plain click moves in place.

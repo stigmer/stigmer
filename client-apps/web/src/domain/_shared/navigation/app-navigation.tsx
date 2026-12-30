@@ -105,8 +105,9 @@ export function AppNavigationProvider({
     setPrevNextPathname(nextPathname);
     if (nextPathname !== currentPath) {
       setCurrentPath(nextPathname);
-      // A Next.js navigation carries its own query (or none).
-      setCurrentSearch(typeof window === "undefined" ? "" : window.location.search);
+      // A Next.js navigation carries its own query (or none). It happens
+      // only in the browser: on the server the pathname never moves.
+      setCurrentSearch(window.location.search);
     }
   }
 
