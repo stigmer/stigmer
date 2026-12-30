@@ -250,9 +250,12 @@ test.describe("HITL approval flow (deterministic mock LLM)", () => {
 
   // The peek bar is a scroll-driven affordance, so this case uses a short
   // viewport to force the thread to overflow with a single (tall, auto-expanded)
-  // gated row — no dependency on extra tools dispatching.
+  // gated row — no dependency on extra tools dispatching. 400px tall: the
+  // console's top bar, the way back to Conversations, the session's header and
+  // the composer take about 260px of it, and the thread keeps room for the
+  // gate's buttons once the peek bar jumps back.
   test.describe("peek bar", () => {
-    test.use({ viewport: { width: 1000, height: 300 } });
+    test.use({ viewport: { width: 1000, height: 400 } });
 
     test("surfaces the off-screen gate and jumps back to it", async ({ page, stigmerClient }) => {
       // A tall multi-line command auto-expands the gate row past the short

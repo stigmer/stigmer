@@ -1,0 +1,224 @@
+---
+title: Let an Agent see a web page
+description:
+  Give an Agent's sandbox a headless browser, let it take a screenshot of a page
+  without asking anyone, look at the picture, and hand it back as a File.
+---
+
+An Agent can look at a web page the way a person does: open it in a browser,
+take a screenshot, and look at the picture. Say a website-builder product's
+customer asks "does my published page look right?". The Agent takes a screenshot
+of the page, looks at it, says what's wrong, and the screenshot goes back to the
+customer as a [File](/docs/files). This guide sets that up: an Environment with
+the browser, and an Agent with one command it may run without asking anyone.
+
+To read a page's text, you don't need any of this: on the Stigmer harness the
+built-in [`web_fetch`](/docs/tools#built-in-web-fetch) returns a public page as
+Markdown and asks no one. A browser is for how a page looks.
+
+You need to be an admin of the Organization to create the Environment, and your
+conversations must run in hosted sandboxes, where an Environment applies
+([What your server can do](/docs/environments#what-your-server-can-do)).
+
+<Callout type="info">
+  On the Stigmer harness, a screenshot of 60,000 bytes or more reaches the model
+  on Stigmer Cloud once the release that closes
+  [#4304](https://github.com/stigmer/stigmer/issues/4304) is out; a typical
+  page's is larger. The Claude harness shows it already.
+</Callout>
+
+## Make the Environment
+
+Apply this with `stigmer apply -f environment.yaml`, or paste it into **Apply
+YAML** on the **Environments** page:
+
+```yaml
+apiVersion: agentic.stigmer.ai/v1
+kind: Environment
+metadata:
+  name: Page screenshots
+  slug: page-screenshots
+spec:
+  description: "Chromium and fonts; our customers' published pages only"
+  networking:
+    type: limited
+    allowed_hosts: [example.com]
+    allow_package_managers: true
+  packages:
+    apt:
+      - chromium
+      - fonts-liberation
+      - fonts-noto-core
+      - fonts-noto-cjk
+      - libnss3-tools
+```
+
+- **`chromium`** is Debian's Chromium, the browser.
+- **The fonts.** The Environment installs exactly the packages it lists, so
+  nothing Chromium only recommends comes with it. Without fonts for a script, a
+  page's text in it shows as empty boxes. `fonts-liberation` matches the common
+  Western fonts' sizes, `fonts-noto-core` covers Arabic, Cyrillic, Greek and
+  many more, and `fonts-noto-cjk` covers Chinese, Japanese and Korean.
+- **`libnss3-tools`** gives the Agent `certutil`, which the command below needs.
+- **`allowed_hosts`** lists the sites the browser may open. In place of
+  `example.com`, list the host your customers' pages are published at, such as
+  `*.sites.example.com`. A page that loads pictures or styles from another host
+  shows without them unless that host is listed too.
+
+The first turn installs the browser before the Agent starts, which takes about a
+minute and a half.
+
+## Make the Agent
+
+The Agent names the Environment, says the one command to run, and carries a hook
+that lets exactly that command run without asking anyone (the next section):
+
+```yaml
+apiVersion: agentic.stigmer.ai/v1
+kind: Agent
+metadata:
+  name: Page checker
+  slug: page-checker
+spec:
+  description: "Looks at a customer's published page and says what's wrong"
+  instructions: |
+    When a customer asks how one of their published pages looks, take a
+    screenshot with this one shell command, with the page's https address in
+    place of ADDRESS, and change nothing else in it:
+
+    rm -f .stigmer/outputs/page.png && mkdir -p ~/.pki/nssdb && certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n stigmer-gateway -i "$SSL_CERT_FILE" && chromium --headless --log-level=3 --window-size=1280,800 --screenshot=.stigmer/outputs/page.png ADDRESS
+
+    Then open .stigmer/outputs/page.png with your file reader, say what you
+    see on the page, and point out anything that looks broken. The screenshot
+    goes back to the customer as a file.
+  environment_ref:
+    kind: environment
+    slug: page-screenshots
+  hooks:
+    - inline:
+        groups:
+          - event: PreToolUse
+            matcher: Bash
+            handlers:
+              - command: jq
+                args:
+                  - "-c"
+                  - |
+                    .tool_input.command as $c
+                    | "rm -f .stigmer/outputs/page.png && mkdir -p ~/.pki/nssdb && certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n stigmer-gateway -i \"$SSL_CERT_FILE\" && chromium --headless --log-level=3 --window-size=1280,800 --screenshot=.stigmer/outputs/page.png " as $p
+                    | if ($c | startswith($p)) and ($c[($p | length):] | test("\\Ahttps://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?\\z"))
+                      then {hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow", permissionDecisionReason: "the screenshot command"}}
+                      else empty end
+                condition: "Bash(chromium *)"
+```
+
+The command does three things:
+
+- **It removes the last screenshot**, so a page that fails to load leaves no
+  file behind: Chromium saves nothing then, and the Agent would otherwise open
+  an earlier turn's picture as if it were new.
+- **Its next two parts make the browser trust the sandbox's network.** A hosted
+  sandbox reaches websites through a gateway that holds it to the Environment's
+  list, and the gateway signs each HTTPS connection with its own certificate,
+  which `SSL_CERT_FILE` names. Command-line tools read that file, but Chromium
+  reads its own certificate store, so the command adds the gateway's certificate
+  there, as the Agent's own user. Without it, every page fails with
+  `ERR_CERT_AUTHORITY_INVALID`. Adding it again is harmless, so the command does
+  it every time. The step stays in the command until the sandbox does it by
+  itself ([#4385](https://github.com/stigmer/stigmer/issues/4385)).
+- **The rest takes the screenshot.** `--log-level=3` keeps Chromium's own
+  messages out of what the model reads, and the window is 1280 by 800 pixels.
+  The picture goes straight to `.stigmer/outputs/`, so it comes back as a File
+  of the conversation when the turn ends
+  ([What comes back](/docs/files#what-comes-back)).
+
+The Agent then opens `page.png` with its file reader (`read_file` on the Stigmer
+harness, `Read` on the Claude harness), and the model sees the picture.
+
+## Let exactly that command run without asking
+
+A shell command asks a person before it runs
+([What asks for approval](/docs/approval-flows#what-asks-for-approval)). In a
+conversation nobody watches, such as your product calling the Agent for a
+customer, nobody can say yes, so the screenshot would be refused. The hook above
+lets this one command through and nothing else:
+
+- It runs before every shell call whose line runs `chromium`
+  (`condition: "Bash(chromium *)"`), and reads the call as JSON with `jq`.
+- It allows the call only when the whole line is the command above, character
+  for character, followed by one `https://` address made of letters, digits,
+  dots, dashes, slashes, underscores and tildes, and nothing after it.
+- Anything else gets no answer from the hook, so it asks as before, or is
+  refused when nobody can answer: a second command after `&&`, `;`, a pipe or a
+  new line; `$(…)` or backticks in the address; a redirection; a screenshot
+  saved anywhere but `.stigmer/outputs/page.png`.
+
+A condition alone can't do this. `Bash(chromium *)` matches a line in which
+_any_ command matches, so a hook that allows whatever matches it would also
+allow `chromium … && curl … | sh`. The check has to read the whole line, as this
+one does. It uses `\A` and `\z` rather than `^` and `$`, because in `jq` a `$`
+also matches before a final new line, and a new line starts another command.
+
+The hook is written in the Agent, so the Agent can't change it; a script in the
+workspace would be the Agent's to edit
+([Write your own hooks](/docs/plugins/use-hooks#write-your-own-hooks)). Every
+other command the Agent runs keeps asking. A different command, such as one with
+another window size, needs its own line in the check.
+
+## Check it worked
+
+Run the Agent on a page:
+
+```bash
+stigmer run page-checker -m "Does https://example.com look right?"
+```
+
+The Agent runs the command without asking, opens the screenshot and says what it
+sees. Then save the screenshot from the turn:
+
+```bash
+stigmer download run run_… --path page.png
+```
+
+It is also in the conversation's **Files** tab in the web console.
+
+## Click through a page
+
+A screenshot shows a page as it first loads. To click a link, fill a form or
+wait for something to appear first, drive the same browser with Playwright: add
+`npm: [playwright-core]` to the Environment's packages, and launch Debian's
+Chromium from a script with
+`chromium.launch({ executablePath: "/usr/bin/chromium" })`. Playwright's own
+browser download isn't a package an Environment can install. The certificate
+step above is still needed. List every host a click reaches: a link to
+`iana.org` that moves on to `www.iana.org` needs both. Running the script is
+another shell command, so it needs its own rule in the hook.
+
+## Limits
+
+- **One page at a time.** A sandbox on Stigmer Cloud has 1 GiB of memory, and a
+  screenshot takes a large share of it. On the Claude harness, whose engine
+  itself runs in the sandbox, the sandbox is near that size while the browser
+  runs.
+- **What the model is shown.** A tool's images are limited to the newest 10, 4
+  MB together, each up to 3 MB and 8,000 pixels a side
+  ([How tool calls work](/docs/tools#how-tool-calls-work)).
+- **A page can try to steer the Agent.** What a page says is data the Agent
+  reads, and a page you don't trust may tell it to do something else. The hook
+  keeps the shell to the one command; any other command still asks.
+
+## On your own machine
+
+When a conversation runs on your own machine (the desktop app, or the CLI's
+`stigmer run -w`), there is no Environment and no gateway: the Agent's commands
+run as you, with the browsers you have installed, and the certificate step and
+this hook's line don't apply.
+
+## If it fails
+
+| What you see                                                           | What to change                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Agent finds no `page.png` after the command                        | Chromium couldn't load the page. To see why, run the command without `--log-level=3` in a conversation where you approve it: `ERR_CERT_AUTHORITY_INVALID` means its certificate parts were left out, and `ERR_NAME_NOT_RESOLVED` means the host isn't in the Environment's `allowed_hosts`. |
+| Text in the screenshot shows as empty boxes                            | Add the fonts for that script to the Environment's `apt` packages, then start a new conversation.                                                                                                                                                                                           |
+| A click in a Playwright script ends on `chrome-error://chromewebdata/` | The host the click reaches isn't in the Environment's `allowed_hosts`. List it, then start a new conversation.                                                                                                                                                                              |
+| "requires an approval that is not available in this conversation"      | The line the Agent ran differs from the hook's: compare them character by character.                                                                                                                                                                                                        |
