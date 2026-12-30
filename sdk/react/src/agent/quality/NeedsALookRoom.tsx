@@ -21,15 +21,21 @@
  * list is read to its end; before then, the line says the rest are other
  * people's conversations. Five rows show when there are more than eight,
  * then up to twenty, then twenty more at a time, reading the next page
- * only once every row read is shown. Empty, it says what will
- * land here, and when every problem is in a conversation only others can
- * open, says that. A guest, or someone who can't edit the agent, reads
+ * only once every row read is shown. While the rows read are fewer than
+ * the list wants, it reads on by itself (up to {@link AUTO_PAGES} pages an
+ * ask), so a page holding none the viewer can open never shows as an empty
+ * list or a button that adds nothing. Read to its end, the count beside the
+ * title is the rows the viewer can open, and a line under them says how
+ * many more need a look in conversations the viewer can't open: a
+ * conversation is private to the person who had it, an organization's
+ * owner included. Empty, it says what will land here, or that every
+ * problem is in a conversation the viewer can't open. A guest, or someone who can't edit the agent, reads
  * who makes cases. A read that fails says which read failed and that
  * nothing was lost. All visual properties flow through `--stgm-*` tokens.
  * Pinned by `__tests__/NeedsALookRoom.test.tsx`.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye, ThumbsDown, TriangleAlert, X } from "lucide-react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -117,6 +123,14 @@ export function answersOf(scores: readonly Score[]): readonly Answer[] {
 const FIRST_ROWS = 5;
 const FEW = 8;
 const PAGE_ROWS = 20;
+/** At most this many pages are read on by themselves for one ask, before a button asks to read further. */
+export const AUTO_PAGES = 10;
+
+/** How many more answers need a look in conversations the viewer can't open, said once. */
+export function othersLine(count: number, more: boolean): string {
+  const lead = more ? `${count} more` : plural(count, "answer");
+  return `${lead} ${count === 1 ? "needs" : "need"} a look, in ${count === 1 ? "a conversation" : "conversations"} you can\u2019t open: a conversation is private to the person who had it.`;
+}
 
 /** Needs a look (the module header). */
 export function NeedsALookRoom({
@@ -158,6 +172,29 @@ export function NeedsALookRoom({
     : report?.versions.find((entry) => entry.agentVersionHash === version)?.summary;
   const hidden = version === undefined ? (report?.total?.flaggedRuns ?? 0) : (versionSummary?.flaggedRuns ?? 0);
 
+  // Read on while the rows read are fewer than the list wants (one more
+  // than it shows, so a "show more" is only offered when there is more),
+  // up to AUTO_PAGES pages for each ask.
+  const target = (asked !== null && asked.version === version ? asked.rows : FEW) + 1;
+  const autoKey = `${version ?? ""}:${target}`;
+  const [auto, setAuto] = useState<{ readonly key: string; readonly reads: number }>({ key: autoKey, reads: 0 });
+  const reads = auto.key === autoKey ? auto.reads : 0;
+  const readOn =
+    !flagged.isLoading &&
+    flagged.error === null &&
+    flagged.loadMoreError === null &&
+    flagged.hasMore &&
+    !flagged.isLoadingMore &&
+    n < target &&
+    reads < AUTO_PAGES;
+  const { loadMore } = flagged;
+  useEffect(() => {
+    if (!readOn) return;
+    setAuto({ key: autoKey, reads: reads + 1 });
+    loadMore();
+  }, [readOn, autoKey, reads, loadMore]);
+  const readingOn = readOn || (flagged.isLoadingMore && reads > 0 && n < target);
+
   const head = (
     <RoomHead
       title="Needs a look"
@@ -165,7 +202,7 @@ export function NeedsALookRoom({
       aside={
         flagged.isLoading || flagged.error !== null || n === 0 ? undefined : (
           <span className="stg:text-sm stg:tabular-nums stg:text-muted-foreground">
-            {flagged.hasMore || n > PAGE_ROWS ? `More than ${PAGE_ROWS}` : n}
+            {flagged.hasMore ? (n > PAGE_ROWS ? `More than ${PAGE_ROWS}` : "") : n}
           </span>
         )
       }
@@ -195,14 +232,14 @@ export function NeedsALookRoom({
         {flagged.isLoading || flagged.error !== null || versionSummary === undefined || versionSummary.flaggedRuns === 0
           ? ""
           : flagged.hasMore
-            ? " The ones you can open are below; the rest are other people\u2019s conversations."
+            ? " The ones you can open are below; the rest are in conversations you can\u2019t open."
             : ` You can open ${n === 0 ? "none" : n} of them.`}
       </span>
     </div>
   );
 
   let body;
-  if (orgLoading || flagged.isLoading) {
+  if (orgLoading || flagged.isLoading || (n === 0 && readingOn)) {
     body = (
       <LoadingRegion label="Loading the answers that need a look" className="stg:flex stg:flex-col stg:gap-3 stg:p-4">
         {[0, 1].map((slot) => (
@@ -250,7 +287,7 @@ export function NeedsALookRoom({
             : flagged.hasMore
               ? "Older grades may hold some: look further back."
               : hidden > 0
-              ? `${plural(hidden, "answer")} ${hidden === 1 ? "needs" : "need"} a look, in conversations only other people can open. They see them here.`
+              ? othersLine(hidden, false)
               : "When someone marks an answer down, or a check fails, the conversation lands here."}
         </p>
         {flagged.hasMore && (
@@ -303,6 +340,11 @@ export function NeedsALookRoom({
             {flagged.isLoadingMore ? "Reading\u2026" : `Show the next ${PAGE_ROWS}`}
           </button>
         ) : null}
+        {!flagged.hasMore && version === undefined && hidden > n && (
+          <p className="stg:m-0 stg:border-t stg:border-border stg:px-4 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
+            {othersLine(hidden - n, true)}
+          </p>
+        )}
         {flagged.loadMoreError !== null && (
           <p role="alert" className="stg:m-0 stg:px-4 stg:py-2 stg:text-xs stg:text-destructive">
             Couldn&apos;t read more: {flagged.loadMoreError.message}

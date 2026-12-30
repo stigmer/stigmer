@@ -365,7 +365,7 @@ export function AgentVersionsTab({
         <div className="stg:min-w-0 stg:flex-1">{detail}</div>
       ) : (
         <>
-          <div className={cn("stg:flex stg:min-w-0 stg:flex-col", detail !== null ? "stg:w-[22rem] stg:shrink-0" : "stg:w-full stg:max-w-3xl")}>
+          <div className={cn("stg:flex stg:min-w-0 stg:flex-col", detail !== null ? "stg:w-[22rem] stg:shrink-0" : "stg:w-full")}>
             {list}
           </div>
           {detail !== null && <div className="stg:min-w-0 stg:flex-1">{detail}</div>}
