@@ -191,6 +191,17 @@ pages:
       A console procedure from the Environments list to a conversation's Setup
       tab.
 
+  environments/see-a-web-page:
+    fate: keep
+    diataxis: how-to
+    teaches:
+      Give an Agent's sandbox a headless browser through an Environment, make it
+      trust the sandbox's network gateway, let one screenshot command run
+      without asking through a hook that checks the whole line, look at the
+      picture and hand it back as a File; drive a page with Playwright, and the
+      limits.
+    medium: none
+
   sessions:
     fate: keep
     diataxis: explanation
