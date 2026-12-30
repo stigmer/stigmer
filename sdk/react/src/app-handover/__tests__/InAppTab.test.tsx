@@ -265,7 +265,7 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     const route = await row("Add a token route to your backend");
     expect(within(route).getByText("Install, once")).toBeTruthy();
     expect(within(route).getByRole("region", { name: "Install, once" }).textContent).toBe(
-      "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node",
+      "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node",
     );
     expect(within(route).getByRole("region", { name: "app/api/stigmer-token/route.ts" })).toBeTruthy();
 
@@ -285,7 +285,7 @@ describe("CON-10 the console hands over what puts an agent in the builder's own 
     expect(within(route).getByRole("region", { name: "Install" }).textContent).toBe("npm install @stigmer/client @connectrpc/connect-node");
     const chat = await row("Show the chat in your app");
     expect(within(chat).getByText(/^These go in your React app, which is apart from your backend\. Your app reaches the route at/)).toBeTruthy();
-    expect(within(chat).getByRole("region", { name: "Install" }).textContent).toBe("npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf");
+    expect(within(chat).getByRole("region", { name: "Install" }).textContent).toBe("npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react");
     expect(within(chat).getByRole("region", { name: "src/StigmerAgentChat.tsx" })).toBeTruthy();
     expect(within(chat).getByRole("region", { name: "src/App.tsx" }).textContent).toContain('import { StigmerAgentChat } from "./StigmerAgentChat";');
     expect(within(chat).getByText("Start your React app and open it. To put the chat elsewhere, give it a box with a height.")).toBeTruthy();

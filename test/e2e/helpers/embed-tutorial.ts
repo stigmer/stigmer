@@ -534,7 +534,7 @@ const STOCK_NEXT_APP: NextHost = { folder: "my-next-app", files: (stock) => stoc
 export const CREATE_NEXT_APP_GLOBALS = hostStyle("create-next-app.css");
 
 /** The one install line the tab hands a Next.js app; the run installs the same packages from this checkout. */
-export const NEXT_APP_INSTALL = "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node";
+export const NEXT_APP_INSTALL = "npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf lucide-react @connectrpc/connect-node";
 
 /**
  * Builds a Next.js app, stock unless `host` names another, from exactly what the console handed over:
