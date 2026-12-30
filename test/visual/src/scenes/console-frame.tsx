@@ -39,7 +39,7 @@ import { samples } from "@stigmer/react-sdk/test";
 import { useEffect } from "react";
 import { HELP_EXAMPLE } from "../docs-examples.ts";
 import type { Drawing } from "./drawing.ts";
-import { OWNER_SETTINGS_NAV_GROUPS } from "./settings-pages.tsx";
+import { OWNER_SETTINGS_NAV_GROUPS, ownerSettingsNavGroups } from "./settings-pages.tsx";
 
 const ACME = samples.organization({ id: "org_00000000000000000000000011", name: "Acme", slug: "acme" });
 const ACME_LAB = samples.organization({ id: "org_00000000000000000000000012", name: "Acme Lab", slug: "acme-lab" });
@@ -51,7 +51,10 @@ const LONG = samples.organization({
   slug: "acme-trading-and-logistics-intl",
 });
 
-const ADA = { name: "Ada Lovelace", email: "ada@acme.example" };
+/** Who is signed in: Ada owns Acme; Grace is a member of Acme Lab. */
+type Person = { readonly name: string; readonly email: string };
+const ADA: Person = { name: "Ada Lovelace", email: "ada@acme.example" };
+const GRACE: Person = { name: "Grace Hopper", email: "grace@acme.example" };
 
 /** What the organizations' read does: answer with these, never answer, or fail. */
 type Organizations = readonly ReturnType<typeof samples.organization>[] | "loading" | "failed";
@@ -89,7 +92,17 @@ function renderLink({ id, href, className, children, "aria-current": ariaCurrent
 }
 
 /** The frame around a page: the bar, the area's tab row where it has one, then the page, as the console's shell lays them. */
-function Frame({ pathname, waiting = 0, children }: { readonly pathname: string; readonly waiting?: number; readonly children: ReactNode }) {
+function Frame({
+  pathname,
+  waiting = 0,
+  person = ADA,
+  children,
+}: {
+  readonly pathname: string;
+  readonly waiting?: number;
+  readonly person?: Person;
+  readonly children: ReactNode;
+}) {
   const inLibrary = pathname.startsWith("/library");
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: 800 }}>
@@ -97,7 +110,7 @@ function Frame({ pathname, waiting = 0, children }: { readonly pathname: string;
         pathname={pathname}
         renderLink={renderLink}
         wantsHumanCount={waiting}
-        account={<UserMenu variant="avatar" user={ADA} onSignOut={() => {}} onSettingsClick={() => {}} />}
+        account={<UserMenu variant="avatar" user={person} onSignOut={() => {}} onSettingsClick={() => {}} />}
       />
       {inLibrary && <ConsoleAreaTabs tabs={LIBRARY_SECTIONS} pathname={pathname} ariaLabel="Library sections" renderLink={renderLink} />}
       {children}
@@ -109,7 +122,7 @@ function Frame({ pathname, waiting = 0, children }: { readonly pathname: string;
 function AgentsPage() {
   return (
     <PageFrame width="wide">
-      <PageHeader title="Agents" description="The agents your organization keeps, each with its instructions, skills and tools." />
+      <PageHeader title="Agents" description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach." />
     </PageFrame>
   );
 }
@@ -127,16 +140,14 @@ export function frameBarScene(): Drawing {
   };
 }
 
-/** The bar on a server that holds one organization: no organization to name. */
+/** The bar over the Library's agents on a server that holds one organization: no organization to name. */
 export function frameBarSingleOrgScene(): Drawing {
   return {
     inOrganization: true,
     routes: frameRoutes({ organizations: [ACME], singleOrg: true }),
     render: () => (
-      <Frame pathname="/dashboard">
-        <PageFrame width="wide">
-          <PageHeader title="Home" description="What your organization's agents did this week, in conversations you can see." />
-        </PageFrame>
+      <Frame pathname="/library/agents">
+        <AgentsPage />
       </Frame>
     ),
   };
@@ -213,9 +224,19 @@ export function frameLibraryTrailScene(): Drawing {
 }
 
 /** The Settings area in the frame, as the console lays it. */
-function Settings({ groups, pathname, children }: { readonly groups: readonly SettingsNavGroup[]; readonly pathname: string; readonly children: ReactNode }) {
+function Settings({
+  groups,
+  pathname,
+  person,
+  children,
+}: {
+  readonly groups: readonly SettingsNavGroup[];
+  readonly pathname: string;
+  readonly person?: Person;
+  readonly children: ReactNode;
+}) {
   return (
-    <Frame pathname={pathname}>
+    <Frame pathname={pathname} person={person}>
       <SettingsArea groups={groups} activePath={pathname} renderLink={renderLink}>
         {children}
       </SettingsArea>
@@ -242,26 +263,26 @@ export function frameSettingsScene(): Drawing {
   };
 }
 
-/** A member's Settings: the organization's pages without the ones an owner's permissions add. */
+/** Grace's Settings in Acme Lab, where she is a member: the organization's pages without the ones an owner's permissions add. */
 export function frameSettingsMemberScene(): Drawing {
   return {
     inOrganization: true,
-    routes: frameRoutes(),
+    routes: frameRoutes({ organizations: [ACME_LAB, ACME, GLOBEX] }),
     render: () => (
-      <Settings groups={SETTINGS_NAV_GROUPS} pathname="/settings/members">
+      <Settings groups={SETTINGS_NAV_GROUPS} pathname="/settings/members" person={GRACE}>
         {MEMBERS_PAGE}
       </Settings>
     ),
   };
 }
 
-/** Settings on a server that holds one organization. */
+/** Settings as its owner sees it on a server that holds one organization. */
 export function frameSettingsSingleOrgScene(): Drawing {
   return {
     inOrganization: true,
     routes: frameRoutes({ organizations: [ACME], singleOrg: true }),
     render: () => (
-      <Settings groups={SINGLE_ORG_SETTINGS_NAV_GROUPS} pathname="/settings/members">
+      <Settings groups={ownerSettingsNavGroups(SINGLE_ORG_SETTINGS_NAV_GROUPS)} pathname="/settings/members">
         {MEMBERS_PAGE}
       </Settings>
     ),

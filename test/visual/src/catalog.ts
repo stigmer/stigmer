@@ -3370,7 +3370,7 @@ const LISTED: readonly Scene[] = [
     title: "The console's top bar over the Library: an owner in Acme, two conversations wanting a person, the sections' tab row",
     widths: ["desktop", "fold", "narrow"],
   },
-  { id: "frame-bar-single-org", title: "The top bar on a server that holds one organization: no organization to name", widths: ["desktop"] },
+  { id: "frame-bar-single-org", title: "The top bar over the Library on a server that holds one organization: no organization to name", widths: ["desktop"] },
   {
     id: "frame-bar-org-long",
     title: "The top bar at 1024px with an organization whose name is longer than its place, and over 99 conversations waiting",
@@ -3402,7 +3402,7 @@ const LISTED: readonly Scene[] = [
     title: "Settings as an owner sees it: every group in the list beside the page, Members open; on a phone the way back",
     widths: ["desktop", "narrow"],
   },
-  { id: "frame-settings-member", title: "Settings as a member sees it: the organization's pages an owner's permissions do not add", widths: ["desktop"] },
+  { id: "frame-settings-member", title: "Settings as Grace, a member of Acme Lab, sees it: without the pages an owner's permissions add", widths: ["desktop"] },
   { id: "frame-settings-single-org", title: "Settings on a server that holds one organization", widths: ["desktop"] },
   { id: "frame-settings-landing", title: "The Settings landing on a phone: the list itself", widths: ["narrow"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },

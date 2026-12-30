@@ -8,6 +8,7 @@
 // one-organization and the operator's lists stay exactly as the model says.
 // The host's settings layout draws it beside its own scrolling page.
 
+import { useId } from "react";
 import { cn } from "@stigmer/design-tokens";
 import type { RenderSidebarLink } from "../sidebar/types.js";
 import { isSettingsItemActive, type SettingsNavGroup } from "./settings-nav.js";
@@ -56,6 +57,7 @@ export interface SettingsNavProps {
  * ```
  */
 export function SettingsNav({ groups, activePath, renderLink, className }: SettingsNavProps) {
+  const id = useId();
   return (
     <nav
       aria-label="Settings"
@@ -65,10 +67,11 @@ export function SettingsNav({ groups, activePath, renderLink, className }: Setti
       )}
     >
       <h2 className="stg:text-foreground stg:m-0 stg:px-2 stg:pt-1 stg:text-sm stg:font-semibold">Settings</h2>
-      {groups.map((group) => (
-        <div key={group.label} role="group" aria-label={group.label} className="stg:flex stg:flex-col stg:gap-0.5">
+      {groups.map((group, index) => (
+        // The group is named by its own visible heading, so the name is read once.
+        <div key={group.label} role="group" aria-labelledby={`${id}-${index}`} className="stg:flex stg:flex-col stg:gap-0.5">
           <span
-            aria-hidden="true"
+            id={`${id}-${index}`}
             className="stg:text-muted-foreground stg:px-2 stg:pt-3 stg:pb-1 stg:text-2xs stg:leading-4 stg:font-medium stg:tracking-wide stg:uppercase"
           >
             {group.label}

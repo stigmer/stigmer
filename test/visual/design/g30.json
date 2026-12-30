@@ -1,25 +1,2011 @@
 {
   "screen": "G30",
-  "title": "The sidebar",
-  "source": "the Settings page, version 1",
+  "title": "The console's frame",
+  "source": "the console's frame, round 1",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "The sidebar: 32px rows, Members open",
+      "caption": "The console's frame: the Library's agents at 1440, Ada, owner of Acme",
       "narrow": false,
       "built": [
         {
-          "scene": "settings-sidebar",
+          "scene": "frame-bar",
           "width": "desktop"
         }
       ],
       "words": [
         {
-          "text": "Back to Sessions",
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
           "type": [
             14,
             20,
             400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "The console's frame: one organization's server",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "frame-bar-single-org",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "The console's frame at 800: the areas behind the menu after the organization",
+      "narrow": false,
+      "built": [],
+      "unbuilt": "The gallery draws the bar at 1024, where the areas still show, and at 390, where they fold into the menu as they do at 800; no scene draws the 800 between.",
+      "words": [
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Areas",
+          "height": 32
+        },
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "The console's frame at 390 with the areas' menu open",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "frame-bar-menu-open",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Help",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Areas",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "Settings as an area: Ada, owner of Acme, on Members",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "frame-settings",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            600
           ]
         },
         {
@@ -59,7 +2045,7 @@
           "type": [
             14,
             20,
-            400
+            500
           ]
         },
         {
@@ -207,15 +2193,23 @@
           ]
         },
         {
-          "text": "People",
+          "text": "People 6",
           "type": [
             14,
             20,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
             600
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Ada Lovelace You",
           "type": [
             14,
             20,
@@ -223,15 +2217,7 @@
           ]
         },
         {
-          "text": "You",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "ada@acme.example",
+          "text": "vf+sample-ada@stigmer.ai",
           "type": [
             12,
             16,
@@ -247,27 +2233,11 @@
           ]
         },
         {
-          "text": "Grace Hopper",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "grace@acme.example",
+          "text": "K",
           "type": [
             12,
             16,
-            400
-          ]
-        },
-        {
-          "text": "Admin",
-          "type": [
-            12,
-            16,
-            500
+            600
           ]
         },
         {
@@ -279,7 +2249,7 @@
           ]
         },
         {
-          "text": "katherine@acme.example",
+          "text": "vf+sample-katherine@stigmer.ai",
           "type": [
             12,
             16,
@@ -295,7 +2265,15 @@
           ]
         },
         {
-          "text": "Alan Turing",
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-build@stigmer.ai",
           "type": [
             14,
             20,
@@ -303,7 +2281,55 @@
           ]
         },
         {
-          "text": "alan@acme.example",
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-deploy@stigmer.ai",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "D",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Dorothy Vaughan",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-reader@stigmer.ai",
           "type": [
             12,
             16,
@@ -311,7 +2337,39 @@
           ]
         },
         {
-          "text": "Viewer",
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "G",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Grace Hopper",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-grace@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
           "type": [
             12,
             16,
@@ -329,70 +2387,122 @@
       ],
       "buttons": [
         {
-          "name": "Change Grace Hopper's role",
-          "height": 28
-        },
-        {
-          "name": "Remove Grace Hopper",
-          "height": 28
-        },
-        {
-          "name": "Change Katherine Johnson's role",
-          "height": 28
-        },
-        {
-          "name": "Remove Katherine Johnson",
-          "height": 28
-        },
-        {
-          "name": "Change Alan Turing's role",
-          "height": 28
-        },
-        {
-          "name": "Remove Alan Turing",
-          "height": 28
+          "name": "Help",
+          "height": 32
         }
       ],
       "sample": {
-        "word Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word People": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Ada Lovelace": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word You": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word ada@acme.example": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Owner": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Grace Hopper": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word grace@acme.example": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Admin": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Katherine Johnson": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word katherine@acme.example": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Member": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Alan Turing": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word alan@acme.example": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Viewer": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "word Service accounts hold roles too; they're listed under Service accounts.": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "type Members": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Change Grace Hopper's role": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Remove Grace Hopper": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Change Katherine Johnson's role": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Remove Katherine Johnson": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Change Alan Turing's role": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone",
-        "button Remove Alan Turing": "The drawing draws Members beside the sidebar; the scene draws the sidebar alone"
+        "word People 6": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Ada Lovelace You": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-ada@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Owner": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word K": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Katherine Johnson": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-katherine@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Member": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word V": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-build@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-deploy@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word D": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Dorothy Vaughan": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-reader@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word G": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Grace Hopper": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-grace@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Service accounts hold roles too; they're listed under Service accounts.": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\""
       },
       "ruled": {},
       "pending": {}
     },
     {
-      "caption": "The sidebar: A platform operator: the Platform group last",
+      "caption": "Settings as an area: Grace, member of Acme Lab",
       "narrow": false,
-      "built": [],
-      "unbuilt": "No scene draws this state yet.",
+      "built": [
+        {
+          "scene": "frame-settings-member",
+          "width": "desktop"
+        }
+      ],
       "words": [
         {
-          "text": "Back to Sessions",
+          "text": "Acme Lab",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
           "type": [
             14,
             20,
             400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "G",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            600
           ]
         },
         {
@@ -432,7 +2542,472 @@
           "type": [
             14,
             20,
+            500
+          ]
+        },
+        {
+          "text": "Teams",
+          "type": [
+            14,
+            20,
             400
+          ]
+        },
+        {
+          "text": "Invitations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Federation issuers",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Configuration",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "API keys",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Vaults",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "OAuth apps",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Channel apps",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Billing and usage",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Billing",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Usage",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Account",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Preferences",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Memory",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Members",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "People 6",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Ada Lovelace",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-ada@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Owner",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "K",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Katherine Johnson",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-katherine@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-build@stigmer.ai",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-deploy@stigmer.ai",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "D",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Dorothy Vaughan",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-reader@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "G",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Grace Hopper You",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-grace@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Service accounts hold roles too; they're listed under Service accounts.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        }
+      ],
+      "sample": {
+        "word People 6": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word A": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Ada Lovelace": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-ada@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Owner": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word K": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Katherine Johnson": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-katherine@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Member": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word V": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-build@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-deploy@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word D": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Dorothy Vaughan": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-reader@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Grace Hopper You": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-grace@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Service accounts hold roles too; they're listed under Service accounts.": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\""
+      },
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "Settings as an area: one organization's server",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "frame-settings-single-org",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "General",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Preferences",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Embedding",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Members",
+          "type": [
+            14,
+            20,
+            500
           ]
         },
         {
@@ -564,39 +3139,7 @@
           ]
         },
         {
-          "text": "Platform",
-          "type": [
-            11,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Model catalog",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Licenses",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Plans",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Model catalog",
+          "text": "Members",
           "type": [
             20,
             28,
@@ -604,15 +3147,7 @@
           ]
         },
         {
-          "text": "Add model",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Every model the registry serves, at the provider's list prices before any markup. Open one to see its record, edit its prices or retire it.",
+          "text": "Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.",
           "type": [
             14,
             20,
@@ -620,55 +3155,7 @@
           ]
         },
         {
-          "text": "Search models",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Model",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Harness",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Input",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Output",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Variants",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Claude Haiku 5.5",
+          "text": "People 6",
           "type": [
             14,
             20,
@@ -676,7 +3163,23 @@
           ]
         },
         {
-          "text": "claude-haiku-5.5",
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Ada Lovelace You",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-ada@stigmer.ai",
           "type": [
             12,
             16,
@@ -684,31 +3187,23 @@
           ]
         },
         {
-          "text": "stigmer",
+          "text": "Owner",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            500
           ]
         },
         {
-          "text": "$1.00/M",
+          "text": "K",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            600
           ]
         },
         {
-          "text": "$5.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Claude Sonnet 4.6",
+          "text": "Katherine Johnson",
           "type": [
             14,
             20,
@@ -716,7 +3211,7 @@
           ]
         },
         {
-          "text": "claude-sonnet-4.6",
+          "text": "vf+sample-katherine@stigmer.ai",
           "type": [
             12,
             16,
@@ -724,31 +3219,23 @@
           ]
         },
         {
-          "text": "stigmer",
+          "text": "Member",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            500
           ]
         },
         {
-          "text": "$3.00/M",
+          "text": "V",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            600
           ]
         },
         {
-          "text": "$15.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Claude Sonnet 4.6",
+          "text": "vf+sample-build@stigmer.ai",
           "type": [
             14,
             20,
@@ -756,39 +3243,23 @@
           ]
         },
         {
-          "text": "claude-sonnet-4.6",
+          "text": "Member",
           "type": [
             12,
             16,
-            400
+            500
           ]
         },
         {
-          "text": "claude",
+          "text": "V",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            600
           ]
         },
         {
-          "text": "$3.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "$15.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Claude Opus 4.8",
+          "text": "vf+sample-deploy@stigmer.ai",
           "type": [
             14,
             20,
@@ -796,39 +3267,23 @@
           ]
         },
         {
-          "text": "claude-opus-4.8",
+          "text": "Member",
           "type": [
             12,
             16,
-            400
+            500
           ]
         },
         {
-          "text": "stigmer",
+          "text": "D",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            600
           ]
         },
         {
-          "text": "$5.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "$25.00/M",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "GPT-5.2",
+          "text": "Dorothy Vaughan",
           "type": [
             14,
             20,
@@ -836,7 +3291,7 @@
           ]
         },
         {
-          "text": "gpt-5.2",
+          "text": "vf+sample-reader@stigmer.ai",
           "type": [
             12,
             16,
@@ -844,37 +3299,345 @@
           ]
         },
         {
-          "text": "stigmer",
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "G",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Grace Hopper",
           "type": [
             14,
             20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-grace@stigmer.ai",
+          "type": [
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "$1.75/M",
+          "text": "Member",
           "type": [
-            14,
-            20,
-            400
+            12,
+            16,
+            500
           ]
         },
         {
-          "text": "$14.00/M",
+          "text": "Service accounts hold roles too; they're listed under Service accounts.",
           "type": [
-            14,
-            20,
+            12,
+            16,
             400
           ]
         }
       ],
       "buttons": [
         {
-          "name": "Add model",
+          "name": "Help",
           "height": 32
         }
       ],
-      "sample": {},
+      "sample": {
+        "word People 6": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Ada Lovelace You": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-ada@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Owner": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word K": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Katherine Johnson": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-katherine@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Member": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word V": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-build@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-deploy@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word D": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Dorothy Vaughan": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-reader@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word G": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Grace Hopper": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-grace@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Service accounts hold roles too; they're listed under Service accounts.": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\""
+      },
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "Settings as an area at 390: the page alone",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "frame-settings",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Members",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "People 6",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Ada Lovelace You",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-ada@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Owner",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "K",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Katherine Johnson",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-katherine@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-build@stigmer.ai",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "V",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "vf+sample-deploy@stigmer.ai",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "D",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Dorothy Vaughan",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-reader@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "G",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Grace Hopper",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "vf+sample-grace@stigmer.ai",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Member",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Service accounts hold roles too; they're listed under Service accounts.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Areas",
+          "height": 32
+        }
+      ],
+      "sample": {
+        "word People 6": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Ada Lovelace You": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-ada@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Owner": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word K": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Katherine Johnson": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-katherine@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Member": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word V": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-build@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-deploy@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word D": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Dorothy Vaughan": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-reader@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word G": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Grace Hopper": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word vf+sample-grace@stigmer.ai": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing",
+        "word Service accounts hold roles too; they're listed under Service accounts.": "The scene draws the frame around the Members page's heading; its people are the Members page's own drawing"
+      },
       "ruled": {},
       "pending": {}
     }
