@@ -141,7 +141,7 @@ describe("ModelCatalogConsole — detail view", () => {
     // revision history — all without entering the edit form.
     expect(screen.getByRole("table", { name: "Baseline rates" })).toBeTruthy();
     // Its one-line pitch leads the page's description.
-    expect(screen.getByText("Best for most tasks. claude-sonnet-4-6 on the stigmer harness, from anthropic.")).toBeTruthy();
+    expect(screen.getByText("Best for most tasks. claude-sonnet-4-6 on the stigmer engine, from anthropic.")).toBeTruthy();
     expect(screen.getByText(/claude-sonnet-4-6-fast/)).toBeTruthy();
     expect(screen.getByText("Provider API id")).toBeTruthy();
     expect(screen.getByText(/No previous revisions/)).toBeTruthy();

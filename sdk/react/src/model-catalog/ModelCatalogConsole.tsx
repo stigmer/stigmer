@@ -137,7 +137,7 @@ export function ModelCatalogConsole({ className }: ModelCatalogConsoleProps) {
   const description = open
     ? flow.phase === "detail" && flow.mode === "edit"
       ? "A new revision with these prices. The registry serves it as soon as you confirm."
-      : `${open.shortDescription ? `${open.shortDescription}. ` : ""}${open.modelId} on the ${open.harness} harness, from ${open.provider}.`
+      : `${open.shortDescription ? `${open.shortDescription}. ` : ""}${open.modelId} on the ${open.harness} engine, from ${open.provider}.`
     : flow.phase === "create"
       ? "A new model with its list prices. The registry serves it as soon as you confirm."
       : "Every model the registry serves, at the provider's list prices before any markup. Open one to see its record, edit its prices or retire it.";
@@ -314,7 +314,7 @@ const MODEL_COLUMNS: readonly TableColumn<ModelCatalogRow>[] = [
     // A plain line: it joins the line under the name when the table draws as rows.
     detail: ({ baseline }) => `${baseline.modelId}${baseline.featured ? " · featured" : ""}`,
   },
-  { id: "harness", header: "Harness", cell: ({ baseline }) => baseline.harness },
+  { id: "harness", header: "Engine", cell: ({ baseline }) => baseline.harness },
   {
     id: "input",
     header: "Input",

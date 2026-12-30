@@ -514,7 +514,9 @@
         "word Receipts matcher": "The drawing's example data; the scene shows its own fixture's",
         "word Anthropic": "The drawing's example data; the scene shows its own fixture's"
       },
-      "ruled": {},
+      "ruled": {
+        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     },
     {
@@ -991,7 +993,9 @@
         "word Anthropic · 1.1k · 3.2M · 642.5k · 3.8M": "The drawing's example data; the scene shows its own fixture's",
         "word Anthropic · 41 · 330.0k · 70.0k · 400.0k": "The drawing's example data; the scene shows its own fixture's"
       },
-      "ruled": {},
+      "ruled": {
+        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     }
   ]

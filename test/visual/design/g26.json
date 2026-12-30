@@ -385,7 +385,9 @@
         "word Default: data-science (the agent's default)": "the scene's data differs (routine-new)"
       },
       "ruled": {
-        "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
+        "word Harness and model": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Runs use the platform's default unless you pick one. Picking a model pins the harness it belongs to.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     },
@@ -772,7 +774,9 @@
         "word Asia/Kolkata": "the scene's data differs (routine-new-agent-refused)"
       },
       "ruled": {
-        "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
+        "word Harness and model": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Runs use the platform's default unless you pick one. Picking a model pins the harness it belongs to.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     },
@@ -1167,7 +1171,9 @@
         "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
         "word My vault": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word Every day at 09:00 (Asia/Kolkata).": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Default: data-science (the agent's default)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "word Default: data-science (the agent's default)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
+        "word Harness and model": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Runs use the platform's default unless you pick one. Picking a model pins the harness it belongs to.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     },
@@ -1551,7 +1557,9 @@
         "word Every day at 09:00 (Asia/Kolkata).": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "type Connect GitHub": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
         "word My vault": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Default: data-science (the agent's default)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "word Default: data-science (the agent's default)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
+        "word Harness and model": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Runs use the platform's default unless you pick one. Picking a model pins the harness it belongs to.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     }

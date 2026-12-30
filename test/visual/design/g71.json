@@ -366,7 +366,9 @@
         }
       ],
       "sample": {},
-      "ruled": {},
+      "ruled": {
+        "word Stigmer's own harness: runs any catalog model, open source end to end": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     },
     {
@@ -1472,7 +1474,9 @@
         "word sk-ant-api03-••••••••••••": "The key the scene types is its own",
         "word Anthropic didn't accept this key: invalid x-api-key. Check it was copied whole, or make a new one.": "The provider's refusal in the scene's server's words"
       },
-      "ruled": {},
+      "ruled": {
+        "word Stigmer's own harness: runs any catalog model, open source end to end": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     },
     {
@@ -2171,7 +2175,9 @@
         }
       ],
       "sample": {},
-      "ruled": {},
+      "ruled": {
+        "word Stigmer's own harness: runs any catalog model, open source end to end": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     }
   ]

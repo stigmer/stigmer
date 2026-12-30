@@ -197,7 +197,7 @@ export function RunConfigSection({
   return (
     <FacetSection heading="Run config">
       {!curated && (
-        <FacetKeyValueRow label="Harness">
+        <FacetKeyValueRow label="Engine">
           {HARNESS_META[harness]?.label ?? harness}
         </FacetKeyValueRow>
       )}

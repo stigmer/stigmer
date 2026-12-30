@@ -294,7 +294,9 @@
         }
       ],
       "sample": {},
-      "ruled": {},
+      "ruled": {
+        "word Harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+      },
       "pending": {}
     }
   ]

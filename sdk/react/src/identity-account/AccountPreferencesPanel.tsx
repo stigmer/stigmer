@@ -288,11 +288,11 @@ export function AccountPreferencesPanel({
           <legend className="stg:sr-only">Default models</legend>
           {/* One harness of a few: a select, its choice's line under it. */}
           <Field
-            label="Harness a new conversation starts on"
+            label="Engine a new conversation starts on"
             hint={
               isHarnessOption(defaultHarness)
                 ? HARNESS_META[defaultHarness].description
-                : "Stigmer picks the harness for new sessions."
+                : "Stigmer picks the engine for new sessions."
             }
           >
             <Select value={defaultHarness} onChange={(e) => setDefaultHarness(e.target.value)} disabled={isUpdating}>
@@ -306,7 +306,7 @@ export function AccountPreferencesPanel({
             </Select>
           </Field>
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-            Each harness&apos;s default model is set on{" "}
+            Each engine&apos;s default model is set on{" "}
             <a
               href={modelsHubHref}
               className="stg:font-medium stg:text-foreground stg:underline stg:underline-offset-2 stg:hover:text-foreground-hover"

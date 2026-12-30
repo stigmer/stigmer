@@ -1,5 +1,5 @@
 /**
- * HarnessSplitCard draws "By harness": each harness sized by tokens and
+ * HarnessSplitCard draws "By engine": each engine sized by tokens and
  * named in one line with its tokens, calls and share; nothing renders for
  * no rows or no tokens, and nothing on it is money.
  */
@@ -22,8 +22,8 @@ describe("HarnessSplitCard", () => {
         ]}
       />,
     );
-    expect(screen.getByRole("heading", { name: "By harness" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Token distribution by harness" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "By engine" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Token distribution by engine" })).toBeTruthy();
     // Each harness reads as one line: name · tokens · calls · share.
     expect(screen.getByText("Stigmer · 12.0k tokens · 40 calls · 60%")).toBeTruthy();
     expect(screen.getByText("Claude Agent · 8.0k tokens · 0 calls · 40%")).toBeTruthy();

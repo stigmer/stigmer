@@ -574,12 +574,12 @@ export function ModelSelector({
           >
             {/* Harness selector — inline label + compact dropdown; disabled when locked */}
             <div className="stg:relative stg:flex stg:items-center stg:justify-between stg:border-b stg:border-border stg:px-3 stg:py-2">
-              <span className="stg:text-xs stg:text-muted-foreground">Harness</span>
+              <span className="stg:text-xs stg:text-muted-foreground">Engine</span>
               <button
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={harnessOpen}
-                aria-label={`Harness: ${HARNESS_META[activeHarness].label}`}
+                aria-label={`Engine: ${HARNESS_META[activeHarness].label}`}
                 disabled={isHarnessLocked}
                 className={cn(
                   "stg:inline-flex stg:items-center stg:gap-1.5 stg:rounded-md stg:border stg:border-border",
@@ -607,7 +607,7 @@ export function ModelSelector({
               {!isHarnessLocked && harnessOpen && (
                 <div
                   role="listbox"
-                  aria-label="Available harnesses"
+                  aria-label="Available engines"
                   className={cn(
                     "stg:absolute stg:right-3 stg:top-full stg:z-10 stg:mt-1 stg:overflow-hidden stg:rounded-md stg:border stg:border-border",
                     "stg:bg-popover stg:shadow-md",
