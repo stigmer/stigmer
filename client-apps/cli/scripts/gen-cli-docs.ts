@@ -241,6 +241,9 @@ function renderAutoSubcommands(cmd: Command): string {
 
 function renderSubcommand(sub: Command): string {
   let out = `### ${commandPath(sub)}\n\n`;
+  // An older name a script may still type (`routine fires` for `routine
+  // history`) is named under the heading, as help names it beside the command.
+  for (const alias of sub.aliases()) out += `Also: \`${commandPath(sub).replace(/\S+$/, alias)}\`\n\n`;
   const description = sub.description() || sub.summary();
   if (description !== "") {
     out += `${formatLongDescription(description)}\n\n`;

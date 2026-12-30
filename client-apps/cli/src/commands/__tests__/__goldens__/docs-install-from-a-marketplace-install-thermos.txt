@@ -15,4 +15,4 @@ Installed:
 
 Next:
   - Use it in a conversation:  stigmer run --plugin thermos
-  - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console
+  - Give it to an agent: under spec.plugins in the agent's YAML, add '- kind: plugin' with 'slug: thermos', or use the plugin's page in the console

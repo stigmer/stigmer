@@ -4,11 +4,13 @@
 // `--session` filters reach the list read, whose rendering goes to stdout.
 // `--session` names a conversation whose Files to list, so it is refused,
 // before any read, for every type but files and for an id that is not a
-// session's. The backend and the list read
+// session's. `list types -o yaml` prints the registry's types through the
+// CLI's one YAML writer. The backend and the list read
 // are replaced at their module seams; the program and the registry are real.
 
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parse as parseYaml } from "yaml";
 import type { Config } from "../../config/index.js";
 import { buildProgram } from "../../program.js";
 
@@ -92,6 +94,15 @@ describe("stigmer list <kind>", () => {
 
   it("refuses a malformed label before reading", async () => {
     await expect(list("agents", "--label", "team")).rejects.toThrow('invalid --label "team": want key=value');
+    expect(reads.listResources).not.toHaveBeenCalled();
+  });
+});
+
+describe("stigmer list types", () => {
+  it("prints every type as YAML with -o yaml, reading nothing from the server", async () => {
+    const types = parseYaml(await list("types", "-o", "yaml")) as { name: string; id_prefix: string; verbs: string[] }[];
+    expect(types).toContainEqual(expect.objectContaining({ name: "Agent", id_prefix: "agt" }));
+    expect(types.find((t) => t.name === "Agent")?.verbs).toContain("apply");
     expect(reads.listResources).not.toHaveBeenCalled();
   });
 });

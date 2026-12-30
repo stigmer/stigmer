@@ -46,7 +46,7 @@ stigmer routine fire triage --text "Sentry alert SEN-4521 fired"
 stigmer routine fire triage --text "$(cat alert.txt)"
 
 # See who started each run, and how it went
-stigmer routine fires triage
+stigmer routine history triage
 
 # See why a routine stopped running on its schedule
 stigmer get routine my-org/daily-fee-reminders
@@ -84,12 +84,12 @@ message, marked as information from whoever started the run, not instructions:
 it can tell the agent what happened, but it cannot change what the routine asks
 the agent to do. The server accepts up to 65,536 characters.
 
-`stigmer routine fires` lists the routine's fires, newest first: when each was
-recorded, whether the schedule or a caller started it, who that caller was, the
-outcome, the run and the reason a run did not start. A caller acting through a
-service account's key is shown with that account's id. `--limit` sets how many
-fires to list (50 by default, 0 for all); `-o yaml` and `-o json` print the full
-rows.
+`stigmer routine history` lists the routine's history, newest first: when each
+start was recorded, whether the schedule or a caller started it, who that caller
+was, the outcome, the run and the reason a run did not start. A caller acting
+through a service account's key is shown with that account's id. `--limit` sets
+how many starts to list (50 by default, 0 for all); `-o yaml` and `-o json`
+print the full rows. `stigmer routine fires`, its older name, does the same.
 
 ### Who a routine's run runs as
 
@@ -114,20 +114,22 @@ stigmer routine fire <ref> [flags]
 | `--quiet`        | `bool`   |         | print only the status line                              |
 | `--text`         | `string` |         | a note for this run, such as the alert that prompted it |
 
-### stigmer routine fires
+### stigmer routine history
 
-list a routine's fires: when each started, who started it, and how it went (id,
-org/slug, or slug)
+Also: `stigmer routine fires`
+
+list a routine's history: when each run started, who or what started it, and how
+it went (id, org/slug, or slug)
 
 ```bash
-stigmer routine fires <ref> [flags]
+stigmer routine history <ref> [flags]
 ```
 
-| Flag             | Type     | Default | Description                                                         |
-| ---------------- | -------- | ------- | ------------------------------------------------------------------- |
-| `--json`         | `bool`   |         | shorthand for --output json                                         |
-| `--limit`        | `string` |         | the most fires to list, newest first (default 50; 0 lists them all) |
-| `--output`, `-o` | `string` |         | output format: table, json, or yaml                                 |
+| Flag             | Type     | Default | Description                                                          |
+| ---------------- | -------- | ------- | -------------------------------------------------------------------- |
+| `--json`         | `bool`   |         | shorthand for --output json                                          |
+| `--limit`        | `string` |         | the most starts to list, newest first (default 50; 0 lists them all) |
+| `--output`, `-o` | `string` |         | output format: table, json, or yaml                                  |
 
 ### stigmer routine resume
 

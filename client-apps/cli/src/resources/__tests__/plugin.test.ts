@@ -307,7 +307,7 @@ describe("nextSteps", () => {
     expect(text).not.toContain("0 skills");
     expect(text).toContain("Sign in to linear:  stigmer connect plugin linear");
     expect(text).toContain("Use it in a conversation:  stigmer run --plugin linear");
-    expect(text).toContain("'- slug: linear' under spec.plugins");
+    expect(text).toContain("under spec.plugins in the agent's YAML, add '- kind: plugin' with 'slug: linear'");
   });
 });
 

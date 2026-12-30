@@ -148,7 +148,7 @@ describe("fireRoutine", () => {
     expect(result.message).toBe("Routine 'Nightly digest' fired, but a launch gate refused the run");
     expect(fields(result)).toEqual({ Reason: "monthly spend cap reached" });
     expect(result.hints).toEqual([
-      "The fire is recorded in the routine's fire history (stigmer routine fires rtn_1); fix the cause and fire it again.",
+      "The fire is recorded in the routine's history (stigmer routine history rtn_1); fix the cause and fire it again.",
     ]);
   });
 

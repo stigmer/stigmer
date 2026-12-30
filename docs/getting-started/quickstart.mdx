@@ -23,6 +23,9 @@ your folder, made by the Agent from the ledger you gave it.
 [Anthropic API key](https://console.anthropic.com/). The two places you can run
 this, your own machine or Stigmer Cloud, differ only in the second step.
 
+Working in Claude Code, Cursor or Codex?
+[Let your coding agent set it up](/docs/getting-started/coding-agent) instead.
+
 <Steps>
 <Step>
 
@@ -89,6 +92,12 @@ your Anthropic key at a prompt that hides what you type, checks it with
 Anthropic, and saves it for this computer's agents, so the key never sits in
 your shell's history. If `ANTHROPIC_API_KEY` is set in your shell, it uses that
 key instead.
+
+On your machine there is no sandbox: an Agent's commands run on this computer,
+as you, and a folder you give it with `-w` is that folder itself, not a copy.
+Let it run commands only on files you would trust it with. Stigmer Cloud runs
+each conversation in a sandbox of its own
+([where each place runs it](/docs/environments#what-your-server-can-do)).
 
 </Tab>
 <Tab value="Stigmer Cloud">

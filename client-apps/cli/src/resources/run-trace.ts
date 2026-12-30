@@ -11,8 +11,8 @@
 import type { JsonObject } from "@bufbuild/protobuf";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { foldSession, toManagedAgentsJson, turnOf, type Stigmer, type Turn, type TurnItem } from "@stigmer/client";
-import { stringify as toYaml } from "yaml";
 import { shouldColorize, styler } from "../output/style.js";
+import { renderYaml } from "../output/yaml.js";
 import { calculateDuration, truncateWithEllipsis } from "./run-format.js";
 import { formatAgentPhase } from "./runs.js";
 import { listSessionEvents, sessionOfRun } from "./session.js";
@@ -36,7 +36,7 @@ export async function traceRun(
   const events = await listSessionEvents(client, sessionOfRun(run), runId);
   if (format === "yaml" || format === "json") {
     const list: JsonObject[] = events.map(toManagedAgentsJson);
-    streams.write(format === "yaml" ? toYaml(list) : `${JSON.stringify(list, null, 2)}\n`);
+    streams.write(format === "yaml" ? renderYaml(list) : `${JSON.stringify(list, null, 2)}\n`);
     return;
   }
   renderAgentTrace(run, turnOf(foldSession(events), runId), streams);

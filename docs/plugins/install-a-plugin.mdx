@@ -85,7 +85,7 @@ Warnings:
 Next:
   - Save GITHUB_TOKEN in your vault:  stigmer vault set-secret GITHUB_TOKEN --mine
   - Use it in a conversation:  stigmer run --plugin thermos
-  - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console
+  - Give it to an agent: under spec.plugins in the agent's YAML, add '- kind: plugin' with 'slug: thermos', or use the plugin's page in the console
 ```
 
 The summary names only the kinds the plugin holds. `Warnings` repeats what

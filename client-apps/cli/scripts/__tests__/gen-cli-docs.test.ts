@@ -226,6 +226,17 @@ describe("renderEnrichedPage", () => {
   });
 });
 
+describe("renderEnrichedPage, a subcommand with an older name", () => {
+  it("names the older one under the heading, so a page reader who types it finds it", () => {
+    const cmd = new Command("demo").description("a demo command");
+    cmd.command("history <id>").alias("fires").description("list a demo's history");
+
+    const page = renderEnrichedPage(cmd, [], "{/* AUTO_SUBCOMMANDS */}\n");
+
+    expect(page).toContain("### demo history\n\nAlso: `demo fires`\n\nlist a demo's history\n");
+  });
+});
+
 describe("renderDefaultPage", () => {
   it("renders usage, options, and a back-link for an un-enriched command", () => {
     const cmd = new Command("solo").description("a solo command").option("--name <name>", "the name");

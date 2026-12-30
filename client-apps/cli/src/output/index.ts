@@ -14,6 +14,7 @@ export {
   renderProtoListYaml,
   renderProtoYaml,
 } from "./proto.js";
+export { renderYaml } from "./yaml.js";
 export {
   renderEmpty,
   renderTable,

@@ -311,6 +311,14 @@ spec:
         url: https://github.com/acme/finance-models
 ```
 
+From the CLI,
+`stigmer run variance-reporter -w https://github.com/acme/finance-models` starts
+a conversation with the same repository; `--branch` or `--commit` picks what is
+checked out, and a private github.com repository takes `--git-token-from-env`.
+On your own machine, `-w .` works in the folder you are in, on your files as
+they are, with no copy ([Workspaces](/docs/cli/commands/run#workspaces) has
+every form).
+
 A File sent with a message joins this list too, so the Agent still has it on
 later turns. What the Agent saves in `.stigmer/outputs/` comes back as Files of
 the conversation; [Files](/docs/files) explains both directions.

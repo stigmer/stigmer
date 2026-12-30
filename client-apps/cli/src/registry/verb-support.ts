@@ -93,7 +93,7 @@ export const VERB_SUPPORT: ReadonlyMap<
   // owner's switch) versus status.paused_reason (the platform's failure
   // latch). The kind's own acts are that group's subcommands, not verbs
   // here: `routine fire` starts it now with an optional note, `routine
-  // fires` lists who started each run and how it went, and `routine resume`
+  // history` lists who started each run and how it went, and `routine resume`
   // clears the platform's pause.
   [
     ApiResourceKind.routine,
