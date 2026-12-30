@@ -660,7 +660,8 @@ runs it, or when another system calls it with a note.
   was called `Schedule` keeps its `sch_` id, and that id keeps working. proto:
   `routine/v1/spec.proto`, `routine/v1/api.proto`. CLI: the unified verbs
   (`stigmer apply`, `stigmer get routine`, `stigmer list routines`,
-  `stigmer delete routine`) and `stigmer routine fire|fires|resume`.
+  `stigmer delete routine`) and `stigmer routine fire|history|resume`;
+  `stigmer routine fires`, the history's older name, still works.
 - **Key fields**: `cron` (optional: the classic 5-field form or an `@daily`
   shorthand, evaluated in `time_zone`; absent, the routine runs only when
   started), `time_zone` (IANA name, required with a `cron`), `enabled`, and
