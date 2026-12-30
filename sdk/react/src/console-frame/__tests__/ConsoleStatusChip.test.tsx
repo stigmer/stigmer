@@ -111,4 +111,13 @@ describe("ConsoleStatusChip below 1024px", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it("draws no browser focus ring on the words it opens with no act, which take the focus themselves", async () => {
+    narrow = true;
+    render(<ConsoleStatusChip tone="live" label="Agents working on 1 conversation" />);
+    fireEvent.click(screen.getByRole("button", { name: "Agents working on 1 conversation" }));
+    const popup = await screen.findByRole("dialog");
+    expect(popup.textContent).toContain("Agents working on 1 conversation");
+    expect(popup.className).toContain("stg:outline-none");
+  });
 });

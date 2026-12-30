@@ -146,7 +146,10 @@ export function ConsoleStatusChip({
         )}
         <Popover.Portal container={portalContainer}>
           <Popover.Positioner sideOffset={4} align="end" className="stg:isolate stg:z-popover">
-            <Popover.Popup className="stg:border-border stg:bg-popover stg:text-popover-foreground stg:z-popover stg:flex stg:max-w-72 stg:flex-col stg:gap-2 stg:rounded-lg stg:border stg:p-3 stg:shadow-md">
+            {/* With no act inside, the popup takes the focus itself; its
+                border marks it, so the browser's own ring (a blue one in the
+                desktop's WebKit) is turned off. */}
+            <Popover.Popup className="stg:border-border stg:bg-popover stg:text-popover-foreground stg:z-popover stg:flex stg:max-w-72 stg:flex-col stg:gap-2 stg:rounded-lg stg:border stg:p-3 stg:shadow-md stg:outline-none">
               <Popover.Title className="stg:m-0 stg:flex stg:items-center stg:gap-2 stg:text-sm stg:font-medium">
                 {dot}
                 {label}
