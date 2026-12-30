@@ -2,8 +2,8 @@
 
 // The console's top bar: one 48px row over every signed-in page, holding
 // where you are (the mark, the organization) and where you can go (the six
-// areas), with help, the Beta mark and your account at its right. It
-// replaces the sidebar's column, so the console reads as a place a team
+// areas), with the desktop app's agents' status, help, the Beta mark and
+// your account at its right, so the console reads as a place a team
 // manages its agents. The areas come from CONSOLE_AREAS, and the bar lights
 // the one that owns the current address. Below 1024px the web console folds
 // the areas into a sheet and the desktop app keeps three of them beside a
@@ -31,7 +31,7 @@ import {
   MenuLinkItem,
   MenuTrigger,
 } from "../internal/menu.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "./types.js";
 import {
   CONSOLE_AREAS,
   activeConsoleArea,
@@ -56,7 +56,7 @@ export interface ConsoleTopBarProps {
    * element: `next/link` in the web console, a `react-router` link in the
    * desktop app. Apply the given `className` and `aria-current` verbatim.
    */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** The account control at the right end: `<UserMenu variant="avatar" … />`. */
   readonly account: ReactNode;
   /** The desktop app's agents' status, drawn before help; the web console has none. */
@@ -154,7 +154,6 @@ export function ConsoleTopBar({
             /
           </span>
           <OrgSwitcher
-            variant="bar"
             onOrgChanged={onOrgChanged}
             className="stg:max-sm:max-w-[40vw]"
           />
@@ -210,7 +209,7 @@ export function ConsoleTopBar({
           className={folds ? "stg:max-sm:hidden" : undefined}
         />
         <span className={cn("stg:flex", folds && "stg:max-sm:hidden")}>
-          <BetaMark surface="page" />
+          <BetaMark />
         </span>
         <div className="stg:ml-1.5 stg:flex">{account}</div>
       </div>
@@ -230,7 +229,7 @@ function AreaLabel({
     <>
       {area.label}
       {area.id === "conversations" && wantsHumanCount > 0 && (
-        <WantsHumanCount count={wantsHumanCount} tone="alert" />
+        <WantsHumanCount count={wantsHumanCount} />
       )}
     </>
   );
@@ -240,7 +239,7 @@ function AreaLabel({
 function areaMenuRow(
   area: ConsoleArea,
   active: ConsoleAreaId | null,
-  renderLink: RenderSidebarLink,
+  renderLink: RenderNavLink,
   wantsHumanCount: number,
 ) {
   const lit = area.id === active;
@@ -266,7 +265,7 @@ function areaMenuRow(
             />
             <span className="stg:flex-1">{area.label}</span>
             {area.id === "conversations" && wantsHumanCount > 0 && (
-              <WantsHumanCount count={wantsHumanCount} tone="alert" />
+              <WantsHumanCount count={wantsHumanCount} />
             )}
           </>
         ),
@@ -289,7 +288,7 @@ function AreaSheet({
   className,
 }: {
   readonly active: ConsoleAreaId | null;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly wantsHumanCount: number;
   readonly className: string;
 }) {
@@ -383,7 +382,7 @@ function MoreAreas({
 }: {
   readonly areas: readonly ConsoleArea[];
   readonly active: ConsoleAreaId | null;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly wantsHumanCount: number;
 }) {
   const holdsActive = areas.some((area) => area.id === active);

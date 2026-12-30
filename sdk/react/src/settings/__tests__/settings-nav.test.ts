@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SETTINGS_NAV_GROUPS } from "../settings-nav";
 
-// The nav model is the single source for the sidebar AND both client-app
+// The nav model is the single source for `SettingsNav` AND both client-app
 // landing grids — these entries disappearing would silently orphan the
 // preference pages everywhere at once.
 describe("SETTINGS_NAV_GROUPS preference entries", () => {

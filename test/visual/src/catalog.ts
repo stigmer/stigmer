@@ -43,13 +43,16 @@ export type Mode = (typeof MODES)[number];
 /**
  * The widths a scene is drawn at: the console's desktop; the 1024-wide
  * window where the console's top bar first draws every area beside the
- * organization (below it they fold into a menu); and the 390-wide column a
- * side panel or a popup gives the chat, which is also a phone. The height is
- * the first screen's; the picture takes the whole page.
+ * organization (below it they fold into a menu); the 800-wide window, the
+ * desktop app's narrowest, where the web console's areas sit behind the menu
+ * and the desktop app keeps three of them beside More; and the 390-wide
+ * column a side panel or a popup gives the chat, which is also a phone. The
+ * height is the first screen's; the picture takes the whole page.
  */
 export const WIDTHS = {
   desktop: { width: 1280, height: 800 },
   fold: { width: 1024, height: 800 },
+  small: { width: 800, height: 800 },
   narrow: { width: 390, height: 800 },
 } as const;
 export type WidthName = keyof typeof WIDTHS;
@@ -357,12 +360,6 @@ export type SceneId =
   | "from-hooks-file-review"
   | "from-hooks-waiting-on-app"
   | "parts"
-  | "help"
-  | "sidebar-recents"
-  | "help-none"
-  | "sidebar-org-long"
-  | "sidebar-org-long-open"
-  | "sidebar-account-email-only"
   | "frame-bar"
   | "frame-bar-single-org"
   | "frame-bar-org-long"
@@ -377,6 +374,16 @@ export type SceneId =
   | "frame-settings-member"
   | "frame-settings-single-org"
   | "frame-settings-landing"
+  | "desktop-frame"
+  | "desktop-frame-more-open"
+  | "desktop-frame-dot-open"
+  | "desktop-frame-org-long"
+  | "desktop-status-idle"
+  | "desktop-status-starting"
+  | "desktop-status-ready"
+  | "desktop-status-working"
+  | "desktop-status-stopped"
+  | "desktop-status-failed"
   | "gate-account-checking"
   | "gate-account-provisioning"
   | "gate-account-failed"
@@ -445,12 +452,6 @@ export type SceneId =
   | "server-chooser-dialog"
   | "desktop-starting"
   | "desktop-start-failed"
-  | "sidebar-status-idle"
-  | "sidebar-status-starting"
-  | "sidebar-status-ready"
-  | "sidebar-status-working"
-  | "sidebar-status-stopped"
-  | "sidebar-status-failed"
   | `preset-${Preset}`;
 
 /** The roles a control is pressed by: Playwright's own list, the one `getByRole` takes. */
@@ -1029,7 +1030,6 @@ const SETTINGS_SCENES = [
   { id: "settings-teams-oss", title: "Settings, Teams: the open-source server, which serves none", widths: ["desktop"] },
   { id: "settings-model-catalog", title: "Settings, Model catalogue: a platform operator's console", widths: ["desktop"] },
   { id: "settings-loading", title: "Settings, any page while its rows are read", widths: ["desktop"] },
-  { id: "settings-sidebar", title: "Settings sidebar: every group an owner sees, Members the page open", widths: ["desktop"] },
   { id: "settings-access-history", title: "Settings, Access history: an organization's access changes, newest first", widths: ["desktop", "narrow"] },
   // The access history page shows this scene, so its one change is the one the page's export prints.
   {
@@ -3355,21 +3355,10 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop", "narrow"],
   },
   { id: "parts", title: "The console's shared parts, each in every variant and state it has", widths: ["desktop", "narrow"] },
-  { id: "help", title: "The deployment's help link at the sidebar's foot and under a failure note", widths: ["desktop"] },
-  { id: "sidebar-recents", title: "The sidebar with conversations under Recents, each with when it last moved", widths: ["desktop"] },
-  { id: "help-none", title: "A server that names no help link: no row at the sidebar's foot, no line under the failure", widths: ["desktop"] },
-  { id: "sidebar-org-long", title: "The organization switcher with a long name and slug, each kept to one line in the sidebar", widths: ["desktop"] },
-  {
-    id: "sidebar-org-long-open",
-    title: "The organization menu open: a long name and slug wrapped in full, and a name from an address drawn once",
-    widths: ["desktop"],
-    opens: [{ press: "Organization menu", role: "button" }],
-  },
-  { id: "sidebar-account-email-only", title: "The account chip of a person whose name is their email: the email once", widths: ["desktop"] },
   {
     id: "frame-bar",
     title: "The console's top bar over the Library: an owner in Acme, two conversations wanting a person, the sections' tab row",
-    widths: ["desktop", "fold", "narrow"],
+    widths: ["desktop", "fold", "small", "narrow"],
   },
   { id: "frame-bar-single-org", title: "The top bar over the Library on a server that holds one organization: no organization to name", widths: ["desktop"] },
   {
@@ -3411,6 +3400,34 @@ const LISTED: readonly Scene[] = [
   { id: "frame-settings-member", title: "Settings as Grace, a member of Acme Lab, sees it: without the pages an owner's permissions add", widths: ["desktop"] },
   { id: "frame-settings-single-org", title: "Settings on a server that holds one organization", widths: ["desktop"] },
   { id: "frame-settings-landing", title: "The Settings landing on a phone: the list itself", widths: ["narrow"] },
+  {
+    id: "desktop-frame",
+    title: "The desktop app's top bar over the Library: the agents' status in words, and at 800 three areas beside More and the status as its dot",
+    widths: ["desktop", "fold", "small"],
+  },
+  {
+    id: "desktop-frame-more-open",
+    title: "The desktop app at 800 with More open: Models, Marketplace and Settings",
+    widths: ["small"],
+    opens: [{ press: "More", role: "button" }],
+  },
+  {
+    id: "desktop-frame-dot-open",
+    title: "The desktop app at 800 with the agents' status dot open: why the agents couldn't start, and Try again",
+    widths: ["small"],
+    opens: [{ press: "Agents couldn't start", role: "button" }],
+  },
+  {
+    id: "desktop-frame-org-long",
+    title: "The desktop app's top bar at 1024 with the longest organization name, the agents working on 2 conversations, and over 99 waiting",
+    widths: ["fold"],
+  },
+  { id: "desktop-status-idle", title: "The agents' status in the desktop app's top bar: before anything runs", widths: ["desktop"] },
+  { id: "desktop-status-starting", title: "The agents' status in the desktop app's top bar: starting", widths: ["desktop"] },
+  { id: "desktop-status-ready", title: "The agents' status in the desktop app's top bar: ready", widths: ["desktop"] },
+  { id: "desktop-status-working", title: "The agents' status in the desktop app's top bar: working on 2 conversations", widths: ["desktop"] },
+  { id: "desktop-status-stopped", title: "The agents' status in the desktop app's top bar: stopped, with Restart", widths: ["desktop"] },
+  { id: "desktop-status-failed", title: "The agents' status in the desktop app's top bar: couldn't start, with Try again and why", widths: ["desktop"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },
   { id: "gate-account-failed", title: "Gate, your account: it could not be set up", widths: ["desktop", "narrow"] },
@@ -3479,12 +3496,6 @@ const LISTED: readonly Scene[] = [
   { id: "server-chooser-dialog", title: "Desktop server: choosing another, over the app", widths: ["desktop"] },
   { id: "desktop-starting", title: "Desktop app: starting", widths: ["desktop"] },
   { id: "desktop-start-failed", title: "Desktop app: it couldn't start", widths: ["desktop"] },
-  { id: "sidebar-status-idle", title: "Agents' status: before anything runs", widths: ["desktop"] },
-  { id: "sidebar-status-starting", title: "Agents' status: starting", widths: ["desktop"] },
-  { id: "sidebar-status-ready", title: "Agents' status: ready", widths: ["desktop"] },
-  { id: "sidebar-status-working", title: "Agents' status: working", widths: ["desktop"] },
-  { id: "sidebar-status-stopped", title: "Agents' status: stopped", widths: ["desktop"] },
-  { id: "sidebar-status-failed", title: "Agents' status: couldn't start", widths: ["desktop"] },
   ...PRESETS.map((preset) => ({
     id: `preset-${preset}` as const,
     title: `The completed thread in the ${preset} preset`,

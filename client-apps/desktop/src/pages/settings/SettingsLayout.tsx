@@ -1,17 +1,21 @@
-import { Outlet } from "react-router-dom";
-import { PageFrame } from "@stigmer/react-sdk/console";
+import { Outlet, useLocation } from "react-router-dom";
+import { SettingsArea, useSettingsNavGroups } from "@stigmer/react-sdk/console";
+import { renderRouterLink } from "../../shell/router-link";
 
 /**
- * The settings column: the kit's wide `PageFrame` (wide enough for a
- * settings page's tables), with the document's heading for assistive
- * technology; each page draws its own visible heading through the kit's
- * `SettingsPage`. The web console's settings layout is the same frame.
+ * Every settings page stands in the Settings area: a thin bridge from React
+ * Router and the permission-aware settings model into the kit's
+ * `SettingsArea` (its list beside the page; on a phone-sized window, the
+ * landing as the list and a way back from every page). The web console's
+ * settings layout draws the same parts.
  */
 export default function SettingsLayout() {
+  const { pathname } = useLocation();
+  const groups = useSettingsNavGroups();
+
   return (
-    <PageFrame width="wide">
-      <h1 className="sr-only">Settings</h1>
+    <SettingsArea groups={groups} activePath={pathname} renderLink={renderRouterLink}>
       <Outlet />
-    </PageFrame>
+    </SettingsArea>
   );
 }

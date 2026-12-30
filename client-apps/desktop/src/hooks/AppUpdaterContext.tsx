@@ -8,7 +8,7 @@ const AppUpdaterCtx = createContext<AppUpdaterState | null>(null);
 
 /**
  * Provides app-updater state to the component tree. Wraps the Tauri-specific
- * `useAppUpdater` hook so any descendant (e.g. Sidebar) can read the current
+ * `useAppUpdater` hook so any descendant can read the current
  * update status and trigger a manual check without prop drilling.
  *
  * Mount once inside `AuthenticatedApp`, above the router.

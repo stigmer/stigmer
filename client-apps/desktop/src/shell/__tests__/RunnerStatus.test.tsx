@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
-// RunnerStatus — the sidebar row that says whether agents run on this computer
+// RunnerStatus — the top bar's chip that says whether agents run on this
+// computer
 //
-// The row shows the runner's state in words, offers Restart when the runner
-// stopped and Try again, with the host's reason, when it could not start,
+// The chip says the runner's state in words, offers Restart when the runner
+// stopped and Try again, with the host's reason opened from its words, when
+// it could not start,
 // and calls the runner's restart once per press, disabled while it runs.
 // The runner's context is stubbed; the state itself is pinned in
 // hooks/__tests__/runner-state.test.ts and useEmbeddedRunner.test.ts.
@@ -47,13 +49,14 @@ describe("DSK-05 RunnerStatus", () => {
     expect(runner.restart).toHaveBeenCalledTimes(1);
   });
 
-  it("shows why the runner could not start, and offers Try again", async () => {
+  it("shows why the runner could not start, from its words, and offers Try again", async () => {
     runner.state = { kind: "failed", reason: "node binary `/x/node` was not found" };
     render(<RunnerStatus />);
 
     expect(screen.getByRole("status").textContent).toBe("Agents couldn't start");
-    expect(screen.getByText("node binary `/x/node` was not found")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.click(screen.getByRole("button", { name: "Agents couldn't start" }));
+    expect(await screen.findByText("node binary `/x/node` was not found")).toBeTruthy();
+    await userEvent.click(screen.getAllByRole("button", { name: "Try again" })[0] as HTMLElement);
     expect(runner.restart).toHaveBeenCalledTimes(1);
   });
 

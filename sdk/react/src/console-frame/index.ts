@@ -1,6 +1,7 @@
 // The console's frame — the parts every signed-in page stands in: the top
-// bar with the six areas, the model of those areas and the addresses each
-// owns, an area's tab row, and the Library's trail.
+// bar with the six areas and its status chip, the model of those areas and
+// the addresses each owns, an area's tab row, the Library's trail, and the
+// link-render contract every part shares.
 //
 // Console-only (`@stigmer/react-sdk/console`): the web console and the
 // desktop app compose these around their own routing, their own account
@@ -8,6 +9,9 @@
 
 export { ConsoleTopBar } from "./ConsoleTopBar.js";
 export type { ConsoleTopBarProps } from "./ConsoleTopBar.js";
+export { ConsoleStatusChip } from "./ConsoleStatusChip.js";
+export type { ConsoleStatusChipProps, ConsoleStatusTone } from "./ConsoleStatusChip.js";
+export type { NavLinkRenderProps, RenderNavLink } from "./types.js";
 export { ConsoleAreaTabs } from "./ConsoleAreaTabs.js";
 export type { ConsoleAreaTabsProps } from "./ConsoleAreaTabs.js";
 export { LibraryBreadcrumb } from "./LibraryBreadcrumb.js";

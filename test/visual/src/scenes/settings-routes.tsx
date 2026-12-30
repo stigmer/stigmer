@@ -85,9 +85,7 @@ import {
   OrgProfileSection,
   PlanCatalogConsole,
   SETTINGS_NAV_GROUPS,
-  SettingsSidebar,
   TeamsSection,
-  UserMenu,
 } from "@stigmer/react-sdk/console";
 import { DATA_SCIENCE, MY_EDITOR_KEY_CREATED, RAJ_REMOVED } from "../docs-fixtures.ts";
 import { ACCOUNT, BILLING_ACCOUNT, BUSY_WEEK_USAGE, EMPTY_USAGE, ORGANIZATION, PLANS, PRICING_BASELINES, TEAM_AGENT_HOURS, TEAM_ESTIMATE, TEAM_SUBSCRIPTION } from "../fixtures.ts";
@@ -145,37 +143,6 @@ function checks(allowed: boolean): (router: ConnectRouter) => void {
 /** A moment `days` before the gallery's clock. */
 function daysAgo(days: number) {
   return timestampFromDate(sampleDate(-days * 86_400_000));
-}
-
-// ---------------------------------------------------------------------------
-// The settings sidebar
-
-/** The settings zone's sidebar, every group an owner sees, Members the page open. */
-export function settingsSidebarScene(): Drawing {
-  return {
-    inOrganization: true,
-    routes: (router) => {
-      router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
-      router.service(PlatformQueryController, { getServerInfo: () => ({}) });
-      checks(true)(router);
-    },
-    render: () => (
-      <div style={{ display: "flex", minHeight: 800 }}>
-        <div style={{ width: 240, flex: "none", display: "flex" }}>
-          <SettingsSidebar
-            groups={OWNER_SETTINGS_NAV_GROUPS}
-            activePath="/settings/members"
-            renderLink={({ href, children, id: _id, active: _active, ...rest }) => (
-              <a href={href} {...rest} style={{ textDecoration: "none" }} onClick={(event) => event.preventDefault()}>
-                {children}
-              </a>
-            )}
-            footer={<UserMenu user={{ name: ACCOUNT.metadata?.name ?? "", email: "ada@acme.example" }} onSignOut={() => {}} />}
-          />
-        </div>
-      </div>
-    ),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -640,7 +607,6 @@ function modelCatalogScene(answer: "rows" | "stepped" | "none" | "failed" | "ref
 
 /** Every new settings scene, by id. */
 export const SETTINGS_ROUTE_DRAWINGS = {
-  "settings-sidebar": settingsSidebarScene,
   "settings-access-history": () => accessHistoryScene("rows"),
   "settings-access-history-docs": () => accessHistoryScene(DOCS_HISTORY),
   "settings-access-history-empty": () => accessHistoryScene("none"),

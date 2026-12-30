@@ -41,7 +41,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { OrgProvider } from "../../organization/OrgProvider";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 import { BETA_LINE, BETA_URL } from "../../internal/beta";
-import type { RenderSidebarLink } from "../../sidebar/types";
+import type { RenderNavLink } from "../types";
 import { ConsoleTopBar, type ConsoleTopBarProps } from "../ConsoleTopBar";
 
 beforeAll(() => {
@@ -120,7 +120,7 @@ function renderBar(
       });
     }),
   });
-  const renderLink: RenderSidebarLink = ({
+  const renderLink: RenderNavLink = ({
     id,
     href,
     children,

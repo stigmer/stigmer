@@ -8,13 +8,13 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { RenderSidebarLink } from "../../sidebar/types";
+import type { RenderNavLink } from "../../console-frame/types";
 import { SettingsArea } from "../SettingsArea";
 import { SETTINGS_NAV_GROUPS } from "../settings-nav";
 
 afterEach(cleanup);
 
-const renderLink: RenderSidebarLink = ({
+const renderLink: RenderNavLink = ({
   id,
   href,
   children,

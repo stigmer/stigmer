@@ -103,7 +103,7 @@
       "title": "console-frame",
       "description": "",
       "hooks": 0,
-      "components": 3
+      "components": 4
     },
     {
       "slug": "conversation",
@@ -384,13 +384,6 @@
       "description": "Pre-composed settings sections for organization console embedding.",
       "hooks": 1,
       "components": 23
-    },
-    {
-      "slug": "sidebar",
-      "title": "Sidebar",
-      "description": "The console's navigation chrome — workspace and settings sidebars that hosts wire to their own router and user menu.",
-      "hooks": 0,
-      "components": 3
     },
     {
       "slug": "sign-in",

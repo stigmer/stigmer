@@ -1,8 +1,7 @@
 // The desktop shell's one read of what the frame shows on every page: your
-// sessions (the sidebar's Recents and Conversations' Yours draw the same
-// list) and how many conversations want a person (the sidebar's badge and
-// From channels' count). Read once here, so two places never fetch, poll or
-// disagree twice. The web console's twin is its shell's
+// sessions (Conversations' Yours) and how many conversations want a person
+// (the top bar's badge and From channels' count). Read once here, so two
+// places never fetch, poll or disagree twice. The web console's twin is its shell's
 // `workspace-activity`.
 
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";

@@ -56,9 +56,9 @@ import {
 } from "./settings-pages.tsx";
 import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
 import { partsScene } from "./parts.tsx";
-import { helpNoneScene, helpScene, sidebarRecentsScene } from "./help.tsx";
-import { sidebarAccountEmailOnlyScene, sidebarOrgLongScene } from "./sidebar-identity.tsx";
 import {
+  desktopFrameOrgLongScene,
+  desktopFrameScene,
   frameBarOrgFailedScene,
   frameBarOrgLoadingScene,
   frameBarOrgLongScene,
@@ -646,12 +646,6 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "from-hooks-file-review": fromHooksFileReviewScene,
   "from-hooks-waiting-on-app": fromHooksWaitingOnAppScene,
   parts: partsScene,
-  help: helpScene,
-  "sidebar-recents": sidebarRecentsScene,
-  "help-none": helpNoneScene,
-  "sidebar-org-long": sidebarOrgLongScene,
-  "sidebar-org-long-open": sidebarOrgLongScene,
-  "sidebar-account-email-only": sidebarAccountEmailOnlyScene,
   "frame-bar": frameBarScene,
   "frame-bar-single-org": frameBarSingleOrgScene,
   "frame-bar-org-long": frameBarOrgLongScene,
@@ -666,6 +660,16 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "frame-settings-member": frameSettingsMemberScene,
   "frame-settings-single-org": frameSettingsSingleOrgScene,
   "frame-settings-landing": frameSettingsLandingScene,
+  "desktop-frame": () => desktopFrameScene(),
+  "desktop-frame-more-open": () => desktopFrameScene(),
+  "desktop-frame-dot-open": () => desktopFrameScene("failed"),
+  "desktop-frame-org-long": desktopFrameOrgLongScene,
+  "desktop-status-idle": () => desktopFrameScene("idle"),
+  "desktop-status-starting": () => desktopFrameScene("starting"),
+  "desktop-status-ready": () => desktopFrameScene("ready"),
+  "desktop-status-working": () => desktopFrameScene("working"),
+  "desktop-status-stopped": () => desktopFrameScene("stopped"),
+  "desktop-status-failed": () => desktopFrameScene("failed"),
   ...AROUND_CONSOLE_DRAWINGS,
   ...DESKTOP_SCREEN_DRAWINGS,
   ...HOST_CUSTOMIZATION_DRAWINGS,

@@ -5,10 +5,10 @@
  * lazily, so the test renders the matched route's element and waits for
  * the page; the page itself is stubbed and pinned by its own suite. The
  * route saved at the last launch is reopened only while the app still
- * routes it, so a saved address the app no longer routes opens the home
- * screen. Inside the shell, an address that leads nowhere draws the kit's
- * not-found page and a page that throws draws its failure, both on a
- * pathless route under the shell's layout so the sidebar stays.
+ * routes it; with none, or one the app no longer routes, the app opens Home.
+ * Inside the shell, an address that leads nowhere draws the kit's not-found
+ * page and a page that throws draws its failure, both on a pathless route
+ * under the shell's layout so the frame stays.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -68,23 +68,23 @@ describe("desktop routes — the route reopened at launch", () => {
     expect(restorableRoute("/sessions/ses_1")).toBe("/sessions/ses_1");
   });
 
-  it("opens the home screen for a saved route the app no longer routes", () => {
-    expect(restorableRoute("/executions/run_1")).toBeUndefined();
-    expect(restorableRoute("/no-such-screen")).toBeUndefined();
+  it("opens Home for a saved route the app no longer routes", () => {
+    expect(restorableRoute("/executions/run_1")).toBe("/dashboard");
+    expect(restorableRoute("/no-such-screen")).toBe("/dashboard");
   });
 
-  it("opens the home screen when nothing, or home, was saved", () => {
-    expect(restorableRoute(null)).toBeUndefined();
-    expect(restorableRoute("/")).toBeUndefined();
+  it("opens Home, not the launcher, when nothing, or the launcher, was saved", () => {
+    expect(restorableRoute(null)).toBe("/dashboard");
+    expect(restorableRoute("/")).toBe("/dashboard");
   });
 
-  it("forgets the saved route and opens the home screen when the person moves to another server", async () => {
+  it("forgets the saved route and opens Home when the person moves to another server", async () => {
     await router.navigate("/sessions/ses_1");
     expect(localStorage.getItem("stigmer:lastRoute")).toBe("/sessions/ses_1");
 
     await startOnAnotherServer();
 
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/dashboard");
     expect(localStorage.getItem("stigmer:lastRoute")).toBeNull();
   });
 });
@@ -93,7 +93,7 @@ describe("desktop routes — the shell's own states", () => {
   it("says there's nothing at an address that leads nowhere, inside the shell", () => {
     const matched = matchRoutes(router.routes, "/nowhere/at/all") ?? [];
     expect(matched.at(-1)?.route.path).toBe("*");
-    // The shell's layout route frames it, so the sidebar stays.
+    // The shell's layout route frames it, so the frame stays.
     expect(matched[0]?.route.children).toBeDefined();
     renderRoute("/nowhere/at/all");
 

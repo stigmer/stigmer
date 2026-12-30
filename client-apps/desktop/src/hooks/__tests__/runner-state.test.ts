@@ -2,7 +2,7 @@
 // The runner's state and its words
 //
 // runnerStateOf folds the runner hook's facts into the one state the
-// sidebar's row shows; runnerStatusLine says each state in the person's
+// top bar's status chip shows; runnerStatusLine says each state in the person's
 // words, with the act it offers. Both are pure: every state and every
 // precedence between facts is pinned here, without a runner.
 // ---------------------------------------------------------------------------

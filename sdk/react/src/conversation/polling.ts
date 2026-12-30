@@ -31,7 +31,7 @@ export const CONVERSATION_LIST_POLL_INTERVAL_MS = 20_000;
 export const CONVERSATION_DETAIL_POLL_INTERVAL_MS = 5_000;
 
 /**
- * Default poll interval for the sidebar's wants-human count. Deliberately
+ * Default poll interval for the top bar's wants-human count. Deliberately
  * the slowest budget on the surface: a badge tolerates staleness an open
  * inbox does not, it renders on every console page in every tab, and each
  * tick pays an FGA ListObjects before the count (the server-evaluated

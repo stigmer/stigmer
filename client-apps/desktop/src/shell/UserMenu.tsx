@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useServer } from "../server/ServerProvider";
 import { useColorModePreference } from "../hooks/useColorModePreference";
 
+/** The person's account at the top bar's right end: their initial, opening their menu. */
 export function UserMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export function UserMenu() {
 
   return (
     <SdkUserMenu
+      variant="avatar"
       user={user ? { name: user.name, email: user.email } : null}
       colorMode={colorMode}
       onColorModeChange={setColorMode}

@@ -401,7 +401,7 @@ const shellRoutes: RouteObject[] = [
 
 /**
  * The shell, and inside it a pathless route that holds every page: its
- * `errorElement` draws a page that broke inside the shell, so the sidebar
+ * `errorElement` draws a page that broke inside the shell, so the frame
  * stays (on the shell's own route the shell would go with it), and `*`
  * says an address leads nowhere, where react-router's developer page
  * stood before.
@@ -422,6 +422,13 @@ export const router = createHashRouter(routes);
 
 const ROUTE_STORAGE_KEY = "stigmer:lastRoute";
 
+/**
+ * Where the app opens when there is no place to return to: Home, the place
+ * a team manages its agents from (the web console's sign-in lands there
+ * too). A new session is one press away (New session, Cmd+N).
+ */
+const HOME = "/dashboard";
+
 router.subscribe((state) => {
   const path = state.location.pathname;
   if (path && path !== "/") {
@@ -430,29 +437,26 @@ router.subscribe((state) => {
 });
 
 /**
- * The saved route to reopen at launch, when it still names a screen. A
- * path the app no longer routes (a screen removed or moved, such as a run's
- * page before runs lived at /runs) opens the home screen instead of the
- * not-found page.
+ * The route to open at launch: the saved one, when it still names a screen,
+ * and Home otherwise. A path the app no longer routes (a screen removed or
+ * moved, such as a run's page before runs lived at /runs) opens Home instead
+ * of the not-found page.
  */
-export function restorableRoute(saved: string | null): string | undefined {
-  if (!saved || saved === "/") return undefined;
+export function restorableRoute(saved: string | null): string {
+  if (!saved || saved === "/") return HOME;
   // `*` matches anything; only a page of the app counts.
   const matched = matchRoutes(routes, saved);
-  return matched === null || matched[matched.length - 1]?.route.path === "*" ? undefined : saved;
+  return matched === null || matched[matched.length - 1]?.route.path === "*" ? HOME : saved;
 }
 
 /**
  * The person moved to another server: the screen they were on, and the one
  * saved for the next launch, name the old server's things, so the app forgets
- * the saved route and opens the home screen.
+ * the saved route and opens Home.
  */
 export async function startOnAnotherServer(): Promise<void> {
-  await router.navigate("/", { replace: true });
+  await router.navigate(HOME, { replace: true });
   localStorage.removeItem(ROUTE_STORAGE_KEY);
 }
 
-const savedRoute = restorableRoute(localStorage.getItem(ROUTE_STORAGE_KEY));
-if (savedRoute !== undefined) {
-  router.navigate(savedRoute, { replace: true });
-}
+router.navigate(restorableRoute(localStorage.getItem(ROUTE_STORAGE_KEY)), { replace: true });

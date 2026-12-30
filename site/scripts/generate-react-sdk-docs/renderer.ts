@@ -88,7 +88,6 @@ export const DOMAIN_GROUPS: readonly DomainGroup[] = [
       // The console's frame: the top bar and its areas, an area's tab row,
       // and the Library's trail.
       "console-frame",
-      "sidebar",
       // The console's Conversations area: your sessions beside your
       // customers' conversations, under one column head.
       "conversations-area",

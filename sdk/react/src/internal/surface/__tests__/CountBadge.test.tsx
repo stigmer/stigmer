@@ -25,7 +25,7 @@ describe("CountBadge", () => {
   });
 
   it("takes its fill from its tone", () => {
-    render(<CountBadge tone="sidebar">9</CountBadge>);
-    expect(screen.getByText("9").className).toContain("stg:bg-sidebar-primary");
+    render(<CountBadge tone="alert">9</CountBadge>);
+    expect(screen.getByText("9").className).toContain("stg:bg-destructive");
   });
 });

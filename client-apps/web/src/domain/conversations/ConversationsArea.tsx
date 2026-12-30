@@ -16,7 +16,7 @@ import {
   conversationsListForAddress,
   useConversationsListChoice,
   type ConversationsList,
-  type SidebarLinkRenderProps,
+  type NavLinkRenderProps,
 } from "@stigmer/react-sdk/console";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
 import { useWorkspaceActivity } from "@/domain/_shared/layout/workspace-activity";
@@ -62,7 +62,7 @@ export function ConversationsArea() {
   // in place through app navigation (static export cannot soft-navigate to
   // un-prerendered dynamic routes).
   const renderLink = useCallback(
-    ({ href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
+    ({ href, className, children, "aria-current": ariaCurrent }: NavLinkRenderProps) => (
       <a
         href={href}
         onClick={(e: MouseEvent) => {

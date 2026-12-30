@@ -10,7 +10,7 @@
  * organizations. The page already acts in the thing's organization; this
  * hook makes the rest of the shell agree with it: when the loaded thing's
  * organization is one of the person's and is not the active one, it
- * becomes the active one, so the organization menu, the sidebar and every
+ * becomes the active one, so the organization menu, the top bar and every
  * host control keyed on the active organization name the thing's.
  *
  * It aligns once per visit to a thing, when the thing and the

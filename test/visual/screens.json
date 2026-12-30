@@ -588,7 +588,24 @@
       "same": "/library"
     },
     "/library/agents": {
-      "same": "/library/agents"
+      "scenes": [
+        "library-agents",
+        "library-agents-empty",
+        "library-agents-failed",
+        "library-agents-page-two-failed",
+        "library-agents-acts",
+        "library-agents-search",
+        "desktop-frame",
+        "desktop-frame-more-open",
+        "desktop-frame-dot-open",
+        "desktop-frame-org-long",
+        "desktop-status-idle",
+        "desktop-status-starting",
+        "desktop-status-ready",
+        "desktop-status-working",
+        "desktop-status-stopped",
+        "desktop-status-failed"
+      ]
     },
     "/library/agents/:org/:slug": {
       "same": "/library/agents/[org]/[slug]"

@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
+import type { NavLinkRenderProps } from "@stigmer/react-sdk/console";
 import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 
 const bar = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const bar = vi.hoisted(() => ({
     pathname: string;
     wantsHumanCount: number;
     onOrgChanged: () => void;
-    renderLink: (props: SidebarLinkRenderProps) => ReactNode;
+    renderLink: (props: NavLinkRenderProps) => ReactNode;
     account: ReactNode;
   },
 }));

@@ -20,7 +20,7 @@ when the window is narrower than its tabs.
     ariaLabel: { type: "string", description: "Names the row for assistive tech (\"Library sections\").", required: true },
     className: { type: "string", description: "Additional CSS class names merged onto the row." },
     pathname: { type: "string", description: "The current address; the tab it sits in is lit, and an address in none lights none.", required: true },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each tab as the host's own link element. Apply `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    renderLink: { type: "RenderNavLink", description: "Renders each tab as the host's own link element. Apply `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "#rendernavlink" },
     tabs: { type: "readonly ConsoleAreaTab[]", description: "The area's tabs, in order: `LIBRARY_SECTIONS`, or an area's `tabs` from `CONSOLE_AREAS`.", required: true },
   }}
 />
@@ -45,6 +45,38 @@ function LibraryTabs({ pathname }: { pathname: string }) {
 ```
 
 
+### ConsoleStatusChip
+
+The top bar's status chip: a dot, the state, and its act; below 1024px the
+dot alone, opening the words, the reason and the act. Pass it as
+`ConsoleTopBar`'s `status`.
+
+**Props** — `ConsoleStatusChipProps`
+
+<TypeTable
+  type={{
+    action: { type: "{ busy?: boolean; label: string; onClick: () => void }", description: "The one act that helps (\"Restart\", \"Try again\")." },
+    className: { type: "string", description: "Additional CSS class names merged onto the chip." },
+    detail: { type: "string", description: "Why, when it stopped or couldn't start." },
+    label: { type: "string", description: "The state in a few words (\"Agents ready\").", required: true },
+    tone: { type: "ConsoleStatusTone", description: "How it stands; picks the dot's hue.", required: true, typeDescriptionLink: "#consolestatustone" },
+  }}
+/>
+
+```tsx
+function Agents({ restart }: { restart: () => void }) {
+  return (
+    <ConsoleStatusChip
+      tone="alert"
+      label="Agents stopped"
+      detail="The agents' process exited."
+      action={{ label: "Restart", onClick: restart }}
+    />
+  );
+}
+```
+
+
 ### ConsoleTopBar
 
 The console's top bar: the Stigmer mark (to Home), the organization
@@ -61,7 +93,7 @@ mark and the account.
     narrow: { type: "\"menu\" | \"more\"", description: "What the areas do below 1024px. `menu` (the web console): they fold into a sheet opened from a button after the organization, which also holds help and Beta on a phone. `more` (the desktop app): the first three stay and the rest go under a \"More\" menu." },
     onOrgChanged: { type: "(org: Organization) => void", description: "Called after the organization switches, with the new one." },
     pathname: { type: "string", description: "The current address; the area that owns it is lit.", required: true },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each link (the mark and every area) as the host's own link element: `next/link` in the web console, a `react-router` link in the desktop app. Apply the given `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    renderLink: { type: "RenderNavLink", description: "Renders each link (the mark and every area) as the host's own link element: `next/link` in the web console, a `react-router` link in the desktop app. Apply the given `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "#rendernavlink" },
     status: { type: "ReactNode", description: "The desktop app's agents' status, drawn before help; the web console has none." },
     wantsHumanCount: { type: "number", description: "How many conversations want a person right now (`useConversationsWantsHumanCount`), shown beside Conversations. Data as props, as the bar's other inputs are." },
   }}
@@ -100,7 +132,7 @@ until it does. Draws nothing on the Library's home or a section's list.
   type={{
     className: { type: "string", description: "Additional CSS class names merged onto the trail." },
     pathname: { type: "string", description: "The current address, under `/library`.", required: true },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each crumb that is a link as the host's own link element.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    renderLink: { type: "RenderNavLink", description: "Renders each crumb that is a link as the host's own link element.", required: true, typeDescriptionLink: "#rendernavlink" },
   }}
 />
 
@@ -197,8 +229,48 @@ A tab an area draws under the top row (the Library's sections).
 />
 
 
+### ConsoleStatusTone
+
+How the chip's subject stands: before anything runs, running, or stopped.
+
+
 ### LIBRARY_SECTIONS
 
 The Library's sections, in the order its tab row draws them. The Library
 home (`/library`) lights none of them.
+
+
+### NavLinkRenderProps
+
+Everything a frame part hands to [`RenderNavLink`](#rendernavlink) to draw one link:
+an area in the top bar, a tab in an area's row, a crumb of the Library's
+trail, a row of the Settings list, a session in Conversations' Yours.
+
+The part owns the link's look (`className`, `children`) and state
+(`active`, `aria-current`); the host owns only the interactive element
+wrapping them. That split is what keeps one part serving every host: the
+web console returns `next/link`, the desktop app a `react-router` link,
+and the documentation's pictures inert elements.
+
+<TypeTable
+  type={{
+    active: { type: "boolean", description: "Whether the link is the current location.", required: true },
+    "aria-current": { type: "\"page\" | undefined", description: "`\"page\"` when active, for assistive tech. Spread onto the element.", required: true },
+    children: { type: "ReactNode", description: "The link's content (icon, label, counts). Render inside the element.", required: true },
+    className: { type: "string", description: "Fully-styled classes computed by the part. Apply verbatim: the link's geometry and type scale are what the gallery and the docs depict, so hosts must not restyle them.", required: true },
+    entry: { type: "RecentActivityEntry", description: "The recent-activity entry behind a session in Yours. Present only there: hosts open the session through their own navigation without parsing `href`.", typeDescriptionLink: "/docs/sdk/react/activity#recentactivityentry" },
+    href: { type: "string", description: "Console route this link targets (e.g. `/library`, `/sessions/<id>`).", required: true },
+    id: { type: "string", description: "Stable identifier, for hosts that vary behavior per link: the area's id in the top bar (`\"library\"`), the section's in a tab row (`\"skills\"`), the settings route's basename (`\"api-keys\"`), or the entry's id for a session in Yours.", required: true },
+  }}
+/>
+
+
+### RenderNavLink
+
+Renders one link of a frame part as the host's interactive element.
+
+Must return a single element that spreads unknown props onto its
+underlying DOM node (all DOM elements, `next/link`, and `react-router`
+links qualify): a part may compose a tooltip trigger around a link by
+cloning the returned element with merged event handlers.
 

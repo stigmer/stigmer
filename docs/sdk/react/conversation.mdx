@@ -219,7 +219,7 @@ function useConversationParticipation(options: UseConversationParticipationOptio
 
 ### useConversationsWantsHumanCount
 
-Data hook for the sidebar's Conversations badge: how many
+Data hook for the top bar's Conversations badge: how many
 conversations want a human right now, org-wide.
 
 The count is `countConversations` with `filter_wants_human`: the
@@ -599,7 +599,7 @@ function compareTimelineItemsNewestFirst(a: ConversationTimelineItem, b: Convers
 
 ### CONVERSATION_BADGE_POLL_INTERVAL_MS
 
-Default poll interval for the sidebar's wants-human count. Deliberately
+Default poll interval for the top bar's wants-human count. Deliberately
 the slowest budget on the surface: a badge tolerates staleness an open
 inbox does not, it renders on every console page in every tab, and each
 tick pays an FGA ListObjects before the count (the server-evaluated

@@ -6,11 +6,11 @@
  * process is up, and to be told when it has stopped, because a conversation
  * on a stopped runner waits for nothing. {@link runnerStateOf} folds the
  * facts the runner hook keeps into one state; {@link runnerStatusLine} says
- * it in words for the sidebar's row. Both are pure, so every state is tested
+ * it in words for the top bar's status chip. Both are pure, so every state is tested
  * without a runner.
  */
 
-/** The runner's state, as the sidebar shows it. */
+/** The runner's state, as the top bar shows it. */
 export type RunnerState =
   /** Not started yet: it starts when a conversation opens. */
   | { readonly kind: "idle" }
@@ -50,7 +50,7 @@ export function runnerStateOf(facts: RunnerFacts): RunnerState {
   return { kind: "idle" };
 }
 
-/** The sidebar row's words, its tone, and the act it offers. */
+/** The status chip's words, its tone, and the act it offers. */
 export interface RunnerStatusLine {
   /** The state in a few words. */
   readonly label: string;

@@ -2,19 +2,17 @@
 // its sign-in (with its other-site warning, its wait for the browser and its
 // failure), connecting to a server and the three ways one can't be used,
 // choosing another (as a screen, when the build's server can't be used, and
-// as a dialog over the app), the app starting and failing to start, and the
-// agents' status row at the sidebar's foot. Each is held in one state, as the
-// app hands it; none reads the server.
+// as a dialog over the app), and the app starting and failing to start. Each
+// is held in one state, as the app hands it; none reads the server. The
+// agents' status, in the app's top bar, is the frame's (`console-frame.tsx`).
 import type { ReactElement } from "react";
 import { ErrorMessage } from "@stigmer/react-sdk";
 import {
   ServerChooserForm,
   ServerConnectionView,
-  SidebarStatusRow,
   SignInView,
   StandaloneScreen,
   type ServerConnectionState,
-  type SidebarStatusTone,
 } from "@stigmer/react-sdk/console";
 import type { Drawing } from "./drawing.ts";
 
@@ -105,37 +103,6 @@ export function desktopStartScene(face: "starting" | "failed"): Drawing {
   };
 }
 
-const RUNNER: Record<string, { tone: SidebarStatusTone; label: string; detail?: string; action?: string }> = {
-  idle: { tone: "quiet", label: "Agents start with a conversation" },
-  starting: { tone: "quiet", label: "Starting agents…" },
-  ready: { tone: "live", label: "Agents ready" },
-  working: { tone: "live", label: "Agents working on 2 conversations" },
-  stopped: { tone: "alert", label: "Agents stopped", action: "Restart" },
-  failed: {
-    tone: "alert",
-    label: "Agents couldn't start",
-    detail: "The agents' process exited: port 7466 is in use by another app.",
-    action: "Try again",
-  },
-};
-
-/** The agents' status row, at the foot of a sidebar's width. */
-export function sidebarStatusScene(face: keyof typeof RUNNER): Drawing {
-  const row = RUNNER[face];
-  return {
-    render: () => (
-      <div className="stg:bg-sidebar stg:pt-3" style={{ width: 240 }}>
-        <SidebarStatusRow
-          tone={row.tone}
-          label={row.label}
-          detail={row.detail}
-          action={row.action !== undefined ? { label: row.action, onClick: noop } : undefined}
-        />
-      </div>
-    ),
-  };
-}
-
 /** Every drawing of this file, by the catalogue's id. */
 export const DESKTOP_SCREEN_DRAWINGS = {
   "desktop-sign-in-ready": () => desktopSignInScene("ready"),
@@ -151,10 +118,4 @@ export const DESKTOP_SCREEN_DRAWINGS = {
   "server-chooser-dialog": () => serverChooserScene("dialog"),
   "desktop-starting": () => desktopStartScene("starting"),
   "desktop-start-failed": () => desktopStartScene("failed"),
-  "sidebar-status-idle": () => sidebarStatusScene("idle"),
-  "sidebar-status-starting": () => sidebarStatusScene("starting"),
-  "sidebar-status-ready": () => sidebarStatusScene("ready"),
-  "sidebar-status-working": () => sidebarStatusScene("working"),
-  "sidebar-status-stopped": () => sidebarStatusScene("stopped"),
-  "sidebar-status-failed": () => sidebarStatusScene("failed"),
 } as const satisfies Record<string, () => Drawing>;

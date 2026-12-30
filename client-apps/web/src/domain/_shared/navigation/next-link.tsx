@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
+import type { NavLinkRenderProps } from "@stigmer/react-sdk/console";
 
 /**
  * Draws a link of the kit's frame parts (the top bar's areas, an area's tab
@@ -14,7 +14,7 @@ export function renderNextLink({
   className,
   children,
   "aria-current": ariaCurrent,
-}: SidebarLinkRenderProps) {
+}: NavLinkRenderProps) {
   return (
     <Link key={id} href={href} aria-current={ariaCurrent} className={className}>
       {children}
