@@ -7,8 +7,8 @@
  *     INTERNAL;
  *   - the defaults refuse a request with no organization or no spec, and
  *     real servers asked for both beside the mocks and instead of them;
- *     an allow_tools entry naming an attached plugin's own MCP server is
- *     kept as written, the version is stamped as its hash and the id is
+ *     allow_tools accepts a server of an attached plugin or a subagent's
+ *     plugin. The version is stamped as its hash and the id is
  *     minted;
  *   - the agent's own evals run by default when the creator may view
  *     them, and are left out when not; named, they are refused in one
@@ -78,6 +78,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
 import type { Logger } from "../../../boot/logger.js";
@@ -356,6 +357,33 @@ describe("ResolveEvalRunDefaults on an agent", () => {
     expect(refused.rawMessage).toBe(
       "allow_tools entry 'mcp__github__*' names MCP server 'github', which is none of the servers the agent or its subagents write",
     );
+  });
+
+  it("keeps allow_tools for a subagent's plugin without adding its cases", async () => {
+    const agent = clone(AgentSchema, AGENT);
+    const id = "agt_researcher";
+    agent.spec!.subagents.push(create(ApiResourceReferenceSchema, { id, version: OTHER_DIGEST }));
+    const researcher = create(AgentSchema, {
+      metadata: { id, org: ORG, slug: "researcher", name: "researcher" },
+      spec: { plugins: [{ slug: "notes" }] },
+      status: { versionHash: OTHER_DIGEST },
+    });
+    const notes = create(PluginSchema, {
+      metadata: { id: "plg_notes", org: ORG, slug: "notes", name: "notes" },
+      status: { digest: OTHER_DIGEST, mcpServers: [{ name: "notion" }] },
+    });
+    await temp.store.saveResource(ApiResourceKind.agent, AGENT_ID, AgentSchema, agent);
+    await temp.store.saveResource(ApiResourceKind.agent, id, AgentSchema, researcher);
+    await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, THERMOS);
+    await temp.store.saveResource(ApiResourceKind.plugin, "plg_notes", PluginSchema, notes);
+    const row = evalRow("", EvalRunPhase.unspecified);
+    row.spec!.allowTools = ["mcp__plugin_notes_notion__search"];
+    const ctx = evaluated(row);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
+    expect(ctx.newState.spec?.allowTools).toEqual(["mcp__plugin_notes_notion__search"]);
+    const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
+    expect(load.plugins.map(({ plugin }) => plugin.metadata?.id)).toEqual(["plg_1"]);
+    expect([...load.selected]).toEqual(["plg_1"]);
   });
 
   it("keeps an entry naming an attached plugin's own server, stamps the version's hash and mints the id", async () => {

@@ -32,9 +32,8 @@
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { formatElapsed, turnPhaseOf } from "@stigmer/client";
-import { stringify } from "yaml";
 import type { OutputFormat } from "../../output/index.js";
-import { renderTable } from "../../output/index.js";
+import { renderTable, renderYaml } from "../../output/index.js";
 
 /** How a run's start went. */
 export type StartOutcome = "started" | "refused" | "wait ran out" | "never started" | "still waiting";
@@ -199,7 +198,7 @@ export function buildReport(frame: BurstFrame, sightings: readonly RunSighting[]
 /** The report in the asked format: table and summary, or the JSON or YAML document. */
 export function renderReport(report: LoadTestReport, format: OutputFormat): string {
   if (format === "json") return `${JSON.stringify(report, null, 2)}\n`;
-  if (format === "yaml") return stringify(report);
+  if (format === "yaml") return renderYaml(report);
   return `${renderRuns(report.runs)}\n${summaryLines(report).join("\n")}\n`;
 }
 

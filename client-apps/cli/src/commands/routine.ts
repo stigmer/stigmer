@@ -1,8 +1,14 @@
 // `stigmer routine resume <ref>` — clear a platform auto-pause from a
 // routine. `stigmer routine fire <ref> [--text <text>]` — run it once,
-// immediately, with an optional note for that run. `stigmer routine fires
-// <ref>` — its fire history: when each run started, who or what started it,
-// and how it went.
+// immediately, with an optional note for that run. `stigmer routine history
+// <ref>` — its history: when each run started, who or what started it, and
+// how it went.
+//
+// `history` is the word the console's tab and the vocabulary use for that
+// list; `fires`, its first name, stays as an alias so every script that
+// types it keeps working, and `routine --help` shows both (`history|fires`).
+// The wire keeps its own word (listFires, RoutineFire): a fire is the act of
+// starting a routine, and identifiers are never renamed.
 //
 // The platform pauses a routine after repeated failed runs on its schedule
 // and records why in status.paused_reason; resume is the explicit act that
@@ -55,12 +61,15 @@ export function registerRoutine(program: Command): void {
     .action((ref: string, options: FireFlags, command: Command) => runRoutineFire(ref, options, command));
   addResultFlags(fire);
 
-  const fires = routine
-    .command("fires <ref>")
-    .description("list a routine's fires: when each started, who started it, and how it went (id, org/slug, or slug)")
-    .option("--limit <n>", `the most fires to list, newest first (default ${DEFAULT_FIRES_LIMIT}; 0 lists them all)`)
+  const history = routine
+    .command("history <ref>")
+    .alias("fires")
+    .description(
+      "list a routine's history: when each run started, who or what started it, and how it went (id, org/slug, or slug)",
+    )
+    .option("--limit <n>", `the most starts to list, newest first (default ${DEFAULT_FIRES_LIMIT}; 0 lists them all)`)
     .action((ref: string, options: FiresFlags, command: Command) => runRoutineFires(ref, options, command));
-  addReadFlags(fires);
+  addReadFlags(history);
 }
 
 async function runRoutineFire(ref: string, options: FireFlags, command: Command): Promise<void> {

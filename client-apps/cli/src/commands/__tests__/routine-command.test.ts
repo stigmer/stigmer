@@ -2,10 +2,12 @@
 // resource layer the client, the reference and the organization the flags
 // resolve to, and render the result it answers: as text, whose status line
 // goes to stderr, or as JSON on stdout. `fire --text` hands over the note,
-// and no flag hands over none. `fires` hands over the limit (50 unless
+// and no flag hands over none. `history` hands over the limit (50 unless
 // given, 0 for every page) and the read format, and refuses a limit that is
-// not a count. The backend and the routine resource are replaced at their
+// not a count; `fires`, its older name, still runs it, and `routine --help`
+// lists both. The backend and the routine resource are replaced at their
 // module seams; the program and the flag parsing are real.
+import type { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Config } from "../../config/index.js";
 import { UsageError } from "../../errors/usage-error.js";
@@ -102,6 +104,28 @@ describe("stigmer routine fires", () => {
       new UsageError('invalid --limit value "ten"'),
     );
     expect(routine.showRoutineFires).not.toHaveBeenCalled();
+  });
+});
+
+describe("stigmer routine history", () => {
+  it("lists the newest 50 starts as a table by default", async () => {
+    routine.showRoutineFires.mockResolvedValue(undefined);
+    await run("--org", "acme", "routine", "history", "triage");
+    expect(routine.showRoutineFires).toHaveBeenCalledWith(stigmer, "triage", "acme", 50, "table");
+  });
+
+  it("hands over --limit and the output format, 0 for every page", async () => {
+    routine.showRoutineFires.mockResolvedValue(undefined);
+    await run("--org", "acme", "routine", "history", "acme/triage", "--limit", "0", "-o", "json");
+    expect(routine.showRoutineFires).toHaveBeenCalledWith(stigmer, "acme/triage", "acme", 0, "json");
+  });
+
+  it("is listed in routine's help with fires, the name scripts already type", () => {
+    const group = buildProgram().commands.find((command: Command) => command.name() === "routine");
+    let help = "";
+    group?.configureOutput({ writeOut: (text) => void (help += text) });
+    group?.outputHelp();
+    expect(help).toMatch(/^ {2}history\|fires +list a routine's history/m);
   });
 });
 

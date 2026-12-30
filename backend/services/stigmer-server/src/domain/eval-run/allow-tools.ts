@@ -1,15 +1,15 @@
 /**
- * An eval run's `allow_tools`, checked against the plugins its tries load. A turn names
- * a plugin's MCP tools as Claude Code does,
+ * An eval run's `allow_tools`, checked against the plugins its tries load.
+ * A turn names a plugin's MCP tools as Claude Code does,
  * `mcp__plugin_<plugin>_<server>__<tool>` (`toolServerSegment`), so a
  * suite's CI line written for `claude plugin eval --allow-tools` works
  * unchanged here and is stored as written; it names a server an agent
  * writes itself by that server's own name, `mcp__<server>__<tool>`.
  *
  * An entry naming a plugin server must name a server of a plugin a try
- * loads (the plugin of an eval run about a plugin; each plugin an agent
- * attaches, and a compared one), and on an agent an entry naming any other
- * server must name one the agent writes itself: an entry naming another
+ * loads (the plugin of an eval run about a plugin, each plugin an agent or
+ * its subagents attach, and a compared one). On an agent, any other server
+ * must be one the agent or its subagents write. An entry naming another
  * one could never grant anything and is refused rather than silently kept.
  * The built-in assistant runs no agent's servers, so an eval run about a
  * plugin leaves such entries as they are. The

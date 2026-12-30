@@ -1,7 +1,7 @@
-// `routine resume`, `routine fire` and `routine fires` dispatch. Resume
+// `routine resume`, `routine fire` and `routine history` dispatch. Resume
 // clears a platform auto-pause from a routine and reports what was cleared;
-// fire starts it now, with an optional note for that run; fires lists its
-// fire history.
+// fire starts it now, with an optional note for that run; history lists who
+// started each run and how it went.
 //
 // "Paused" is the platform's latch (status.paused_reason, written after
 // repeated failed runs), distinct from "disabled", the owner's switch
@@ -141,7 +141,7 @@ export async function fireRoutine(
   const section = result.addSection();
   section.field("Reason", fired.refusalReason);
   result.hint(
-    `The fire is recorded in the routine's fire history (stigmer routine fires ${ref}); fix the cause and fire it again.`,
+    `The fire is recorded in the routine's history (stigmer routine history ${ref}); fix the cause and fire it again.`,
   );
   return result;
 }

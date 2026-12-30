@@ -1,10 +1,10 @@
 /**
- * Pins writtenServerNames (written-servers.ts): the servers an evaluated
+ * Pins evalAgentServers (written-servers.ts): the servers an evaluated
  * agent version and each subagent it lists write themselves, the subagent
  * read at the version the agent pinned (not its head), each name once. A
  * subagent whose pinned version is gone adds nothing, and refuses nothing:
  * the try's own run is refused naming it. A store fault is thrown, never
- * taken for a subagent gone.
+ * taken for a missing subagent or plugin.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,11 +17,12 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 
 import { namingSaves } from "../../../store/__tests__/named-saves.js";
 import type { Store } from "../../../store/interface.js";
 import { SqliteStore } from "../../../store/sqlite/store.js";
-import { writtenServerNames } from "../written-servers.js";
+import { evalAgentServers } from "../written-servers.js";
 
 const ORG = "acme";
 const HEAD = "a".repeat(64);
@@ -46,7 +47,9 @@ beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), "written-servers-test-"));
   store = namingSaves(SqliteStore.open(path.join(dir, "stigmer.db")));
   await store.saveResource(ApiResourceKind.agent, "agt_triage", AgentSchema, triage(HEAD, ["crm", "added-since"]));
-  await store.saveAudit(ApiResourceKind.agent, "agt_triage", AgentSchema, triage(PINNED, ["crm", "zendesk"]), PINNED, "");
+  const pinned = triage(PINNED, ["crm", "zendesk"]);
+  pinned.spec!.plugins.push(create(ApiResourceReferenceSchema, { kind: ApiResourceKind.plugin, id: "plg_gone" }));
+  await store.saveAudit(ApiResourceKind.agent, "agt_triage", AgentSchema, pinned, PINNED, "");
 });
 
 afterAll(async () => {
@@ -62,29 +65,34 @@ function parent(subagentVersion: string): AgentSpec {
   });
 }
 
-describe("writtenServerNames", () => {
+describe("evalAgentServers", () => {
   it("names the version's own servers, then each subagent's at its pinned version, each once", async () => {
-    expect(await writtenServerNames(store, parent(PINNED), ORG)).toEqual(["zendesk", "crm"]);
+    expect(await evalAgentServers(store, parent(PINNED), ORG, [])).toEqual({
+      written: ["zendesk", "crm"],
+      subagentPlugins: [],
+    });
   });
 
   it("adds nothing for a subagent whose pinned version is gone", async () => {
-    expect(await writtenServerNames(store, parent("c".repeat(64)), ORG)).toEqual(["zendesk"]);
+    expect((await evalAgentServers(store, parent("c".repeat(64)), ORG, [])).written).toEqual(["zendesk"]);
   });
 
-  it("throws a store fault rather than reading it as a subagent gone", async () => {
+  it.each([ApiResourceKind.agent, ApiResourceKind.plugin])("propagates a store fault reading kind %s", async (failingKind) => {
     const faulty = new Proxy(store, {
       get(target, property, receiver) {
-        if (property === "getResource" || property === "getResourceByName") {
-          return () => Promise.reject(new Error("disk unavailable"));
+        if (property === "getResource") {
+          const read: Store["getResource"] = (kind, id, schema) =>
+            kind === failingKind ? Promise.reject(new Error("disk unavailable")) : target.getResource(kind, id, schema);
+          return read;
         }
         const value: unknown = Reflect.get(target, property, receiver);
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    await expect(writtenServerNames(faulty, parent(PINNED), ORG)).rejects.toThrow();
+    await expect(evalAgentServers(faulty, parent(PINNED), ORG, [])).rejects.toThrow();
   });
 
   it("names nothing for no agent", async () => {
-    expect(await writtenServerNames(store, undefined, ORG)).toEqual([]);
+    expect(await evalAgentServers(store, undefined, ORG, [])).toEqual({ written: [], subagentPlugins: [] });
   });
 });

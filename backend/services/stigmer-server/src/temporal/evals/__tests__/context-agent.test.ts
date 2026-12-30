@@ -7,6 +7,8 @@
  *     and with no plugin compared plans one arm and leaves nothing out;
  *   - comparing the attached plugin plans both arms, the without arm's
  *     try listing the plugin all the same and leaving it out;
+ *   - a pinned subagent's plugins add servers a case cannot mock, keeping
+ *     the agent's own attachment when a plugin appears in both lists;
  *   - the servers the agent version writes itself are among the servers a
  *     try runs beside its case's plugin, so a try turns them off unless
  *     the eval runs real servers;
@@ -20,22 +22,29 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 
+import { namingSaves } from "../../../store/__tests__/named-saves.js";
 import type { Store } from "../../../store/interface.js";
 import { tempStore } from "../../../store/sqlite/__tests__/support.js";
 import type { TempStore } from "../../../store/sqlite/__tests__/support.js";
-import { attachmentOf, indicatorsLeaveScore, newEvalContextLoader, otherServersOf } from "../context.js";
+import { attachmentOf, caseServersOf, indicatorsLeaveScore, newEvalContextLoader, otherServersOf } from "../context.js";
 import { tryToolsOf } from "../../../domain/eval-run/try-run.js";
 import {
   EVAL_RUN_ON_AGENT_ID,
   AGENT_HASH,
+  AGENT_ID,
   DIGEST,
   MODEL,
   ORG,
   PLUGIN_ID,
+  PLUGIN_SERVER,
+  PLUGIN_SERVER_SEGMENT,
   catalog,
   seedAgent,
   seedEvalRunOnAgent,
@@ -140,6 +149,58 @@ describe("an eval run's context about an agent", () => {
     expect(tryToolsOf(evalCase, knobs, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).toContain("mcp__zendesk");
     expect(tryToolsOf(evalCase, { ...knobs, realMcpServers: true }, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
     expect(tryToolsOf(evalCase, { ...knobs, allowRealServers: true }, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
+  });
+
+  it("turns off a pinned subagent's plugin servers without turning off a shared plugin's mocks", async () => {
+    const store = namingSaves(temp.store);
+    await seedAgent(store);
+    await seedPlugin(store);
+    await seedEvalRunOnAgent(store);
+    const metadata = { id: "agt_researcher", org: "research", slug: "researcher", name: "researcher" };
+    const version = "b".repeat(64);
+    const head = create(AgentSchema, { metadata, spec: {}, status: { versionHash: "c".repeat(64) } });
+    const pinned = create(AgentSchema, {
+      metadata,
+      spec: { plugins: [{ slug: "notes" }, { slug: "thermos", org: ORG }] },
+      status: { versionHash: version },
+    });
+    const notes = create(PluginSchema, {
+      metadata: { id: "plg_notes", org: metadata.org, slug: "notes", name: "notes" },
+      status: { digest: DIGEST, mcpServers: [{ name: "notion" }] },
+    });
+    await store.saveResource(ApiResourceKind.agent, metadata.id, AgentSchema, head);
+    await store.saveAudit(ApiResourceKind.agent, metadata.id, AgentSchema, pinned, version, "");
+    await store.saveResource(ApiResourceKind.plugin, "plg_notes", PluginSchema, notes);
+    await store.updateResource(ApiResourceKind.agent, AGENT_ID, AgentSchema, (agent) => {
+      agent.spec!.subagents.push(create(ApiResourceReferenceSchema, { org: metadata.org, id: metadata.id, version }));
+    });
+
+    const context = await loader()(EVAL_RUN_ON_AGENT_ID);
+    if (context === undefined) throw new Error("no context");
+    expect(context.loaded.map((plugin) => plugin.facts.id)).toEqual([PLUGIN_ID]);
+    const mockable = caseServersOf(context, 0, "with")!;
+    expect(mockable.map((server) => server.slug)).toEqual([PLUGIN_SERVER_SEGMENT]);
+    const others = otherServersOf(context, 0);
+    expect(others.map((server) => server.slug)).toEqual(["plugin_notes_notion"]);
+    const mock = {
+      server: PLUGIN_SERVER,
+      tools: [{ tool: "search", kind: "fixed" as const, file: "search.md", error: false }],
+    };
+    const tools = (realMcpServers: boolean, allowRealServers: boolean) =>
+      tryToolsOf(
+        { allowedTools: [], mocks: [mock] },
+        { allowTools: [], realMcpServers, allowRealServers },
+        { kind: "plugin" },
+        mockable,
+        true,
+        others,
+      );
+    const defaults = tools(false, false);
+    expect(defaults.tools).toContain(`mcp__${PLUGIN_SERVER_SEGMENT}__search`);
+    expect(defaults.disallowedTools).not.toContain(`mcp__${PLUGIN_SERVER_SEGMENT}`);
+    expect(defaults.disallowedTools).toContain("mcp__plugin_notes_notion");
+    expect(tools(true, false).disallowedTools).not.toContain("mcp__plugin_notes_notion");
+    expect(tools(false, true).disallowedTools).not.toContain("mcp__plugin_notes_notion");
   });
 
   it("is undefined for an eval run stored with no spec, reading no suite", async () => {

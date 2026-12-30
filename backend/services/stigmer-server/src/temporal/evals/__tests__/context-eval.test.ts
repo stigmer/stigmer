@@ -5,8 +5,8 @@
  *   - the servers it may mock are every server of the agent its arm runs,
  *     each keyed by its name in the turn and carrying its home: the
  *     agent's own, then each listed plugin's, the compared plugin's left
- *     out of the without arm with the plugin; no server is "other", so none
- *     is turned off beside them; a plugin's case keeps its plugin's servers
+ *     out of the without arm with the plugin. Only a subagent's extra
+ *     plugins stay outside those mocks. A plugin's case keeps its plugin's servers
  *     and every other server off, as before;
  *   - the try's case context names the Eval's archive (its id and digest,
  *     no suite directory) and each mock with its home; a mock whose server
@@ -103,6 +103,7 @@ function contextOf(compared: boolean): EvalContext {
     loaded: [attachedPluginOf(thermos, PLUGIN_DIGEST)],
     comparedPluginId: compared ? "plg_thermos" : undefined,
     ownServers: [{ slug: "billing", key: "billing", home: { kind: "agent", agentId: "agt_1", server: "billing" } }],
+    subagentPluginServers: [],
     sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0, caseToolsGranted: true }],
     caseSources: [0],
     matrix: {
@@ -129,6 +130,15 @@ describe("an Eval's case on its agent", () => {
     expect(otherServersOf(context, 0)).toEqual([]);
     expect(caseServersOf(context, 5, "with")).toBeUndefined();
     expect(indicatorsLeaveScore(context, 0)).toBe(false);
+  });
+
+  it("keeps a subagent-only plugin off and outside the Eval's mocks in both arms", () => {
+    const server = { slug: "plugin_notes_notion", key: "notion" };
+    const context = { ...contextOf(true), subagentPluginServers: [server] };
+    expect(otherServersOf(context, 0)).toEqual([server]);
+    for (const arm of ["with", "without"] as const) {
+      expect(caseServersOf(context, 0, arm)?.map((entry) => entry.slug)).not.toContain(server.slug);
+    }
   });
 
   it("names the Eval's archive in the try's case context, each mock with its home, and no mock for a server the agent lacks", () => {

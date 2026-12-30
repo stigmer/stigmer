@@ -2,11 +2,10 @@
 // registry of available types. Thin handler: resolve/route, delegate, render.
 
 import type { Command } from "commander";
-import { stringify as toYaml } from "yaml";
 import { ensureAuthenticated, resolveOrganization } from "../config/index.js";
 import { UsageError } from "../errors/index.js";
 import type { OutputFlags } from "../output/index.js";
-import { renderTable } from "../output/index.js";
+import { renderTable, renderYaml } from "../output/index.js";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ALL_VERBS, defaultRegistry, Verb } from "../registry/index.js";
 import { addReadFlags, globalOrg, readFormat } from "./shared.js";
@@ -192,7 +191,7 @@ function renderTypes(verbFilter: string | undefined, format: string): string {
   }));
 
   if (format === "json") return `${JSON.stringify(types, null, 2)}\n`;
-  if (format === "yaml") return toYaml(types);
+  if (format === "yaml") return renderYaml(types);
   const rows = types.map((t) => [t.name, t.id_prefix, t.verbs.join(", ")]);
   return `\n${renderTable(["TYPE", "ID PREFIX", "VERBS"], rows)}`;
 }
