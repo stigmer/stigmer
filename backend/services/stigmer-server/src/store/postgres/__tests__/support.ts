@@ -6,9 +6,9 @@
  * as VISIBLE skips (never vacuous passes);
  * ci.stigmer-server provides the service container so CI always runs them.
  *
- * Each caller gets its own throwaway database (unique name, dropped with
- * FORCE on teardown) — the same isolation the sqlite tests get from
- * temp-dir database files.
+ * Each caller gets its own throwaway database (unique name, dropped on
+ * teardown, with FORCE only when a test leaked a connection) — the same
+ * isolation the sqlite tests get from temp-dir database files.
  */
 import { randomBytes } from "node:crypto";
 
@@ -65,9 +65,16 @@ export async function createTestDatabase(): Promise<TestDatabase> {
       const dropper = new pg.Client({ connectionString: adminUrl });
       await dropper.connect();
       try {
-        // FORCE terminates lingering test connections so teardown never
-        // hangs on a leaked pool.
-        await dropper.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+        // `pool.end()` resolves before its clients have disconnected, and FORCE
+        // would kill one mid-close with an unhandled 57P01 (#2019). A plain
+        // drop waits up to 5 s for them to leave; past that a connection was
+        // leaked, and FORCE keeps teardown from failing on it.
+        try {
+          await dropper.query(`DROP DATABASE IF EXISTS ${name}`);
+        } catch (error) {
+          if ((error as { code?: string }).code !== "55006") throw error;
+          await dropper.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+        }
       } finally {
         await dropper.end();
       }
