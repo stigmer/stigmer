@@ -519,8 +519,10 @@ afterEach(() => {
 });
 
 // The ~/.stigmer layout of a home whose daemon is gone, its files left behind.
-function homeWithRecords(records: { daemon: number; server?: number; runner?: number; temporal?: number }): { home: string; data: string } {
-  const home = tempDir("stigmer-left-home-");
+function homeWithRecords(
+  records: { daemon: number; server?: number; runner?: number; temporal?: number },
+  home: string = tempDir("stigmer-left-home-"),
+): { home: string; data: string } {
   const data = join(home, ".stigmer", "data");
   mkdirSync(data, { recursive: true });
   writePidFile(join(data, "daemon.pid"), records.daemon);
@@ -534,8 +536,13 @@ describe("down (after a daemon that died without its teardown)", () => {
   it("stops the recorded children and Temporal, and returns only once the children are gone", async () => {
     const server = await leftover("exit-after-a-moment");
     const runner = await leftover("exit-after-a-moment");
-    const temporal = await leftover("exit-after-a-moment", { detached: true, argv: ["temporal", "server", "start-dev"] });
-    const { home, data } = homeWithRecords({ daemon: await deadPid(), server, runner, temporal });
+    // The stand-in server carries this home's database file, as the real one does.
+    const home = tempDir("stigmer-left-home-");
+    const temporal = await leftover("exit-after-a-moment", {
+      detached: true,
+      argv: ["temporal", "server", "start-dev", "--db-filename", join(home, ".stigmer", "temporal-data", "temporal.db")],
+    });
+    const { data } = homeWithRecords({ daemon: await deadPid(), server, runner, temporal }, home);
 
     expect(await down(home)).toBe(false);
 
