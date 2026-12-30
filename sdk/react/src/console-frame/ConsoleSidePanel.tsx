@@ -40,9 +40,9 @@ export interface ConsoleSidePanelAgent {
 export interface ConsoleSidePanelControls {
   /**
    * Opens the agent's chat in the panel, in place of whatever it held; the
-   * same agent again keeps its conversation. `scope` is the address prefix
-   * the panel belongs to (the agent's page, or the Agents list): leaving it
-   * closes the panel. Focus moves into the panel, and returns to what had it
+   * same agent again keeps its conversation. `scope` is the address the
+   * panel belongs to (the agent's page, or the Agents list), with the pages
+   * under it: leaving them closes the panel. Focus moves into the panel, and returns to what had it
    * when the person closes the panel.
    */
   readonly tryAgent: (agent: ConsoleSidePanelAgent, options: { readonly scope: string }) => void;
@@ -68,6 +68,15 @@ interface SidePanelContextValue extends ConsoleSidePanelControls {
 }
 
 const SidePanelContext = createContext<SidePanelContextValue | null>(null);
+
+/**
+ * Whether `pathname` is `scope` or a page under it, matched on whole
+ * segments: an agent's page holds its tabs, never another agent whose slug
+ * begins with its own (`ledger-reviewer-2` beside `ledger-reviewer`).
+ */
+function inScope(pathname: string, scope: string): boolean {
+  return pathname === scope || pathname.startsWith(scope.endsWith("/") ? scope : `${scope}/`);
+}
 
 /** Props for {@link ConsoleSidePanelProvider}. */
 export interface ConsoleSidePanelProviderProps {
@@ -188,10 +197,10 @@ export function ConsoleSidePanel({ pathname, org, sessionHref, newSessionHref, r
   // with it; focus stays where the new page put it.
   const scope = opened?.scope;
   useEffect(() => {
-    if (scope !== undefined && !pathname.startsWith(scope)) drop();
+    if (scope !== undefined && !inScope(pathname, scope)) drop();
   }, [scope, pathname, drop]);
 
-  if (opened === null || !pathname.startsWith(opened.scope)) return null;
+  if (opened === null || !inScope(pathname, opened.scope)) return null;
   return (
     <OpenedPanel
       key={opened.key}

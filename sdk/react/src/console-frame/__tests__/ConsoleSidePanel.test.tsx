@@ -21,38 +21,41 @@ import {
 
 const chatProps: AgentChatProps[] = [];
 
-vi.mock("../../agent-chat/AgentChat.js", () => ({
-  AgentChat: (props: AgentChatProps) => {
-    chatProps.push(props);
-    const [count, setCount] = useState(0);
-    return (
-      <section aria-label="Agent chat">
-        <header>
-          {props.headerActions}
-          <button type="button" onClick={() => props.onOpenChange?.(false)}>
-            Close the chat
+vi.mock("../../agent-chat/AgentChat.js", async () => {
+  const { DialogShell } = await import("../../internal/DialogShell");
+  return {
+    AgentChat: (props: AgentChatProps) => {
+      chatProps.push(props);
+      const [count, setCount] = useState(0);
+      return (
+        <section aria-label="Agent chat">
+          <header>
+            {props.headerActions}
+            <button type="button" onClick={() => props.onOpenChange?.(false)}>
+              Close the chat
+            </button>
+          </header>
+          <button type="button" onClick={() => props.onSessionChange?.("ses_7")}>
+            Send
           </button>
-        </header>
-        <button type="button" onClick={() => props.onSessionChange?.("ses_7")}>
-          Send
-        </button>
-        <button type="button" onClick={() => setCount(count + 1)}>
-          Typed {count}
-        </button>
-        {/* A composer menu lives in a portal outside the panel; a dialog the chat opens stays inside it. */}
-        {createPortal(
-          <button type="button" role="menuitem">
-            Claude Sonnet 4.6
-          </button>,
-          document.body,
-        )}
-        <dialog open aria-label="Run settings">
-          <button type="button">Save the settings</button>
-        </dialog>
-      </section>
-    );
-  },
-}));
+          <button type="button" onClick={() => setCount(count + 1)}>
+            Typed {count}
+          </button>
+          {/* A composer menu lives in a portal outside the panel; a dialog the chat opens stays inside it. */}
+          {createPortal(
+            <button type="button" role="menuitem">
+              Claude Sonnet 4.6
+            </button>,
+            document.body,
+          )}
+          <DialogShell open modal={false} onOpenChange={() => {}} aria-label="Run settings">
+            <button type="button">Save the settings</button>
+          </DialogShell>
+        </section>
+      );
+    },
+  };
+});
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -209,6 +212,20 @@ describe("ConsoleSidePanel", () => {
     rerender(list("/library/skills"));
     expect(panel()).toBeNull();
     rerender(list("/library/agents"));
+    expect(panel()).toBeNull();
+  });
+
+  it("closes on another agent's page whose slug begins with its own, matching the scope on whole segments", () => {
+    const page = (pathname: string) => (
+      <Shell pathname={pathname}>
+        <StartSession agent={LEDGER} scope={PAGE} />
+      </Shell>
+    );
+    const { rerender } = render(page(PAGE));
+    fireEvent.click(screen.getByRole("button", { name: "Start session with ledger-reviewer" }));
+    rerender(page(`${PAGE}/quality`));
+    expect(panel()).not.toBeNull();
+    rerender(page(`${PAGE}-2`));
     expect(panel()).toBeNull();
   });
 
