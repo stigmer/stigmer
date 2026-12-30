@@ -27,6 +27,7 @@ import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/se
 import { OrganizationSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import { BringOthersIn, BRING_OTHERS_IN_LINK_DAYS, BRING_OTHERS_IN_LINK_LABEL } from "@stigmer/react-sdk";
+import { PageFrame } from "@stigmer/react-sdk/console";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
 import { ACCOUNT, BUSY_WEEK_RUNS, ORGANIZATION } from "../fixtures.ts";
@@ -106,14 +107,14 @@ export function bringOthersInScene(face: BringOthersInFace): Drawing {
       });
     },
     render: () => (
-      <div style={{ maxWidth: "64rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
+      <PageFrame width="wide">
         <h1 className="gallery-visually-hidden">Settings</h1>
         <BringOthersIn
           buildInviteUrl={(token) => `https://app.stigmer.ai/invite/${token}`}
           consoleUrl="https://app.stigmer.ai"
           membersHref="#/settings/members"
         />
-      </div>
+      </PageFrame>
     ),
   };
 }

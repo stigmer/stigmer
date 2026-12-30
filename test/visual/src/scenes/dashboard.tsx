@@ -12,6 +12,7 @@ import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { DashboardKPICards, OperationalDashboard, PageHeader } from "@stigmer/react-sdk";
+import { PageFrame } from "@stigmer/react-sdk/console";
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
@@ -90,7 +91,7 @@ export function dashboardPageScene(week: DashboardWeek, failures: "read" | "fail
     inOrganization: true,
     routes: dashboardRoutes(week, failures),
     render: () => (
-      <div style={{ maxWidth: "64rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
+      <PageFrame width="wide">
         <div style={{ marginBottom: "2rem" }}>
           <PageHeader title="Dashboard" description="What your organization's agents did this week, in conversations you can see." />
         </div>
@@ -100,7 +101,7 @@ export function dashboardPageScene(week: DashboardWeek, failures: "read" | "fail
           onFailedRunClick={() => {}}
           firstStepLinks={{ connectProvider: "/models", createAgent: "/library/agents/new", startSession: "/" }}
         />
-      </div>
+      </PageFrame>
     ),
   };
 }

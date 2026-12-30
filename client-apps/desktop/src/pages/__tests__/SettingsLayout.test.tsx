@@ -22,6 +22,6 @@ describe("SettingsLayout", () => {
     );
     expect(screen.getByRole("heading", { level: 1, name: "Settings" }).className).toContain("sr-only");
     const column = screen.getByText("The members page").parentElement as HTMLElement;
-    expect(column.className).toContain("max-w-5xl");
+    expect(column.className).toContain("max-w-7xl");
   });
 });

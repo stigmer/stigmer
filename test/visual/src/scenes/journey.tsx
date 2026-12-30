@@ -56,6 +56,7 @@ import {
   type MakeItYoursLinks,
   type UseJourneyReturn,
 } from "@stigmer/react-sdk";
+import { PageFrame } from "@stigmer/react-sdk/console";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { exampleById, type Example } from "../../../../examples/src/index.ts";
 import { BUSY_WEEK_RUNS, BUSY_WEEK_USAGE, EMPTY_USAGE, NO_RUNS, ORGANIZATION } from "../fixtures.ts";
@@ -259,12 +260,12 @@ const RAN_ONCE: JourneyState = { agents: [journeyAgent()], readiness: ANTHROPIC_
 
 function DashboardFrame({ children }: { readonly children: ReactNode }) {
   return (
-    <div style={{ maxWidth: "64rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
+    <PageFrame width="wide">
       <div style={{ marginBottom: "2rem" }}>
         <PageHeader title="Dashboard" description="What your organization's agents did this week, in conversations you can see." />
       </div>
       {children}
-    </div>
+    </PageFrame>
   );
 }
 
