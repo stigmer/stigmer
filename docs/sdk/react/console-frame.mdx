@@ -326,7 +326,7 @@ What a page may do with the side panel.
 <TypeTable
   type={{
     close: { type: "() => void", description: "Closes the panel.", required: true },
-    tryAgent: { type: "(agent: ConsoleSidePanelAgent, options: { scope: string }) => void", description: "Opens the agent's chat in the panel, in place of whatever it held; the same agent again keeps its conversation. `scope` is the address prefix the panel belongs to (the agent's page, or the Agents list): leaving it closes the panel. Focus moves into the panel, and returns to what had it when the person closes the panel.", required: true },
+    tryAgent: { type: "(agent: ConsoleSidePanelAgent, options: { scope: string }) => void", description: "Opens the agent's chat in the panel, in place of whatever it held; the same agent again keeps its conversation. `scope` is the address the panel belongs to (the agent's page, or the Agents list), with the pages under it: leaving them closes the panel. Focus moves into the panel, and returns to what had it when the person closes the panel.", required: true },
   }}
 />
 
