@@ -84,11 +84,11 @@ A message shows its Files to the model with its text, the way a Claude message
 carries `image` and `document` blocks:
 
 - **An image** (JPEG, PNG, GIF or WebP) is shown to the model as an image: up to
-  10 in a message and 4 MB together, each up to 3 MB. Some models on the Stigmer
-  harness also take none over 8,000 pixels a side, and go on seeing only the
-  newest images of a conversation: at most 20, those its tools returned among
-  them. When an image isn't shown, the Agent reads why, and it can open an older
-  one again.
+  10 in a message and 4 MB together, each up to 3 MB. Gemini models take no GIF.
+  Some models on the Stigmer harness also take no image over 8,000 pixels a
+  side, and go on seeing only the newest images of a conversation: at most 20,
+  those its tools returned among them. When an image isn't shown, the Agent
+  reads why, and it can open an older one again.
 - **Any other file** is a `document` block that tells the model the file is
   there and where. The Agent reads it with its tools, as it would any file in
   its workspace, so a 300 MB log never fills its context.

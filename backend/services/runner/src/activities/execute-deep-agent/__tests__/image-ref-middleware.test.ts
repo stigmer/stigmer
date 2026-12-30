@@ -6,19 +6,21 @@
  * assistant's or a tool's text that quotes a pointer, a thread saved
  * before pointers with its data URL); a File the mount does not hold, or
  * whose bytes are no longer an image the cap admits, becomes the removed
- * line; an image too long for the request's own provider becomes the line
- * that says why; a hit is held for the graph's later calls and a miss is
- * not, so a File mounted later is still found. The end-to-end proof through
- * `createDeepAgent` and both checkpointers is vision-input.test.ts, and
- * through the activity hermetic/attached-images.test.ts.
+ * line; an image too long for the request's own provider, or of a type it
+ * does not read, becomes the line that says why; a hit is held for the
+ * graph's later calls and a miss is not, so a File mounted later is still
+ * found. The end-to-end proof through `createDeepAgent` and both
+ * checkpointers is vision-input.test.ts, and through the activity
+ * hermetic/attached-images.test.ts.
  *
  * And its half for the images tools return: each pointer in a tool's message
  * becomes the image it names or the line that says why not (gone, not the
- * one named, over a limit, of no size that can be read, an older one, a model
- * that cannot see), read once for as long as it is shown; one over a limit or
- * of unknown size takes no place of another; the request's other images leave
- * them less room; and where the provider takes no image in a result, a
- * round's go in one user message after it. The end-to-end proof is
+ * one named, over a limit, of no size that can be read, of a type the
+ * provider does not read, an older one, a model that cannot see), read once
+ * for as long as it is shown; one over a limit, of unknown size or of such a
+ * type takes no place of another; the request's other images leave them less
+ * room; and where the provider takes no image in a result, a round's go in
+ * one user message after it. The end-to-end proof is
  * hermetic/tool-images.test.ts.
  *
  * And what holds for both kinds where the provider refuses a long image among
@@ -38,17 +40,19 @@ import { join } from "node:path";
 import { AIMessage, HumanMessage, ToolMessage, type BaseMessage, type MessageContent } from "@langchain/core/messages";
 import type { AnyBackendProtocol } from "deepagents";
 
-import { pngFixture } from "../../../__test-utils__/png-fixture.js";
+import { pngFixture, SMALL_GIF } from "../../../__test-utils__/png-fixture.js";
 import { keptImage, keptImageText, type KeptImage } from "../../../middleware/tool-images.js";
 import * as fileMount from "../../../shared/file-mount.js";
 import { imageRefText, MAX_VISION_IMAGE_BYTES, toLangChainImageBlock } from "../../../shared/attachment-vision.js";
 import type { TurnInputFiles } from "../../../shared/inputs-reader.js";
+import type { LlmProvider } from "../../../shared/llm-proxy.js";
 import { recordChatModelFacts } from "../../../shared/model-facts.js";
 import * as modelRegistry from "../../../shared/model-registry.js";
 import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware, imageTooLongText, olderImageText } from "../image-ref-middleware.js";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG_BLOCK = { type: "image_url", image_url: { url: `data:image/png;base64,${PNG.toString("base64")}` } };
+const GIF_BLOCK = { type: "image_url", image_url: { url: `data:image/gif;base64,${SMALL_GIF.toString("base64")}` } };
 const SESSION = "ses_refs_unit";
 
 type Request = { readonly messages: BaseMessage[]; readonly model?: object };
@@ -87,7 +91,7 @@ function round(callId: string, ...content: object[]): BaseMessage[] {
 }
 
 /** A model the runner built, as far as the middleware reads one. */
-function builtModel(provider: "anthropic" | "openai"): object {
+function builtModel(provider: LlmProvider): object {
   const model = {};
   recordChatModelFacts(model, { provider, providerName: provider, requestModel: "a-model", responseModel: "a-model" });
   return model;
@@ -195,6 +199,20 @@ describe("createImageRefMiddleware", () => {
     }
     expect(imageTooLongText({ width: 1280, height: 8001 })).toContain("it is 1280 by 8001 pixels, over the limit of 8000 a side");
     expect(imageTooLongText(undefined)).toContain("its size in pixels could not be read");
+  });
+
+  it("says why in place of a GIF where the request's provider reads none, inline or not, and sends it to any other", async () => {
+    const shot = pngFixture(200);
+    vi.spyOn(fileMount, "readMountedFile").mockImplementation(async (_session, fileId) => (fileId === "file_gif" ? SMALL_GIF : shot));
+    const savedBeforePointers = new HumanMessage({ content: [text("Image 1: old.gif"), GIF_BLOCK] as MessageContent });
+    const thread = [pointerMessage("file_gif"), savedBeforePointers, pointerMessage("file_shot")];
+    const sentTo = async (model?: object): Promise<unknown[]> => (await wrapperOf(undefined, model)(thread)).map((message) => (message.content as unknown[])[1]);
+
+    const line = text("(This image is not shown: it is a GIF, which this model cannot read. If you need it, ask the user for a PNG or JPEG of it.)");
+    expect(await sentTo(builtModel("google"))).toEqual([line, line, inline(shot)]);
+    for (const model of [builtModel("anthropic"), builtModel("openai"), undefined]) {
+      expect(await sentTo(model)).toEqual([GIF_BLOCK, GIF_BLOCK, inline(shot)]);
+    }
   });
 });
 
@@ -315,6 +333,24 @@ describe("createImageRefMiddleware, for the images tools return", () => {
     expect(downloadFiles).not.toHaveBeenCalled();
     expect((await send([result("c1", pointerTo(SHOT))]))[0]!.content).toEqual([inline(SHOT)]);
     expect(sees).toHaveBeenCalledWith("a-model");
+  });
+
+  it("shows no GIF where the provider reads none, inline or not, and gives it no place, and shows it to any other", async () => {
+    vi.spyOn(modelRegistry, "getModelVisionCapability").mockResolvedValue(true);
+    const kept = keptImage(SMALL_GIF, "image/gif");
+    const { files, backend, downloadFiles } = keeping(SHOT);
+    files.set(kept.path, SMALL_GIF);
+    const gifs = Array.from({ length: 10 }, (_, i) => round(`c${i}`, text(keptImageText(kept))));
+    const notKept = round("c10", { type: "image", mimeType: "image/gif", data: SMALL_GIF.toString("base64") });
+
+    const sent = await wrapperOf({ backend }, builtModel("google"))([...round("first", pointerTo(SHOT)), ...gifs.flat(), ...notKept]);
+    const line = text("(This image is not shown: it is a GIF, which this model cannot read. Convert it to a PNG or JPEG, or ask for one.)");
+    expect(sent.filter((message) => ToolMessage.isInstance(message)).map((message) => message.content)).toEqual([[text(TOOL_IMAGE_LINE.after)], ...[...gifs, notKept].map(() => [line])]);
+    expect(sent.filter((message) => HumanMessage.isInstance(message)).map((message) => message.content)).toEqual([[text(TOOL_IMAGE_LINE.lead), text("From mcp_shot (first):"), inline(SHOT)]]);
+    expect(downloadFiles.mock.calls.flat(2), "a GIF is not even read").toEqual([pathOf(SHOT)]);
+
+    const [, shown] = await wrapperOf({ backend }, builtModel("anthropic"))(gifs[0]!);
+    expect(shown!.content).toEqual([GIF_BLOCK]);
   });
 
   it("puts a round's images in one user message after its results, where the provider takes none in a result", async () => {
