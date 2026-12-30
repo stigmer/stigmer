@@ -19,7 +19,7 @@ export const VERB_SUPPORT: ReadonlyMap<
 > = new Map([
   [
     ApiResourceKind.organization,
-    new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Delete]),
+    new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Delete]),
   ],
   [
     ApiResourceKind.agent,
@@ -63,8 +63,8 @@ export const VERB_SUPPORT: ReadonlyMap<
   // IAM apps are configured declaratively; read/ops verbs are deliberately
   // not promised (never wired, no demand — stigmer/stigmer#354). To add one:
   // dispatch entry + this line, in the same change.
-  [ApiResourceKind.federation_issuer, new Set<Verb>([Verb.Apply])],
-  [ApiResourceKind.oauth_app, new Set<Verb>([Verb.Apply])],
+  [ApiResourceKind.federation_issuer, new Set<Verb>([Verb.Apply, Verb.Validate])],
+  [ApiResourceKind.oauth_app, new Set<Verb>([Verb.Apply, Verb.Validate])],
   // A vault holds secrets, which never belong in a manifest file, so it has
   // no apply; entries change through the `stigmer vault` group, and no verb
   // ever prints a saved value.
@@ -79,13 +79,13 @@ export const VERB_SUPPORT: ReadonlyMap<
   // inspect, tear down) for every type.
   [
     ApiResourceKind.channel,
-    new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Delete]),
+    new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Delete]),
   ],
   // Secret fields round-trip as ***REDACTED***; applying a fetched manifest
   // preserves the stored secrets (the OAuthApp marker convention).
   [
     ApiResourceKind.channel_app,
-    new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Delete]),
+    new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Delete]),
   ],
   // Firing on its schedule is the platform's job (Temporal Schedules); the
   // generic verbs cover the declarative path, and get/list surface the state
@@ -97,7 +97,7 @@ export const VERB_SUPPORT: ReadonlyMap<
   // clears the platform's pause.
   [
     ApiResourceKind.routine,
-    new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Delete]),
+    new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Delete]),
   ],
   // An Environment is a manifest like an agent: applied, read, listed and
   // deleted by the generic verbs (a delete is refused while an agent, a
@@ -106,7 +106,7 @@ export const VERB_SUPPORT: ReadonlyMap<
   // `run --environment`, which names one for a new conversation.
   [
     ApiResourceKind.environment,
-    new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Delete]),
+    new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Delete]),
   ],
   // Session list is served by its dedicated query RPC (a LIST_HANDLERS
   // entry); stigmer/stigmer#469 promoted it into the matrix after it shipped
@@ -115,7 +115,7 @@ export const VERB_SUPPORT: ReadonlyMap<
   // delete remains deliberately unpromised until a real ops story exists
   // (stigmer/stigmer#354). `download session` writes what the
   // conversation's turns saved in their outputs folder, newest per path.
-  [ApiResourceKind.session, new Set<Verb>([Verb.Apply, Verb.Get, Verb.List, Verb.Download])],
+  [ApiResourceKind.session, new Set<Verb>([Verb.Apply, Verb.Validate, Verb.Get, Verb.List, Verb.Download])],
   // A File is uploaded once and named by its id; its bytes never change, so
   // there is nothing to apply. `list files` shows the Files kept for reuse
   // (those of no conversation), and `list files --session <id>` one

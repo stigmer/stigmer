@@ -333,6 +333,16 @@ describe("registry — verb/dispatch conformance", () => {
       }
     }
   });
+
+  it("every kind supporting 'apply' also supports 'validate'", () => {
+    for (const info of registry.all()) {
+      if (!info.supportedVerbs.has(Verb.Apply)) continue;
+      expect(
+        info.supportedVerbs.has(Verb.Validate),
+        `${info.name} supports 'apply' but does not support 'validate' — keep offline validation in lockstep with apply`,
+      ).toBe(true);
+    }
+  });
 });
 
 // `stigmer list` resolves a handful of aliases BEFORE consulting the

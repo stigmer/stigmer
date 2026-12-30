@@ -14,8 +14,27 @@ import { classify, ExitCode } from "../../errors/index.js";
 import { buildProgram } from "../../program.js";
 
 let dir: string;
+let multiKindDir: string;
 let plugin: string;
 let brokenPlugin: string;
+
+const ENVIRONMENT_YAML = [
+  "apiVersion: agentic.stigmer.ai/v1",
+  "kind: Environment",
+  "metadata:",
+  "  name: Data science",
+  "  slug: data-science",
+  "spec:",
+  '  description: "pandas and poppler, GitHub and our API only"',
+  "  networking:",
+  "    type: limited",
+  "    allowed_hosts: [api.github.com, our-api.example.com]",
+  "    allow_package_managers: true",
+  "  packages:",
+  "    apt: [poppler-utils]",
+  "    pip: [pandas, sqlalchemy==2.0.30]",
+  "",
+].join("\n");
 
 function write(root: string, rel: string, content: string): void {
   const full = join(root, rel);
@@ -25,22 +44,30 @@ function write(root: string, rel: string, content: string): void {
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "stigmer-validate-"));
+  const agentYaml = [
+    "apiVersion: agentic.stigmer.ai/v1",
+    "kind: Agent",
+    "metadata:",
+    "  name: Reviewer",
+    "  slug: reviewer",
+    "  org: acme",
+    "spec:",
+    "  description: reviews code",
+    "",
+  ].join("\n");
+  writeFileSync(join(dir, "valid.yaml"), agentYaml);
+  writeFileSync(join(dir, "environment.yaml"), ENVIRONMENT_YAML);
   writeFileSync(
-    join(dir, "valid.yaml"),
-    [
-      "apiVersion: agentic.stigmer.ai/v1",
-      "kind: Agent",
-      "metadata:",
-      "  name: Reviewer",
-      "  slug: reviewer",
-      "  org: acme",
-      "spec:",
-      "  description: reviews code",
-      "",
-    ].join("\n"),
+    join(dir, "environment-unknown-field.yaml"),
+    `${ENVIRONMENT_YAML}futureServerField: true\n`,
   );
   writeFileSync(join(dir, "bad-schema.yaml"), ["kind: Agent", "metadata: not-an-object", ""].join("\n"));
   writeFileSync(join(dir, "unknown.yaml"), ["kind: Banana", "metadata:", "  name: x", ""].join("\n"));
+
+  // A directory holding several valid resource kinds: validate checks the whole folder.
+  multiKindDir = mkdtempSync(join(tmpdir(), "stigmer-validate-multi-"));
+  writeFileSync(join(multiKindDir, "agent.yaml"), agentYaml);
+  writeFileSync(join(multiKindDir, "environment.yaml"), ENVIRONMENT_YAML);
 
   // A Cursor plugin with a header token the manifest does not declare and a
   // YAML file of its own: valid, with the one warning, and the plugin's
@@ -58,7 +85,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  for (const path of [dir, plugin, brokenPlugin]) rmSync(path, { recursive: true, force: true });
+  for (const path of [dir, multiKindDir, plugin, brokenPlugin]) rmSync(path, { recursive: true, force: true });
 });
 
 interface Run {
@@ -97,6 +124,20 @@ async function runValidate(...args: string[]): Promise<Run> {
 describe("validate exit codes (YAML)", () => {
   it("exits 0 for a valid resource", async () => {
     expect((await runValidate("-f", join(dir, "valid.yaml"))).exitCode).toBe(ExitCode.Success);
+  });
+
+  it("exits 0 for a valid Environment resource", async () => {
+    expect((await runValidate("-f", join(dir, "environment.yaml"))).exitCode).toBe(ExitCode.Success);
+  });
+
+  it("ignores unknown fields on non-Agent resources", async () => {
+    expect((await runValidate("-f", join(dir, "environment-unknown-field.yaml"))).exitCode).toBe(ExitCode.Success);
+  });
+
+  it("exits 0 for a directory holding multiple resource kinds", async () => {
+    const run = await runValidate("-f", multiKindDir);
+    expect(run.exitCode).toBe(ExitCode.Success);
+    expect(run.stderr).toContain("2 resource(s) valid");
   });
 
   it("fails the batch when a directory holds an invalid file", async () => {
