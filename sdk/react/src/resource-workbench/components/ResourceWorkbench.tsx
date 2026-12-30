@@ -380,13 +380,15 @@ export function ResourceWorkbench<TData = SearchResult>({
     <div
       ref={rootRef}
       aria-label={ariaLabel}
-      className={cn("stg:flex stg:flex-col stg:gap-3", className)}
+      // Its own size container: the toolbar, the grid and the rows lay out by
+      // the room the list has, so a panel docked beside it narrows them.
+      className={cn("stg:@container/workbench stg:flex stg:w-full stg:flex-col stg:gap-3", className)}
     >
       {/* --- Toolbar: search + filters + view switcher; none when it would hold nothing --- */}
       {(searchable || (viewModes.length > 1 && !useNarrowView) || (headerAction != null && headerAction !== false) || orderLabel !== undefined) && (
         <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
           {searchable ? (
-            <div className="stg:relative stg:min-w-0 stg:flex-1 stg:sm:max-w-80">
+            <div className="stg:relative stg:min-w-0 stg:flex-1 stg:@min-[37rem]/workbench:max-w-80">
               <SearchIcon className="stg:pointer-events-none stg:absolute stg:left-2.5 stg:top-1/2 stg:h-3.5 stg:w-3.5 stg:-translate-y-1/2 stg:text-muted-foreground-subtle" />
               <TextInput
                 type="text"
@@ -633,7 +635,7 @@ function SkeletonPlaceholder({
   if (viewMode === "cards") {
     return (
       <div
-        className="stg:grid stg:grid-cols-1 stg:gap-3 stg:sm:grid-cols-2 stg:lg:grid-cols-3"
+        className="stg:grid stg:grid-cols-1 stg:gap-3 stg:@min-[37rem]/workbench:grid-cols-2 stg:@min-[61rem]/workbench:grid-cols-3"
         aria-busy="true"
       >
         {Array.from({ length: 6 }, (_, i) => (
@@ -674,7 +676,7 @@ function SkeletonPlaceholder({
               style={{ width: `${34 + ((i * 11) % 20)}%` }}
             />
           </div>
-          <div className="stg:hidden stg:h-2.5 stg:w-40 stg:animate-pulse stg:rounded stg:bg-muted stg:sm:block" />
+          <div className="stg:hidden stg:h-2.5 stg:w-40 stg:animate-pulse stg:rounded stg:bg-muted stg:@min-[37rem]/workbench:block" />
         </div>
       ))}
     </div>

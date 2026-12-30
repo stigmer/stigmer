@@ -385,7 +385,7 @@ function JudgeForm({
               defaultModel === undefined ? "Platform default" : `${defaultModel.displayName} (default)`
             }
             readinessOf={readinessOf}
-            className="stg:h-8 stg:w-full stg:text-sm stg:max-sm:max-w-none"
+            className="stg:h-8 stg:w-full stg:text-sm stg:@max-[37rem]/detail:max-w-none"
           />
         </SettingRow>
       </div>
@@ -456,7 +456,7 @@ function SettingRow({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="stg:flex stg:flex-col stg:gap-2 stg:py-3 stg:sm:flex-row stg:sm:items-center stg:sm:justify-between stg:sm:gap-3">
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:py-3 stg:@min-[37rem]/detail:flex-row stg:@min-[37rem]/detail:items-center stg:@min-[37rem]/detail:justify-between stg:@min-[37rem]/detail:gap-3">
       <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-1">
         {labelFor === undefined ? (
           <span className={LABEL_CLASS}>{label}</span>

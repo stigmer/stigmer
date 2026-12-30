@@ -10,8 +10,9 @@ import {
   useResolveRunSession,
 } from "@stigmer/react-sdk";
 import { buildChatUrl } from "@stigmer/client";
+import { useConsoleSidePanel } from "@stigmer/react-sdk/console";
 import { useCanonicalDetailSlug } from "./canonical-slug";
-import { agentSessionUrl, useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
+import { useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
 import { useWebConsoleUrl } from "../../journey/web-console";
 
 export default function AgentDetailPage() {
@@ -21,6 +22,7 @@ export default function AgentDetailPage() {
   const { setLabel } = useBreadcrumbOverride();
   const [resourceId, setResourceId] = useState<string | null>(null);
   const { copyId, copyQualifiedSlug } = useCopyResource();
+  const { tryAgent } = useConsoleSidePanel();
   // An eval's try is a run (run_…); on desktop it is viewed through its
   // parent session, the resolve-then-navigate pattern of the plugin page.
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
@@ -90,13 +92,16 @@ export default function AgentDetailPage() {
     [setLabel],
   );
 
+  // Start session tries the agent beside its page, in the side panel, for
+  // as long as the person stays on the agent's page.
   const primaryAction: DetailAction = useMemo(
     () => ({
       id: "start-session",
       label: "Start session",
-      onAction: () => navigate(agentSessionUrl(org ?? "", slug ?? "")),
+      onAction: () =>
+        tryAgent({ org: org ?? "", slug: slug ?? "" }, { scope: `/library/agents/${org ?? ""}/${slug ?? ""}` }),
     }),
-    [navigate, org, slug],
+    [tryAgent, org, slug],
   );
 
   const actions: DetailAction[] = useMemo(

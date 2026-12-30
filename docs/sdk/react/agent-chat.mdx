@@ -28,6 +28,7 @@ conversation, as a page, a docked panel or a corner popup.
     enableGitHub: { type: "boolean", description: "Whether a conversation can work on GitHub repositories." },
     enableWorkspace: { type: "boolean", description: "Whether the composer offers the agent's folders and repositories, on the first message and on every reply, when the agent has a computer. Your users have them by default; `false` hides them, for a host that wants a bare chat. A chat-link guest never has them." },
     fileReview: { type: "boolean", description: "Whether each turn's file edits are recorded so your user can undo them after the turn. Off by default for an app's users (`audience=\"endUser\"`) and chat-link guests, on for `\"integrator\"`: the edits apply as they are made either way. Pass `fileReview` to offer Undo to your users." },
+    headerActions: { type: "ReactNode", description: "Your own buttons in the panel's and the popup's header, after New conversation and before Close: an icon button each (for example one that opens the conversation as a page of your app). The page frame has no header, so it draws none." },
     heading: { type: "string", description: "The heading above the first message's box." },
     includeMyVault: { type: "boolean", description: "Whether the conversation reads the sender's own My vault (see `NewSessionViewer`)." },
     inspector: { type: "ReactElement<SessionInspectorProps, string | JSXElementConstructor<any>>", description: "The inspector, for the page frame only (see `SessionInspector`)." },

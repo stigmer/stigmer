@@ -43,6 +43,7 @@ import {
   scriptToolCall,
   sendWhenFree,
 } from "../../helpers/first-hour/steps";
+import { sidePanel } from "../../helpers/side-panel";
 import { expectTextPlaced } from "../../helpers/text-placement";
 
 test.describe("a developer's agent calls their tool server, signed in from the console", () => {
@@ -97,17 +98,19 @@ test.describe("a developer's agent calls their tool server, signed in from the c
         await expect(start).toBeVisible({ timeout: 30_000 });
         await expectTextPlaced(page);
         await start.click();
-        const composer = page.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
+        // The agent opens in the side panel beside its page.
+        const panel = sidePanel(page);
+        const composer = panel.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
         await expect(composer).toBeVisible({ timeout: 30_000 });
         await expectTextPlaced(page);
         await composer.fill(askForTheTool(value));
-        // Send waits for the agent the launcher was opened for; a Send it
+        // Send waits for the agent the panel was opened for; a Send it
         // keeps held fails naming why, and a conversation started without
         // the agent fails naming that, before any wait for the tool call.
-        await sendWhenFree(page);
-        await expectConversationStarted(page);
-        await expectConversationOfAgent(journey, page, agent);
-        await expectToolResultInTimeline(page, value);
+        await sendWhenFree(panel);
+        const sessionId = await expectConversationStarted(page);
+        await expectConversationOfAgent(journey, sessionId, agent);
+        await expectToolResultInTimeline(panel, value);
         await drainModel(target.model);
         await expectTextPlaced(page);
       } finally {

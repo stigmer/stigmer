@@ -16,7 +16,7 @@ import type { LibraryResourceRef } from "@stigmer/react-sdk/console";
 
 type Props = Record<string, unknown>;
 
-const page = vi.hoisted(() => ({ props: new Map<string, Props>() }));
+const page = vi.hoisted(() => ({ props: new Map<string, Props>(), tried: [] as unknown[][] }));
 
 vi.mock("@stigmer/react-sdk/console", async (importOriginal) => {
   const capture = (name: string) => (props: Props) => {
@@ -31,6 +31,10 @@ vi.mock("@stigmer/react-sdk/console", async (importOriginal) => {
     LibraryRoutinesSection: capture("LibraryRoutinesSection"),
     LibraryEnvironmentsSection: capture("LibraryEnvironmentsSection"),
     LibraryFilesSection: capture("LibraryFilesSection"),
+    useConsoleSidePanel: () => ({
+      tryAgent: (...args: unknown[]) => page.tried.push(args),
+      close: () => undefined,
+    }),
   };
 });
 
@@ -104,13 +108,14 @@ describe.each([
 });
 
 describe("desktop AgentListPage — Start session", () => {
-  it("starts a session with a row's agent where the agent page's Start session goes, under its own organization's slug", () => {
-    renderPage(AgentListPage);
+  it("tries a row's agent in the side panel beside the list, under its own organization's slug", () => {
+    renderPage(AgentListPage, "/library/agents");
+    page.tried.length = 0;
 
     act(() => (propsOf("LibraryAgentsSection").onStartSession as (r: LibraryResourceRef) => void)({ kind: "agents", org: "org_shared", slug: "triage" }));
 
-    expect(screen.getByTestId("location").textContent).toBe("/");
-    expect(screen.getByTestId("search").textContent).toBe("?agent=shared-team%2Ftriage");
+    expect(page.tried).toEqual([[{ org: "shared-team", slug: "triage" }, { scope: "/library/agents" }]]);
+    expect(screen.getByTestId("location").textContent).toBe("/library/agents");
   });
 });
 

@@ -231,7 +231,8 @@ export function AgentQualityReportView({
   }
 
   return (
-    <section className={cn("stg:flex stg:flex-col stg:gap-3", className)} aria-label="Real conversations">
+    // Its own size container, so each way's two columns follow the report's room.
+    <section className={cn("stg:@container/detail stg:flex stg:w-full stg:flex-col stg:gap-3", className)} aria-label="Real conversations">
       <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-2">
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">Counting the last {days} days.</p>
         <WindowPicker days={days} onChange={setDays} />
@@ -325,7 +326,7 @@ function Way({
   const headingId = useId();
   const daysId = useId();
   return (
-    <div className="stg:grid stg:grid-cols-1 stg:gap-x-6 stg:gap-y-2 stg:border-t stg:border-border stg:p-4 stg:first:border-t-0 stg:md:grid-cols-[176px_minmax(0,1fr)]">
+    <div className="stg:grid stg:grid-cols-1 stg:gap-x-6 stg:gap-y-2 stg:border-t stg:border-border stg:p-4 stg:first:border-t-0 stg:@min-[45rem]/detail:grid-cols-[176px_minmax(0,1fr)]">
       <div className="stg:flex stg:flex-col stg:gap-1">
         <h4 id={headingId} className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">{name}</h4>
         {total !== undefined && <p className="stg:m-0 stg:text-sm stg:tabular-nums">{total}</p>}
@@ -342,7 +343,7 @@ function Way({
         )}
       </div>
       <div className="stg:flex stg:min-w-0 stg:flex-col">{children}</div>
-      {open && days !== undefined && <div className="stg:md:col-span-2">{days}</div>}
+      {open && days !== undefined && <div className="stg:@min-[45rem]/detail:col-span-2">{days}</div>}
     </div>
   );
 }
@@ -484,7 +485,7 @@ function Ways({
           </p>
         )}
       </Way>
-      <div className="stg:grid stg:grid-cols-1 stg:gap-4 stg:border-t stg:border-border stg:p-4 stg:md:grid-cols-2">
+      <div className="stg:grid stg:grid-cols-1 stg:gap-4 stg:border-t stg:border-border stg:p-4 stg:@min-[45rem]/detail:grid-cols-2">
         <div className="stg:flex stg:flex-col stg:gap-1">
           <p className="stg:m-0 stg:text-sm stg:font-medium">What passing means</p>
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">

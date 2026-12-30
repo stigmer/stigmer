@@ -41,6 +41,7 @@ import {
   resetModel,
   scriptToolCall,
 } from "../../helpers/first-hour/steps";
+import { sidePanel } from "../../helpers/side-panel";
 
 const PLUGIN = "manage-console";
 const KEY_PLUGIN = "manage-console-key";
@@ -151,12 +152,14 @@ test.describe("a developer manages a plugin in the console", () => {
       try {
         await page.goto(`/library/agents/${org}/${AGENT}`);
         await page.getByRole("button", { name: "Start session" }).or(page.getByRole("link", { name: "Start session" })).first().click();
-        const composer = page.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
+        // The agent opens in the side panel beside its page.
+        const panel = sidePanel(page);
+        const composer = panel.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
         await expect(composer).toBeVisible({ timeout: 30_000 });
         await composer.fill(askForTheTool(value, PLUGIN));
-        await page.getByRole("button", { name: "Send message" }).click();
+        await panel.getByRole("button", { name: "Send message" }).click();
         await expectConversationStarted(page);
-        await expectToolResultInTimeline(page, value);
+        await expectToolResultInTimeline(panel, value);
         await drainModel(target.model);
       } finally {
         await resetModel(target.model);

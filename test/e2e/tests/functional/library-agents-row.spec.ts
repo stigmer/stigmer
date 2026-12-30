@@ -1,16 +1,17 @@
 import { test, expect } from "../../fixtures";
+import { sidePanel } from "../../helpers/side-panel";
 
 /**
  * A row of the agents list against the live OSS stack: it says who made the
  * agent and when, as the server stamped it, and keeps saying it while a
  * search finds the agent (the search result's own `created_by`); its Start
- * session opens a new session with that agent chosen, without opening the
- * agent first.
+ * session opens the agent in the side panel beside the list, without
+ * opening the agent first.
  *
  * The kit's tests pin the row against a scripted server; what only a live
  * one proves is that the maker the server stamps reaches the row through
- * both the list and search, and that the console routes the row's Start
- * session where the agent page's own goes.
+ * both the list and search, and that the row's Start session opens the
+ * panel the agent page's own opens.
  */
 
 /** "Made by Ada Lovelace, …" for a named maker, "Made …" for a gone account, as the row writes it. */
@@ -40,8 +41,10 @@ test.describe("A row of the agents list", () => {
 
       await row.hover();
       await page.getByRole("button", { name: `Start session with ${name}`, exact: true }).click();
-      // The launcher reads the agent from the address, then takes it off; the form names the agent it chose.
-      await expect(page.getByRole("form", { name: "Start a new session" })).toContainText(name, { timeout: 15_000 });
+      // The panel is headed by the agent it opened, beside the list, which stays where it was.
+      await expect(sidePanel(page).getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(page).toHaveURL(/\/library\/agents$/);
+      await expect(row).toBeVisible();
     } finally {
       await stigmerClient.agent.delete(agent.metadata!.id).catch(() => {});
     }

@@ -1,7 +1,7 @@
 /**
- * Pins the web agent page's own actions. Start session opens the launcher
- * on the agent itself, through the one URL builder the launcher reads, so
- * no instance is ever bound. Delete is the view's own now (its confirm, the
+ * Pins the web agent page's own actions. Start session tries the agent in
+ * the console's side panel beside its page, open while the person stays on
+ * the agent's page; nothing leaves the page. Delete is the view's own now (its confirm, the
  * act and the refusal, pinned in @stigmer/react-sdk), and where the page
  * goes after it is pinned in `agents/__tests__/AgentDetailPage.test.tsx`;
  * this file pins only the page's wiring. A listed subagent opens the agents
@@ -32,6 +32,7 @@ const page = vi.hoisted(() => ({
   runOpeners: [] as ((runId: string) => void)[],
   openedRuns: [] as string[],
   details: [] as string[][],
+  tried: [] as [ResourceRef, { scope: string }][],
 }));
 
 vi.mock("@stigmer/react-sdk", () => {
@@ -67,6 +68,15 @@ vi.mock("@stigmer/react-sdk", () => {
     useBreadcrumbOverride: () => ({ setLabel: () => undefined }),
   };
 });
+
+vi.mock("@stigmer/react-sdk/console", () => ({
+  useConsoleSidePanel: () => ({
+    tryAgent: (agent: ResourceRef, options: { scope: string }) => {
+      page.tried.push([agent, options]);
+    },
+    close: () => undefined,
+  }),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -107,17 +117,19 @@ beforeEach(() => {
   page.runOpeners.length = 0;
   page.openedRuns.length = 0;
   page.details.length = 0;
+  page.tried.length = 0;
 });
 
 describe("web AgentDetailPage actions", () => {
-  it("starts a session on the agent itself, with no instance to bind", () => {
+  it("tries the agent in the side panel beside its page, which stays", () => {
     render(<AgentDetailPageInner org="acme" slug="helper" />);
 
     act(() => {
       void page.primary.at(-1)?.onAction();
     });
 
-    expect(page.pushed).toEqual(["/?agent=acme%2Fhelper"]);
+    expect(page.tried).toEqual([[{ org: "acme", slug: "helper" }, { scope: "/library/agents/acme/helper" }]]);
+    expect(page.pushed).toEqual([]);
   });
 });
 

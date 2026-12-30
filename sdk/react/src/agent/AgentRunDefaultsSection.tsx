@@ -286,7 +286,7 @@ function RunDefaultsEditor({
       <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
         What a new conversation with it starts with. The person starting one can still change them.
       </p>
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:items-start">
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:@min-[37rem]/detail:flex-row stg:@min-[37rem]/detail:items-start">
         <Labelled label="Engine" hint="What runs each conversation.">
           {engine === undefined ? (
             <div>
@@ -319,7 +319,7 @@ function RunDefaultsEditor({
       </div>
       {/* Speed and thinking are saved with a model, so they show once one that offers them is picked. */}
       {(offersFast || offersThinking) && (
-        <div className="stg:flex stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:items-start">
+        <div className="stg:flex stg:flex-col stg:gap-4 stg:@min-[37rem]/detail:flex-row stg:@min-[37rem]/detail:items-start">
           {offersFast && (
             <Labelled label="Speed" hint="Fast costs more.">
               <ChoiceGroup
@@ -363,7 +363,7 @@ function RunDefaultsEditor({
           onChange={(e) => setCostCap(e.target.value)}
           placeholder="No cap"
           disabled={isSaving}
-          className="stg:sm:max-w-40"
+          className="stg:@min-[37rem]/detail:max-w-40"
         />
       </Field>
       <EditorFoot

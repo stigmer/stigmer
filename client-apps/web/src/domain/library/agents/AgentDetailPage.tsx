@@ -8,13 +8,13 @@ import {
   useBreadcrumbOverride,
   type DetailAction,
 } from "@stigmer/react-sdk";
+import { useConsoleSidePanel } from "@stigmer/react-sdk/console";
 import {
   useLibraryNavigation,
   useRouteDetailYieldsToOverlay,
 } from "@/domain/library/library-navigation";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
-import { getAgentSessionUrl } from "@/domain/session/session-url";
 import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
 import { useJourneyLinks, renderJourneyLink } from "@/domain/journey/journey-links";
 
@@ -55,6 +55,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
   const { navigateToRun } = useRunNavigation();
   const [resourceId, setResourceId] = useState<string | null>(null);
   const { copyId, copyQualifiedSlug } = useCopyResource();
+  const { tryAgent } = useConsoleSidePanel();
 
   // Controlled tab state, seeded from the ?tab= deep link so cross-surface
   // handoffs land on the right tab.
@@ -99,13 +100,15 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
     [setLabel, slug, canonicalSlug],
   );
 
+  // Start session tries the agent beside its page, in the side panel, for
+  // as long as the person stays on the agent's page.
   const primaryAction: DetailAction = useMemo(
     () => ({
       id: "start-session",
       label: "Start session",
-      onAction: () => router.push(getAgentSessionUrl(org, slug)),
+      onAction: () => tryAgent({ org, slug }, { scope: `/library/agents/${org}/${slug}` }),
     }),
-    [router, org, slug],
+    [tryAgent, org, slug],
   );
 
   const actions: DetailAction[] = useMemo(

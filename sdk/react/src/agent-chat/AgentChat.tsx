@@ -152,6 +152,13 @@ export interface AgentChatProps {
   readonly onOpenChange?: (open: boolean) => void;
   /** The agent's name in the frame's header and the popup's button. Defaults to the agent's own name. */
   readonly title?: string;
+  /**
+   * Your own buttons in the panel's and the popup's header, after New
+   * conversation and before Close: an icon button each (for example one
+   * that opens the conversation as a page of your app). The page frame has
+   * no header, so it draws none.
+   */
+  readonly headerActions?: ReactNode;
   /** The inspector, for the page frame only (see `SessionInspector`). */
   readonly inspector?: ReactElement<SessionInspectorProps>;
   /** How new turns run (see `SessionRunConfig`). */
@@ -346,6 +353,7 @@ export function AgentChat({
   defaultOpen,
   onOpenChange,
   title,
+  headerActions,
   inspector,
   runConfig,
   threadSlots,
@@ -561,6 +569,7 @@ export function AgentChat({
         open={open}
         showNewConversation={showNewConversation}
         onNewConversation={newConversation}
+        headerActions={headerActions}
         onClose={onOpenChange ? () => setOpen(false) : undefined}
         className={className}
       >
@@ -577,6 +586,7 @@ export function AgentChat({
       state={state}
       showNewConversation={showNewConversation}
       onNewConversation={newConversation}
+      headerActions={headerActions}
       className={className}
     >
       {body}
@@ -593,12 +603,13 @@ interface FrameHeaderProps {
   readonly headingId: string;
   readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
+  readonly headerActions: ReactNode;
   readonly onClose: (() => void) | undefined;
   readonly closeIcon: ReactNode;
 }
 
-/** The panel's and popup's header: the agent, a new conversation, close. */
-function FrameHeader({ name, headingId, showNewConversation, onNewConversation, onClose, closeIcon }: FrameHeaderProps) {
+/** The panel's and popup's header: the agent, a new conversation, the host's own buttons, close. */
+function FrameHeader({ name, headingId, showNewConversation, onNewConversation, headerActions, onClose, closeIcon }: FrameHeaderProps) {
   return (
     <header className="stg:flex stg:h-13 stg:shrink-0 stg:items-center stg:gap-2.5 stg:border-b stg:border-border stg:pr-2 stg:pl-4">
       <span
@@ -611,6 +622,7 @@ function FrameHeader({ name, headingId, showNewConversation, onNewConversation, 
         {name}
       </h2>
       {showNewConversation && <NewConversationButton onClick={onNewConversation} />}
+      {headerActions}
       {onClose && (
         <Tooltip>
           <TooltipTrigger
@@ -632,13 +644,14 @@ interface AgentChatPanelProps {
   readonly open: boolean;
   readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
+  readonly headerActions: ReactNode;
   readonly onClose: (() => void) | undefined;
   readonly className?: string;
   readonly children: ReactNode;
 }
 
 /** The docked frame: hidden, not unmounted, while closed, so a working turn keeps streaming. */
-function AgentChatPanel({ name, open, showNewConversation, onNewConversation, onClose, className, children }: AgentChatPanelProps) {
+function AgentChatPanel({ name, open, showNewConversation, onNewConversation, headerActions, onClose, className, children }: AgentChatPanelProps) {
   const headingId = useId();
   return (
     <section
@@ -651,6 +664,7 @@ function AgentChatPanel({ name, open, showNewConversation, onNewConversation, on
         headingId={headingId}
         showNewConversation={showNewConversation}
         onNewConversation={onNewConversation}
+        headerActions={headerActions}
         onClose={onClose}
         closeIcon={<X className="stg:size-4.5" aria-hidden="true" />}
       />
@@ -667,6 +681,7 @@ interface AgentChatPopupProps {
   readonly state: AgentChatState;
   readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
+  readonly headerActions: ReactNode;
   readonly className?: string;
   readonly children: ReactNode;
 }
@@ -682,7 +697,7 @@ function useTick(active: boolean): void {
 }
 
 /** The corner frame: the button, and the non-modal dialog it opens. */
-function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, onNewConversation, className, children }: AgentChatPopupProps) {
+function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, onNewConversation, headerActions, className, children }: AgentChatPopupProps) {
   // The closed button's time ticks on: its words are worked out here, on
   // every redraw the tick makes.
   useTick(!open && state.activity.kind === "working");
@@ -753,6 +768,7 @@ function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, 
             headingId={headingId}
             showNewConversation={showNewConversation}
             onNewConversation={onNewConversation}
+            headerActions={headerActions}
             onClose={() => change(false)}
             closeIcon={<ChevronDown className="stg:size-5" aria-hidden="true" />}
           />

@@ -65,12 +65,14 @@ export function ResourceDetailShell({
   return (
     // A section's title sits one level under the page's title.
     <SectionHeadingLevelContext.Provider value={headingLevel === 1 ? 2 : 3}>
-    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+    {/* Its own size container: the page's parts lay out by the room it has,
+        so a panel docked beside the page narrows them as a window would. */}
+    <div className={cn("stg:@container/detail stg:flex stg:w-full stg:flex-col stg:gap-6", className)}>
       {headerBanner}
 
       {/* Header + Action bar row */}
       {/* Side by side from the small breakpoint; on a phone the acts sit under the identity, never over the name. */}
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:items-start stg:sm:justify-between">
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:@min-[37rem]/detail:flex-row stg:@min-[37rem]/detail:items-start stg:@min-[37rem]/detail:justify-between">
         {identity ?? (
           <Header
             header={header}

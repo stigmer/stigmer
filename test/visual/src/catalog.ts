@@ -376,6 +376,9 @@ export type SceneId =
   | "frame-settings-member"
   | "frame-settings-single-org"
   | "frame-settings-landing"
+  | "frame-side-panel-closed"
+  | "frame-side-panel"
+  | "frame-side-panel-answering"
   | "desktop-frame"
   | "desktop-frame-more-open"
   | "desktop-frame-dot-open"
@@ -3402,6 +3405,27 @@ const LISTED: readonly Scene[] = [
   { id: "frame-settings-member", title: "Settings as Grace, a member of Acme Lab, sees it: without the pages an owner's permissions add", widths: ["desktop"] },
   { id: "frame-settings-single-org", title: "Settings on a server that holds one organization", widths: ["desktop"] },
   { id: "frame-settings-landing", title: "The Settings landing on a phone: the list itself", widths: ["narrow"] },
+  {
+    id: "frame-side-panel-closed",
+    title: "The ledger reviewer's page in the frame with Start session, the side panel closed: the page has the room",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "frame-side-panel",
+    title: "Start session pressed on the ledger reviewer's page: the agent docked beside the page, Open as a page in its header and the line saying how your app's users meet it; on a phone the panel is the screen",
+    widths: ["desktop", "fold", "narrow"],
+    opens: [{ press: "Start session", role: "button" }],
+  },
+  {
+    id: "frame-side-panel-answering",
+    title: "The side panel's first message sent: the agent at work beside its page, Open as a page now naming the conversation and the line saying it is one of your sessions, in Conversations under Yours",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Start session", role: "button" },
+      { fill: "Describe what you need help with\u2026", with: "Review this quarter's ledger.", exact: true },
+      { press: "Send message", role: "button" },
+    ],
+  },
   {
     id: "desktop-frame",
     title: "The desktop app's top bar over the Library: every area and the agents' status in words at 1280, three areas beside More below it, and the status as its dot at 800",

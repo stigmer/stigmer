@@ -100,7 +100,7 @@ export function AnatomyIndex({
   return (
     <nav
       aria-label="What it is made of"
-      className="stg:grid stg:grid-cols-2 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:sm:grid-cols-6"
+      className="stg:grid stg:grid-cols-2 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:@min-[37rem]/detail:grid-cols-6"
     >
       {ANATOMY_GROUPS.map((group, index) => {
         const { value, empty } = indexValue(group.id, counts);
@@ -114,9 +114,9 @@ export function AnatomyIndex({
               "stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5 stg:border-border stg:px-3 stg:py-2.5 stg:text-left stg:transition-colors stg:hover:bg-accent-hover",
               "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
               // A rule between cells: under the first row on a phone, between columns everywhere but a row's start.
-              index >= 2 && "stg:border-t stg:sm:border-t-0",
+              index >= 2 && "stg:border-t stg:@min-[37rem]/detail:border-t-0",
               index % 2 === 1 && "stg:border-l",
-              index > 0 && "stg:sm:border-l",
+              index > 0 && "stg:@min-[37rem]/detail:border-l",
               alert && "stg:shadow-[inset_0_-2px_0_var(--stgm-status-failed)]",
             )}
           >
