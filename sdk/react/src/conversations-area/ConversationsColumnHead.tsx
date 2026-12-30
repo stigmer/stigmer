@@ -67,12 +67,17 @@ const WHO_SEES: Record<ConversationsList, string> = {
  *
  * @example
  * ```tsx
- * <ConversationsColumnHead
- *   list={list}
- *   onListChange={setList}
- *   channelsBadgeCount={wantsHuman.count}
- *   renderLink={({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>}
- * />
+ * function ConversationsColumn({ waiting }: { waiting: number }) {
+ *   const [list, setList] = useState<ConversationsList>("yours");
+ *   return (
+ *     <ConversationsColumnHead
+ *       list={list}
+ *       onListChange={setList}
+ *       channelsBadgeCount={waiting}
+ *       renderLink={({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>}
+ *     />
+ *   );
+ * }
  * ```
  */
 export function ConversationsColumnHead({
