@@ -529,7 +529,7 @@ export const TESTS: Readonly<Record<string, RecordCase>> = {
       ["llm", "lists every line with no match"],
     ],
     tools: ["Read"],
-    stands: [["erp", "list_purchase_orders"]],
+    stands: [["erp", "list_purchase_orders, list_transactions"]],
     files: ["feed.csv"],
   },
   "accrual-at-month-end": {
