@@ -111,23 +111,26 @@ test.describe("Settings index", () => {
     ).toBeVisible();
   });
 
-  test("management sidebar is present with navigation links", async ({
+  test("the Settings area lists its pages beside the page, under the top bar's Settings", async ({
     page,
   }) => {
     await page.goto("/settings");
 
-    const sidebar = page.getByLabel("Management navigation");
-    await expect(sidebar).toBeVisible({ timeout: 15_000 });
+    const list = page.getByRole("navigation", { name: "Settings", exact: true });
+    await expect(list).toBeVisible({ timeout: 15_000 });
 
-    await expect(sidebar.getByRole("link", { name: "API keys" })).toBeVisible();
+    await expect(list.getByRole("link", { name: "API keys" })).toBeVisible();
     await expect(
-      sidebar.getByRole("link", { name: "Vaults" }),
+      list.getByRole("link", { name: "Vaults" }),
     ).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Members" })).toBeVisible();
+    await expect(list.getByRole("link", { name: "Members" })).toBeVisible();
 
+    // The way out is the bar's areas: Settings is lit there.
     await expect(
-      sidebar.getByRole("link", { name: /Back to Sessions/ }),
-    ).toBeVisible();
+      page
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("link", { name: "Settings", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   test("settings error boundary does not render", async ({ page }) => {

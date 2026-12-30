@@ -1,7 +1,8 @@
 import { test, expect } from "../../fixtures";
 
 /**
- * The dashboard opens on its page heading for the active organization. An
+ * The dashboard, the Home area, opens on its page heading, "Home", for the
+ * active organization. An
  * organization where nothing has run yet is told what to do first instead
  * of being shown zeros: the journey's six steps, "From first agent to your
  * users", stand alone in the figures' place with a count of those done, the
@@ -10,11 +11,11 @@ import { test, expect } from "../../fixtures";
  * "Hide" removes the card for this person in this organization, and it
  * stays hidden on reload.
  */
-test.describe("Dashboard", () => {
+test.describe("Home, the dashboard", () => {
   test("renders the page heading and what the page is for", async ({ page }) => {
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText("What your organization's agents did this week, in conversations you can see.")).toBeVisible();
@@ -60,7 +61,7 @@ test.describe("Dashboard", () => {
     await expect(summary.getByText("Active", { exact: true })).toBeVisible({ timeout: 15_000 });
 
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible({ timeout: 15_000 });
     await expect(summary.getByText("Active", { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(card).toHaveCount(0);
   });

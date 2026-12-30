@@ -69,7 +69,7 @@ export async function openSettingsPages(page: Page, client: Stigmer): Promise<Se
     localStorage.setItem("stigmer:activeOrg", id);
   }, org);
   await page.goto("/settings");
-  const nav = page.getByLabel("Management navigation");
+  const nav = page.getByRole("navigation", { name: "Settings", exact: true });
   await expect(nav).toBeVisible({ timeout: 15_000 });
   const links = await nav
     .getByRole("link")

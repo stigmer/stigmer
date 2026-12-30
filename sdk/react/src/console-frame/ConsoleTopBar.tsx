@@ -20,7 +20,9 @@ import { HelpLink } from "../help/HelpLink.js";
 import { useHelpLink, useSingleOrg } from "../server-info.js";
 import { useStigmerPortalContainer } from "../portal-container.js";
 import { iconButtonClasses } from "../button/buttonClasses.js";
+import { BETA_LINE, BETA_URL, BETA_WORD } from "../internal/beta.js";
 import { BetaMark } from "../internal/beta-mark.js";
+import { tagClasses } from "../internal/surface/Tag.js";
 import { StigmerMark } from "../internal/StigmerMark.js";
 import { useMatchesMedia } from "../internal/useMatchesMedia.js";
 import {
@@ -70,7 +72,7 @@ export interface ConsoleTopBarProps {
   /**
    * What the areas do below 1024px. `menu` (the web console): they fold into
    * a sheet opened from a button after the organization, which also holds
-   * help on a phone. `more` (the desktop app): the first three stay and the
+   * help and Beta on a phone. `more` (the desktop app): the first three stay and the
    * rest go under a "More" menu.
    * @default "menu"
    */
@@ -202,12 +204,12 @@ export function ConsoleTopBar({
 
       <div className="stg:ml-auto stg:flex stg:shrink-0 stg:items-center stg:gap-1">
         {status}
-        {/* On a phone the web console's help moves into the areas' sheet. */}
+        {/* On a phone the web console's help and Beta move into the areas' sheet. */}
         <HelpLink
           variant="icon"
           className={folds ? "stg:max-sm:hidden" : undefined}
         />
-        <span className="stg:flex stg:max-sm:hidden">
+        <span className={cn("stg:flex", folds && "stg:max-sm:hidden")}>
           <BetaMark surface="page" />
         </span>
         <div className="stg:ml-1.5 stg:flex">{account}</div>
@@ -276,8 +278,9 @@ function areaMenuRow(
 /**
  * The web console's areas below 1024px: a button after the organization
  * that opens a sheet under the bar, over a backdrop, listing every area
- * (and help, on a phone). Escape and a press outside close it, and the
- * focus returns to the button; nothing about it is remembered.
+ * (and on a phone, where the bar has room for neither, help and Beta).
+ * Escape and a press outside close it, and the focus returns to the
+ * button; nothing about it is remembered.
  */
 function AreaSheet({
   active,
@@ -292,7 +295,7 @@ function AreaSheet({
 }) {
   const portalContainer = useStigmerPortalContainer();
   const help = useHelpLink();
-  // On a phone the bar has no room for help, so the sheet holds it.
+  // On a phone the bar has no room for help or Beta, so the sheet holds them.
   const phone = useMatchesMedia(PHONE);
   const waiting = wantsHumanCount > 0;
 
@@ -329,21 +332,34 @@ function AreaSheet({
             {CONSOLE_AREAS.map((area) =>
               areaMenuRow(area, active, renderLink, wantsHumanCount),
             )}
-            {phone && help !== undefined && (
+            {phone && (
               <>
                 <MenuPrimitive.Separator className="stg:bg-border stg:-mx-1 stg:my-1 stg:h-px" />
+                {help !== undefined && (
+                  <MenuLinkItem
+                    href={help.url}
+                    {...(help.url.startsWith("mailto:")
+                      ? {}
+                      : { target: "_blank", rel: "noopener noreferrer" })}
+                    className="stg:gap-2.5 stg:px-2 stg:py-2.5"
+                  >
+                    <LifeBuoy
+                      className="stg:text-muted-foreground stg:size-4"
+                      aria-hidden="true"
+                    />
+                    {help.label}
+                  </MenuLinkItem>
+                )}
+                {/* A touch has no tooltip, so the row says the whole line the mark's tooltip says. */}
                 <MenuLinkItem
-                  href={help.url}
-                  {...(help.url.startsWith("mailto:")
-                    ? {}
-                    : { target: "_blank", rel: "noopener noreferrer" })}
-                  className="stg:gap-2.5 stg:px-2 stg:py-2.5"
+                  href={BETA_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={BETA_LINE}
+                  className="stg:items-start stg:gap-2.5 stg:px-2 stg:py-2.5"
                 >
-                  <LifeBuoy
-                    className="stg:text-muted-foreground stg:size-4"
-                    aria-hidden="true"
-                  />
-                  {help.label}
+                  <span className={tagClasses()}>{BETA_WORD}</span>
+                  <span className="stg:text-muted-foreground">{BETA_LINE}</span>
                 </MenuLinkItem>
               </>
             )}

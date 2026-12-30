@@ -19,7 +19,7 @@ import { SINGLE_ORG_STACK } from "../../fixtures/single-org";
  *   no service account, sign-in switch or first-user row: a server that
  *   trusts every caller signs nobody in;
  * - the library opens straight away: no create-an-organization onboarding,
- *   and no organization switcher in the sidebar;
+ *   and no organization switcher in the top bar;
  * - settings name no organization: the first group is "General", with no
  *   organization profile page, and no "Organization" group;
  * - an agent created with no organization opens at its console URL;
@@ -112,8 +112,8 @@ test.describe("the console on a server that holds one organization", () => {
     await expect(page.getByText("General", { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
-    // The sidebar is drawn (Members is there), and the profile is not: naming
-    // the label the sidebar spells keeps this from passing on a rename.
+    // The settings list is drawn (Members is there), and the profile is not:
+    // naming the label the list spells keeps this from passing on a rename.
     await expect(page.getByRole("link", { name: "Members", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Organization profile" })).toHaveCount(0);
     await expect(page.getByText("Organization", { exact: true })).toHaveCount(0);

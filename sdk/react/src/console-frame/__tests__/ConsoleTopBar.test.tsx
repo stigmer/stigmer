@@ -4,7 +4,7 @@
  * counts the conversations that want a person with words a screen reader can
  * say, it leaves the organization out on a one-organization server, and it
  * folds its areas below 1024px the way each app asked (a sheet for the web
- * console, holding help on a phone; three areas and "More" for the desktop).
+ * console, holding help and Beta on a phone; three areas and "More" for the desktop).
  */
 
 import {
@@ -40,6 +40,7 @@ import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/or
 import { StigmerContext } from "@stigmer/react-core";
 import { OrgProvider } from "../../organization/OrgProvider";
 import { openMenu } from "../../__tests__/helpers/open-menu";
+import { BETA_LINE, BETA_URL } from "../../internal/beta";
 import type { RenderSidebarLink } from "../../sidebar/types";
 import { ConsoleTopBar, type ConsoleTopBarProps } from "../ConsoleTopBar";
 
@@ -273,12 +274,23 @@ describe("ConsoleTopBar below 1024px", () => {
     expect(help.getAttribute("target")).toBe("_blank");
   });
 
-  it("leaves help out of the sheet when the bar has room for it", async () => {
+  it("leaves help and Beta out of the sheet when the bar has room for them", async () => {
     renderBar();
     await screen.findByRole("link", { name: HELP.label });
     await openMenu(screen.getByRole("button", { name: "Areas" }));
     await screen.findAllByRole("menuitem");
     expect(screen.queryByRole("menuitem", { name: HELP.label })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: BETA_LINE })).toBeNull();
+  });
+
+  it("says Beta in the sheet on a phone, where the bar has no room for the mark, with its whole line", async () => {
+    phoneWide = true;
+    renderBar();
+    await openMenu(screen.getByRole("button", { name: "Areas" }));
+    const beta = await screen.findByRole("menuitem", { name: BETA_LINE });
+    expect(beta.getAttribute("href")).toBe(BETA_URL);
+    expect(beta.getAttribute("target")).toBe("_blank");
+    expect(beta.textContent).toContain(BETA_LINE);
   });
 
   it("keeps three of the desktop app's areas and puts the rest under More, lit when it holds the current one", async () => {

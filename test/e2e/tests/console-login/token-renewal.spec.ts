@@ -52,7 +52,7 @@ test.describe("a console open while its access token renews", () => {
       (request) =>
         new URL(request.url()).port === API_PORT && request.method() === "POST",
     );
-    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await page.getByRole("link", { name: "Home", exact: true }).click();
     expect(renewed).toContain((await nextCall).headers()["authorization"]);
     // A token the server refused would have signed the person out instead.
     await expect(

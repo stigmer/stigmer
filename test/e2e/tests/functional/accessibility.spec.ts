@@ -64,7 +64,7 @@ test.describe("Accessibility audits", () => {
   test("settings page passes axe-core audit", async ({ page }) => {
     await page.goto("/settings");
 
-    await expect(page.getByLabel("Management navigation")).toBeVisible({
+    await expect(page.getByRole("navigation", { name: "Settings", exact: true })).toBeVisible({
       timeout: 15_000,
     });
 
@@ -116,17 +116,17 @@ test.describe("Accessibility audits", () => {
 });
 
 test.describe("Keyboard navigation", () => {
-  test("sidebar is keyboard-accessible", async ({ page }) => {
+  test("the top bar's areas are keyboard-accessible", async ({ page }) => {
     await page.goto("/");
 
-    const sidebar = page.getByLabel("Main navigation");
-    await expect(sidebar).toBeVisible({ timeout: 15_000 });
+    const areas = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(areas).toBeVisible({ timeout: 15_000 });
 
-    const dashboardLink = sidebar.getByRole("link", { name: "Dashboard" });
-    await expect(dashboardLink).toBeVisible();
+    const homeLink = areas.getByRole("link", { name: "Home", exact: true });
+    await expect(homeLink).toBeVisible();
 
-    await dashboardLink.focus();
-    await expect(dashboardLink).toBeFocused();
+    await homeLink.focus();
+    await expect(homeLink).toBeFocused();
   });
 
   test("session composer textarea is focusable and supports keyboard input", async ({
