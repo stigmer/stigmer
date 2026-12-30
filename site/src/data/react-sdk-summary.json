@@ -106,6 +106,13 @@
       "components": 7
     },
     {
+      "slug": "conversations-area",
+      "title": "conversations-area",
+      "description": "",
+      "hooks": 1,
+      "components": 2
+    },
+    {
       "slug": "dashboard",
       "title": "Dashboard",
       "description": "Hooks for dashboard metrics, activity feeds, and analytics data.",

@@ -12,8 +12,10 @@ import { isAuthGate } from "../../helpers/auth-gate";
 // The two run modes pin DIFFERENT layers, stated here so neither is
 // mistaken for the other:
 //
-// - Local (`next dev`): the app layer — the workbench renders, a deep link
-//   restores the selection. The dev server resolves dynamic routes natively,
+// - Local (`next dev`): the app layer — the area opens the list its address
+//   names (a plain address with nothing wanting a person opens Yours, the
+//   person's own sessions), From channels renders the workbench, and a deep
+//   link restores the selection. The dev server resolves dynamic routes natively,
 //   so the static-export placeholder mechanism never engages here.
 // - Deployed (STIGMER_E2E_BASE_URL): the serving layer — nginx must answer
 //   a cold deep link with the conversations placeholder document, not the
@@ -22,17 +24,21 @@ import { isAuthGate } from "../../helpers/auth-gate";
 //   the auth-gated production deployment where the app-layer assertions
 //   cannot (they bail at the auth gate, by design).
 
+/** The area's switch between Yours and From channels, drawn over both lists. */
+function listSwitch(page: Page) {
+  return page.getByRole("radiogroup", { name: "Which conversations" });
+}
+
 /**
  * Settle the page without a fixed sleep: the route is ready when either the
- * app rendered the workbench (authless targets) or the deployment handed the
- * browser to the login gate (production).
+ * app drew the area's column head (authless targets) or the deployment
+ * handed the browser to the login gate (production).
  */
 async function waitForConversationsSettled(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
-  const workbench = page.locator('[aria-label="Conversations workbench"]');
   await expect
     .poll(
-      async () => (await workbench.count()) > 0 || (await isAuthGate(page)),
+      async () => (await listSwitch(page).count()) > 0 || (await isAuthGate(page)),
       { timeout: 15_000 },
     )
     .toBe(true);
@@ -63,8 +69,19 @@ test.describe("Conversations page", () => {
     expect(criticalErrors).toEqual([]);
   });
 
-  test("/conversations renders the workbench", async ({ page }) => {
+  test("a plain /conversations opens Yours when no conversation wants a person", async ({ page }) => {
     await page.goto("/conversations");
+    await waitForConversationsSettled(page);
+    if (await isAuthGate(page)) return;
+
+    // The local stack's conversations are an empty list: nothing wants a
+    // person, so the area opens the person's own sessions, and says who sees them.
+    await expect(listSwitch(page).getByRole("radio", { name: "Yours" })).toBeChecked();
+    await expect(page.getByText("Only you can see your sessions.")).toBeVisible();
+  });
+
+  test("From channels renders the workbench", async ({ page }) => {
+    await page.goto("/conversations?list=channels");
     await waitForConversationsSettled(page);
 
     const errorBoundary = page.locator('text="Something went wrong"');
@@ -85,7 +102,7 @@ test.describe("Conversations page", () => {
 
   test("deep link restores a conversation selection", async ({ page }) => {
     // Seed history first so goBack below has somewhere real to land.
-    await page.goto("/conversations");
+    await page.goto("/conversations?list=channels");
     await waitForConversationsSettled(page);
 
     // The dynamic route ships as a static-export SPA fallback
@@ -111,7 +128,7 @@ test.describe("Conversations page", () => {
       page.getByText("The customer hasn't written yet"),
     ).toBeVisible();
 
-    // Leaving the deep link lands back on the inbox with nothing selected.
+    // Leaving the deep link lands back on From channels with nothing selected.
     // (A row-click -> back cycle needs conversation data the OSS edition
     // cannot serve; that flow is covered by the SDK component tests and the
     // live validation script, not faked here.)

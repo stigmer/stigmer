@@ -130,6 +130,13 @@ describe("desktop ConversationsArea — Yours", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Conversations" })).toBeTruthy();
   });
 
+  it("asks for no choice when there is no session yet: the list says what a session is", () => {
+    area.sessions = { ...area.sessions, entries: [] };
+    renderAt("/conversations?list=yours");
+    expect(screen.getByText("No sessions yet")).toBeTruthy();
+    expect(screen.queryByText("Choose a session")).toBeNull();
+  });
+
   it("opens a row's session and starts a new one", () => {
     renderAt("/conversations?list=yours");
     fireEvent.click(screen.getByRole("button", { name: /Vendor credits/ }));

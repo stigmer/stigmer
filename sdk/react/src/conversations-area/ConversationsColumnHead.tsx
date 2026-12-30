@@ -88,7 +88,7 @@ export function ConversationsColumnHead({
   const WhoIcon = list === "yours" ? Lock : Users;
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-2 stg:px-3 stg:pt-3", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:px-3 stg:pt-3", className)}>
       <div className="stg:flex stg:items-center stg:justify-between stg:gap-2">
         <Heading className="stg:m-0 stg:text-base stg:font-semibold stg:text-foreground">Conversations</Heading>
         {renderLink({
@@ -96,7 +96,7 @@ export function ConversationsColumnHead({
           href: "/",
           active: false,
           "aria-current": undefined,
-          className: buttonClasses("outline", "xs"),
+          className: buttonClasses("outline", "sm"),
           children: (
             <>
               <Plus className="stg:size-3.5" aria-hidden="true" />
@@ -106,6 +106,7 @@ export function ConversationsColumnHead({
         })}
       </div>
       <ChoiceGroup<ConversationsList | "">
+        className="stg:mt-2"
         aria-label="Which conversations"
         size="xs"
         fill
@@ -127,7 +128,7 @@ export function ConversationsColumnHead({
         ]}
       />
       {list !== null && (
-        <p className="stg:m-0 stg:flex stg:items-start stg:gap-1.5 stg:pb-1 stg:text-xs stg:text-muted-foreground">
+        <p className="stg:m-0 stg:flex stg:items-start stg:gap-1.5 stg:pt-1 stg:pb-2 stg:text-xs stg:text-muted-foreground">
           <WhoIcon className="stg:mt-0.5 stg:size-3 stg:shrink-0" aria-hidden="true" />
           {WHO_SEES[list]}
         </p>

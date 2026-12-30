@@ -131,18 +131,19 @@ export type {
 // your customers' conversations ("From channels"): your sessions as a list,
 // the left column's head over both lists, and the rule that picks which list
 // a plain address opens with. Hosts inject routing (`renderLink`) and data.
-export { SessionList } from "./activity/SessionList.js";
-export type { SessionListProps, SessionListActivity } from "./activity/SessionList.js";
 export {
+  SessionList,
   ConversationsColumnHead,
   conversationsListForAddress,
   useConversationsListChoice,
-} from "./conversation/ConversationsColumnHead.js";
+} from "./conversations-area/index.js";
 export type {
+  SessionListProps,
+  SessionListActivity,
   ConversationsColumnHeadProps,
   ConversationsList,
   ConversationsListChoiceCount,
-} from "./conversation/ConversationsColumnHead.js";
+} from "./conversations-area/index.js";
 
 // Standalone screen — the frame every screen outside the console's frame
 // stands on (signing in, the gates, a configuration or console that

@@ -110,7 +110,7 @@ width — the console's app shell owns the `w-60` (240px) column.
     now: { type: "Date", description: "Reference instant for time bucketing (\"Today\"/\"Yesterday\") and relative stamps (\"2h\"). Defaults to the live clock. **Deterministic hosts (documentation embeds, video export) must pass a frozen instant** — otherwise the depicted times drift with every replay." },
     onCollapse: { type: "() => void", description: "Called when the collapse toggle is pressed." },
     onOrgChanged: { type: "(org: Organization) => void", description: "Passed through to the embedded `OrgSwitcher`." },
-    recentActivity: { type: "WorkspaceSidebarActivity", description: "Recent activity entries plus fetch state.", required: true, typeDescriptionLink: "#workspacesidebaractivity" },
+    recentActivity: { type: "SessionListActivity", description: "Recent activity entries plus fetch state.", required: true, typeDescriptionLink: "/docs/sdk/react/conversations-area#sessionlistactivity" },
     renderEntryAccessory: { type: "(entry: RecentActivityEntry) => ReactNode", description: "Optional trailing accessory per recents row — e.g. the desktop app's \"running in background\" pulse dot. Rendered after the timestamp column, inside the row." },
     renderLink: { type: "RenderSidebarLink", description: "Renders each interactive row. See RenderSidebarLink.", required: true, typeDescriptionLink: "#rendersidebarlink" },
   }}
@@ -182,15 +182,6 @@ Primary navigation destinations in the workspace sidebar.
 
 ### WorkspaceSidebarActivity
 
-Recent-activity data for the sidebar's Recents section — the return
-shape of `useRecentActivity`, narrowed to what the sidebar renders.
-Deterministic hosts pass frozen fixture entries instead.
-
-<TypeTable
-  type={{
-    entries: { type: "readonly RecentActivityEntry[]", description: "", required: true },
-    error: { type: "{ message: string } | null", description: "Non-null when the fetch failed; renders an inline alert." },
-    isLoading: { type: "boolean", description: "True during the initial fetch; renders loading skeletons." },
-  }}
-/>
+Recent-activity data for the sidebar's Recents section: the
+[`SessionList`](/docs/sdk/react/conversations-area#sessionlist)'s own, since Recents draws that list.
 

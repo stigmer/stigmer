@@ -7,9 +7,9 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
-import type { RecentActivityEntry, RecentActivityGroup } from "./types.js";
-import { groupRecentActivityByTime } from "./group-activity.js";
-import { formatRelativeTime } from "./format-relative-time.js";
+import type { RecentActivityEntry, RecentActivityGroup } from "../activity/types.js";
+import { groupRecentActivityByTime } from "../activity/group-activity.js";
+import { formatRelativeTime } from "../activity/format-relative-time.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "../internal/tooltip.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";

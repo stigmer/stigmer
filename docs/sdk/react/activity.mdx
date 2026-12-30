@@ -50,6 +50,7 @@ function useRecentActivity(options?: UseRecentActivityOptions): UseRecentActivit
     entries: { type: "readonly RecentActivityEntry[]", description: "Entries sorted by `updatedAt` descending." },
     error: { type: "Error | null", description: "First non-null error from the fetch." },
     isLoading: { type: "boolean", description: "`true` while the initial fetch is in flight." },
+    limit: { type: "number | null", description: "The page size, when the server stopped there: the caller has more sessions than are listed. `null` when the list is whole. The RPC carries no page token, so a list that reached the limit can only say so, not page on." },
     refetch: { type: "() => void", description: "Re-fetch from the server." },
   }}
 />

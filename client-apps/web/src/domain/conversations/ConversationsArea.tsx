@@ -97,6 +97,9 @@ export function ConversationsArea() {
     [navigate],
   );
 
+  // With no session yet, the list says what a session is, and the right
+  // side asks for no choice it cannot offer.
+  const nothingToChoose = !sessions.isLoading && sessions.error === null && sessions.entries.length === 0;
   const open = isSessionZone;
   const head = (
     <ConversationsColumnHead
@@ -148,7 +151,7 @@ export function ConversationsArea() {
             </div>
           )}
           {activeSessionId != null && <SessionPageInner id={activeSessionId} key={activeSessionId} />}
-          {!open && list === "yours" && (
+          {!open && list === "yours" && !nothingToChoose && (
             <div className="flex h-full items-center justify-center p-6">
               <EmptyState
                 variant="first-use"

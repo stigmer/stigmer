@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import type { RecentActivityEntry } from "../activity/types.js";
-import { SessionList, type SessionListActivity } from "../activity/SessionList.js";
+import { SessionList, type SessionListActivity } from "../conversations-area/SessionList.js";
 import { ScrollArea } from "../internal/scroll-area.js";
 import {
   SidebarChrome,

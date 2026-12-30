@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import { render, screen, cleanup, within, fireEvent } from "@testing-library/react";
 import { SessionList, type SessionListActivity } from "../SessionList";
-import type { RecentActivityEntry } from "../types";
+import type { RecentActivityEntry } from "../../activity/types";
 import type { RenderSidebarLink } from "../../sidebar/types";
 
 beforeAll(() => {

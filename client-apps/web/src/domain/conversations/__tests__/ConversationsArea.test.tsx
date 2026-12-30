@@ -154,6 +154,14 @@ describe("web ConversationsArea — Yours", () => {
     expect(screen.queryByText("launcher")).toBeNull();
   });
 
+  it("asks for no choice when there is no session yet: the list says what a session is", () => {
+    area.search = "?list=yours";
+    area.sessions = { ...area.sessions, entries: [] };
+    render(<ConversationsArea />);
+    expect(screen.getByText("No sessions yet")).toBeTruthy();
+    expect(screen.queryByText("Choose a session")).toBeNull();
+  });
+
   it("opens a row's session and starts a new one in place, leaving modifier-clicks to the browser", () => {
     area.search = "?list=yours";
     render(<ConversationsArea />);

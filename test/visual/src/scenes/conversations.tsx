@@ -1,6 +1,7 @@
 // The take-over page's screens (docs/channels/take-over-conversations.mdx):
 // the console's Conversations area over the variance reporter's WhatsApp
-// number, as an admin sees it.
+// number, as an admin sees it. And the area's other list, Yours: Ada's own
+// sessions beside the open one, as both apps compose the kit's parts.
 //
 // Two businesses talk to the number, the homepage story's customers
 // (brand/job-story.ts), since the page names none: Northwind Books asked
@@ -27,14 +28,23 @@ import { ChannelReceiptState, ChannelOutboundOrigin } from "@stigmer/apis/ai/sti
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { ConversationsWorkbench, PageHeader, type ConversationIdentity } from "@stigmer/react-sdk";
-import { samples, sampleDate } from "@stigmer/react-sdk/test";
+import { ConversationsWorkbench, EmptyState, type ConversationIdentity } from "@stigmer/react-sdk";
+import {
+  ConversationsColumnHead,
+  SessionList,
+  type ConversationsList,
+  type RenderSidebarLink,
+  type SessionListActivity,
+} from "@stigmer/react-sdk/console";
+import { samples, sampleDate, scenarios } from "@stigmer/react-sdk/test";
+import { MessageSquare } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { JOB, OTHERS } from "../../../../brand/job-story.ts";
 import { TAKE_OVER_EXAMPLE } from "../docs-examples.ts";
 import { WHATSAPP_CHANNEL } from "../docs-fixtures.ts";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
+import { sessionScene } from "./session.tsx";
 
 const MINUTE_MS = 60_000;
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -115,7 +125,13 @@ function Workbench({ holder }: { readonly holder: Holder }): ReactElement {
   const [selected, setSelected] = useState<ConversationIdentity | null>({ channelId: CHANNEL_ID, conversationKey: "15550100142" });
   return (
     <div style={{ height: WORKBENCH_HEIGHT[holder], display: "flex", flexDirection: "column" }}>
-      <ConversationsWorkbench org={ORGANIZATION.metadata?.slug ?? ""} selected={selected} onSelectionChange={setSelected} currentIdentityAccountId={ACCOUNT.metadata?.id} />
+      <ConversationsWorkbench
+        org={ORGANIZATION.metadata?.slug ?? ""}
+        selected={selected}
+        onSelectionChange={setSelected}
+        currentIdentityAccountId={ACCOUNT.metadata?.id}
+        listHeader={<ColumnHead list="channels" waiting={1} />}
+      />
     </div>
   );
 }
@@ -144,22 +160,34 @@ export function conversationsScene(holder: Holder): Drawing {
 /** The states the take-over guide's scenes leave out: none yet, failed, nothing opened, and Northwind's opened. */
 export type ConversationsState = "empty" | "failed" | "none-selected" | "open" | "taken";
 
+/** The hosts' links, drawn as plain anchors with no underline, as the console's are. */
+const anchor: RenderSidebarLink = ({ href, className, children, "aria-current": current }) => (
+  <a href={href} className={className} aria-current={current} style={{ textDecoration: "none" }}>
+    {children}
+  </a>
+);
+
+/** The head of the area's left column over `list`, From channels counting `waiting`. */
+function ColumnHead({ list, waiting, level = 1 }: { readonly list: ConversationsList; readonly waiting: number; readonly level?: 1 | 2 }): ReactElement {
+  return <ConversationsColumnHead list={list} onListChange={() => undefined} renderLink={anchor} channelsBadgeCount={waiting} headingLevel={level} />;
+}
+
 /**
- * The console's Conversations page, opened on Northwind's conversation or on
- * none, at the page's full height, under the page's header as both apps
- * draw it.
+ * The console's Conversations area on From channels, opened on Northwind's
+ * conversation or on none, at the page's full height, the column's head in
+ * the workbench's list column as both apps draw it.
  */
-function StateWorkbench({ opened }: { readonly opened: boolean }): ReactElement {
+function StateWorkbench({ opened, waiting }: { readonly opened: boolean; readonly waiting: number }): ReactElement {
   const [selected, setSelected] = useState<ConversationIdentity | null>(opened ? { channelId: CHANNEL_ID, conversationKey: "15550100142" } : null);
   return (
     <div style={{ height: WORKBENCH_HEIGHT.agent, display: "flex", flexDirection: "column" }}>
-      <PageHeader
-        className="stg:border-b stg:border-border stg:px-4 stg:py-4 stg:sm:px-6"
-        headingLevel={1}
-        title="Conversations"
-        description="Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person."
+      <ConversationsWorkbench
+        org={ORGANIZATION.metadata?.slug ?? ""}
+        selected={selected}
+        onSelectionChange={setSelected}
+        currentIdentityAccountId={ACCOUNT.metadata?.id}
+        listHeader={<ColumnHead list="channels" waiting={waiting} />}
       />
-      <ConversationsWorkbench org={ORGANIZATION.metadata?.slug ?? ""} selected={selected} onSelectionChange={setSelected} currentIdentityAccountId={ACCOUNT.metadata?.id} />
     </div>
   );
 }
@@ -185,6 +213,93 @@ export function conversationsStateScene(state: ConversationsState): Drawing {
         listTimeline: (input) => ({ entries: input.conversationKey === "15550100142" ? northwindTimeline(holder) : [] }),
       });
     },
-    render: () => <StateWorkbench opened={state === "open" || state === "taken"} />,
+    render: () => (
+      <StateWorkbench
+        opened={state === "open" || state === "taken"}
+        waiting={conversations.filter((c) => c.needsAttention || c.awaitingReply).length}
+      />
+    ),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Yours: Ada's own sessions, as the ledger reviewer's month-end gave them.
+// ---------------------------------------------------------------------------
+
+/** Yours in one of its drawn states. */
+export type YoursState = "listed" | "empty" | "open" | "phone";
+
+/** The area's height: the desktop's first screen under the console's bar. */
+const AREA_HEIGHT = 752;
+
+/** The instant the lists are read against, so "Today" and "2h" never move. */
+const READ_AT = sampleDate(0);
+
+/** The session the open scene shows: the finished replay's, at the top of the list. */
+const OPEN_SESSION = scenarios.finished.session ?? samples.session();
+
+/** Ada's sessions, newest first: today's, yesterday's and last week's. */
+function adasSessions(open: boolean): SessionListActivity {
+  const hoursAgo = (h: number) => sampleDate(-h * 60 * MINUTE_MS);
+  return {
+    entries: [
+      ...(open ? [{ id: OPEN_SESSION.metadata?.id ?? "", subject: OPEN_SESSION.spec?.subject ?? "", updatedAt: hoursAgo(0.2) }] : []),
+      { id: "ses_ledger_1", subject: "Is the July rent accrual on the right account?", updatedAt: hoursAgo(2) },
+      { id: "ses_ledger_2", subject: "Vendor credits for July", updatedAt: hoursAgo(5) },
+      { id: "ses_ledger_3", subject: "Why did the bank feed post twice on the 14th?", updatedAt: hoursAgo(27) },
+      { id: "ses_ledger_4", subject: "Draft the reply to the auditor about prepaid insurance", updatedAt: hoursAgo(24 * 4) },
+    ],
+  };
+}
+
+/**
+ * The area on Yours, as both apps compose it: the column's head and your
+ * sessions on the left; on the right the open session or a prompt to choose.
+ * On a phone the column is the page.
+ */
+function YoursArea({ state, children }: { readonly state: YoursState; readonly children?: ReactElement }): ReactElement {
+  const open = state === "open";
+  const column = (
+    <div className="stg:flex stg:min-h-0 stg:flex-col" style={state === "phone" ? { flex: 1 } : { width: 320, flex: "none", borderRight: "1px solid var(--stgm-border)" }}>
+      <ColumnHead list="yours" waiting={1} level={open ? 2 : 1} />
+      <div className="stg:min-h-0 stg:flex-1 stg:overflow-y-auto">
+        <SessionList
+          activity={state === "empty" ? { entries: [] } : adasSessions(open)}
+          renderLink={anchor}
+          activeSessionId={open ? OPEN_SESSION.metadata?.id ?? null : null}
+          now={READ_AT}
+        />
+      </div>
+    </div>
+  );
+  return (
+    <div style={{ height: AREA_HEIGHT, display: "flex" }}>
+      {column}
+      {state !== "phone" && (
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          {open ? (
+            children
+          ) : state === "empty" ? null : (
+            <div className="stg:flex stg:h-full stg:items-center stg:justify-center stg:p-6">
+              <EmptyState
+                variant="first-use"
+                icon={<MessageSquare className="stg:size-8" />}
+                title="Choose a session"
+                description="Pick one on the left to read it and carry on."
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Conversations on Yours: listed, none yet, a session open, or on a phone. */
+export function conversationsYoursScene(state: YoursState): Drawing {
+  if (state === "open") {
+    const session = sessionScene("finished", { height: AREA_HEIGHT, inspector: true });
+    return { ...session, render: () => <YoursArea state="open">{session.render()}</YoursArea> };
+  }
+  return { inOrganization: true, render: () => <YoursArea state={state} /> };
 }
