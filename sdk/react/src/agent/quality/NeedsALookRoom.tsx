@@ -434,7 +434,7 @@ function AnswerRow({
   };
   const titleText = <span className={title.known ? undefined : "stg:text-muted-foreground"}>{title.text}</span>;
   return (
-    <li className="stg:flex stg:items-start stg:gap-4 stg:border-t stg:border-border stg:px-4 stg:py-3 stg:first:border-t-0 stg:max-sm:flex-col stg:max-sm:gap-2">
+    <li className="stg:flex stg:items-start stg:gap-4 stg:border-t stg:border-border stg:px-4 stg:py-3 stg:first:border-t-0 stg:@max-[37rem]/detail:flex-col stg:@max-[37rem]/detail:gap-2">
       <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1">
         {onNavigateToRun !== undefined ? (
           <button
@@ -455,7 +455,7 @@ function AnswerRow({
           {answer.version === current ? "current version" : labelOf(answer.version).replace(/^Version /, "version ")}
         </p>
       </div>
-      <div className="stg:flex stg:shrink-0 stg:flex-col stg:items-end stg:gap-0.5 stg:max-sm:items-start">
+      <div className="stg:flex stg:shrink-0 stg:flex-col stg:items-end stg:gap-0.5 stg:@max-[37rem]/detail:items-start">
         {made !== undefined ? (
           <>
             <button

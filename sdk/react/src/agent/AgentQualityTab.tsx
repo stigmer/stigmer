@@ -320,7 +320,9 @@ export function QualityRoomsView({
   const showCompare = pages.versions.length >= 2;
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
+    // Its own size container, as the agent's page is, so the rooms lay out by
+    // the tab's room wherever it is drawn.
+    <div className={cn("stg:@container/detail stg:flex stg:w-full stg:flex-col stg:gap-4", className)}>
       {starter.error !== null && (
         <p role="alert" className="stg:m-0 stg:text-sm stg:text-destructive">
           Couldn&apos;t start the run: {starter.error.message}

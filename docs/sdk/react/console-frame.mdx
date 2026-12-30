@@ -6,6 +6,22 @@ title: console-frame
 
 Import from `@stigmer/react-sdk/console`.
 
+## Hooks
+
+### useConsoleSidePanel
+
+Opens and closes the console's side panel from a page.
+
+Throws outside a [`ConsoleSidePanelProvider`](#consolesidepanelprovider): a Start session with
+nowhere to open would do nothing.
+
+**Signature**
+
+```tsx
+function useConsoleSidePanel(): ConsoleSidePanelControls
+```
+
+
 ## Components
 
 ### ConsoleAreaTabs
@@ -43,6 +59,58 @@ function LibraryTabs({ pathname }: { pathname: string }) {
   );
 }
 ```
+
+
+### ConsoleSidePanel
+
+The side panel's region, drawn by the shell after its main region in one
+row (`relative`, so the panel covers the row below 640px). Draws nothing
+while closed.
+
+**Props** — `ConsoleSidePanelProps`
+
+<TypeTable
+  type={{
+    className: { type: "string", description: "Additional CSS class names merged onto the panel." },
+    newSessionHref: { type: "(agent: ConsoleSidePanelAgent) => string", description: "The console's address of a new conversation with the agent, for Open as a page before the first message (the new-session screen, the agent chosen).", required: true },
+    org: { type: "string", description: "The organization the conversation lives in: the person's active one, whose Yours lists it.", required: true },
+    pathname: { type: "string", description: "The current address: once it leaves the scope the panel was opened for, the panel closes.", required: true },
+    renderLink: { type: "RenderNavLink", description: "Renders Open as a page as the host's own link element. Apply `className` verbatim.", required: true, typeDescriptionLink: "#rendernavlink" },
+    sessionHref: { type: "(sessionId: string) => string", description: "The console's address of a conversation (`/sessions/<id>`), for Open as a page.", required: true },
+  }}
+/>
+
+```tsx
+import { ConsoleSidePanel, ConsoleSidePanelProvider } from "@stigmer/react-sdk/console";
+
+<ConsoleSidePanelProvider>
+  <div className="relative flex min-h-0 flex-1">
+    <main className="min-w-0 flex-1">{page}</main>
+    <ConsoleSidePanel
+      pathname={pathname}
+      org={activeOrgId}
+      sessionHref={(id) => `/sessions/${id}`}
+      newSessionHref={({ org, slug }) => `/?agent=${org}/${slug}`}
+      renderLink={renderLink}
+    />
+  </div>
+</ConsoleSidePanelProvider>
+```
+
+
+### ConsoleSidePanelProvider
+
+Holds what the side panel shows, for the pages that open it and the
+[`ConsoleSidePanel`](#consolesidepanel) the shell draws. Mount it around both, inside
+`OrgProvider`. Held in memory only: a reload closes the panel.
+
+**Props** — `ConsoleSidePanelProviderProps`
+
+<TypeTable
+  type={{
+    children: { type: "ReactNode", description: "", required: true },
+  }}
+/>
 
 
 ### ConsoleStatusChip
@@ -225,6 +293,30 @@ A tab an area draws under the top row (the Library's sections).
     href: { type: "string", description: "", required: true },
     id: { type: "string", description: "", required: true },
     label: { type: "string", description: "", required: true },
+  }}
+/>
+
+
+### ConsoleSidePanelAgent
+
+The agent a page opens in the side panel, named as its address names it.
+
+<TypeTable
+  type={{
+    org: { type: "string", description: "The organization that owns the agent (its slug or id).", required: true },
+    slug: { type: "string", description: "The agent's slug.", required: true },
+  }}
+/>
+
+
+### ConsoleSidePanelControls
+
+What a page may do with the side panel.
+
+<TypeTable
+  type={{
+    close: { type: "() => void", description: "Closes the panel.", required: true },
+    tryAgent: { type: "(agent: ConsoleSidePanelAgent, options: { scope: string }) => void", description: "Opens the agent's chat in the panel, in place of whatever it held; the same agent again keeps its conversation. `scope` is the address prefix the panel belongs to (the agent's page, or the Agents list): leaving it closes the panel. Focus moves into the panel, and returns to what had it when the person closes the panel.", required: true },
   }}
 />
 

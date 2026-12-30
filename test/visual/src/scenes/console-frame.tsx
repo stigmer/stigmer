@@ -14,9 +14,15 @@
 // and More below 1280px (More open), the status as its dot below 1024px (the
 // dot open on why the agents couldn't start), and the bar at 1024 with the
 // longest organization name and the longest status words, the fit that put
-// the desktop's fold at 1280.
+// the desktop's fold at 1280. Last, the shell's side panel beside the ledger
+// reviewer's page, one screen tall as the shell lays it: closed, opened by
+// Start session on the kit's own first view, and answering once the first
+// message is sent, Open as a page and the line under the panel then naming
+// the conversation as one of the person's own.
 import { useEffect, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
+import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/command_pb";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import {
   GetServerInfoOutputSchema,
@@ -25,6 +31,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import {
+  AgentDetailView,
   ErrorMessage,
   LibraryBreadcrumbProvider,
   PageHeader,
@@ -32,6 +39,8 @@ import {
 } from "@stigmer/react-sdk";
 import {
   ConsoleAreaTabs,
+  ConsoleSidePanel,
+  ConsoleSidePanelProvider,
   ConsoleStatusChip,
   ConsoleTopBar,
   LIBRARY_SECTIONS,
@@ -43,13 +52,17 @@ import {
   SettingsOverview,
   SettingsPage,
   UserMenu,
+  useConsoleSidePanel,
   type ConsoleStatusChipProps,
   type SettingsNavGroup,
   type NavLinkRenderProps,
 } from "@stigmer/react-sdk/console";
-import { samples } from "@stigmer/react-sdk/test";
+import { ledgerStory, samples, upTo } from "@stigmer/react-sdk/test";
 import { HELP_EXAMPLE } from "../docs-examples.ts";
+import { LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
+import { MENU, START_SESSION, agentRoutes } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
+import { sessionRoutes } from "./session.tsx";
 import {
   OWNER_SETTINGS_NAV_GROUPS,
   ownerSettingsNavGroups,
@@ -150,17 +163,20 @@ function Frame({
   waiting = 0,
   person = ADA,
   status,
+  screen = false,
   children,
 }: {
   readonly pathname: string;
   readonly waiting?: number;
   readonly person?: Person;
   readonly status?: ConsoleStatusChipProps;
+  /** One screen tall, the page scrolling inside it, as the shell holds a page beside its side panel. */
+  readonly screen?: boolean;
   readonly children: ReactNode;
 }) {
   const inLibrary = pathname.startsWith("/library");
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: 800 }}>
+    <div style={{ display: "flex", flexDirection: "column", ...(screen ? { height: "calc(100vh - 48px)" } : { minHeight: 800 }) }}>
       <ConsoleTopBar
         pathname={pathname}
         renderLink={renderLink}
@@ -480,3 +496,85 @@ export function desktopFrameOrgLongScene(): Drawing {
   };
 }
 
+/** Where the ledger reviewer's page lives. */
+const TRY_PATH = `/library/agents/${ORGANIZATION.metadata?.slug ?? ""}/${LEDGER_AGENT.metadata?.slug ?? ""}`;
+
+/**
+ * The agent's own page in the frame, with the shell's side panel beside it,
+ * as each app's shell hosts it (`client-apps/web/src/domain/_shared/layout/AppShell.tsx`):
+ * the page and the panel share the room under the bar and the tab row, one
+ * screen tall, the page scrolling on its own. Start session opens the panel.
+ */
+function PanelFrame({ children }: { readonly children: ReactNode }) {
+  return (
+    <ConsoleSidePanelProvider>
+      <Frame pathname={TRY_PATH} screen>
+        {/* Positioned, so the panel covers the page below 640px, as in the shell. */}
+        <div className="stg:relative stg:flex stg:min-h-0 stg:flex-1">
+          <main className="stg:min-h-0 stg:min-w-0 stg:flex-1 stg:overflow-y-auto">{children}</main>
+          <ConsoleSidePanel
+            pathname={TRY_PATH}
+            org={ORGANIZATION.metadata?.id ?? ""}
+            sessionHref={(id) => `/sessions/${id}`}
+            newSessionHref={({ org, slug }) => `/?agent=${encodeURIComponent(`${org}/${slug}`)}`}
+            renderLink={renderLink}
+          />
+        </div>
+      </Frame>
+    </ConsoleSidePanelProvider>
+  );
+}
+
+/** The ledger reviewer's page, whose Start session opens the agent in the side panel, as both apps' agent pages do. */
+function TryablePage() {
+  const { tryAgent } = useConsoleSidePanel();
+  const org = ORGANIZATION.metadata?.slug ?? "";
+  const slug = LEDGER_AGENT.metadata?.slug ?? "";
+  return (
+    <PageFrame width="wide">
+      <AgentDetailView
+        headingLevel={1}
+        org={org}
+        slug={slug}
+        editable
+        primaryAction={{ ...START_SESSION, onAction: () => tryAgent({ org, slug }, { scope: TRY_PATH }) }}
+        actions={MENU}
+      />
+    </PageFrame>
+  );
+}
+
+/**
+ * The ledger reviewer's page in the frame, the side panel closed or (by its
+ * case's press) open on the kit's first view. `answering` sends the first
+ * message: the server starts the conversation and the panel follows the turn
+ * at work, Open as a page now naming the conversation and the line under
+ * the panel saying it is one of the person's own. The case types the first
+ * job's own question (`LEDGER_MESSAGE`), so the turn the server answers with
+ * is the one it asked.
+ */
+export function frameSidePanelScene(answering = false): Drawing {
+  const turn = upTo(ledgerStory(), 2);
+  return {
+    inOrganization: true,
+    routes: (router: ConnectRouter) => {
+      // The conversation's reads first: the agent's page answers the rest,
+      // a later route taking a method an earlier one served.
+      if (answering) sessionRoutes(turn)(router);
+      agentRoutes("owner")(router);
+      if (!answering) return;
+      router.service(RunCommandController, {
+        create: () =>
+          create(RunSchema, {
+            metadata: { id: turn.runs[0]?.metadata?.id ?? "", org: turn.session?.metadata?.org ?? "" },
+            spec: { target: { case: "sessionId", value: turn.session?.metadata?.id ?? "" } },
+          }),
+      });
+    },
+    render: () => (
+      <PanelFrame>
+        <TryablePage />
+      </PanelFrame>
+    ),
+  };
+}

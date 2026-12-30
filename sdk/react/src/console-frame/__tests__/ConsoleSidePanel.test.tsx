@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { AgentChatProps } from "../../agent-chat/AgentChat";
 import type { RenderNavLink } from "../types";
 import {
@@ -38,6 +39,16 @@ vi.mock("../../agent-chat/AgentChat.js", () => ({
         <button type="button" onClick={() => setCount(count + 1)}>
           Typed {count}
         </button>
+        {/* A composer menu lives in a portal outside the panel; a dialog the chat opens stays inside it. */}
+        {createPortal(
+          <button type="button" role="menuitem">
+            Claude Sonnet 4.6
+          </button>,
+          document.body,
+        )}
+        <dialog open aria-label="Run settings">
+          <button type="button">Save the settings</button>
+        </dialog>
       </section>
     );
   },
@@ -161,6 +172,17 @@ describe("ConsoleSidePanel", () => {
     expect(document.activeElement).toBe(start);
   });
 
+  it("leaves an Escape to a menu the chat portals out of it and to a dialog the chat opens inside it", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Start session with ledger-reviewer" }));
+
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Claude Sonnet 4.6" }), { key: "Escape" });
+    expect(panel()).not.toBeNull();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Save the settings" }), { key: "Escape" });
+    expect(panel()).not.toBeNull();
+  });
+
   it("keeps the conversation when the same agent is asked for again, and starts afresh for another", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Start session with ledger-reviewer" }));
@@ -190,9 +212,20 @@ describe("ConsoleSidePanel", () => {
     expect(panel()).toBeNull();
   });
 
-  it("refuses to open outside its provider, naming where it belongs", () => {
+  it("refuses to open or draw outside its provider, naming where it belongs", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<StartSession agent={LEDGER} scope={PAGE} />)).toThrow(/ConsoleSidePanelProvider/);
+    expect(() =>
+      render(
+        <ConsoleSidePanel
+          pathname={PAGE}
+          org="org_acme"
+          sessionHref={(id) => `/sessions/${id}`}
+          newSessionHref={({ org, slug }) => `/?agent=${org}/${slug}`}
+          renderLink={renderLink}
+        />,
+      ),
+    ).toThrow(/ConsoleSidePanelProvider/);
     quiet.mockRestore();
   });
 });
