@@ -3,16 +3,19 @@
 
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { describe, expect, it } from "vitest";
+import { APPLY_HANDLERS } from "../apply/handlers.js";
 import { schemaForValidate, validateDocument } from "../validate.js";
 
 describe("schemaForValidate", () => {
-  it("resolves a schema for each file-based kind", () => {
-    expect(schemaForValidate(ApiResourceKind.agent)).toBeDefined();
+  it("resolves a schema for every kind apply supports", () => {
+    for (const [kind, handler] of APPLY_HANDLERS) {
+      expect(schemaForValidate(kind), ApiResourceKind[kind]).toBe(handler.schema);
+    }
   });
 
   it("returns undefined for non-file-based kinds", () => {
-    expect(schemaForValidate(ApiResourceKind.organization)).toBeUndefined();
     expect(schemaForValidate(ApiResourceKind.api_key)).toBeUndefined();
+    expect(schemaForValidate(ApiResourceKind.vault)).toBeUndefined();
   });
 });
 

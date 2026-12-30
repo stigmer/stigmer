@@ -9,7 +9,9 @@ description: validate resource YAML files or a plugin directory offline
 Validate resource YAML files, or a plugin directory, without applying them.
 
 `stigmer validate` checks that your resource files contain valid YAML with a
-correct schema. It supports agents. The resource type is auto-detected from the
+correct schema. It supports every resource kind `stigmer apply` accepts (agents,
+environments, routines, channels, channel apps, organizations, sessions, OAuth
+apps, and federation issuers). The resource type is auto-detected from the
 `kind` field in the YAML.
 
 It also validates a plugin directory: a folder with a `plugin.json`,
