@@ -1,9 +1,9 @@
 /**
  * Tests for parseTypeDocJson's domain classification: an export lands in
  * the domain its source folder under sdk/react/src names, a known domain
- * carries its hand-written title and description, an unknown one falls
- * back to its slug, and an excluded domain or an export from outside the
- * SDK's sources is dropped. And for its links to the proto resource pages:
+ * carries its hand-written title and description, one with neither fails
+ * rather than land titled by its slug, and an excluded domain or an export
+ * from outside the SDK's sources is dropped. And for its links to the proto resource pages:
  * a field typed by a message from `@stigmer/apis`, or an `{@link}` to one
  * in a comment, links to the resource page its root message names, while a
  * message with no resource page, or a type from any other package, carries
@@ -77,14 +77,19 @@ describe("parseTypeDocJson — domains", () => {
     expect(domains[0].types.map((t) => t.name)).toEqual(["SkillPickerProps"]);
   });
 
-  it("falls back to the slug for a domain with no metadata, and sorts domains by slug", async () => {
+  it("sorts domains by slug", async () => {
     const { domains } = await parse([
-      typeAlias(1, "Zeta", "sdk/react/src/zz-unlisted/zeta.ts"),
+      typeAlias(1, "TeamParams", "sdk/react/src/team/useTeam.ts"),
       typeAlias(2, "SkillPickerProps", "sdk/react/src/skill/SkillPicker.tsx"),
     ]);
 
-    expect(domains.map((d) => d.slug)).toEqual(["skill", "zz-unlisted"]);
-    expect(domains[1]).toMatchObject({ title: "zz-unlisted", description: "" });
+    expect(domains.map((d) => d.slug)).toEqual(["skill", "team"]);
+  });
+
+  it("refuses a domain with no title and description, naming it and where they go", async () => {
+    await expect(
+      parse([typeAlias(1, "Zeta", "sdk/react/src/zz-unlisted/zeta.ts")]),
+    ).rejects.toThrow(/zz-unlisted domain has no title or description\. Add it to DOMAIN_META/);
   });
 
   it("drops excluded domains and exports from outside the SDK's sources", async () => {
