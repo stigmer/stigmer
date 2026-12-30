@@ -69,10 +69,10 @@ test("apps are listed as apps, never offered as an agent example", () => {
   assert.ok(!tree.folders.includes("apps"), "apps is read as no example");
   assert.ok(!tree.catalogue.examples.some((example) => example.id === "apps"));
   for (const folder of readdirSync(join(ROOT, "apps"))) {
-    assert.ok(
-      tree.catalogue.apps.some((app) => app.folder === `apps/${folder}` || app.folder.startsWith(`apps/${folder}/`)),
-      `an app of the catalogue lives in apps/${folder}`,
-    );
+    const catalogued = tree.catalogue.apps.some((app) => app.folder === `apps/${folder}` || app.folder.startsWith(`apps/${folder}/`));
+    // The ledger is a repository-only example, held to its own rule below;
+    // it must not be offered by the catalogue or `stigmer example get`.
+    assert.equal(catalogued, folder !== "ledger", `apps/${folder} has the intended catalogue membership`);
     assert.ok(!tree.catalogue.examples.some((example) => example.id === folder), `${folder} is no agent example`);
   }
   // An app's own package installs on its own, apart from the repository's:
@@ -83,6 +83,19 @@ test("apps are listed as apps, never offered as an agent example", () => {
     assert.ok(!workspaces.includes(`examples/${entry.folder}`), `${entry.folder} is no workspace`);
     assert.ok(!workspaces.some((pattern) => pattern.includes("*")), "the workspaces are named one by one, never a glob that could take an app in");
   }
+});
+
+test("the ledger is a private repository example, not a downloadable catalogue app", () => {
+  const rootPackage = JSON.parse(readFileSync(join(ROOT, "..", "package.json"), "utf8"));
+  const ledger = JSON.parse(readFileSync(join(ROOT, "apps/ledger/package.json"), "utf8"));
+  assert.equal(ledger.name, "@stigmer/example-ledger");
+  assert.equal(ledger.private, true);
+  assert.ok(rootPackage.workspaces.includes("examples/apps/ledger"));
+  assert.ok(rootPackage.scripts["test:root"].includes("npm test -w @stigmer/example-ledger"));
+  assert.ok(readFileSync(join(ROOT, "apps/ledger/README.md"), "utf8").startsWith("# Ledger\n"));
+  assert.ok(readFileSync(join(ROOT, "README.md"), "utf8").includes("(apps/ledger/)"));
+  assert.ok(!tree.catalogue.apps.some((app) => app.id === "ledger" || app.folder === "apps/ledger" || app.folder.startsWith("apps/ledger/")));
+  assert.ok(!tree.catalogue.examples.some((example) => example.id === "ledger"));
 });
 
 const app = tree.catalogue.apps[0];
