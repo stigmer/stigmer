@@ -4,8 +4,8 @@ name: reconcile-homebrew
 # @stigmer/cli — but only once that version has cleared Homebrew's
 # `--min-release-age=1` window (~24h). Homebrew runs the formula's npm install
 # with that supply-chain guard, so bumping the tap the same day a release
-# publishes makes `brew install stigmer` fail for everyone until the @stigmer/*
-# deps age out (stigmer/stigmer#210). Rather than bypass the guard (e.g. by
+# publishes makes `brew install stigmer/tap/stigmer` fail for everyone until
+# the @stigmer/* deps age out (stigmer/stigmer#210). Rather than bypass the guard (e.g. by
 # bundling deps), we respect it and reconcile the tap on a schedule.
 #
 # The formula is rendered by scripts/homebrew-formula.mjs, its one author, and
@@ -15,6 +15,12 @@ name: reconcile-homebrew
 # The job is idempotent: it is a no-op when the tap's formula already is the
 # rendering for the aged `latest`, or when `latest` is still inside the age
 # window.
+#
+# After it, ci.homebrew-install.yaml runs the Homebrew lines we print
+# (scripts/homebrew-lines.mjs) against the formula just pushed, on a clean
+# macOS runner's current Homebrew, so a Homebrew release that changes what our
+# lines need is seen the day it ships. Its failure files its own issue: a
+# printed line that broke is a different breakage from a reconcile that broke.
 
 on:
   schedule:
@@ -48,12 +54,15 @@ jobs:
           # This job pushes the formula to the tap with git, so the checkout keeps its token.
           persist-credentials: true # zizmor: ignore[artipacked]
 
-      # The formula's one author; the job runs it and never writes the formula itself.
+      # The formula's one author, and the printed lines its caveats carry; the
+      # job runs it and never writes the formula itself.
       - name: Checkout the formula renderer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: stigmer
-          sparse-checkout: scripts/homebrew-formula.mjs
+          sparse-checkout: |
+            scripts/homebrew-formula.mjs
+            scripts/homebrew-lines.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -132,6 +141,14 @@ jobs:
           git commit -m "$MESSAGE"
           git push
 
+  # Runs whether or not the reconcile changed the tap: the lines are checked
+  # against whatever formula the tap now serves.
+  homebrew-install:
+    name: The printed Homebrew lines on current Homebrew
+    needs: reconcile
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ci.homebrew-install.yaml
+
   # Scheduled runs are unattended; manual dispatches are watched (#477).
   # Shared file-or-comment mechanics live in notify-failure.yaml.
   notify-failure:
@@ -150,3 +167,25 @@ jobs:
         red, brew users may be stuck on an old version or old words. Usual
         suspects: npm registry metadata changes, an expired
         HOMEBREW_TAP_TOKEN, or a renderer that refuses its input.
+
+  notify-homebrew-install-failure:
+    name: File Homebrew Install Failure Issue
+    needs: homebrew-install
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      issues: write
+    uses: ./.github/workflows/notify-failure.yaml
+    with:
+      label: homebrew-install-failure
+      title: "ci.homebrew-install: the Homebrew lines we print fail on current Homebrew"
+      body-context: >-
+        This job runs the Homebrew lines every page, prompt and release note
+        prints (scripts/homebrew-lines.mjs) on a clean macOS runner's current
+        Homebrew, as a newcomer off a terminal, a newcomer at a terminal and
+        an existing user upgrading (test/install/smoke-homebrew.mjs). While it
+        is red, a person copying our Homebrew line meets an error. The likely
+        cause is a Homebrew release that changed what our printed lines need
+        (tap trust, a new question at a terminal); the job's log names the
+        case and Homebrew's own message. Change the lines in
+        scripts/homebrew-lines.mjs, and test/install/printed-lines.test.mjs
+        lists every copy to bring along.

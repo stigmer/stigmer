@@ -4,10 +4,14 @@
 // `npm run test:scripts`.
 //
 // What these pin, each read with the smoke's own parser (lib/doc-steps.mjs):
-//   - the README's quick start is the quickstart's commands in its order, plus
-//     only the install and key lines the harness performs and one `curl` per
-//     file the quickstart has the reader write, each fetching that file from
-//     examples/variance-report after folder setup and before either file is used;
+//   - the README's quick start (every bash fence of its section, in order) is
+//     the quickstart's commands in its order, plus only the install lines the
+//     harness performs and one `curl` per file the quickstart has the reader
+//     write, each fetching that file from examples/variance-report after
+//     folder setup and before either file is used;
+//   - `stigmer up` ends its fence: on a terminal it asks for the model key at
+//     a hidden prompt, and lines pasted after it in the same block would
+//     arrive as the key;
 //   - those example files are byte-equal to the quickstart's;
 //   - the commands examples/README.md shows are the quickstart's, in its order;
 //   - "Make it yours" (make-it-yours.mdx) writes the ready-made skill byte for
@@ -28,7 +32,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { docSteps, elidedRuns, firstFence, firstOutOfOrder, firstUnmarkedGap } from "./lib/doc-steps.mjs";
+import { docSteps, elidedRuns, fencesOf, firstFence, firstOutOfOrder, firstUnmarkedGap, sectionOf } from "./lib/doc-steps.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(`${ROOT}${path}`, "utf8");
@@ -40,9 +44,14 @@ const quickstart = docSteps(read("docs/getting-started/quickstart.mdx"));
 const quickstartCommands = quickstart.filter((step) => step.kind === "command").map((step) => step.line);
 const quickstartFiles = quickstart.filter((step) => step.kind === "file");
 
-/** The README quick start's steps: its one bash fence, read as the smoke reads a page. */
+/** The bash fences of the README's quick start, in order. */
+const readmeQuickStartFences = fencesOf(sectionOf(read("README.md"), "Quick start")).filter(
+  ({ info }) => info.trim().split(/\s+/)[0] === "bash",
+);
+
+/** The README quick start's steps: every bash fence of the section, read as the smoke reads a page. */
 function readmeQuickStart() {
-  return docSteps(["```bash", firstFence(read("README.md"), "Quick start", "bash"), "```"].join("\n"));
+  return docSteps(readmeQuickStartFences.map(({ body }) => ["```bash", ...body, "```"].join("\n")).join("\n\n"));
 }
 
 const isFetch = (line) => line.startsWith("curl ");
@@ -53,9 +62,19 @@ const makeItYoursFiles = docSteps(read("docs/getting-started/make-it-yours.mdx")
 test("the README's quick start is the quickstart's commands, in its order", () => {
   const steps = readmeQuickStart();
   assert.ok(steps.some((step) => step.kind === "harness" && step.performs === "cli"), "installs the CLI");
-  assert.ok(steps.some((step) => step.kind === "harness" && step.performs === "model-key"), "hands Stigmer a model key");
+  const lines = steps.flatMap((step) => (step.kind === "command" ? [step.line] : []));
+  const up = lines.indexOf("stigmer up");
+  const apply = lines.findIndex((line) => line.startsWith("stigmer apply"));
+  assert.ok(up !== -1 && apply !== -1 && up < apply, "starts Stigmer before the first `stigmer apply`");
   const commands = steps.filter((step) => step.kind === "command" && !isFetch(step.line)).map((step) => step.line);
   assert.deepEqual(commands, quickstartCommands);
+});
+
+test("the README's `stigmer up` ends its fence, so a pasted block stops at the key prompt", () => {
+  const fence = readmeQuickStartFences.find(({ body }) => body.some((line) => line.trim() === "stigmer up"));
+  assert.ok(fence, "a quick-start fence runs `stigmer up`");
+  const lines = fence.body.filter((line) => line.trim() !== "");
+  assert.equal(lines.at(-1).trim(), "stigmer up", `README.md line ${fence.line}: nothing follows \`stigmer up\` in its block`);
 });
 
 test("the README fetches both quickstart files after folder setup and before either is used", () => {

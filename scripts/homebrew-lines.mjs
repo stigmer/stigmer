@@ -23,5 +23,11 @@ export const HOMEBREW_INSTALL = Object.freeze([`brew install ${HOMEBREW_FORMULA}
 /** The install as one line, the form prose and the coding-agent prompt carry. */
 export const HOMEBREW_INSTALL_INLINE = HOMEBREW_INSTALL.join(" && ");
 
-/** The upgrade line for a Mac that already installed from the tap. */
-export const HOMEBREW_UPGRADE = "brew upgrade stigmer";
+/**
+ * The upgrade line for a Mac that already installed from the tap. Named with
+ * its tap: a Mac that tapped stigmer/tap before Homebrew 6 holds an untrusted
+ * tap, and `brew upgrade stigmer` is refused there ("Refusing to load formula
+ * stigmer/tap/stigmer from untrusted tap"), while the qualified name trusts
+ * this one formula.
+ */
+export const HOMEBREW_UPGRADE = `brew upgrade ${HOMEBREW_FORMULA}`;

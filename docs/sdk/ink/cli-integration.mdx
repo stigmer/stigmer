@@ -65,12 +65,15 @@ installing it, `npx --yes @stigmer/ink-ui --help` runs it from npm; your tool
 should still call the installed `stigmer-ink`, since `npx` resolves and may
 download the package on every run.
 
-Start Stigmer with your model key in the shell:
+Start Stigmer:
 
 ```bash
-export ANTHROPIC_API_KEY=<your Anthropic API key>
 stigmer up
 ```
+
+The first time, it asks for your Anthropic key at a prompt that hides what you
+type, checks it with Anthropic, and saves it. If `ANTHROPIC_API_KEY` is set in
+your shell, it uses that key instead.
 
 ## Create the agent
 

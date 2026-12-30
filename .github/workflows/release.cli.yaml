@@ -160,7 +160,7 @@ jobs:
           brew install stigmer/tap/stigmer
           ```
 
-          Already on an earlier 0.x release? `brew upgrade stigmer`, or the npm line again, moves you to this release. Then run `stigmer up`.
+          Already on an earlier 0.x release? `brew upgrade stigmer/tap/stigmer`, or the npm line again, moves you to this release. Then run `stigmer up`.
           INST
           )
 
@@ -231,6 +231,6 @@ jobs:
 # NOTE: The Homebrew tap is intentionally NOT bumped here. Homebrew runs
 # formula npm installs with `--min-release-age=1`, which rejects the
 # same-day @stigmer/* dependency versions for ~24h and breaks
-# `brew install stigmer` right after a release (stigmer/stigmer#210). The
+# `brew install stigmer/tap/stigmer` right after a release (stigmer/stigmer#210). The
 # tap is instead reconciled by .github/workflows/reconcile-homebrew.yaml
 # on a schedule, once the packages are old enough.

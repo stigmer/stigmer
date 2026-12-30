@@ -50,7 +50,7 @@ export function registerSetup(program: Command): void {
     .command("setup")
     .description("configure the LLM provider and operator identity for local execution")
     .option("--provider <name>", "provider: anthropic, or skip to clear (non-interactive)")
-    .option("--api-key <key>", "Anthropic API key")
+    .option("--api-key <key>", "Anthropic API key (kept in shell history; prefer --api-key-stdin)")
     .option("--api-key-stdin", "read the Anthropic API key from stdin (keeps it out of history and transcripts)")
     .option("--operator-email <email>", "operator identity for local caller attribution (non-interactive)")
     .option("--operator-name <name>", "operator display name (requires --operator-email)")

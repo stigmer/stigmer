@@ -11,7 +11,10 @@
  *   a. A newcomer off a terminal, as a coding agent or a script runs the
  *      install lines.
  *   b. A newcomer at a terminal: the install lines under a pseudo-terminal,
- *      answering `y` to each question Homebrew asks, as a person would.
+ *      answering `y` to each question Homebrew asks, as a person would. The
+ *      pages say Homebrew asks before it trusts the formula and before it
+ *      installs Node.js with it, so both questions must come (the second
+ *      only when the Mac had no Homebrew Node.js before the smoke).
  *   c. An existing user whose tap predates Homebrew 6: install, take the
  *      formula's trust away again (`brew untrust --formula`), then the
  *      upgrade line.
@@ -184,13 +187,21 @@ const CASES = [
   },
   {
     name: "b. a newcomer at a terminal runs the install lines, answering y",
-    async run(env) {
+    async run(env, baseline) {
+      const asked = [];
       for (const line of HOMEBREW_INSTALL) {
         console.log(`   $ ${line}   (at a terminal)`);
         const result = runLineAtTerminal(line, env);
         for (const question of result.questions) console.log(`   asked: ${question} -> y`);
         if (result.questions.length === 0) console.log("   asked nothing");
         expectNoRefusal(line, result);
+        asked.push(...result.questions);
+      }
+      if (!asked.some((question) => question.includes("trust change"))) {
+        throw new CaseFailure("Homebrew never asked before trusting the formula, which the pages say it does");
+      }
+      if (!baseline.has("node") && !asked.some((question) => question.includes("installation"))) {
+        throw new CaseFailure("Homebrew never asked before installing Node.js with the formula, which the pages say it does");
       }
     },
   },
@@ -233,7 +244,7 @@ async function main() {
     try {
       const before = trustedOfOurs(env);
       if (before.length > 0) throw new CaseFailure(`trusted before the case began: ${before.join(", ")}`);
-      await testCase.run(env);
+      await testCase.run(env, baseline);
       expectVersion(env);
       console.log("   PASS");
     } catch (err) {
