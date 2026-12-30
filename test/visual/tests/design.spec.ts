@@ -418,6 +418,17 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual(['a "Docs": 0px from the bottom border of div "STRIPE_KEY"']);
   });
 
+  test("a bordered chip inside a control is still the line's own break", async ({ page }) => {
+    await page.setContent(`<button role="tab" style="display:inline-flex;align-items:center;gap:0;padding:0;border:0;background:transparent;font:14px/20px sans-serif"><span>Runs</span><span style="border:1px solid #ddd">3</span></button>`);
+    expect(await touching(page)).toEqual(['span "Runs": 0px from the left border of span "3"']);
+  });
+
+  test("a plain row's bare words against the hairline above them break touching, named by its control", async ({ page }) => {
+    const row = (words: string): string => `<li style="border-bottom:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;font:inherit">${words}</button></li>`;
+    await page.setContent(`<ul style="list-style:none;margin:0;padding:0;width:320px;font:14px/20px sans-serif">${row("Row one")}${row("Row two")}</ul>`);
+    expect(await touching(page)).toEqual(['button "Row two": 2px from the bottom border of li "Row one"']);
+  });
+
   test("a line and a box inside its own element are not neighbours: a label around its field", async ({ page }) => {
     await page.setContent(`<label style="display:flex;flex-direction:column;width:320px;font:14px/20px sans-serif">Secret name<input aria-label="Secret name" style="height:32px;border:1px solid #ddd"></label>`);
     expect(await touching(page)).toEqual([]);
