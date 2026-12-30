@@ -67,7 +67,7 @@ export interface KeptImage {
 }
 
 /** What the model reads where an image of a type it cannot be shown was. */
-export const UNREADABLE_IMAGE_TEXT = "(This image is not shown: a model can view only PNG, JPEG, GIF and WebP images.)";
+export const UNREADABLE_IMAGE_TEXT = "(This image is not shown: it is not a PNG, JPEG, WebP or GIF. Convert it to a PNG or JPEG, or ask for one.)";
 
 /** One block of a message's content. */
 type ContentBlock = Exclude<MessageContent, string>[number];

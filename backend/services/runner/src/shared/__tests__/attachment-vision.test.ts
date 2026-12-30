@@ -29,6 +29,7 @@ import {
   toLangChainImageRefs,
   visionDisclosureLines,
   type ImageRound,
+  type NotViewableEntry,
   type VisionImage,
   type VisionMimeType,
   type VisionProfile,
@@ -36,6 +37,9 @@ import {
 
 /** A transport that reads only PNG and JPEG: the narrower profile a harness may declare. */
 const PNG_JPEG_PROFILE: VisionProfile = { allowedTypes: new Set<VisionMimeType>(["image/png", "image/jpeg"]) };
+
+/** What a provider that reads no GIF states (`llm-proxy.ts` `imageTypes`). */
+const ALL_BUT_GIF: ReadonlySet<VisionMimeType> = new Set<VisionMimeType>(["image/png", "image/jpeg", "image/webp"]);
 
 /** A buffer that sniffs as the given type, padded to `size` bytes. */
 function imageBytes(type: "png" | "jpeg" | "gif87" | "gif89" | "webp", size = 64): Buffer {
@@ -423,6 +427,24 @@ describe("VisionBudget — an image too long for the model's provider", () => {
   });
 });
 
+describe("VisionBudget — the image types the model's provider reads", () => {
+  it("degrades one of any other type, which costs the budget nothing", () => {
+    const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { providerTypes: ALL_BUT_GIF, maxImages: 3 });
+    for (const type of ["gif87", "gif89"] as const) {
+      expect(budget.offer("file_test", "party.gif", "image/gif", imageBytes(type))).toEqual({ kind: "degraded", reason: "unsupported_format" });
+    }
+    for (const type of ["png", "jpeg", "webp"] as const) {
+      expect(budget.offer("file_test", `a.${type}`, `image/${type}`, imageBytes(type)).kind, type).toBe("accepted");
+    }
+  });
+
+  it("shows none the harness cannot display, whatever the provider reads", () => {
+    const budget = new VisionBudget(PNG_JPEG_PROFILE, { providerTypes: ALL_BUT_GIF });
+    expect(budget.offer("file_test", "a.webp", "image/webp", imageBytes("webp"))).toEqual({ kind: "degraded", reason: "unsupported_format" });
+    expect(budget.offer("file_test", "a.png", "image/png", imageBytes("png")).kind).toBe("accepted");
+  });
+});
+
 describe("VisionBudget — size and count budgets", () => {
   it("accepts exactly at the per-image cap and degrades one byte over it", () => {
     const budget = new VisionBudget(DEEP_AGENT_VISION_PROFILE, {
@@ -628,6 +650,13 @@ describe("visionDisclosureLines", () => {
     expect(lines[1]).toContain("ask the user to resend");
     // No inline images -> no untrusted-content line to anchor.
     expect(lines).toHaveLength(2);
+  });
+
+  it("asks for no smaller one where each was held back for its type", () => {
+    const gif: NotViewableEntry = { path: ".stigmer/inputs/party.gif", reason: "unsupported_format" };
+    const big: NotViewableEntry = { path: ".stigmer/inputs/big.png", reason: "too_large" };
+    expect(visionDisclosureLines([], [gif])[1]).toMatch(/ask the user to resend it as a (?!smaller )/);
+    expect(visionDisclosureLines([], [gif, big])[1]).toContain("ask the user to resend it as a smaller ");
   });
 
   it("gives blind-model entries honest advice instead of the resend suggestion", () => {

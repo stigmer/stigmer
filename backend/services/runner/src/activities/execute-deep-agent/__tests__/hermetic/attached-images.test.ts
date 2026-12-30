@@ -1,7 +1,7 @@
 /**
- * Hermetic: an image a person attaches whose side is longer than its model's
- * provider takes, through the whole `ExecuteDeepAgent` activity on the
- * durable (sqlite) checkpointer.
+ * Hermetic: an image a person attaches that its model's provider refuses, one
+ * with a longer side than it takes or a GIF, through the whole
+ * `ExecuteDeepAgent` activity on the durable (sqlite) checkpointer.
  *
  * Anthropic refuses the whole request for an image over 8,000 pixels a side,
  * not the image alone. A screenshot of a long page passes that at a megabyte,
@@ -9,6 +9,7 @@
  * later message of the conversation failed as well, whatever it asked. In a
  * request of more than twenty images the limit is 3,000 pixels, which most
  * phone photos pass, so a conversation's twenty-first image did the same.
+ * Google reads no GIF and refuses the whole request for one, with the same end.
  *
  * Pinned:
  *  - on such a provider the model is not sent the image and is told so, in
@@ -20,7 +21,9 @@
  *  - at a conversation's twenty-first image, on such a provider, the older
  *    ones leave together. Where each was, the model reads that only the newest
  *    are shown and the path of its file, and `read_file` opens it from that
- *    path as it is written. On any other provider the model is sent them all.
+ *    path as it is written. On any other provider the model is sent them all;
+ *  - a Gemini model is not sent a GIF, of its own message or already in the
+ *    thread, and is told why. On any other provider the model is sent it.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,7 +45,7 @@ vi.mock("../../../../client/stigmer-client.js", async () =>
 import { ScriptedClock, createHermeticEnvironment, type ExecutionRecord, type HermeticEnvironment } from "../../../../__test-utils__/hermetic-activity.js";
 import { mintedDownload } from "../../../../__test-utils__/minted-download.js";
 import { stubRegistryFetch } from "../../../../__test-utils__/model-registry-fixture.js";
-import { pngFixture } from "../../../../__test-utils__/png-fixture.js";
+import { pngFixture, SMALL_GIF } from "../../../../__test-utils__/png-fixture.js";
 import {
   beginDeepAgentScenario,
   continueDeepAgentScenario,
@@ -55,6 +58,8 @@ import type { ScriptedTurn } from "../../__test-utils__/scripted-model.js";
 /** A model whose provider refuses the request for a long image, and one whose provider takes it. */
 const REFUSES = "claude-haiku-4.5";
 const TAKES = "gpt-5.6";
+/** A model whose provider refuses the request for a GIF, as neither of the others does. */
+const GEMINI = "google:gemini-3-flash";
 
 const PAGE = pngFixture(20_000, { width: 1280, height: 9000 });
 const NOT_SHOWN = "(This image is not shown: it is 1280 by 9000 pixels, over the limit of 8000 a side.";
@@ -118,6 +123,20 @@ describe("ExecuteDeepAgent hermetic — an image a person attaches that is too l
     return calls[0]!;
   }
 
+  /** What the model of each message of one conversation was sent, message by message; the first carries `files`. */
+  async function sentOn(models: readonly string[], files: FileMount[], computer?: Computer): Promise<string[]> {
+    let scenario: DeepAgentScenario | undefined;
+    const sent: string[] = [];
+    for (const [at, modelName] of models.entries()) {
+      sent.push(await sentIn((script) => {
+        const options = { record: messageOf(at + 1, modelName, computer, files), clientOverrides: holding(files), script };
+        scenario = scenario === undefined ? beginDeepAgentScenario({ env, clock, checkpointer: "sqlite", ...options }) : continueDeepAgentScenario(scenario, options);
+        return scenario;
+      }));
+    }
+    return sent;
+  }
+
   const bytesOf = (image: Buffer): string => `data:image/png;base64,${image.toString("base64")}`;
 
   it.each(WITH_AND_WITHOUT_A_COMPUTER)("tells a model whose provider refuses it, and shows it to any other, in a conversation $where", async ({ computer }) => {
@@ -133,20 +152,26 @@ describe("ExecuteDeepAgent hermetic — an image a person attaches that is too l
   });
 
   it("goes on with a thread that already holds one, on a model of either kind", async () => {
-    let previous!: DeepAgentScenario;
-    const sent: string[] = [];
-    for (const [at, modelName] of [TAKES, REFUSES, TAKES].entries()) {
-      const record = messageOf(at + 1, modelName);
-      sent.push(await sentIn((script) => {
-        previous = at === 0
-          ? beginDeepAgentScenario({ env, clock, record, checkpointer: "sqlite", clientOverrides, script })
-          : continueDeepAgentScenario(previous, { record, clientOverrides, script });
-        return previous;
-      }));
-    }
+    const sent = await sentOn([TAKES, REFUSES, TAKES], [page]);
 
     expect(sent.map((call) => call.includes(bytesOf(PAGE)))).toEqual([true, false, true]);
     expect(sent.map((call) => call.includes(NOT_SHOWN))).toEqual([false, true, false]);
+  });
+
+  it.each(WITH_AND_WITHOUT_A_COMPUTER)("holds a GIF back from a Gemini model, its own message's or the thread's, and shows it to any other, in a conversation $where", async ({ computer }) => {
+    const party = create(FileMountSchema, { fileId: "file_party", mountPath: "party.gif", filename: "party.gif", mimeType: "image/gif", ...mintedDownload(SMALL_GIF) });
+    const gif = `data:image/gif;base64,${SMALL_GIF.toString("base64")}`;
+
+    const [own] = await sentOn([GEMINI], [party], computer);
+    expect(own).not.toContain(gif);
+    expect(own).toContain("NOT VIEWABLE INLINE: `.stigmer/uploads/party.gif` (unsupported format).");
+    const askedFor = /ask the user to resend it as a ([^.]+)\./.exec(own!)?.[1];
+    expect(askedFor).toContain("PNG");
+    expect(askedFor, "a type this model reads").not.toContain("GIF");
+
+    const sent = await sentOn([TAKES, GEMINI, TAKES], [party], computer);
+    expect(sent.map((call) => call.includes(gif))).toEqual([true, false, true]);
+    expect(sent.map((call) => call.includes("(This image is not shown: it is a GIF, which this model cannot read."))).toEqual([false, true, false]);
   });
 
   it.each(WITH_AND_WITHOUT_A_COMPUTER)("shows only the newest of twenty-one to a model whose provider refuses so many, and all to any other, in a conversation $where", async ({ computer }) => {

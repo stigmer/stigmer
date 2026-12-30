@@ -1861,8 +1861,8 @@ export function turnArchivesOf(
  * Each image this message carried is offered to the vision budget, read
  * from where the mount placed it (`shared/attachment-vision.ts` owns all
  * policy); a document is listed, never shown. The budget carries the vision
- * capability of the model the turn will run on, and whether its provider
- * refuses a long image. That model is the one the turn's resolved settings
+ * capability of the model the turn will run on, whether its provider refuses
+ * a long image, and the types it reads. That is the model the turn's settings
  * name (`status.run_config`, which the control plane resolved once at
  * create), or the engine's own registry default when they name none —
  * the model the Stigmer and Claude engines build in that case, so the budget
@@ -2005,6 +2005,7 @@ async function viewMessageImages(
     const budget = new VisionBudget(visionProfile, {
       modelVision: await getModelVisionCapability(modelName),
       refusesLongImages: provider !== null && LLM_PROVIDERS[provider].refusesLongImages,
+      providerTypes: provider === null ? undefined : LLM_PROVIDERS[provider].imageTypes,
     });
     for (const image of images) {
       const outcome = await offer(image, budget);

@@ -20,6 +20,7 @@
  * but as composable functions rather than a config class method.
  */
 
+import { DEEP_AGENT_VISION_PROFILE, type VisionMimeType } from "./attachment-vision.js";
 import { turnKeyHeader } from "./execution-context.js";
 
 /** The providers the runner builds a chat model for; each is its own explicit prefix (`google:gemini-3-flash`). */
@@ -62,12 +63,20 @@ export interface LlmProviderRow {
    * pixels, and Google states none.
    */
   readonly refusesLongImages: boolean;
+  /**
+   * The image types the provider reads, of those the harnesses show
+   * (`attachment-vision.ts` `DEEP_AGENT_VISION_PROFILE`). Google's API reads
+   * no GIF, and refuses the whole request for one.
+   */
+  readonly imageTypes: ReadonlySet<VisionMimeType>;
 }
 
+const { allowedTypes: ALL_IMAGE_TYPES } = DEEP_AGENT_VISION_PROFILE;
+
 export const LLM_PROVIDERS: Readonly<Record<LlmProvider, LlmProviderRow>> = Object.freeze({
-  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY", imagesInToolResults: true, refusesLongImages: true },
-  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY", imagesInToolResults: false, refusesLongImages: false },
-  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY", imagesInToolResults: false, refusesLongImages: false },
+  anthropic: { namePrefixes: ["claude"], proxyPath: "/v1/proxy/llm/anthropic", keyVariable: "ANTHROPIC_API_KEY", imagesInToolResults: true, refusesLongImages: true, imageTypes: ALL_IMAGE_TYPES },
+  openai: { namePrefixes: ["gpt", "o1", "o3", "o4", "chatgpt"], proxyPath: "/v1/proxy/llm/openai/v1", keyVariable: "OPENAI_API_KEY", imagesInToolResults: false, refusesLongImages: false, imageTypes: ALL_IMAGE_TYPES },
+  google: { namePrefixes: ["gemini"], proxyPath: "/v1/proxy/llm/google", keyVariable: "GEMINI_API_KEY", imagesInToolResults: false, refusesLongImages: false, imageTypes: new Set<VisionMimeType>(["image/png", "image/jpeg", "image/webp"]) },
 });
 
 const PROVIDER_NAMES = Object.keys(LLM_PROVIDERS) as LlmProvider[];

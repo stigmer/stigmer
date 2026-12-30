@@ -143,7 +143,7 @@ export type VisionDegradedReason =
   | "too_long"
   /** Image is fine but the turn's total/count budget is already spent. */
   | "budget_exhausted"
-  /** A real image type the current harness cannot display (outside its {@link VisionProfile}). */
+  /** A real image type the current harness cannot display (outside its {@link VisionProfile}), or the model's provider does not read. */
   | "unsupported_format"
   /**
    * Declared as an image but the bytes are not a recognizable image (HEIC
@@ -168,7 +168,8 @@ export type VisionOutcome =
  * What a harness can actually display inline: a transport that recognizes
  * fewer image types than the sniff does declares the ones it reads, and the
  * rest degrade as `unsupported_format`. The Stigmer and Claude harnesses both
- * reach the Messages API, which reads all four types.
+ * display all four types; the model's provider may read fewer (`llm-proxy.ts`
+ * `imageTypes`), and any other degrades the same way.
  */
 export interface VisionProfile {
   readonly allowedTypes: ReadonlySet<VisionMimeType>;
@@ -306,7 +307,8 @@ function jpegSize(bytes: Buffer): ImageSize | undefined {
  * file-pointer story instead of failing the execution.
  */
 export class VisionBudget {
-  private readonly profile: VisionProfile;
+  /** The image types the harness displays and the model's provider reads. */
+  private readonly types: ReadonlySet<VisionMimeType>;
   private readonly maxImageBytes: number;
   private readonly maxTotalBytes: number;
   private readonly maxImages: number;
@@ -332,9 +334,11 @@ export class VisionBudget {
       modelVision?: boolean;
       /** Whether the model's provider refuses an image over {@link MAX_IMAGE_SIDE_PIXELS} a side (`llm-proxy.ts`). */
       refusesLongImages?: boolean;
+      /** The image types the model's provider reads (`llm-proxy.ts` `imageTypes`); all, where it is not known. */
+      providerTypes?: ReadonlySet<VisionMimeType>;
     },
   ) {
-    this.profile = profile;
+    this.types = new Set([...profile.allowedTypes].filter((type) => options?.providerTypes?.has(type) ?? true));
     this.maxImageBytes = options?.maxImageBytes ?? MAX_VISION_IMAGE_BYTES;
     this.maxTotalBytes = options?.maxTotalBytes ?? MAX_VISION_TOTAL_BYTES;
     this.maxImages = options?.maxImages ?? MAX_VISION_IMAGES;
@@ -364,7 +368,7 @@ export class VisionBudget {
       // so this is disclosed, not silent.
       return declaredIsImage ? { kind: "degraded", reason: "type_mismatch" } : { kind: "skipped" };
     }
-    if (!this.profile.allowedTypes.has(sniffed)) {
+    if (!this.types.has(sniffed)) {
       return { kind: "degraded", reason: "unsupported_format" };
     }
     if (bytes.length > this.maxImageBytes) {
@@ -692,13 +696,15 @@ export function visionDisclosureLines(
     // user on a pointless resize-and-resend errand, so that arm gets its own
     // honest wording. (In practice a blind model degrades EVERY image, so
     // the two lines rarely co-occur — but the wording stays reason-accurate
-    // either way.)
+    // either way.) Nor does a smaller one help where each was held back for
+    // its type: another type is enough.
     const resendFixable = notViewable.filter((e) => e.reason !== "model_no_vision");
     const modelBlind = notViewable.filter((e) => e.reason === "model_no_vision");
     if (resendFixable.length > 0) {
+      const onlyForItsType = resendFixable.every((e) => e.reason === "unsupported_format");
       lines.push(
         "You cannot see these files; if you need one, ask the user to resend it " +
-          "as a smaller PNG or JPEG.",
+          `as a ${onlyForItsType ? "" : "smaller "}PNG or JPEG.`,
       );
     }
     if (modelBlind.length > 0) {

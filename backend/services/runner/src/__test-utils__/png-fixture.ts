@@ -1,5 +1,6 @@
 /**
- * PNGs for the tests of the images a tool returns or a person attaches.
+ * PNGs for the tests of the images a tool returns or a person attaches, and a
+ * GIF, which not every provider reads.
  *
  * {@link pngFixture} is a header that states its size in pixels, over bytes
  * that are the same on every run and repeat nowhere, so a test can look for
@@ -9,6 +10,9 @@
 
 import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
+
+/** A whole GIF of 1 by 1 pixel. */
+export const SMALL_GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 
 /** The signature, and the start of the header chunk, up to the width. */
 const START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
