@@ -1,18 +1,14 @@
 "use client";
 
-import { type MouseEvent, useCallback, useEffect } from "react";
+import { type MouseEvent, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  useActiveOrgId,
-  useConversationsWantsHumanCount,
-  useRecentActivity,
-} from "@stigmer/react-sdk";
 import { HelpLink, WorkspaceSidebar } from "@stigmer/react-sdk/console";
 import type { SidebarLinkRenderProps, WorkspaceNavId } from "@stigmer/react-sdk/console";
 import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { UserMenu } from "./UserMenu";
+import { useWorkspaceActivity } from "./workspace-activity";
 import { useSidebarOpen } from "./use-layout-state";
 
 /** Allow modifier-clicks (Cmd/Ctrl, middle-click) to open in a new tab. */
@@ -33,12 +29,12 @@ export function Sidebar() {
   const sidebar = useSidebarOpen();
   const pathname = usePathname();
   const router = useRouter();
-  const recentActivity = useRecentActivity();
-  const { refetch } = recentActivity;
-  const org = useActiveOrgId();
-  // The Conversations badge: conversations wanting a human right now.
-  // Data as props — the SDK sidebar never fetches for itself.
-  const { count: wantsHumanCount } = useConversationsWantsHumanCount(org || null);
+  // Recents and the Conversations badge read the shell's one read, which
+  // Conversations shares. Data as props: the SDK sidebar never fetches.
+  const {
+    sessions: recentActivity,
+    wantsHuman: { count: wantsHumanCount },
+  } = useWorkspaceActivity();
   const { activeSessionId, isSessionZone, navigateToSession, navigateToHome } =
     useSessionNavigation();
   const { isExecutionZone } = useRunNavigation();
@@ -72,22 +68,6 @@ export function Sidebar() {
   const handleOrgChanged = useCallback(() => {
     router.push("/dashboard");
   }, [router]);
-
-  useEffect(() => {
-    refetch();
-
-    if (!activeSessionId) return;
-
-    // LLM subject generation runs async after session creation and
-    // typically completes within 5-15 seconds. Two staggered refetches
-    // cover the common case and the slow-LLM tail without polling.
-    const t1 = setTimeout(refetch, 8_000);
-    const t2 = setTimeout(refetch, 18_000);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [activeSessionId, refetch]);
 
   const renderLink = useCallback(
     ({

@@ -1,7 +1,7 @@
 /**
- * Pins the web workspace sidebar's wiring: the Conversations badge counts
- * the active organization's conversations by its id, the way the server
- * names every org, and the count reaches the SDK sidebar as a prop. An org
+ * Pins the web workspace sidebar's wiring: Recents and the Conversations
+ * badge come from the shell's one read (the same Conversations draws), and
+ * reach the SDK sidebar as props. An org
  * switch lands on the org-neutral dashboard. A plain click on a recents row
  * opens its session through session navigation, while a modifier-click is
  * left to the browser (a new tab). The sidebar itself is pinned in
@@ -14,22 +14,15 @@ import type { RecentActivityEntry } from "@stigmer/react-sdk";
 import type { RenderSidebarLink } from "@stigmer/react-sdk/console";
 
 const page = vi.hoisted(() => ({
-  countedOrg: [] as Array<string | null>,
   sidebar: [] as Array<Record<string, unknown>>,
   pushed: [] as string[],
   openedSessions: [] as string[],
 }));
 
-vi.mock("@stigmer/react-sdk", () => ({
-  useActiveOrgId: () => "org_acme",
-  useConversationsWantsHumanCount: (org: string | null) => {
-    page.countedOrg.push(org);
-    return { count: 3 };
-  },
-  useRecentActivity: () => ({
-    entries: [],
-    refetch: () => undefined,
-  }),
+const SESSIONS = vi.hoisted(() => ({ entries: [], isLoading: false, error: null, limit: null, refetch: () => undefined }));
+
+vi.mock("../workspace-activity", () => ({
+  useWorkspaceActivity: () => ({ sessions: SESSIONS, wantsHuman: { count: 3, isLoading: false } }),
 }));
 vi.mock("@stigmer/react-sdk/console", () => ({
   WorkspaceSidebar: (props: Record<string, unknown>) => {
@@ -68,7 +61,6 @@ vi.mock("../use-layout-state", () => ({
 import { Sidebar } from "../Sidebar";
 
 beforeEach(() => {
-  page.countedOrg.length = 0;
   page.sidebar.length = 0;
   page.pushed.length = 0;
   page.openedSessions.length = 0;
@@ -93,11 +85,11 @@ function renderRow(id: string): HTMLElement {
 }
 
 describe("web Sidebar", () => {
-  it("counts the active org's conversations by its id and shows the count", () => {
+  it("hands the SDK sidebar the shell's sessions and wants-a-person count", () => {
     render(<Sidebar />);
 
-    expect(page.countedOrg.at(-1)).toBe("org_acme");
     expect(page.sidebar.at(-1)).toMatchObject({
+      recentActivity: SESSIONS,
       conversationsBadgeCount: 3,
       activeNav: "dashboard",
     });

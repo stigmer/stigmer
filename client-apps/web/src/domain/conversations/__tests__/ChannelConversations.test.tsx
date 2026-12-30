@@ -1,9 +1,11 @@
 /**
- * Pins the web Conversations page's three console concerns: selection lives
- * in the path (`/conversations/<channelId>/<key>`, both segments
- * URI-encoded), the header mounts the CHANNEL's access dialog (participant
- * grants are per channel, never per conversation), and a channel links to
- * its agent's Channels tab. The workbench is pinned in @stigmer/react-sdk.
+ * Pins the web From channels half's console concerns: selection lives in
+ * the path (`/conversations/<channelId>/<key>`, both segments URI-encoded,
+ * and leaving one returns to this list by name), the area's column head is
+ * drawn above the list, the header mounts the CHANNEL's access dialog
+ * (participant grants are per channel, never per conversation), and a
+ * channel links to its agent's Channels tab. The workbench is pinned in
+ * @stigmer/react-sdk.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -16,6 +18,7 @@ interface WorkbenchProps {
   onSelectionChange: (selection: { channelId: string; conversationKey: string } | null) => void;
   headerAccessory?: (args: { channel: unknown }) => ReactNode;
   channelHref: (channel: unknown) => string | null;
+  listHeader?: ReactNode;
 }
 
 const page = vi.hoisted(() => ({
@@ -30,10 +33,13 @@ const CHANNEL = { metadata: { slug: "support" } };
 vi.mock("@stigmer/react-sdk", () => ({
   ConversationsWorkbench: (props: WorkbenchProps) => {
     page.workbench.push(props);
-    return <>{props.headerAccessory?.({ channel: CHANNEL })}</>;
+    return (
+      <>
+        {props.listHeader}
+        {props.headerAccessory?.({ channel: CHANNEL })}
+      </>
+    );
   },
-  // The page names itself above the workbench.
-  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
   ManageAccessButton: (props: Record<string, unknown>) => {
     page.access.push(props);
     return null;
@@ -50,7 +56,7 @@ vi.mock("@/domain/_shared/navigation/app-navigation", () => ({
   }),
 }));
 
-import { ConversationsPage } from "../ConversationsPage";
+import { ChannelConversations } from "../ChannelConversations";
 
 beforeEach(() => {
   page.path = "/conversations";
@@ -59,15 +65,15 @@ beforeEach(() => {
   page.access.length = 0;
 });
 
-describe("web ConversationsPage", () => {
-  it("names the page Conversations above the workbench", () => {
-    render(<ConversationsPage />);
+describe("web ChannelConversations", () => {
+  it("draws the area's column head above the list", () => {
+    render(<ChannelConversations listHeader={<h1>Conversations</h1>} />);
     expect(screen.getByRole("heading", { level: 1, name: "Conversations" })).toBeTruthy();
   });
 
   it("reads the selection from the path and mounts that channel's access dialog", () => {
     page.path = `/conversations/${encodeURIComponent("chn_1")}/${encodeURIComponent("1712.0001")}/`;
-    render(<ConversationsPage />);
+    render(<ChannelConversations />);
 
     expect(page.workbench.at(-1)?.selected).toEqual({ channelId: "chn_1", conversationKey: "1712.0001" });
     expect(page.access.at(-1)).toMatchObject({
@@ -83,23 +89,23 @@ describe("web ConversationsPage", () => {
   });
 
   it("has no selection and no access dialog on the inbox path", () => {
-    render(<ConversationsPage />);
+    render(<ChannelConversations />);
 
     expect(page.workbench.at(-1)?.selected).toBeNull();
     expect(page.access).toEqual([]);
   });
 
-  it("writes a selection change into the path, encoded", () => {
-    render(<ConversationsPage />);
+  it("writes a selection change into the path, encoded, and leaves one for this list by name", () => {
+    render(<ChannelConversations />);
 
     page.workbench.at(-1)?.onSelectionChange({ channelId: "ach/2", conversationKey: "k 1" });
     page.workbench.at(-1)?.onSelectionChange(null);
 
-    expect(page.navigated).toEqual(["/conversations/ach%2F2/k%201", "/conversations"]);
+    expect(page.navigated).toEqual(["/conversations/ach%2F2/k%201", "/conversations?list=channels"]);
   });
 
   it("links a channel to its agent's Channels tab, and an agentless channel nowhere", () => {
-    render(<ConversationsPage />);
+    render(<ChannelConversations />);
     const href = page.workbench.at(-1)?.channelHref;
 
     expect(href?.({ spec: { agentRef: { org: "", slug: "helper" } } })).toBe("/library/agents/acme/helper?tab=channels");

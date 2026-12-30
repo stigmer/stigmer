@@ -23,9 +23,17 @@ interface AppNavigationValue {
    */
   currentPath: string;
   /**
-   * Navigate to a path via `history.pushState`, without a full document
-   * reload. Keeps the entire React tree (providers, sidebar, SDK client)
-   * mounted across transitions.
+   * The current query string, with its `?` (`"?list=yours"`), or `""`.
+   * Kept beside `currentPath` for the few zones whose address carries a
+   * choice in its query (Conversations' `?list=`), so a query-only move
+   * through `navigate` is seen at once, like a path move.
+   */
+  currentSearch: string;
+  /**
+   * Navigate to a path, optionally with a query (`/conversations?list=yours`),
+   * via `history.pushState`, without a full document reload. Keeps the
+   * entire React tree (providers, sidebar, SDK client) mounted across
+   * transitions.
    */
   navigate: (path: string) => void;
 }
@@ -39,6 +47,17 @@ const AppNavigationContext = createContext<AppNavigationValue | null>(null);
 function initialPath(): string {
   if (typeof window === "undefined") return "/";
   return window.location.pathname;
+}
+
+function initialSearch(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.search;
+}
+
+/** Splits `/conversations?list=yours` into its path and its query (with the `?`). */
+function splitPath(path: string): { readonly pathname: string; readonly search: string } {
+  const at = path.indexOf("?");
+  return at < 0 ? { pathname: path, search: "" } : { pathname: path.slice(0, at), search: path.slice(at) };
 }
 
 /**
@@ -65,11 +84,12 @@ export function AppNavigationProvider({
   children: React.ReactNode;
 }) {
   const [currentPath, setCurrentPath] = useState<string>(initialPath);
+  const [currentSearch, setCurrentSearch] = useState<string>(initialSearch);
 
-  const currentPathRef = useRef(currentPath);
+  const currentUrlRef = useRef(currentPath + currentSearch);
   useEffect(() => {
-    currentPathRef.current = currentPath;
-  }, [currentPath]);
+    currentUrlRef.current = currentPath + currentSearch;
+  }, [currentPath, currentSearch]);
 
   // Adopt genuine Next.js navigations (e.g. a <Link> to `/library` or
   // `/settings`) as the new source of truth. `usePathname()` reflects only
@@ -85,12 +105,16 @@ export function AppNavigationProvider({
     setPrevNextPathname(nextPathname);
     if (nextPathname !== currentPath) {
       setCurrentPath(nextPathname);
+      // A Next.js navigation carries its own query (or none).
+      setCurrentSearch(typeof window === "undefined" ? "" : window.location.search);
     }
   }
 
   const navigate = useCallback((path: string) => {
-    if (path === currentPathRef.current) return;
-    setCurrentPath(path);
+    if (path === currentUrlRef.current) return;
+    const { pathname, search } = splitPath(path);
+    setCurrentPath(pathname);
+    setCurrentSearch(search);
     window.history.pushState(null, "", path);
   }, []);
 
@@ -98,14 +122,15 @@ export function AppNavigationProvider({
   useEffect(() => {
     function handlePopState() {
       setCurrentPath(window.location.pathname);
+      setCurrentSearch(window.location.search);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   const value = useMemo<AppNavigationValue>(
-    () => ({ currentPath, navigate }),
-    [currentPath, navigate],
+    () => ({ currentPath, currentSearch, navigate }),
+    [currentPath, currentSearch, navigate],
   );
 
   return (

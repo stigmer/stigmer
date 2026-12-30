@@ -1,15 +1,16 @@
-import { ConversationsPage } from "@/domain/conversations/ConversationsPage";
-
 /**
- * Static-export placeholder so `next export` produces an SPA fallback
- * file for deep-linked conversation paths — the page itself reads the
- * real segments from the browser URL through the app navigation
- * provider (the `/sessions/[id]` convention).
+ * Channel conversation route: a no-op placeholder.
+ *
+ * `AppShell` draws the Conversations area, which reads the real segments
+ * from the browser URL through the app navigation provider (the
+ * `/sessions/[id]` convention). `generateStaticParams` exists so
+ * `next export` produces an SPA fallback file for deep-linked
+ * conversation paths.
  */
 export async function generateStaticParams() {
   return [{ channelId: "__placeholder__", key: "__placeholder__" }];
 }
 
 export default function ConversationDetailRoute() {
-  return <ConversationsPage />;
+  return null;
 }

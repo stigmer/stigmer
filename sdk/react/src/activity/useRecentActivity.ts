@@ -2,6 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { RecentActivityEntry as ProtoEntry } from "@stigmer/apis/ai/stigmer/activity/v1/io_pb";
+import { useMemo } from "react";
 import { useStigmer } from "@stigmer/react-core";
 import { useActiveOrgId } from "../organization/OrgProvider.js";
 import { useFetch } from "@stigmer/react-core/internal";
@@ -99,13 +100,12 @@ export function useRecentActivity(
     { cacheKey: `recent-activity:${org}` },
   );
 
-  return {
-    entries: data.entries,
-    isLoading,
-    error,
-    refetch,
-    limit: data.reachedLimit ? pageSize : null,
-  };
+  // One object per answer, so a host that shares it (a context) re-renders
+  // its readers only when the list or its state moves.
+  return useMemo(
+    () => ({ entries: data.entries, isLoading, error, refetch, limit: data.reachedLimit ? pageSize : null }),
+    [data, isLoading, error, refetch, pageSize],
+  );
 }
 
 /** Whether a wire entry names a session (its id carries `ses_`). */
