@@ -226,6 +226,21 @@ describe("TemporalManager", () => {
         }
       });
 
+      // stigmer#4316: a record from a CLI without the start-time line names
+      // only a PID; it must still be this home's Temporal (its database file).
+      it("refuses a recorded server started without this home's database", async () => {
+        const { manager, port, holder, pidFile, cleanUp } = await startBesideHolder(() => []);
+        writeFileSync(pidFile, `${holder}\n`);
+        vi.mocked(findProcessByPort).mockImplementation(() => null);
+        try {
+          await expect(manager.refuseForeignHolder()).rejects.toThrow(`port ${port} is already in use`);
+          expect(await manager.isRunning()).toBe(true);
+          expect(isProcessAlive(holder)).toBe(true);
+        } finally {
+          await cleanUp();
+        }
+      });
+
       it("replaces a server left by an earlier stigmer up", async () => {
         const { manager, holder, cleanUp } = await startBesideHolder((home) => ["--db-filename", join(home, "temporal-data", "temporal.db")]);
         try {
