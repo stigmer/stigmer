@@ -61,7 +61,7 @@ import { loadEvalSuite, pluginVersionedBinding } from "../../domain/eval-run/sui
 import { agentTargetOf } from "../../domain/eval-run/target.js";
 import type { PluginServer, TrySpec } from "../../domain/eval-run/try-run.js";
 import { pluginServersOf } from "../../domain/eval-run/try-run.js";
-import { writtenServerNames } from "../../domain/eval-run/written-servers.js";
+import { evalAgentServers } from "../../domain/eval-run/written-servers.js";
 import { loadVersion } from "../../pipeline/steps/version-history.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
@@ -111,6 +111,8 @@ export interface EvalContext {
   readonly comparedPluginId: string | undefined;
   /** The MCP servers the agent version and its subagents write themselves, as a try names them (`mcp__<name>`). */
   readonly ownServers: ReadonlyArray<PluginServer>;
+  /** Servers brought only by a subagent's plugin. No case may mock them. */
+  readonly subagentPluginServers: ReadonlyArray<PluginServer>;
   /** The plugins and Evals whose cases run, plugins first, each with its index into its status list. */
   readonly sources: ReadonlyArray<EvalCaseSource>;
   /** Each planned case's index into `sources`, by case index. */
@@ -242,19 +244,21 @@ async function loadEvalContext(
     });
   }
   const compared = stamped.find((entry) => entry.compared);
+  const servers = await evalAgentServers(deps.store, agentSpec, agent?.org ?? "", plugins);
   return {
     evalRun,
     agent,
     loaded: stamped.map((entry, index) => attachedPluginOf(plugins[index]!, entry.pluginDigest)),
     comparedPluginId: compared?.pluginId,
     ownServers:
-      agentSpec === undefined || agent === undefined
+      agent === undefined
         ? []
-        : (await writtenServerNames(deps.store, agentSpec, agent.org)).map((name) => ({
+        : servers.written.map((name) => ({
             slug: name,
             key: name,
             home: { kind: "agent" as const, agentId: agent.id, server: name },
           })),
+    subagentPluginServers: servers.subagentPlugins.flatMap(pluginServersOf),
     sources,
     caseSources,
     matrix,
@@ -334,17 +338,19 @@ export function attachmentOf(context: EvalContext, arm: EvalArm): ArmAttachment 
  * turns off unless the eval run runs real servers (domain/eval-run/
  * try-run.ts tryToolsOf): every other plugin's a try lists, which the case
  * cannot mock, and the servers the agent and its subagents write
- * themselves.
+ * themselves. A plugin only a subagent lists is outside even an Eval's
+ * mocks, so its servers belong here for either kind of case.
  */
 export function otherServersOf(context: EvalContext, caseIndex: number): PluginServer[] {
   const source = sourceOf(context, caseIndex);
   if (source?.kind === "eval") {
-    return [];
+    return [...context.subagentPluginServers];
   }
   const own = source?.pluginIndex;
   return [
     ...context.ownServers,
     ...context.loaded.flatMap((plugin, index) => (index === own ? [] : [...plugin.servers])),
+    ...context.subagentPluginServers,
   ];
 }
 

@@ -152,7 +152,7 @@ import { deleteEvalRunTries } from "./tries.js";
 import type { TrySessionDeleter } from "./tries.js";
 import { EVAL_RUN_EXECUTION_TIMEOUT_MS, EvalRunEngineUnavailableError } from "./workflows.js";
 import type { EvalRunWorkflows } from "./workflows.js";
-import { writtenServerNames } from "./written-servers.js";
+import { evalAgentServers } from "./written-servers.js";
 
 /** Context key for the subject a create reads, stashed by LoadEvalRunSubject. */
 export const EVAL_RUN_SUBJECT_KEY = "evalRunSubject";
@@ -368,7 +368,7 @@ function stashed<T>(ctx: RequestContext<typeof EvalRunSchema>, key: string, what
  * can_view on it when the agent does not attach it), and each case source
  * matched to a plugin a try loads. allow_tools is held to the servers a
  * try loads: every loaded plugin's, and on an agent the ones it and its
- * subagents write (writtenServerNames). The id is minted here.
+ * subagents write or bring through their plugins. The id is minted here.
  */
 export function newResolveEvalRunDefaultsStep(
   store: Store,
@@ -397,14 +397,15 @@ export function newResolveEvalRunDefaultsStep(
         subject.kind === "plugin"
           ? await resolvePluginSubject(store, subject.row, spec)
           : await resolveAgentSubject(store, authorizer, logger, ctx, subject.row, spec);
-      const written = load.agentSpec === undefined ? undefined : await writtenServerNames(store, load.agentSpec, subject.org);
+      const listed = load.plugins.map(({ plugin }) => plugin);
+      const servers = await evalAgentServers(store, load.agentSpec, subject.org, listed);
       const allowed = checkAllowTools(
         spec.allowTools,
-        load.plugins.map(({ plugin }) => ({
+        [...listed, ...servers.subagentPlugins].map((plugin) => ({
           name: plugin.metadata?.name ?? "",
           servers: (plugin.status?.mcpServers ?? []).map((server) => server.name),
         })),
-        written,
+        load.agentSpec === undefined ? undefined : servers.written,
       );
       if (!allowed.ok) {
         throw invalidArgumentError(
