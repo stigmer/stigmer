@@ -15,8 +15,8 @@ import { loadMermaid } from "./load-mermaid";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { LoginScreen } from "./auth/LoginScreen";
 import { IdentityAccountGate } from "./identity/IdentityAccountGate";
-import { AppUpdaterProvider } from "./hooks/AppUpdaterContext";
 import { EmbeddedRunnerProvider, useRunner } from "./hooks/EmbeddedRunnerContext";
+import { useAppUpdater } from "./hooks/useAppUpdater";
 import { useTauriRunnerAdapter } from "./hooks/useTauriRunnerAdapter";
 import { useColorModePreference } from "./hooks/useColorModePreference";
 import { ServerProvider, useServer } from "./server/ServerProvider";
@@ -128,7 +128,7 @@ function RunnerAdapterBridge({
 /**
  * The signed-in app, in the order the web console's `Providers.tsx` keeps:
  *
- * 1. AppUpdaterProvider   — update checks run whatever the gates below show
+ * 1. AppUpdates           — update checks run whatever the gates below show
  * 2. TokenBridge          — keeps the embedded runner's token fresh, gates or not
  * 3. IdentityAccountGate  — the person's account exists (provisioned on a first
  *                           sign-in, with its first organization on Cloud)
@@ -153,7 +153,8 @@ function AppContent({
   }
 
   return (
-    <AppUpdaterProvider>
+    <>
+      <AppUpdates />
       <TokenBridge />
       <IdentityAccountGate>
         <FetchCacheProvider>
@@ -163,8 +164,14 @@ function AppContent({
           </OrgProvider>
         </FetchCacheProvider>
       </IdentityAccountGate>
-    </AppUpdaterProvider>
+    </>
   );
+}
+
+/** Runs the update checks while the signed-in app is up. They answer in a toast. */
+function AppUpdates() {
+  useAppUpdater();
+  return null;
 }
 
 /**

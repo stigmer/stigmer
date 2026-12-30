@@ -6,7 +6,8 @@
 // `plugin:updater|download_and_install`, `plugin:process|restart`). Pinned:
 //
 //   - the schedule: the first check five seconds after mount, then every
-//     four hours, and one on the tray's "Check for Updates" event;
+//     four hours, and one on the "Check for Updates" event that the app menu
+//     and the tray send;
 //   - quiet background checks: a background check that finds nothing, or
 //     fails, says nothing; a check the person asked for always answers;
 //   - an update is offered, never forced: it installs only from the toast's
@@ -16,7 +17,7 @@
 // ---------------------------------------------------------------------------
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook, render, screen } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { mockTauri, type TauriMock } from "../../__test-utils__/tauri";
 
 const toast = vi.hoisted(() => ({
@@ -28,7 +29,6 @@ const toast = vi.hoisted(() => ({
 vi.mock("sonner", () => ({ toast }));
 
 import { useAppUpdater } from "../useAppUpdater";
-import { AppUpdaterProvider, useAppUpdaterContext } from "../AppUpdaterContext";
 
 const SECOND = 1_000;
 const HOUR = 60 * 60 * SECOND;
@@ -54,6 +54,12 @@ function updaterHost(answer: () => CheckAnswer): TauriMock {
     "plugin:updater|download_and_install": () => null,
     "plugin:process|restart": () => null,
   });
+}
+
+/** "Check for Updates", as the app menu and the tray send it. */
+async function askForCheck(tauri: TauriMock) {
+  await act(() => tauri.emit("check-for-update"));
+  await advance(0);
 }
 
 async function advance(ms: number) {
@@ -107,15 +113,13 @@ describe("useAppUpdater", () => {
 
   it("says nothing when a background check finds no update or fails", async () => {
     let answer: CheckAnswer = null;
-    updaterHost(() => answer);
-    const { result } = renderHook(() => useAppUpdater());
+    const tauri = updaterHost(() => answer);
+    renderHook(() => useAppUpdater());
 
     await advance(5 * SECOND);
-    expect(result.current.status).toBe("idle");
-
     answer = new Error("offline");
     await advance(4 * HOUR);
-    expect(result.current.status).toBe("error");
+    expect(tauri.callsTo("plugin:updater|check")).toHaveLength(2);
     expect(Object.values(toast).every((fn) => fn.mock.calls.length === 0)).toBe(
       true,
     );
@@ -123,10 +127,11 @@ describe("useAppUpdater", () => {
 
   it("answers a check the person asked for, whether or not there is an update", async () => {
     let answer: CheckAnswer = null;
-    updaterHost(() => answer);
-    const { result } = renderHook(() => useAppUpdater());
+    const tauri = updaterHost(() => answer);
+    renderHook(() => useAppUpdater());
+    await advance(0);
 
-    await act(() => result.current.checkForUpdate());
+    await askForCheck(tauri);
     expect(toast.success).toHaveBeenCalledWith(
       "You're on the latest version.",
       {
@@ -135,7 +140,7 @@ describe("useAppUpdater", () => {
     );
 
     answer = new Error("offline");
-    await act(() => result.current.checkForUpdate());
+    await askForCheck(tauri);
     expect(toast.error).toHaveBeenCalledWith(
       "Couldn't check for updates. Try again later.",
       { id: "app-update" },
@@ -147,8 +152,7 @@ describe("useAppUpdater", () => {
     renderHook(() => useAppUpdater());
     await advance(0);
 
-    await act(() => tauri.emit("check-for-update"));
-    await advance(0);
+    await askForCheck(tauri);
 
     expect(tauri.callsTo("plugin:updater|check")).toHaveLength(1);
     expect(toast.success).toHaveBeenCalledWith(
@@ -161,12 +165,10 @@ describe("useAppUpdater", () => {
 
   it("offers a found update without installing it", async () => {
     const tauri = updaterHost(() => UPDATE);
-    const { result } = renderHook(() => useAppUpdater());
+    renderHook(() => useAppUpdater());
 
     await advance(5 * SECOND);
 
-    expect(result.current.status).toBe("available");
-    expect(result.current.availableVersion).toBe("1.5.0");
     expect(toast.info).toHaveBeenCalledWith(
       "Update available: version 1.5.0",
       expect.objectContaining({ id: "app-update", duration: Infinity }),
@@ -177,7 +179,7 @@ describe("useAppUpdater", () => {
 
   it("installs the offered update and then relaunches, from the toast's action only", async () => {
     const tauri = updaterHost(() => UPDATE);
-    const { result } = renderHook(() => useAppUpdater());
+    renderHook(() => useAppUpdater());
     await advance(5 * SECOND);
 
     await act(async () => {
@@ -195,7 +197,6 @@ describe("useAppUpdater", () => {
       "plugin:updater|download_and_install",
       "plugin:process|restart",
     ]);
-    expect(result.current.status).toBe("ready");
   });
 
   it("does not relaunch when the install fails, and says so", async () => {
@@ -205,7 +206,7 @@ describe("useAppUpdater", () => {
         throw new Error("signature mismatch");
       },
     });
-    const { result } = renderHook(() => useAppUpdater());
+    renderHook(() => useAppUpdater());
     await advance(5 * SECOND);
 
     await act(async () => {
@@ -214,7 +215,6 @@ describe("useAppUpdater", () => {
     });
 
     expect(tauri.callsTo("plugin:process|restart")).toEqual([]);
-    expect(result.current.status).toBe("error");
     expect(toast.error).toHaveBeenCalledWith(
       "The update didn't install. Try again later.",
       { id: "app-update" },
@@ -229,51 +229,19 @@ describe("useAppUpdater", () => {
           release = resolve;
         }),
     });
-    const { result } = renderHook(() => useAppUpdater());
+    renderHook(() => useAppUpdater());
+    await advance(0);
 
-    await act(async () => {
-      void result.current.checkForUpdate();
-      void result.current.checkForUpdate();
-      await vi.advanceTimersByTimeAsync(0);
-    });
+    await askForCheck(tauri);
+    await askForCheck(tauri);
     expect(tauri.callsTo("plugin:updater|check")).toHaveLength(1);
-    expect(result.current.status).toBe("checking");
 
     await act(async () => {
       release(null);
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(result.current.status).toBe("idle");
-  });
-});
 
-describe("AppUpdaterProvider", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("shares one updater with its descendants", () => {
-    updaterHost(() => null);
-    function Status() {
-      return <p>status={useAppUpdaterContext().status}</p>;
-    }
-    render(
-      <AppUpdaterProvider>
-        <Status />
-      </AppUpdaterProvider>,
-    );
-    expect(screen.getByText("status=idle")).toBeTruthy();
-  });
-
-  it("refuses a reader outside the provider", () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => useAppUpdaterContext())).toThrow(
-      "useAppUpdaterContext must be used within <AppUpdaterProvider>",
-    );
-    spy.mockRestore();
+    await askForCheck(tauri);
+    expect(tauri.callsTo("plugin:updater|check")).toHaveLength(2);
   });
 });
