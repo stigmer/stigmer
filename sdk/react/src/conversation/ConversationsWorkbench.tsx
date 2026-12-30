@@ -78,6 +78,13 @@ export interface ConversationsWorkbenchProps {
     | React.ReactNode
     | ((context: ConversationHeaderContext) => React.ReactNode);
   /**
+   * Drawn above the conversation list, inside the list's column (the
+   * host's seam for what heads the column, e.g. the console's
+   * `ConversationsColumnHead`). The column stays one column: the header
+   * scrolls with nothing and the list scrolls under it.
+   */
+  readonly listHeader?: React.ReactNode;
+  /**
    * Maps the open conversation's channel to the host's channel surface
    * — the owning agent's Where it runs → Channels (channels have no standalone
    * page). When provided, the header's channel name renders as a link;
@@ -122,6 +129,7 @@ export function ConversationsWorkbench({
   onSelectionChange,
   currentIdentityAccountId,
   headerAccessory,
+  listHeader,
   channelHref,
   now,
   scrollOnSend = true,
@@ -329,8 +337,15 @@ export function ConversationsWorkbench({
           list until a conversation is chosen, then the conversation with
           the way back. Wider, the two side by side. */}
       {(!narrow || selected === null) && (
+      <div
+        className={cn(
+          "stg:flex stg:min-h-0 stg:min-w-0 stg:flex-col",
+          narrow ? "stg:flex-1" : "stg:w-80 stg:shrink-0 stg:border-r stg:border-border",
+        )}
+      >
+      {listHeader}
       <ConversationListPane
-        className={cn("stg:min-w-0", narrow ? "stg:flex-1" : "stg:w-80 stg:shrink-0 stg:border-r stg:border-border")}
+        className="stg:min-h-0 stg:flex-1"
         conversations={list.conversations}
         isLoading={list.isLoading}
         error={list.error}
@@ -347,6 +362,7 @@ export function ConversationsWorkbench({
         onSelect={handleSelect}
         now={now}
       />
+      </div>
       )}
 
       {selected === null ? (

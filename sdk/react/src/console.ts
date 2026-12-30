@@ -127,6 +127,22 @@ export type {
   SidebarStatusTone,
 } from "./sidebar/index.js";
 
+// Conversations — the console's area holding your sessions ("Yours") beside
+// your customers' conversations ("From channels"): your sessions as a list,
+// the left column's head over both lists, and the rule that picks which list
+// a plain address opens with. Hosts inject routing (`renderLink`) and data.
+export { SessionList } from "./activity/SessionList.js";
+export type { SessionListProps, SessionListActivity } from "./activity/SessionList.js";
+export {
+  ConversationsColumnHead,
+  useConversationsListChoice,
+} from "./conversation/ConversationsColumnHead.js";
+export type {
+  ConversationsColumnHeadProps,
+  ConversationsList,
+  ConversationsListChoiceCount,
+} from "./conversation/ConversationsColumnHead.js";
+
 // Standalone screen — the frame every screen outside the console's frame
 // stands on (signing in, the gates, a configuration or console that
 // failed): the host's mark, a title, a line, one act and the help line. It

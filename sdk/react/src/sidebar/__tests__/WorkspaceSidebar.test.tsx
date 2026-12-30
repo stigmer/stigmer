@@ -94,7 +94,7 @@ function renderSidebar(ui: ReactNode) {
 function baseProps() {
   return {
     renderLink: renderAnchor,
-    recentActivity: { entries: ENTRIES, nextPageToken: "" },
+    recentActivity: { entries: ENTRIES },
     footer: <span data-testid="footer-slot">footer</span>,
     now: NOW,
   };
@@ -235,7 +235,7 @@ describe("WorkspaceSidebar — recents", () => {
   });
 });
 
-describe("WorkspaceSidebar — fetch states", () => {
+describe("WorkspaceSidebar — fetch states (the session list's, in its compact density)", () => {
   it("shows skeletons while loading", () => {
     renderSidebar(
       <WorkspaceSidebar
@@ -246,22 +246,22 @@ describe("WorkspaceSidebar — fetch states", () => {
     expect(screen.getByText("Loading sessions")).toBeTruthy();
   });
 
-  it("shows the error alert plus the empty state on failure", () => {
+  it("says the sessions couldn't be loaded on failure, and claims no empty list", () => {
     renderSidebar(
       <WorkspaceSidebar
         {...baseProps()}
-        recentActivity={{ entries: [], error: { message: "backend down" } }}
+        recentActivity={{ entries: [], error: new Error("backend down") }}
       />,
     );
-    expect(screen.getByRole("alert").textContent).toBe("backend down");
-    expect(screen.getByText("No recent activity")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't load your sessions.");
+    expect(screen.queryByText("No sessions yet")).toBeNull();
   });
 
-  it("shows the empty state when there are no entries", () => {
+  it("says what a session is when there are none", () => {
     renderSidebar(
       <WorkspaceSidebar {...baseProps()} recentActivity={{ entries: [] }} />,
     );
-    expect(screen.getByText("No recent activity")).toBeTruthy();
+    expect(screen.getByText("No sessions yet")).toBeTruthy();
   });
 });
 

@@ -1,29 +1,20 @@
 "use client";
 
 import { CountBadge } from "../internal/surface/CountBadge.js";
-import { memo, useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Plus,
   LayoutDashboard,
   Library,
-  MessageSquare,
   MessagesSquare,
   Store,
   Cpu,
   type LucideIcon,
 } from "lucide-react";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
-import type { RecentActivityEntry, RecentActivityGroup } from "../activity/types.js";
-import { groupRecentActivityByTime } from "../activity/group-activity.js";
-import { formatRelativeTime } from "../activity/format-relative-time.js";
-import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import type { RecentActivityEntry } from "../activity/types.js";
+import { SessionList, type SessionListActivity } from "../activity/SessionList.js";
 import { ScrollArea } from "../internal/scroll-area.js";
-import {
-  Tooltip,
-  TooltipProvider,
-  TooltipTrigger,
-  TooltipContent,
-} from "../internal/tooltip.js";
 import {
   SidebarChrome,
   SidebarSeparator,
@@ -31,7 +22,6 @@ import {
   sectionLabelClassName,
 } from "./chrome.js";
 import type { RenderSidebarLink } from "./types.js";
-import { LoadingRegion } from "../internal/LoadingRegion.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -47,17 +37,10 @@ export type WorkspaceNavId =
   | "models";
 
 /**
- * Recent-activity data for the sidebar's Recents section — the return
- * shape of `useRecentActivity`, narrowed to what the sidebar renders.
- * Deterministic hosts pass frozen fixture entries instead.
+ * Recent-activity data for the sidebar's Recents section: the
+ * {@link SessionList}'s own, since Recents draws that list.
  */
-export interface WorkspaceSidebarActivity {
-  readonly entries: readonly RecentActivityEntry[];
-  /** True during the initial fetch; renders loading skeletons. */
-  readonly isLoading?: boolean;
-  /** Non-null when the fetch failed; renders an inline alert. */
-  readonly error?: { readonly message: string } | null;
-}
+export type WorkspaceSidebarActivity = SessionListActivity;
 
 /** Props for {@link WorkspaceSidebar}. */
 export interface WorkspaceSidebarProps {
@@ -153,13 +136,6 @@ export function WorkspaceSidebar({
   onOrgChanged,
   now,
 }: WorkspaceSidebarProps) {
-  const { entries, isLoading = false, error = null } = recentActivity;
-
-  const groups = useMemo(
-    () => groupRecentActivityByTime(entries, now),
-    [entries, now],
-  );
-
   return (
     <SidebarChrome
       ariaLabel="Main navigation"
@@ -239,21 +215,16 @@ export function WorkspaceSidebar({
       <ScrollArea className="stg:flex-1">
         <div className="stg:p-3">
           <p className={`${sectionLabelClassName()} stg:mb-2`}>Recents</p>
-          {isLoading ? (
-            <RecentsSkeletons />
-          ) : error ? (
-            <RecentsError message={error.message} />
-          ) : groups.length === 0 ? (
-            <RecentsEmptyState />
-          ) : (
-            <ActivityGroupList
-              groups={groups}
-              activeSessionId={activeSessionId}
-              renderLink={renderLink}
-              renderEntryAccessory={renderEntryAccessory}
-              now={now}
-            />
-          )}
+          {/* The same list Conversations' "Yours" draws, in the sidebar's
+              compact density: one list in two places, never a copy. */}
+          <SessionList
+            activity={recentActivity}
+            density="compact"
+            activeSessionId={activeSessionId}
+            renderLink={renderLink}
+            renderEntryAccessory={renderEntryAccessory}
+            now={now}
+          />
         </div>
       </ScrollArea>
     </SidebarChrome>
@@ -317,139 +288,5 @@ function WantsHumanBadge({ count }: { readonly count: number }) {
           : `${count} conversations need a human`}
       </span>
     </span>
-  );
-}
-
-function ActivityGroupList({
-  groups,
-  activeSessionId,
-  renderLink,
-  renderEntryAccessory,
-  now,
-}: {
-  readonly groups: readonly RecentActivityGroup[];
-  readonly activeSessionId: string | null;
-  readonly renderLink: RenderSidebarLink;
-  readonly renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
-  readonly now?: Date;
-}) {
-  return (
-    <TooltipProvider>
-      <div className="stg:flex stg:flex-col stg:gap-4">
-        {groups.map((group) => (
-          <div key={group.label}>
-            {/* One step below the section label: same voice, 10px. */}
-            <p className="stg:text-sidebar-muted-foreground stg:mb-1 stg:px-2 stg:text-2xs stg:font-medium stg:tracking-wide stg:uppercase">
-              {group.label}
-            </p>
-            <ul className={`${UNSTYLED_LIST} stg:flex stg:flex-col stg:gap-0.5`} role="list">
-              {group.entries.map((entry) => (
-                <ActivityEntry
-                  key={entry.id}
-                  entry={entry}
-                  activeSessionId={activeSessionId}
-                  renderLink={renderLink}
-                  renderEntryAccessory={renderEntryAccessory}
-                  now={now}
-                />
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </TooltipProvider>
-  );
-}
-
-const ActivityEntry = memo(function ActivityEntry({
-  entry,
-  activeSessionId,
-  renderLink,
-  renderEntryAccessory,
-  now,
-}: {
-  readonly entry: RecentActivityEntry;
-  readonly activeSessionId: string | null;
-  readonly renderLink: RenderSidebarLink;
-  readonly renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
-  readonly now?: Date;
-}) {
-  const isActive = entry.id === activeSessionId;
-
-  const row = renderLink({
-    id: entry.id,
-    href: `/sessions/${entry.id}`,
-    active: isActive,
-    "aria-current": isActive ? "page" : undefined,
-    entry,
-    className: cnActivityRow(isActive),
-    children: (
-      <>
-        <MessageSquare className="stg:mt-0.5 stg:size-3 stg:shrink-0 stg:opacity-50" aria-hidden="true" />
-        <span className="stg:line-clamp-2 stg:flex-1">{entry.subject}</span>
-        {/* Last-activity stamp: the list sorts by activity, so the row
-            says when it last moved ("2h"). */}
-        <span className="stg:shrink-0 stg:text-2xs stg:text-sidebar-muted-foreground stg:tabular-nums">
-          {formatRelativeTime(entry.updatedAt, now)}
-        </span>
-        {renderEntryAccessory?.(entry)}
-      </>
-    ),
-  });
-
-  return (
-    <li>
-      <Tooltip>
-        <TooltipTrigger render={row} />
-        <TooltipContent side="right" sideOffset={12}>
-          {entry.subject}
-        </TooltipContent>
-      </Tooltip>
-    </li>
-  );
-});
-
-/**
- * Recents rows are denser than primary nav: 12px text, top-aligned icon.
- * Same state grammar as `navRowClassName` — muted at rest, accent fill
- * when active, constant weight so activation never shifts text width.
- */
-function cnActivityRow(active: boolean): string {
-  return active
-    ? "stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:px-2 stg:py-1 stg:text-xs stg:transition-colors stg:bg-sidebar-accent stg:text-sidebar-accent-foreground"
-    : "stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:px-2 stg:py-1 stg:text-xs stg:transition-colors stg:text-sidebar-muted-foreground stg:hover:bg-sidebar-accent stg:hover:text-sidebar-accent-foreground";
-}
-
-function RecentsSkeletons() {
-  return (
-    <LoadingRegion className="stg:flex stg:flex-col stg:gap-2 stg:px-2" label="Loading sessions">
-      {Array.from({ length: 5 }, (_, i) => (
-        <div
-          key={i}
-          className="stg:bg-sidebar-muted stg:h-5 stg:animate-pulse stg:rounded"
-          style={{ width: `${70 + Math.sin(i * 1.5) * 20}%` }}
-        />
-      ))}
-    </LoadingRegion>
-  );
-}
-
-function RecentsError({ message }: { readonly message: string }) {
-  return (
-    <>
-      <p className="stg:text-destructive stg:mb-4 stg:px-2 stg:text-xs" role="alert">
-        {message}
-      </p>
-      <RecentsEmptyState />
-    </>
-  );
-}
-
-function RecentsEmptyState() {
-  return (
-    <div className="stg:flex stg:flex-col stg:items-center stg:gap-2 stg:py-8 stg:text-center">
-      <MessageSquare className="stg:text-sidebar-muted-foreground stg:size-8" />
-      <p className="stg:text-sidebar-muted-foreground stg:text-xs">No recent activity</p>
-    </div>
   );
 }

@@ -136,6 +136,24 @@ describe("ConversationsWorkbench", () => {
     expect(screen.getByText("Choose a conversation")).toBeDefined();
   });
 
+  it("draws the host's list header above the inbox, inside the list's one column", async () => {
+    render(
+      <ConversationsWorkbench
+        org="acme"
+        selected={null}
+        onSelectionChange={vi.fn()}
+        listHeader={<p data-testid="column-head">Conversations</p>}
+      />,
+      { wrapper: wrapper(createMockStigmer()) },
+    );
+
+    await waitFor(() => expect(screen.getByText("Pat")).toBeDefined());
+    const head = screen.getByTestId("column-head");
+    const list = screen.getByLabelText("Conversation list");
+    expect(head.parentElement).toBe(list.parentElement);
+    expect(head.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("offers no chat link in the channel filter: a chat link's guests are not inbox conversations", async () => {
     const client = createMockStigmer({
       list: vi.fn().mockResolvedValue({ entries: [whatsappChannel(), webChannel()], nextPageToken: "" }),

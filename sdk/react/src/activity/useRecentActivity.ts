@@ -28,10 +28,25 @@ export interface UseRecentActivityReturn {
   readonly error: Error | null;
   /** Re-fetch from the server. */
   readonly refetch: () => void;
+  /**
+   * The page size, when the server stopped there: the caller has more
+   * sessions than are listed. `null` when the list is whole. The RPC
+   * carries no page token, so a list that reached the limit can only say
+   * so, not page on.
+   */
+  readonly limit: number | null;
 }
 
 const DEFAULT_PAGE_SIZE = 30;
 const EPOCH = new Date(0);
+
+/** One answer of the RPC, as the hook keeps it. */
+interface RecentActivityPage {
+  readonly entries: readonly RecentActivityEntry[];
+  readonly reachedLimit: boolean;
+}
+
+const EMPTY_PAGE: RecentActivityPage = { entries: [], reachedLimit: false };
 
 /**
  * The id prefix the server mints every session id with (`ses_` + ULID).
@@ -71,17 +86,26 @@ export function useRecentActivity(
     () =>
       stigmer.activity
         .listRecentActivity({ pageSize, org })
-        .then((resp) =>
-          resp.entries
+        .then((resp): RecentActivityPage => ({
+          entries: resp.entries
             .filter(isSessionEntry)
             .map(normalizeRecentActivityEntry),
-        ),
+          // Counted before the session filter: the server stopped at the
+          // page size whatever kinds it listed.
+          reachedLimit: resp.entries.length >= pageSize,
+        })),
     [stigmer, pageSize, org],
-    [] as RecentActivityEntry[],
+    EMPTY_PAGE,
     { cacheKey: `recent-activity:${org}` },
   );
 
-  return { entries: data, isLoading, error, refetch };
+  return {
+    entries: data.entries,
+    isLoading,
+    error,
+    refetch,
+    limit: data.reachedLimit ? pageSize : null,
+  };
 }
 
 /** Whether a wire entry names a session (its id carries `ses_`). */
