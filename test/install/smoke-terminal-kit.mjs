@@ -31,8 +31,8 @@
  * then a closing line after the answer.
  *
  * The harness performs the lines the pages name as the install's
- * (doc-steps.mjs HARNESS_LINES): the CLI is the build under test, the
- * model key the fake's, and the kit (`npm install @stigmer/ink-ui ...` and
+ * (doc-steps.mjs HARNESS_LINES): the CLI is the build under test and the
+ * kit (`npm install @stigmer/ink-ui ...` and
  * `npm install --global @stigmer/ink-ui`) the tarballs this build packs, or
  * in the published mode the version npm serves. `stigmer up` refuses a taken
  * port 7234, so this refuses before anything starts when one is.
@@ -243,7 +243,6 @@ before(async () => {
 
     const performs = {
       cli: async () => log("CLI install: the build under test is installed in the isolated home"),
-      "model-key": async () => log("model key: the fake model's key and address are in the shell"),
       "ink-kit": async (cwd) => run(`npm install ${targets.map(shellQuote).join(" ")}`, cwd),
       // A global install is a folder of its own with the bin on PATH.
       "ink-bin": async () => {

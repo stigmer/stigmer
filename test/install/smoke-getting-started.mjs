@@ -40,8 +40,10 @@
  * in an isolated home by test/install/lib/install-cli.mjs (the boot the CLI
  * smoke shares); the page's SDK install line installs the SDK the same
  * build packs, and the rest of that line (`registryPackagesOf`: the Node
- * transport) from the registry, as the reader's npm would; the model key is
- * the fake model's, handed to the shell `stigmer up` starts from. Everything else, `stigmer up` included, runs as written,
+ * transport) from the registry, as the reader's npm would. The model key is
+ * the fake model's, handed to the shell `stigmer up` starts from, so `stigmer
+ * up` (off a terminal, where it asks for nothing) checks that key instead of
+ * prompting. Everything else, `stigmer up` included, runs as written,
  * through a `stigmer` on PATH that is that install.
  *
  * The model is test/support's fake, scripted per job (each `stigmer run`
@@ -313,7 +315,6 @@ try {
 
   const performs = {
     cli: async () => log("CLI install: the build under test is installed in the isolated home"),
-    "model-key": async () => log("model key: the fake model's key and address are in the shell"),
     sdk: async (line) => {
       await run(`npm install ${[...sdkTargets, ...registryPackagesOf(line)].map(shellQuote).join(" ")}`);
       assertOneCopy(cwd, "@bufbuild/protobuf");

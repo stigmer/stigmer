@@ -66,7 +66,7 @@ describe("/releases route", () => {
     expect(titles.map(words)).toEqual(["Releases"]);
     expect(titles[0].classList.contains("font-display")).toBe(true);
     expect(words(container)).toContain(
-      "On an earlier version? Run npm install -g @stigmer/cli again, or brew upgrade stigmer (Homebrew follows about a day after a release), then stigmer up. The latest is 0.3.1.",
+      "On an earlier version? Run npm install -g @stigmer/cli again, or brew upgrade stigmer/tap/stigmer (Homebrew follows about a day after a release), then stigmer up. The latest is 0.3.1.",
     );
   });
 

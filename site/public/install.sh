@@ -289,9 +289,9 @@ print_next_steps() {
   esac
 
   printf '\n%sGet started:%s\n' "$BOLD" "$RESET"
-  printf '  1. Provide a model API key:   export ANTHROPIC_API_KEY=sk-ant-...\n'
-  printf '     (or OPENAI_API_KEY, GEMINI_API_KEY, or a local model via Ollama)\n'
-  printf '  2. Start the local stack:     stigmer up\n'
+  printf '  Start the local stack:  stigmer up\n'
+  printf '  The first start asks for your Anthropic key, without showing it, and saves it.\n'
+  printf '  OpenAI, Gemini or a local model instead: https://stigmer.ai/docs/guides/integrations/model-provider-keys\n'
   printf '\n'
   printf 'Upgrade any time by re-running this installer.\n'
   printf 'Uninstall with:  rm -rf %s %s/stigmer\n' "$STIGMER_HOME" "$STIGMER_BIN_DIR"

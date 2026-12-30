@@ -143,7 +143,7 @@ test("the path pages parse, run on the machine tab, and hand the harness its lin
     readFileSync(fileURLToPath(new URL(`../../../docs/getting-started/${name}.mdx`, import.meta.url)), "utf8");
   const quickstart = docSteps(page("quickstart"));
   assert.ok(quickstart.some((step) => step.kind === "command" && step.line === "stigmer up"));
-  assert.ok(quickstart.some((step) => step.kind === "harness" && step.performs === "model-key"));
+  assert.ok(quickstart.some((step) => step.kind === "harness" && step.performs === "cli"));
   // The Cloud tab parses too: the first-hour journey runs it.
   const cloud = docSteps(page("quickstart"), { target: "Stigmer Cloud" });
   assert.ok(cloud.some((step) => step.kind === "command" && step.line === "stigmer auth login"));

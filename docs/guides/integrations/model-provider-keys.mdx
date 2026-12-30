@@ -182,7 +182,14 @@ Gemini model `GEMINI_API_KEY`. To give your machine's runner Google, start
 Stigmer again from a shell that holds the key:
 
 ```bash
-export GEMINI_API_KEY=<your key>
+read -rs GEMINI_API_KEY && export GEMINI_API_KEY
+```
+
+This waits for you to paste the key and press Enter. It shows nothing as you
+paste, and the key stays out of your shell's history, where a line that types
+the key out would stay (bash and zsh). Then restart Stigmer from the same shell:
+
+```bash
 stigmer down && stigmer up
 ```
 

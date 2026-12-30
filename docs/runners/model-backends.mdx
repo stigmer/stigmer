@@ -236,9 +236,15 @@ export STIGMER_ANTHROPIC_BACKEND=foundry
 # exactly one of the two.
 export ANTHROPIC_FOUNDRY_RESOURCE=my-foundry-resource
 
-# API-key auth; omit to authenticate with Microsoft Entra ID instead.
-export ANTHROPIC_FOUNDRY_API_KEY=...
+# API-key auth; omit to authenticate with Microsoft Entra ID instead. Paste
+# the key at the prompt, which shows nothing and keeps it out of your shell's
+# history.
+read -rs ANTHROPIC_FOUNDRY_API_KEY && export ANTHROPIC_FOUNDRY_API_KEY
+```
 
+Then start Stigmer from the same shell:
+
+```bash
 stigmer up
 ```
 
@@ -300,13 +306,14 @@ proxy that logs, filters or meters requests), point the `public` backend at it
 with `ANTHROPIC_BASE_URL`. It is the API root the gateway serves, without `/v1`:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
 export ANTHROPIC_BASE_URL=https://llm-gateway.internal
 ```
 
-The key still travels with each request, so the gateway sees what Anthropic
-would. Leave the variable unset to call api.anthropic.com. A value that is not
-an `http://` or `https://` URL stops the runner at startup with a message that
+The runner still sends its Anthropic key with each request, so the gateway sees
+what Anthropic would: on your own machine the key `stigmer up` asked for and
+saved, and on a self-hosted runner the `ANTHROPIC_API_KEY` in its environment.
+Leave the variable unset to call api.anthropic.com. A value that is not an
+`http://` or `https://` URL stops the runner at startup with a message that
 names it. The variable is ignored, with a startup warning, when a backend on
 this page is selected (each has its own endpoint) and when the runner uses the
 Stigmer Cloud proxy.
@@ -319,9 +326,13 @@ with `OPENAI_BASE_URL`. It is the API root the endpoint serves, including its
 `/v1`:
 
 ```bash
-export OPENAI_API_KEY=sk-...
 export OPENAI_BASE_URL=https://llm-gateway.internal/v1
+read -rs OPENAI_API_KEY && export OPENAI_API_KEY
 ```
+
+The last line waits for you to paste your endpoint's key and press Enter. It
+shows nothing as you paste, and the key stays out of your shell's history (bash
+and zsh).
 
 Name each model it serves `openai:<name>`
 ([Run a model your endpoint serves](/docs/guides/integrations/model-provider-keys#run-a-model-your-endpoint-serves)).

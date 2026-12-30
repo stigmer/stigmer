@@ -35,6 +35,11 @@ this, your own machine or Stigmer Cloud, differ only in the second step.
 brew install stigmer/tap/stigmer
 ```
 
+At a terminal, Homebrew asks before it trusts this formula, which comes from
+Stigmer's own tap rather than Homebrew's main collection, and asks again before
+it installs Node.js with it: answer `y` to both. It trusts this one formula, not
+the whole tap.
+
 </Tab>
 <Tab value="Shell script">
 
@@ -72,17 +77,18 @@ are the same in both places.
 <Tabs items={["On your machine", "Stigmer Cloud"]} groupId="stigmer-target" persist>
 <Tab value="On your machine">
 
-Put your key in the shell, then start Stigmer:
+Start Stigmer:
 
 ```bash
-export ANTHROPIC_API_KEY=<your Anthropic API key>
 stigmer up
 ```
 
 `stigmer up` starts the server, the console and the runner (where your Agents
-run) in the background, with nothing to sign in to. It reads the key from your
-shell. To save the key instead of exporting it each time, run `stigmer setup`
-once.
+run) in the background, with nothing to sign in to. The first time, it asks for
+your Anthropic key at a prompt that hides what you type, checks it with
+Anthropic, and saves it for this computer's agents, so the key never sits in
+your shell's history. If `ANTHROPIC_API_KEY` is set in your shell, it uses that
+key instead.
 
 </Tab>
 <Tab value="Stigmer Cloud">

@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DESC, HOMEPAGE, renderFormula } from "./homebrew-formula.mjs";
+import { HOMEBREW_UPGRADE } from "./homebrew-lines.mjs";
 
 const TARBALL = "https://registry.npmjs.org/@stigmer/cli/-/cli-0.1.0.tgz";
 const SHA256 = "7bd8c669245049ba632464b53a3f2f869eef1d79fb4bdb732ab47d0a8d13c252";
@@ -36,12 +37,13 @@ test("the formula is the Language::Node shape, pinned to one tarball", () => {
   assert.equal(formula.match(/^\s*url /gm)?.length, 1, "one url: nothing else is bundled");
 });
 
-test("the caveats offer the one key the local stack runs on, then stigmer up", () => {
+test("the caveats start Stigmer, which asks for the key, and print the upgrade line we print everywhere", () => {
   const formula = renderFormula({ tarballUrl: TARBALL, sha256: SHA256 });
   const caveats = /<<~CAVEATS\n([\s\S]*?)\n\s*CAVEATS\n/.exec(formula)?.[1] ?? "";
-  assert.match(caveats, /^\s*export ANTHROPIC_API_KEY=/m, "exports the Anthropic key");
   assert.match(caveats, /^\s*stigmer up$/m, "starts Stigmer");
-  assert.deepEqual(caveats.match(/\b[A-Z]+_API_KEY\b/g), ["ANTHROPIC_API_KEY"], "no other provider's key");
+  assert.match(caveats, /asks for it at a\s+prompt that hides what you type/, "says the first start asks for the key");
+  assert.doesNotMatch(caveats, /\b[A-Z]+_API_KEY\s*=/, "no key on a command line, where it stays in the shell's history");
+  assert.ok(caveats.split("\n").some((line) => line.trim() === HOMEBREW_UPGRADE), "the upgrade line is scripts/homebrew-lines.mjs's");
   assert.doesNotMatch(caveats, /ollama/i, "no local model server");
 });
 

@@ -25,7 +25,6 @@ export type FinalCTAProps = React.HTMLAttributes<HTMLElement>;
  */
 const QUICKSTART_COMMANDS = [
   "brew install stigmer/tap/stigmer",
-  "export ANTHROPIC_API_KEY=<your Anthropic API key>",
   "stigmer up",
   "stigmer apply -f variance-reporter.yaml",
   'stigmer run variance-reporter --attach ledger.csv --download ./out --until turn -m "Review this quarter\'s ledger."',

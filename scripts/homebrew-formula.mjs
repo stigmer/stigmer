@@ -10,8 +10,10 @@
  * @stigmer/cli tarball from npm, installs it (and its @stigmer/* deps) into
  * libexec, and links the `stigmer` launcher into bin. The server is fetched
  * on first use, so nothing else is bundled. The caveats say what the
- * quickstart says: the Anthropic key `stigmer setup` takes (the only provider
- * the local runner serves), then `stigmer up`. The tarball URL and its sha256
+ * quickstart says: `stigmer up`, which asks for the Anthropic key the first
+ * time at a prompt that hides it (no key on a command line, where it would
+ * stay in the shell's history), and the upgrade line every page prints,
+ * read from scripts/homebrew-lines.mjs. The tarball URL and its sha256
  * are inputs because npm's dist metadata carries only sha1 and sha512; the
  * workflow downloads the tarball and hashes it.
  *
@@ -25,6 +27,8 @@
 
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+
+import { HOMEBREW_UPGRADE } from "./homebrew-lines.mjs";
 
 /** The one sentence fitted to Homebrew: no leading article, no full stop. */
 export const DESC = "Open-source backend for the agents in your product";
@@ -65,14 +69,18 @@ class Stigmer < Formula
 
   def caveats
     <<~CAVEATS
-      Agents run on your Anthropic key. Put it in your shell, then start
-      Stigmer:
+      Start Stigmer:
 
-        export ANTHROPIC_API_KEY=<your Anthropic API key>
         stigmer up
 
-      To save the key instead of exporting it each time, run \`stigmer setup\`
-      once. The Stigmer server is downloaded on first use.
+      Agents run on your Anthropic key. The first start asks for it at a
+      prompt that hides what you type, checks it with Anthropic and saves it
+      for this computer's agents. The Stigmer server is downloaded on first
+      use.
+
+      To upgrade:
+
+        ${HOMEBREW_UPGRADE}
     CAVEATS
   end
 
