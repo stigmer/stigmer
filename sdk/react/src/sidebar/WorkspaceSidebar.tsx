@@ -1,6 +1,6 @@
 "use client";
 
-import { CountBadge } from "../internal/surface/CountBadge.js";
+import { WantsHumanCount } from "../console-frame/WantsHumanCount.js";
 import type { ReactNode } from "react";
 import {
   Plus,
@@ -175,7 +175,7 @@ export function WorkspaceSidebar({
           renderLink={renderLink}
           accessory={
             conversationsBadgeCount !== undefined && conversationsBadgeCount > 0 ? (
-              <WantsHumanBadge count={conversationsBadgeCount} />
+              <WantsHumanCount count={conversationsBadgeCount} tone="sidebar" className="stg:ml-auto" />
             ) : null
           }
         />
@@ -267,26 +267,4 @@ function PrimaryNavRow({
       </>
     ),
   });
-}
-
-/**
- * The Conversations row's count pill: how many conversations want a
- * human right now (`needs_attention` OR awaiting-reply
- * while human-held). The visible number caps at "99+"; the accessible
- * name states the meaning with the real number, because a bare "104"
- * read aloud after "Conversations" says nothing.
- */
-function WantsHumanBadge({ count }: { readonly count: number }) {
-  return (
-    <span className="stg:ml-auto stg:flex stg:shrink-0 stg:items-center">
-      <CountBadge aria-hidden="true" tone="sidebar" className="stg:px-1.5">
-        {count > 99 ? "99+" : count}
-      </CountBadge>
-      <span className="stg:sr-only">
-        {count === 1
-          ? "1 conversation needs a human"
-          : `${count} conversations need a human`}
-      </span>
-    </span>
-  );
 }

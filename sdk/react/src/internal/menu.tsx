@@ -86,6 +86,26 @@ function MenuItem({
   );
 }
 
+/**
+ * A menu row that is a link: the same look as {@link MenuItem}, with the
+ * menu's keyboard and closing, for menus that move between places (the top
+ * bar's areas below its full width).
+ */
+function MenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
+  return (
+    <MenuPrimitive.LinkItem
+      closeOnClick
+      className={cn(
+        "stg:focus:bg-accent stg:focus:text-accent-foreground",
+        "stg:relative stg:flex stg:cursor-default stg:items-center stg:gap-1.5 stg:rounded-md stg:px-1.5 stg:py-1 stg:text-sm stg:no-underline stg:outline-hidden stg:select-none",
+        "stg:[&_svg]:pointer-events-none stg:[&_svg]:shrink-0 stg:[&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
   return <MenuPrimitive.RadioGroup {...props} />;
 }
@@ -155,6 +175,7 @@ export {
   MenuTrigger,
   MenuContent,
   MenuItem,
+  MenuLinkItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,

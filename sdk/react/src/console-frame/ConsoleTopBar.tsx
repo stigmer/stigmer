@@ -1,0 +1,343 @@
+"use client";
+
+// The console's top bar: one 48px row over every signed-in page, holding
+// where you are (the mark, the organization) and where you can go (the six
+// areas), with help, the Beta mark and your account at its right. It
+// replaces the sidebar's column, so the console reads as a place a team
+// manages its agents. The areas come from CONSOLE_AREAS, and the bar lights
+// the one that owns the current address. Below 1024px the web console folds
+// the areas into a sheet and the desktop app keeps three of them beside a
+// "More" menu; each app says which it is, so the bar never guesses where it
+// runs. The bar keeps no state between visits.
+
+import type { ReactNode } from "react";
+import { ChevronDown, LifeBuoy, Menu as MenuGlyph } from "lucide-react";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { cn } from "@stigmer/design-tokens";
+import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
+import { OrgSwitcher } from "../organization/OrgSwitcher.js";
+import { HelpLink } from "../help/HelpLink.js";
+import { useHelpLink, useSingleOrg } from "../server-info.js";
+import { useStigmerPortalContainer } from "../portal-container.js";
+import { iconButtonClasses } from "../button/buttonClasses.js";
+import { BetaMark } from "../internal/beta-mark.js";
+import { StigmerMark } from "../internal/StigmerMark.js";
+import { useMatchesMedia } from "../internal/useMatchesMedia.js";
+import { Menu, MenuContent, MenuLinkItem, MenuTrigger } from "../internal/menu.js";
+import type { RenderSidebarLink } from "../sidebar/types.js";
+import { CONSOLE_AREAS, activeConsoleArea, type ConsoleArea, type ConsoleAreaId } from "./areas.js";
+import { WantsHumanCount, wantsHumanWords } from "./WantsHumanCount.js";
+
+/** The kit's phone width: below its `sm` step (640px). */
+const PHONE = "(max-width: 639.98px)";
+
+/** How many areas the desktop app keeps on the row below 1024px; the rest go under "More". */
+const KEPT_WHEN_NARROW = 3;
+
+/** Props for {@link ConsoleTopBar}. */
+export interface ConsoleTopBarProps {
+  /** The current address; the area that owns it is lit. */
+  readonly pathname: string;
+  /**
+   * Renders each link (the mark and every area) as the host's own link
+   * element: `next/link` in the web console, a `react-router` link in the
+   * desktop app. Apply the given `className` and `aria-current` verbatim.
+   */
+  readonly renderLink: RenderSidebarLink;
+  /** The account control at the right end: `<UserMenu variant="avatar" … />`. */
+  readonly account: ReactNode;
+  /** The desktop app's agents' status, drawn before help; the web console has none. */
+  readonly status?: ReactNode;
+  /**
+   * How many conversations want a person right now
+   * (`useConversationsWantsHumanCount`), shown beside Conversations. Data
+   * as props, as the bar's other inputs are.
+   */
+  readonly wantsHumanCount?: number;
+  /** Called after the organization switches, with the new one. */
+  readonly onOrgChanged?: (org: Organization) => void;
+  /**
+   * What the areas do below 1024px. `menu` (the web console): they fold into
+   * a sheet opened from a button after the organization, which also holds
+   * help on a phone. `more` (the desktop app): the first three stay and the
+   * rest go under a "More" menu.
+   * @default "menu"
+   */
+  readonly narrow?: "menu" | "more";
+  /** Additional CSS class names merged onto the bar. */
+  readonly className?: string;
+}
+
+/**
+ * The console's top bar: the Stigmer mark (to Home), the organization
+ * switcher (left out on a server that holds one organization), the six
+ * areas with the current one lit, then the host's status, help, the Beta
+ * mark and the account.
+ *
+ * @example
+ * ```tsx
+ * import Link from "next/link";
+ * import { usePathname } from "next/navigation";
+ * import { ConsoleTopBar, UserMenu } from "@stigmer/react-sdk/console";
+ *
+ * function TopBar({ waiting }: { waiting: number }) {
+ *   const pathname = usePathname();
+ *   return (
+ *     <ConsoleTopBar
+ *       pathname={pathname}
+ *       wantsHumanCount={waiting}
+ *       renderLink={({ id, href, children, ...rest }) => (
+ *         <Link key={id} href={href} {...rest}>
+ *           {children}
+ *         </Link>
+ *       )}
+ *       account={<UserMenu variant="avatar" user={{ name: "Ada Lovelace", email: "ada@acme.example" }} />}
+ *     />
+ *   );
+ * }
+ * ```
+ */
+export function ConsoleTopBar({
+  pathname,
+  renderLink,
+  account,
+  status,
+  wantsHumanCount = 0,
+  onOrgChanged,
+  narrow = "menu",
+  className,
+}: ConsoleTopBarProps) {
+  // A server that holds one organization never shows it; the switcher waits
+  // for the server's answer rather than flash.
+  const singleOrg = useSingleOrg();
+  const active = activeConsoleArea(pathname);
+  const folds = narrow === "menu";
+
+  return (
+    <header
+      className={cn(
+        "stg:border-border stg:bg-background stg:text-foreground stg:flex stg:h-12 stg:shrink-0 stg:items-center stg:gap-1 stg:border-b stg:pr-3 stg:pl-4",
+        className,
+      )}
+    >
+      {renderLink({
+        id: "stigmer-home",
+        href: CONSOLE_AREAS[0].href,
+        active: false,
+        "aria-current": undefined,
+        className:
+          "stg:inline-flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-md stg:text-foreground stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none",
+        children: (
+          <>
+            <StigmerMark size={24} />
+            <span className="stg:sr-only">Stigmer home</span>
+          </>
+        ),
+      })}
+
+      {singleOrg === false && (
+        <>
+          <span aria-hidden="true" className="stg:text-muted-foreground/50 stg:px-1 stg:text-lg stg:select-none">
+            /
+          </span>
+          <OrgSwitcher variant="bar" onOrgChanged={onOrgChanged} className="stg:max-sm:max-w-[40vw]" />
+        </>
+      )}
+
+      {folds && (
+        <AreaSheet
+          active={active}
+          renderLink={renderLink}
+          wantsHumanCount={wantsHumanCount}
+          className="stg:lg:hidden"
+        />
+      )}
+
+      <nav
+        aria-label="Main navigation"
+        className={cn("stg:ml-3 stg:flex stg:gap-0.5 stg:self-stretch", folds && "stg:max-lg:hidden")}
+      >
+        {CONSOLE_AREAS.map((area, index) =>
+          renderLink({
+            id: area.id,
+            href: area.href,
+            active: area.id === active,
+            "aria-current": area.id === active ? "page" : undefined,
+            className: cn(areaLinkClassName(area.id === active), !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden"),
+            children: <AreaLabel area={area} wantsHumanCount={wantsHumanCount} />,
+          }),
+        )}
+        {!folds && (
+          <MoreAreas
+            areas={CONSOLE_AREAS.slice(KEPT_WHEN_NARROW)}
+            active={active}
+            renderLink={renderLink}
+            wantsHumanCount={wantsHumanCount}
+          />
+        )}
+      </nav>
+
+      <div className="stg:ml-auto stg:flex stg:shrink-0 stg:items-center stg:gap-1">
+        {status}
+        {/* On a phone the web console's help moves into the areas' sheet. */}
+        <HelpLink variant="icon" className={folds ? "stg:max-sm:hidden" : undefined} />
+        <span className="stg:flex stg:max-sm:hidden">
+          <BetaMark surface="page" />
+        </span>
+        <div className="stg:ml-1.5 stg:flex">{account}</div>
+      </div>
+    </header>
+  );
+}
+
+/** One area's link classes on the row: muted, or the foreground with a 2px underline when lit. */
+function areaLinkClassName(active: boolean): string {
+  return cn(
+    "stg:relative stg:inline-flex stg:items-center stg:gap-1.5 stg:rounded-sm stg:px-2.5 stg:text-sm stg:whitespace-nowrap stg:no-underline stg:transition-colors stg:motion-reduce:transition-none",
+    "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none stg:focus-visible:ring-inset",
+    active
+      ? "stg:text-foreground stg:font-medium stg:after:bg-foreground stg:after:absolute stg:after:inset-x-2 stg:after:-bottom-px stg:after:h-0.5 stg:after:rounded-sm"
+      : "stg:text-muted-foreground stg:hover:text-foreground",
+  );
+}
+
+/** An area's name, with the wants-a-person count beside Conversations. */
+function AreaLabel({ area, wantsHumanCount }: { readonly area: ConsoleArea; readonly wantsHumanCount: number }) {
+  return (
+    <>
+      {area.label}
+      {area.id === "conversations" && wantsHumanCount > 0 && <WantsHumanCount count={wantsHumanCount} tone="alert" />}
+    </>
+  );
+}
+
+/** A row of the sheet or the More menu: the area's mark, its name, and its count. */
+function areaMenuRow(
+  area: ConsoleArea,
+  active: ConsoleAreaId | null,
+  renderLink: RenderSidebarLink,
+  wantsHumanCount: number,
+) {
+  const lit = area.id === active;
+  const Icon = area.icon;
+  return (
+    <MenuLinkItem
+      key={area.id}
+      className={cn("stg:gap-2.5 stg:px-2 stg:py-2.5", lit && "stg:bg-muted stg:font-medium")}
+      render={renderLink({
+        id: area.id,
+        href: area.href,
+        active: lit,
+        "aria-current": lit ? "page" : undefined,
+        className: "",
+        children: (
+          <>
+            <Icon className="stg:text-muted-foreground stg:size-4" aria-hidden="true" />
+            <span className="stg:flex-1">{area.label}</span>
+            {area.id === "conversations" && wantsHumanCount > 0 && (
+              <WantsHumanCount count={wantsHumanCount} tone="alert" />
+            )}
+          </>
+        ),
+      })}
+    />
+  );
+}
+
+/**
+ * The web console's areas below 1024px: a button after the organization
+ * that opens a sheet under the bar, over a backdrop, listing every area
+ * (and help, on a phone). Escape and a press outside close it, and the
+ * focus returns to the button; nothing about it is remembered.
+ */
+function AreaSheet({
+  active,
+  renderLink,
+  wantsHumanCount,
+  className,
+}: {
+  readonly active: ConsoleAreaId | null;
+  readonly renderLink: RenderSidebarLink;
+  readonly wantsHumanCount: number;
+  readonly className: string;
+}) {
+  const portalContainer = useStigmerPortalContainer();
+  const help = useHelpLink();
+  // On a phone the bar has no room for help, so the sheet holds it.
+  const phone = useMatchesMedia(PHONE);
+  const waiting = wantsHumanCount > 0;
+
+  return (
+    <MenuPrimitive.Root>
+      <MenuPrimitive.Trigger
+        aria-label={waiting ? `Areas, ${wantsHumanWords(wantsHumanCount)}` : "Areas"}
+        className={cn(iconButtonClasses("ghost", "sm"), "stg:relative stg:ml-1", className)}
+      >
+        <MenuGlyph className="stg:size-4" aria-hidden="true" />
+        {waiting && (
+          <span
+            aria-hidden="true"
+            className="stg:bg-destructive stg:ring-background stg:absolute stg:top-1 stg:right-1 stg:size-[7px] stg:rounded-full stg:ring-2"
+          />
+        )}
+      </MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal container={portalContainer}>
+        <MenuPrimitive.Backdrop className="stg:fixed stg:inset-0 stg:top-12 stg:z-40 stg:bg-black/20" />
+        <MenuPrimitive.Positioner
+          className="stg:isolate stg:z-50 stg:outline-none"
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          collisionPadding={0}
+        >
+          <MenuPrimitive.Popup className="stg:bg-popover stg:text-popover-foreground stg:border-border stg:w-screen stg:border-b stg:px-3 stg:pt-2 stg:pb-3 stg:shadow-md stg:outline-none">
+            {CONSOLE_AREAS.map((area) => areaMenuRow(area, active, renderLink, wantsHumanCount))}
+            {phone && help !== undefined && (
+              <>
+                <MenuPrimitive.Separator className="stg:bg-border stg:-mx-1 stg:my-1 stg:h-px" />
+                <MenuLinkItem
+                  href={help.url}
+                  {...(help.url.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                  className="stg:gap-2.5 stg:px-2 stg:py-2.5"
+                >
+                  <LifeBuoy className="stg:text-muted-foreground stg:size-4" aria-hidden="true" />
+                  {help.label}
+                </MenuLinkItem>
+              </>
+            )}
+          </MenuPrimitive.Popup>
+        </MenuPrimitive.Positioner>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
+  );
+}
+
+/**
+ * The desktop app's areas past the first three, below 1024px: a "More" menu
+ * at the row's end, lit (with its underline) when the current area is one
+ * of them.
+ */
+function MoreAreas({
+  areas,
+  active,
+  renderLink,
+  wantsHumanCount,
+}: {
+  readonly areas: readonly ConsoleArea[];
+  readonly active: ConsoleAreaId | null;
+  readonly renderLink: RenderSidebarLink;
+  readonly wantsHumanCount: number;
+}) {
+  const holdsActive = areas.some((area) => area.id === active);
+  return (
+    <Menu>
+      <MenuTrigger className={cn(areaLinkClassName(holdsActive), "stg:cursor-pointer stg:lg:hidden")}>
+        More
+        <ChevronDown className="stg:size-3.5" aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent align="start" className="stg:w-56">
+        {areas.map((area) => areaMenuRow(area, active, renderLink, wantsHumanCount))}
+      </MenuContent>
+    </Menu>
+  );
+}

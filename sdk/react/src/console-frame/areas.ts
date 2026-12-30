@@ -1,6 +1,3 @@
-import { Cpu, House, Library, MessagesSquare, Settings, Store, type LucideIcon } from "lucide-react";
-import { LIBRARY_HREFS } from "../library-pages/navigation.js";
-
 // ---------------------------------------------------------------------------
 // The console's areas: the six places along its top row, the addresses each
 // one owns, and the tabs an area carries under the row. One model read by
@@ -8,6 +5,9 @@ import { LIBRARY_HREFS } from "../library-pages/navigation.js";
 // web console and the desktop app light the same area for the same address
 // and no host keeps its own chain of path checks.
 // ---------------------------------------------------------------------------
+
+import { Cpu, House, Library, MessagesSquare, Settings, Store, type LucideIcon } from "lucide-react";
+import { LIBRARY_HREFS } from "../library-pages/navigation.js";
 
 /** One of the console's six areas. */
 export type ConsoleAreaId = "home" | "conversations" | "library" | "models" | "marketplace" | "settings";
