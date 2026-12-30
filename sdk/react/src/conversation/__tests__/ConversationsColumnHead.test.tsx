@@ -7,12 +7,14 @@
  * only once a list is chosen. The rule: a named list is followed; with none
  * named it waits for the count's first answer, opens From channels when a
  * conversation wants a person and Yours otherwise, and never flips when the
- * count changes later.
+ * count changes later. The console's addresses name their lists the same
+ * way in every host.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, renderHook } from "@testing-library/react";
 import {
   ConversationsColumnHead,
+  conversationsListForAddress,
   useConversationsListChoice,
   type ConversationsList,
   type ConversationsListChoiceCount,
@@ -132,5 +134,23 @@ describe("useConversationsListChoice", () => {
     expect(result.current).toBe("yours");
     rerender({ n: null, c: { count: 0, isLoading: false } });
     expect(result.current).toBe("channels");
+  });
+});
+
+describe("conversationsListForAddress", () => {
+  it("names Yours for a new session and a session, whatever the query says", () => {
+    expect(conversationsListForAddress("/", "")).toBe("yours");
+    expect(conversationsListForAddress("/sessions/ses_1", "?list=channels")).toBe("yours");
+  });
+
+  it("names From channels for a channel conversation", () => {
+    expect(conversationsListForAddress("/conversations/chn_1/k", "")).toBe("channels");
+  });
+
+  it("follows ?list= on a plain address, and names nothing without one or with a stray value", () => {
+    expect(conversationsListForAddress("/conversations", "?list=yours")).toBe("yours");
+    expect(conversationsListForAddress("/conversations/", "list=channels")).toBe("channels");
+    expect(conversationsListForAddress("/conversations", "")).toBeNull();
+    expect(conversationsListForAddress("/conversations", "?list=all")).toBeNull();
   });
 });

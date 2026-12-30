@@ -136,6 +136,23 @@ export function ConversationsColumnHead({
   );
 }
 
+/**
+ * The list a console address names, or `null` when it names none: a new
+ * session (`/`) and a session (`/sessions/<id>`) name Yours, a channel
+ * conversation (`/conversations/<channel>/<key>`) names From channels, and
+ * a plain `/conversations` names what its `?list=` says. The console's
+ * addresses, read the same way by every host of the area.
+ *
+ * @param pathname The address's path, e.g. `/conversations`.
+ * @param search The address's query, with or without its `?`, e.g. `?list=yours`.
+ */
+export function conversationsListForAddress(pathname: string, search: string): ConversationsList | null {
+  if (pathname === "/" || pathname.startsWith("/sessions/")) return "yours";
+  if (pathname.startsWith("/conversations/") && pathname.length > "/conversations/".length) return "channels";
+  const list = new URLSearchParams(search).get("list");
+  return list === "yours" || list === "channels" ? list : null;
+}
+
 /** What {@link useConversationsListChoice} needs to know about the wants-a-person count. */
 export interface ConversationsListChoiceCount {
   /** How many conversations want a person (`useConversationsWantsHumanCount`'s `count`). */

@@ -135,6 +135,7 @@ export { SessionList } from "./activity/SessionList.js";
 export type { SessionListProps, SessionListActivity } from "./activity/SessionList.js";
 export {
   ConversationsColumnHead,
+  conversationsListForAddress,
   useConversationsListChoice,
 } from "./conversation/ConversationsColumnHead.js";
 export type {

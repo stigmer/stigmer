@@ -13,6 +13,7 @@ import { EmptyState, LinkButton, type RenderLink } from "@stigmer/react-sdk";
 import {
   ConversationsColumnHead,
   SessionList,
+  conversationsListForAddress,
   useConversationsListChoice,
   type ConversationsList,
   type SidebarLinkRenderProps,
@@ -23,7 +24,6 @@ import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { SessionLauncher } from "@/domain/session/SessionLauncher";
 import { SessionPageInner } from "@/domain/session/SessionPage";
 import { ChannelConversations } from "./ChannelConversations";
-import { namedConversationsList } from "./conversations-area-path";
 
 /** Allow modifier-clicks (Cmd/Ctrl, middle-click) to open in a new tab. */
 function isPlainClick(e: MouseEvent): boolean {
@@ -49,7 +49,7 @@ export function ConversationsArea() {
   const { sessions, wantsHuman } = useWorkspaceActivity();
 
   const list = useConversationsListChoice(
-    namedConversationsList(currentPath, currentSearch, isSessionZone),
+    conversationsListForAddress(currentPath, currentSearch),
     wantsHuman,
   );
 

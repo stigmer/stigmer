@@ -27,8 +27,10 @@ import { DesktopBringOthersIn, DesktopInvitationsSection } from "./journey/web-c
 import { AppShell } from "./shell/AppShell";
 import { requestDesktopNotificationPermission } from "./hooks/useDesktopAttentionNotifications";
 import { SessionLauncher } from "./pages/SessionLauncher";
+import { ConversationsArea } from "./pages/conversations/ConversationsArea";
 
 const SessionPage = lazy(() => import("./pages/SessionPage"));
+const ChannelConversationsRoute = lazy(() => import("./pages/conversations/ChannelConversations"));
 
 const LibraryLayout = lazy(() => import("./pages/library/LibraryLayout"));
 const LibraryLanding = lazy(() => import("./pages/library/LibraryLanding"));
@@ -51,7 +53,6 @@ const PluginUploadPage = lazy(() => import("./pages/library/PluginUploadPage"));
 const MarketplacePage = lazy(() => import("./pages/marketplace/MarketplacePage"));
 const ModelsPage = lazy(() => import("./pages/models/ModelsPage"));
 const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
-const ConversationsPage = lazy(() => import("./pages/conversations/ConversationsPage"));
 const RunPage = lazy(() => import("./pages/runs/RunPage"));
 const SettingsLayout = lazy(() => import("./pages/settings/SettingsLayout"));
 const SettingsLanding = lazy(() => import("./pages/settings/SettingsLanding"));
@@ -87,30 +88,45 @@ function LazyPage({ children }: { children: React.ReactNode }) {
 /** Every route the app's shell frames. */
 const shellRoutes: RouteObject[] = [
   {
-    index: true,
-    element: <SessionLauncher />,
-  },
-  {
-    path: "sessions/:id",
-    element: (
-      <LazyPage>
-        <SessionPage />
-      </LazyPage>
-    ),
+    // Conversations draws around a new session, a session and every
+    // conversation address: one area, never remounted between them.
+    element: <ConversationsArea />,
+    children: [
+      {
+        index: true,
+        element: <SessionLauncher />,
+      },
+      {
+        path: "sessions/:id",
+        element: (
+          <LazyPage>
+            <SessionPage />
+          </LazyPage>
+        ),
+      },
+      {
+        path: "conversations",
+        element: (
+          <LazyPage>
+            <ChannelConversationsRoute />
+          </LazyPage>
+        ),
+      },
+      {
+        path: "conversations/:channelId/:key",
+        element: (
+          <LazyPage>
+            <ChannelConversationsRoute />
+          </LazyPage>
+        ),
+      },
+    ],
   },
   {
     path: "dashboard",
     element: (
       <LazyPage>
         <DashboardPage />
-      </LazyPage>
-    ),
-  },
-  {
-    path: "conversations",
-    element: (
-      <LazyPage>
-        <ConversationsPage />
       </LazyPage>
     ),
   },
@@ -127,14 +143,6 @@ const shellRoutes: RouteObject[] = [
     element: (
       <LazyPage>
         <ModelsPage />
-      </LazyPage>
-    ),
-  },
-  {
-    path: "conversations/:channelId/:key",
-    element: (
-      <LazyPage>
-        <ConversationsPage />
       </LazyPage>
     ),
   },

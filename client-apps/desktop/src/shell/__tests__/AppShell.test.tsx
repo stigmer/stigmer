@@ -4,8 +4,9 @@
 // The shell runs the keyboard shortcuts, the billing return, the attention
 // notifications and the listener that opens a clicked one, and renders the
 // session sidebar outside
-// settings. The sidebars, the organization gate and the hooks are stubbed;
-// each is pinned in its own suite.
+// settings, inside the shell's one read of your sessions. The sidebars, the
+// organization gate, that read and the hooks are stubbed; each is pinned in
+// its own suite.
 // ---------------------------------------------------------------------------
 
 import type { ReactNode } from "react";
@@ -23,6 +24,9 @@ vi.mock("../../hooks/useDesktopAttentionNotifications", () => ({
 vi.mock("../../org/OrgGate", () => ({ OrgGate: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("../Sidebar", () => ({ Sidebar: () => <nav>session sidebar</nav> }));
 vi.mock("../ManagementSidebar", () => ({ ManagementSidebar: () => <nav>management sidebar</nav> }));
+vi.mock("../workspace-activity", () => ({
+  WorkspaceActivityProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
 
 import { AppShell } from "../AppShell";
 
