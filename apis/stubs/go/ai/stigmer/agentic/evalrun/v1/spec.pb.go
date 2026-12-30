@@ -88,8 +88,8 @@ type EvalRunSpec struct {
 	// The agent version to evaluate, a version hash or a tag. Empty
 	// evaluates the current version. Only with agent_id.
 	AgentVersion string `protobuf:"bytes,3,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	// The version (archive digest) of the plugin evaluated. Empty evaluates
-	// its current version. Only with plugin_id.
+	// The version of the plugin evaluated, an archive digest or a tag. Empty
+	// or "latest" evaluates its current version. Only with plugin_id.
 	PluginDigest string `protobuf:"bytes,4,opt,name=plugin_digest,json=pluginDigest,proto3" json:"plugin_digest,omitempty"`
 	// ID of a plugin each case runs with and, unless ablation is none,
 	// without, on the agent: whether the agent does better with it. The
@@ -570,12 +570,12 @@ var File_ai_stigmer_agentic_evalrun_v1_spec_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDesc = "" +
 	"\n" +
-	"(ai/stigmer/agentic/evalrun/v1/spec.proto\x12\x1dai.stigmer.agentic.evalrun.v1\x1a(ai/stigmer/agentic/session/v1/enum.proto\x1a2ai/stigmer/commons/apiresource/field_options.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a\x1bbuf/validate/validate.proto\"\xf1\x0f\n" +
+	"(ai/stigmer/agentic/evalrun/v1/spec.proto\x12\x1dai.stigmer.agentic.evalrun.v1\x1a(ai/stigmer/agentic/session/v1/enum.proto\x1a2ai/stigmer/commons/apiresource/field_options.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a\x1bbuf/validate/validate.proto\"\xe1\x0f\n" +
 	"\vEvalRunSpec\x12%\n" +
 	"\bagent_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01H\x00R\aagentId\x12'\n" +
 	"\tplugin_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01H\x00R\bpluginId\x12-\n" +
-	"\ragent_version\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\fagentVersion\x12=\n" +
-	"\rplugin_digest\x18\x04 \x01(\tB\x18\xbaH\x15r\x132\x11^$|^[a-f0-9]{64}$R\fpluginDigest\x126\n" +
+	"\ragent_version\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\fagentVersion\x12-\n" +
+	"\rplugin_digest\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\fpluginDigest\x126\n" +
 	"\x12compared_plugin_id\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x10comparedPluginId\x12P\n" +
 	"\x05cases\x18\x06 \x03(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunCaseSourceB\b\xbaH\x05\x92\x01\x02\x10@R\x05cases\x12P\n" +
 	"\atargets\x18\a \x03(\v2,.ai.stigmer.agentic.evalrun.v1.EvalRunTargetB\b\xbaH\x05\x92\x01\x02\x10\x06R\atargets\x12\x1d\n" +

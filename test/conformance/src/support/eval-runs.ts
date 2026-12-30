@@ -84,8 +84,8 @@ export function evalRunOrgMismatchMessage(subject: "agent" | "plugin", org: stri
   return `metadata.org must be the ${subject}'s organization (${org})`;
 }
 
-export function evalRunNotCurrentVersionMessage(current: string): string {
-  return `an eval run evaluates the plugin's current version (${current}); evaluating an earlier version is not supported yet`;
+export function evalRunPluginVersionNotFoundMessage(version: string): string {
+  return `plugin version not found: ${version}`;
 }
 
 export function evalRunNoCasesMessage(dir: string): string {
@@ -249,6 +249,8 @@ export interface SkillPluginOptions {
   /** The plugin's one skill; its name is the directory a try's `Skill` read names. */
   readonly skill: string;
   readonly cases: readonly EvalCaseFixture[];
+  /** The manifest version, which tags the version a push makes; "1.0.0" otherwise. */
+  readonly version?: string;
   /** `hooks/hooks.json`'s event map; a plugin with hooks is mounted into each try's session. */
   readonly hooks?: Readonly<Record<string, unknown>>;
   /** Other files in the plugin, a suite's `evals/mocks/` and shared fixtures included. */
@@ -268,7 +270,7 @@ export function skillPluginWithEvals(
   return withEvalCases(
     claudePlugin({
       name,
-      version: "1.0.0",
+      version: options.version ?? "1.0.0",
       description: "Writes release notes",
       skills: [
         {

@@ -95,8 +95,8 @@ public interface EvalRunSpecOrBuilder extends
 
   /**
    * <pre>
-   * The version (archive digest) of the plugin evaluated. Empty evaluates
-   * its current version. Only with plugin_id.
+   * The version of the plugin evaluated, an archive digest or a tag. Empty
+   * or "latest" evaluates its current version. Only with plugin_id.
    * </pre>
    *
    * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -105,8 +105,8 @@ public interface EvalRunSpecOrBuilder extends
   java.lang.String getPluginDigest();
   /**
    * <pre>
-   * The version (archive digest) of the plugin evaluated. Empty evaluates
-   * its current version. Only with plugin_id.
+   * The version of the plugin evaluated, an archive digest or a tag. Empty
+   * or "latest" evaluates its current version. Only with plugin_id.
    * </pre>
    *
    * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>

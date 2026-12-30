@@ -60,76 +60,76 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
       "igmer/agentic/session/v1/enum.proto\0322ai/" +
       "stigmer/commons/apiresource/field_option" +
       "s.proto\032\'ai/stigmer/commons/apiresource/" +
-      "io.proto\032\033buf/validate/validate.proto\"\361\017" +
+      "io.proto\032\033buf/validate/validate.proto\"\341\017" +
       "\n\013EvalRunSpec\022%\n\010agent_id\030\001 \001(\tB\010\272H\005r\003\030\200" +
       "\001H\000R\007agentId\022\'\n\tplugin_id\030\002 \001(\tB\010\272H\005r\003\030\200" +
       "\001H\000R\010pluginId\022-\n\ragent_version\030\003 \001(\tB\010\272H" +
-      "\005r\003\030\200\001R\014agentVersion\022=\n\rplugin_digest\030\004 " +
-      "\001(\tB\030\272H\025r\0232\021^$|^[a-f0-9]{64}$R\014pluginDig" +
-      "est\0226\n\022compared_plugin_id\030\005 \001(\tB\010\272H\005r\003\030\200" +
-      "\001R\020comparedPluginId\022P\n\005cases\030\006 \003(\01320.ai." +
-      "stigmer.agentic.evalrun.v1.EvalRunCaseSo" +
-      "urceB\010\272H\005\222\001\002\020@R\005cases\022P\n\007targets\030\007 \003(\0132," +
-      ".ai.stigmer.agentic.evalrun.v1.EvalRunTa" +
-      "rgetB\010\272H\005\222\001\002\020\006R\007targets\022\035\n\004runs\030\010 \001(\005B\t\272" +
-      "H\006\032\004\0302(\000R\004runs\022T\n\010ablation\030\t \001(\0162..ai.st" +
-      "igmer.agentic.evalrun.v1.EvalRunAblation" +
-      "B\010\272H\005\202\001\002\020\001R\010ablation\022:\n\tthreshold\030\n \001(\001B" +
-      "\027\272H\024\022\022\031\000\000\000\000\000\000\360?)\000\000\000\000\000\000\000\000H\001R\tthreshold\210\001\001" +
-      "\022%\n\tcase_glob\030\013 \001(\tB\010\272H\005r\003\030\200\002R\010caseGlob\022" +
-      "-\n\tcase_tags\030\014 \003(\tB\020\272H\r\222\001\n\020 \"\006r\004\020\001\030@R\010ca" +
-      "seTags\022)\n\013judge_model\030\r \001(\tB\010\272H\005r\003\030\200\001R\nj" +
-      "udgeModel\022;\n\014max_cost_usd\030\016 \001(\001B\031\272H\026\022\024\031\000" +
-      "\000\000\000\000@\217@!\000\000\000\000\000\000\000\000@\001R\nmaxCostUsd\022+\n\013concur" +
-      "rency\030\017 \001(\005B\t\272H\006\032\004\030\010(\000R\013concurrency\022\342\001\n\013" +
-      "allow_tools\030\020 \003(\tB\300\001\272H\274\001\222\001\270\001\020@\"\263\001r\260\001\030\200\0022" +
-      "\252\001^(mcp__\\*|mcp__plugin_[A-Za-z0-9.-]+_[" +
-      "A-Za-z0-9_.-]+?(__(\\*|[A-Za-z0-9_.-]+))?" +
-      "|mcp__[a-z][a-z0-9-]*[a-z0-9](__(\\*|[A-Z" +
-      "a-z0-9_.-]+))?|[A-Z][A-Za-z0-9_]*(\\([^()" +
-      "\\r\\n]+\\))?)$R\nallowTools\022(\n\020real_mcp_ser" +
-      "vers\030\021 \001(\010R\016realMcpServers\022Z\n\006vaults\030\022 \003" +
-      "(\01324.ai.stigmer.commons.apiresource.ApiR" +
-      "esourceReferenceB\014\272H\005\222\001\002\020\024\340\205,;R\006vaults\022#" +
-      "\n\rskip_scaffold\030\023 \001(\010R\014skipScaffold\022,\n\022a" +
-      "llow_real_servers\030\024 \001(\010R\020allowRealServer" +
-      "s:\315\005\272H\311\005\032\217\001\n\"eval_run.agent_version_need" +
-      "s_agent\0228agent_version names a version o" +
-      "f the agent: set agent_id\032/this.agent_ve" +
-      "rsion == \'\' || this.agent_id != \'\'\032\235\001\n#e" +
-      "val_run.plugin_digest_needs_plugin\022Dplug" +
-      "in_digest names a version of the plugin " +
-      "evaluated: set plugin_id\0320this.plugin_di" +
-      "gest == \'\' || this.plugin_id != \'\'\032\347\001\n$e" +
-      "val_run.compared_plugin_needs_agent\022\210\001co" +
-      "mpared_plugin_id compares a plugin on an" +
-      " agent: set agent_id, or name the plugin" +
-      " as plugin_id to evaluate it on the buil" +
-      "t-in assistant\0324this.compared_plugin_id " +
-      "== \'\' || this.agent_id != \'\'\032\252\001\n\031eval_ru" +
-      "n.cases_need_agent\022_cases chooses whose " +
-      "cases run on an agent: an eval run of a " +
-      "plugin runs that plugin\'s own cases\032,siz" +
-      "e(this.cases) == 0 || this.agent_id != \'" +
-      "\'B\020\n\007subject\022\005\272H\002\010\001B\014\n\n_threshold\"\336\001\n\021Ev" +
-      "alRunCaseSource\022T\n\006plugin\030\001 \001(\01324.ai.sti" +
-      "gmer.commons.apiresource.ApiResourceRefe" +
-      "renceB\004\340\205,:H\000R\006plugin\022V\n\013agent_evals\030\003 \001" +
-      "(\01323.ai.stigmer.agentic.evalrun.v1.Agent" +
-      "EvalsCaseSourceH\000R\nagentEvalsB\017\n\006source\022" +
-      "\005\272H\002\010\001J\004\010\002\020\003R\004eval\":\n\024AgentEvalsCaseSour" +
-      "ce\022\"\n\007version\030\001 \001(\tB\010\272H\005r\003\030\200\001R\007version\"\204" +
-      "\001\n\rEvalRunTarget\022J\n\007harness\030\001 \001(\0162&.ai.s" +
-      "tigmer.agentic.session.v1.HarnessB\010\272H\005\202\001" +
-      "\002\020\001R\007harness\022\'\n\nmodel_name\030\002 \001(\tB\010\272H\005r\003\030" +
-      "\200\001R\tmodelName*t\n\017EvalRunAblation\022!\n\035eval" +
-      "_run_ablation_unspecified\020\000\022\"\n\036eval_run_" +
-      "ablation_with_without\020\001\022\032\n\026eval_run_abla" +
-      "tion_none\020\002B\244\001B\tSpecProtoP\001\242\002\004ASAE\252\002\035Ai." +
-      "Stigmer.Agentic.Evalrun.V1\312\002\035Ai\\Stigmer\\" +
-      "Agentic\\Evalrun\\V1\342\002)Ai\\Stigmer\\Agentic\\" +
-      "Evalrun\\V1\\GPBMetadata\352\002!Ai::Stigmer::Ag" +
-      "entic::Evalrun::V1b\006proto3"
+      "\005r\003\030\200\001R\014agentVersion\022-\n\rplugin_digest\030\004 " +
+      "\001(\tB\010\272H\005r\003\030\200\001R\014pluginDigest\0226\n\022compared_" +
+      "plugin_id\030\005 \001(\tB\010\272H\005r\003\030\200\001R\020comparedPlugi" +
+      "nId\022P\n\005cases\030\006 \003(\01320.ai.stigmer.agentic." +
+      "evalrun.v1.EvalRunCaseSourceB\010\272H\005\222\001\002\020@R\005" +
+      "cases\022P\n\007targets\030\007 \003(\0132,.ai.stigmer.agen" +
+      "tic.evalrun.v1.EvalRunTargetB\010\272H\005\222\001\002\020\006R\007" +
+      "targets\022\035\n\004runs\030\010 \001(\005B\t\272H\006\032\004\0302(\000R\004runs\022T" +
+      "\n\010ablation\030\t \001(\0162..ai.stigmer.agentic.ev" +
+      "alrun.v1.EvalRunAblationB\010\272H\005\202\001\002\020\001R\010abla" +
+      "tion\022:\n\tthreshold\030\n \001(\001B\027\272H\024\022\022\031\000\000\000\000\000\000\360?)" +
+      "\000\000\000\000\000\000\000\000H\001R\tthreshold\210\001\001\022%\n\tcase_glob\030\013 " +
+      "\001(\tB\010\272H\005r\003\030\200\002R\010caseGlob\022-\n\tcase_tags\030\014 \003" +
+      "(\tB\020\272H\r\222\001\n\020 \"\006r\004\020\001\030@R\010caseTags\022)\n\013judge_" +
+      "model\030\r \001(\tB\010\272H\005r\003\030\200\001R\njudgeModel\022;\n\014max" +
+      "_cost_usd\030\016 \001(\001B\031\272H\026\022\024\031\000\000\000\000\000@\217@!\000\000\000\000\000\000\000\000" +
+      "@\001R\nmaxCostUsd\022+\n\013concurrency\030\017 \001(\005B\t\272H\006" +
+      "\032\004\030\010(\000R\013concurrency\022\342\001\n\013allow_tools\030\020 \003(" +
+      "\tB\300\001\272H\274\001\222\001\270\001\020@\"\263\001r\260\001\030\200\0022\252\001^(mcp__\\*|mcp_" +
+      "_plugin_[A-Za-z0-9.-]+_[A-Za-z0-9_.-]+?(" +
+      "__(\\*|[A-Za-z0-9_.-]+))?|mcp__[a-z][a-z0" +
+      "-9-]*[a-z0-9](__(\\*|[A-Za-z0-9_.-]+))?|[" +
+      "A-Z][A-Za-z0-9_]*(\\([^()\\r\\n]+\\))?)$R\nal" +
+      "lowTools\022(\n\020real_mcp_servers\030\021 \001(\010R\016real" +
+      "McpServers\022Z\n\006vaults\030\022 \003(\01324.ai.stigmer." +
+      "commons.apiresource.ApiResourceReference" +
+      "B\014\272H\005\222\001\002\020\024\340\205,;R\006vaults\022#\n\rskip_scaffold\030" +
+      "\023 \001(\010R\014skipScaffold\022,\n\022allow_real_server" +
+      "s\030\024 \001(\010R\020allowRealServers:\315\005\272H\311\005\032\217\001\n\"eva" +
+      "l_run.agent_version_needs_agent\0228agent_v" +
+      "ersion names a version of the agent: set" +
+      " agent_id\032/this.agent_version == \'\' || t" +
+      "his.agent_id != \'\'\032\235\001\n#eval_run.plugin_d" +
+      "igest_needs_plugin\022Dplugin_digest names " +
+      "a version of the plugin evaluated: set p" +
+      "lugin_id\0320this.plugin_digest == \'\' || th" +
+      "is.plugin_id != \'\'\032\347\001\n$eval_run.compared" +
+      "_plugin_needs_agent\022\210\001compared_plugin_id" +
+      " compares a plugin on an agent: set agen" +
+      "t_id, or name the plugin as plugin_id to" +
+      " evaluate it on the built-in assistant\0324" +
+      "this.compared_plugin_id == \'\' || this.ag" +
+      "ent_id != \'\'\032\252\001\n\031eval_run.cases_need_age" +
+      "nt\022_cases chooses whose cases run on an " +
+      "agent: an eval run of a plugin runs that" +
+      " plugin\'s own cases\032,size(this.cases) ==" +
+      " 0 || this.agent_id != \'\'B\020\n\007subject\022\005\272H" +
+      "\002\010\001B\014\n\n_threshold\"\336\001\n\021EvalRunCaseSource\022" +
+      "T\n\006plugin\030\001 \001(\01324.ai.stigmer.commons.api" +
+      "resource.ApiResourceReferenceB\004\340\205,:H\000R\006p" +
+      "lugin\022V\n\013agent_evals\030\003 \001(\01323.ai.stigmer." +
+      "agentic.evalrun.v1.AgentEvalsCaseSourceH" +
+      "\000R\nagentEvalsB\017\n\006source\022\005\272H\002\010\001J\004\010\002\020\003R\004ev" +
+      "al\":\n\024AgentEvalsCaseSource\022\"\n\007version\030\001 " +
+      "\001(\tB\010\272H\005r\003\030\200\001R\007version\"\204\001\n\rEvalRunTarget" +
+      "\022J\n\007harness\030\001 \001(\0162&.ai.stigmer.agentic.s" +
+      "ession.v1.HarnessB\010\272H\005\202\001\002\020\001R\007harness\022\'\n\n" +
+      "model_name\030\002 \001(\tB\010\272H\005r\003\030\200\001R\tmodelName*t\n" +
+      "\017EvalRunAblation\022!\n\035eval_run_ablation_un" +
+      "specified\020\000\022\"\n\036eval_run_ablation_with_wi" +
+      "thout\020\001\022\032\n\026eval_run_ablation_none\020\002B\244\001B\t" +
+      "SpecProtoP\001\242\002\004ASAE\252\002\035Ai.Stigmer.Agentic." +
+      "Evalrun.V1\312\002\035Ai\\Stigmer\\Agentic\\Evalrun\\" +
+      "V1\342\002)Ai\\Stigmer\\Agentic\\Evalrun\\V1\\GPBMe" +
+      "tadata\352\002!Ai::Stigmer::Agentic::Evalrun::" +
+      "V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

@@ -231,15 +231,23 @@ with-arm as indicators, as Claude Code does, so they do not inflate `Δ`.
 
 An eval run on a plugin runs the plugin's own cases on the built-in Assistant,
 at its installed version: the version it was installed or last updated at. Each
-case runs with the plugin and without it, on each model you name. Evaluating an
-earlier version is not supported yet; a digest after the name, the 64-character
-one `stigmer get plugin <name> --json` shows as `status.digest`, makes sure the
-eval runs that version, and is refused when the plugin is installed at another.
+case runs with the plugin and without it, on each model you name. To run an
+earlier version, put its digest after the name: the 64-character one
+`stigmer get plugin <name> --json` shows as `status.digest`. The command shows
+the installed version's digest, so note it before you update the plugin. The
+eval runs that version's own cases, so you can compare two versions by running
+one eval run on each. A version the plugin never had is refused.
 
 ```bash
 stigmer eval run --plugin thermos
 stigmer eval run --plugin thermos@<digest>
 ```
+
+Through the API and the SDKs, `plugin_digest` takes the version's tag too, such
+as `1.2.0`, and `latest` or nothing for the installed version.
+
+The eval run records the version's digest when it starts, and every try runs
+that version. Updating the plugin during the eval run changes nothing for it.
 
 A model is named with its harness, as `<harness>/<model>`:
 `stigmer/claude-sonnet-4-6` runs on Stigmer's own harness,
@@ -586,10 +594,7 @@ reading the cases and not loaded, and the rest still runs.
 - **A platform failure is not graded, never 0.** A try that Stigmer could not
   run or grade, such as one refused because the Organization has no key for its
   model, one that waited too long for capacity ("platform busy"), or a judge
-  that failed, is left out of every mean and named on the try. So is a try that
-  would start after a plugin was updated during the eval run: it is not graded,
-  with the reason "the plugin was updated during the eval", and the case carries
-  a note, because the try would have measured another version. Claude Code
+  that failed, is left out of every mean and named on the try. Claude Code
   scores such runs 0. A failure of the Agent itself, such as a timeout or the
   turn cap, is graded on what the run produced, as Claude Code does.
 - **A denied `Skill` hides Skills; an allow-list without `Skill` keeps them.** A

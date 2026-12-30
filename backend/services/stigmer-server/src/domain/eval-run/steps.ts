@@ -21,8 +21,10 @@
  *     the agent's order, the compared one last when unattached, whether its
  *     cases run or not: every try lists every one of them, pinned, so the
  *     agent runs as it would in a conversation, at fixed versions (arm.ts);
- *   - on a plugin, its current version only (the with arm runs the plugin
- *     as installed now), stamped as the status's one plugin, compared;
+ *   - on a plugin, the version (a digest or a tag; empty and "latest" are
+ *     the current version) is resolved through the plugin's version ladder
+ *     and stamped as its digest, the status's one plugin, compared: its
+ *     cases are read at that version and every try runs it;
  *   - whose cases run: the case sources the spec names (each a plugin a
  *     try loads, or the agent's own evals, which the caller must be able to
  *     view, read at the version the source names or their current one and
@@ -133,7 +135,6 @@ import {
   EVAL_RUN_NO_AGENT_EVALS_MESSAGE,
   evalRunAgentEvalsVersionMessage,
   evalRunNoCasesMessage,
-  evalRunNotCurrentVersionMessage,
   evalRunOrgMismatchMessage,
   evalRunOtherPluginToolMessage,
   evalRunTooLargeMessage,
@@ -362,7 +363,7 @@ function stashed<T>(ctx: RequestContext<typeof EvalRunSchema>, key: string, what
  * organization is the one that pays); allow_real_servers with
  * real_mcp_servers is refused, as the format pairs --allow-real-servers
  * with --mocks record, never off. Then, by subject (the module header):
- * the plugin's current digest stamped (any other refused), or the agent's
+ * the plugin's version stamped as its digest, or the agent's
  * version stamped, its plugins resolved, a compared plugin added (after
  * can_view on it when the agent does not attach it), and each case source
  * matched to a plugin a try loads. allow_tools is held to the servers a
@@ -422,21 +423,27 @@ export function newResolveEvalRunDefaultsStep(
   };
 }
 
-/** A plugin subject: its current version only, stamped; the one plugin a try loads, compared and selected. */
+/**
+ * A plugin subject: the version stamped as its digest (NOT_FOUND naming a
+ * version the plugin does not hold); the one plugin a try loads, read as of
+ * that version (its servers are the ones allow_tools is held to), compared
+ * and selected.
+ */
 async function resolvePluginSubject(store: Store, plugin: Plugin, spec: EvalRunSpec): Promise<EvaluatedLoad> {
   const current = pluginVersionedBinding.headHashOf(plugin);
   if (current === "") {
     throw failedPreconditionError(evalRunNoCasesMessage("evals"));
   }
   const digest = await resolveVersionHash(store, pluginVersionedBinding, plugin, spec.pluginDigest);
-  if (digest !== current) {
-    throw failedPreconditionError(evalRunNotCurrentVersionMessage(current));
+  if (digest === undefined) {
+    throw notFoundError("plugin version", spec.pluginDigest);
   }
-  spec.pluginDigest = digest;
   const id = plugin.metadata?.id ?? "";
+  const evaluated = digest === current ? plugin : (await loadVersion(store, pluginVersionedBinding, id, digest)).resource;
+  spec.pluginDigest = digest;
   return {
     agentSpec: undefined,
-    plugins: [{ plugin, digest, attached: false, compared: true }],
+    plugins: [{ plugin: evaluated, digest, attached: false, compared: true }],
     selected: new Set([id]),
     evals: [],
   };

@@ -286,8 +286,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object pluginDigest_ = "";
   /**
    * <pre>
-   * The version (archive digest) of the plugin evaluated. Empty evaluates
-   * its current version. Only with plugin_id.
+   * The version of the plugin evaluated, an archive digest or a tag. Empty
+   * or "latest" evaluates its current version. Only with plugin_id.
    * </pre>
    *
    * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -308,8 +308,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The version (archive digest) of the plugin evaluated. Empty evaluates
-   * its current version. Only with plugin_id.
+   * The version of the plugin evaluated, an archive digest or a tag. Empty
+   * or "latest" evaluates its current version. Only with plugin_id.
    * </pre>
    *
    * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -2357,8 +2357,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object pluginDigest_ = "";
     /**
      * <pre>
-     * The version (archive digest) of the plugin evaluated. Empty evaluates
-     * its current version. Only with plugin_id.
+     * The version of the plugin evaluated, an archive digest or a tag. Empty
+     * or "latest" evaluates its current version. Only with plugin_id.
      * </pre>
      *
      * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -2378,8 +2378,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The version (archive digest) of the plugin evaluated. Empty evaluates
-     * its current version. Only with plugin_id.
+     * The version of the plugin evaluated, an archive digest or a tag. Empty
+     * or "latest" evaluates its current version. Only with plugin_id.
      * </pre>
      *
      * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -2400,8 +2400,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The version (archive digest) of the plugin evaluated. Empty evaluates
-     * its current version. Only with plugin_id.
+     * The version of the plugin evaluated, an archive digest or a tag. Empty
+     * or "latest" evaluates its current version. Only with plugin_id.
      * </pre>
      *
      * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -2418,8 +2418,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The version (archive digest) of the plugin evaluated. Empty evaluates
-     * its current version. Only with plugin_id.
+     * The version of the plugin evaluated, an archive digest or a tag. Empty
+     * or "latest" evaluates its current version. Only with plugin_id.
      * </pre>
      *
      * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>
@@ -2433,8 +2433,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The version (archive digest) of the plugin evaluated. Empty evaluates
-     * its current version. Only with plugin_id.
+     * The version of the plugin evaluated, an archive digest or a tag. Empty
+     * or "latest" evaluates its current version. Only with plugin_id.
      * </pre>
      *
      * <code>string plugin_digest = 4 [json_name = "pluginDigest", (.buf.validate.field) = { ... }</code>

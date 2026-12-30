@@ -380,8 +380,8 @@ type EvalRunPlugin struct {
 	PluginId   string `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
 	PluginSlug string `protobuf:"bytes,2,opt,name=plugin_slug,json=pluginSlug,proto3" json:"plugin_slug,omitempty"`
 	// The plugin version (archive digest) every try runs: the version the
-	// agent's reference names, or the one installed when the eval run was
-	// created.
+	// agent's reference or spec.plugin_digest names, or the one installed
+	// when the eval run was created.
 	PluginDigest string `protobuf:"bytes,3,opt,name=plugin_digest,json=pluginDigest,proto3" json:"plugin_digest,omitempty"`
 	// Whether the agent attaches the plugin; false for a compared plugin
 	// the agent does not attach, and on an eval run of a plugin.

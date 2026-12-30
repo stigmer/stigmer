@@ -490,7 +490,7 @@ Input for creating or updating an Eval Run.
     agentId: { type: "string", description: "ID of the agent the cases run on." },
     pluginId: { type: "string", description: "ID of a plugin whose own cases run on the built-in assistant, with the plugin and, unless ablation is none, without it." },
     agentVersion: { type: "string", description: "The agent version to evaluate, a version hash or a tag." },
-    pluginDigest: { type: "string", description: "The version (archive digest) of the plugin evaluated." },
+    pluginDigest: { type: "string", description: "The version of the plugin evaluated, an archive digest or a tag." },
     comparedPluginId: { type: "string", description: "ID of a plugin each case runs with and, unless ablation is none, without, on the agent: whether the agent does better with it." },
     cases: { type: "EvalRunCaseSourceInput[]", description: "Whose cases run, on an agent: the agent's own evals, and plugins the agent attaches or the compared plugin.", typeDescriptionLink: "#evalruncasesourceinput" },
     targets: { type: "EvalRunTargetInput[]", description: "The harnesses and models each case runs on, at most six.", typeDescriptionLink: "#evalruntargetinput" },
@@ -736,7 +736,7 @@ EvalRunPlugin is one plugin a try loads, as the eval run ran it.
   type={{
     pluginId: { type: "string", description: "The plugin's ID and slug." },
     pluginSlug: { type: "string", description: "" },
-    pluginDigest: { type: "string", description: "The plugin version (archive digest) every try runs: the version the agent's reference names, or the one installed when the eval run was created." },
+    pluginDigest: { type: "string", description: "The plugin version (archive digest) every try runs: the version the agent's reference or spec.plugin_digest names, or the one installed when the eval run was created." },
     attached: { type: "boolean", description: "Whether the agent attaches the plugin; false for a compared plugin the agent does not attach, and on an eval run of a plugin." },
     compared: { type: "boolean", description: "Whether this is the plugin each case runs with and without: the compared plugin, or the plugin of an eval run of a plugin." },
     notRunReason: { type: "string", description: "Why none of this plugin's cases run, as in \"no eval cases at this version\" or \"not selected\"; empty when its cases run." },

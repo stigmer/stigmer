@@ -156,17 +156,6 @@ export const EVAL_WORKFLOW_FAILED_ERROR = "the eval's workflow failed";
 /** The failed eval's error when a finished try could not be recorded past every retry. */
 export const TRY_NOT_RECORDED_ERROR = "a try's result could not be recorded";
 
-/**
- * The not-graded reason of a try that would have started after the
- * plugin's version moved: the with-plugin arm runs the plugin as installed
- * now, so the try would grade a newer plugin against the eval's suite.
- */
-export const PLUGIN_UPDATED_REASON = "the plugin was updated during the eval";
-
-/** The case note an eval carries once one of the case's tries met an updated plugin. */
-export const PLUGIN_UPDATED_NOTE =
-  "the plugin was updated during the eval: the tries that would have started after the update are not graded";
-
 /** One try the suite runs: its cell, and how long it may take. */
 export interface SuiteCell {
   readonly caseIndex: number;

@@ -158,8 +158,8 @@ export type EvalRunPlugin = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunPlugin
 
   /**
    * The plugin version (archive digest) every try runs: the version the
-   * agent's reference names, or the one installed when the eval run was
-   * created.
+   * agent's reference or spec.plugin_digest names, or the one installed
+   * when the eval run was created.
    *
    * @generated from field: string plugin_digest = 3;
    */

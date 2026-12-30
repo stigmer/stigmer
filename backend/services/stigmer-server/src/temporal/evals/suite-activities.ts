@@ -58,8 +58,6 @@ import { orgOf, specOf } from "./context.js";
 import {
   FINISH_EVAL_ACTIVITY_NAME,
   LOAD_SUITE_ACTIVITY_NAME,
-  PLUGIN_UPDATED_NOTE,
-  PLUGIN_UPDATED_REASON,
   RECORD_TRY_ACTIVITY_NAME,
 } from "./names.js";
 import type {
@@ -220,12 +218,6 @@ export function createSuiteActivities(
           result.aborted === undefined
             ? undefined
             : create(EvalRunAbortSchema, result.aborted);
-        if (
-          result.notGradedReason === PLUGIN_UPDATED_REASON &&
-          !evalCase.notes.includes(PLUGIN_UPDATED_NOTE)
-        ) {
-          evalCase.notes.push(PLUGIN_UPDATED_NOTE);
-        }
         view.recompute(threshold);
       });
     },
