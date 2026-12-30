@@ -58,6 +58,19 @@ import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
 import { partsScene } from "./parts.tsx";
 import { helpNoneScene, helpScene, sidebarRecentsScene } from "./help.tsx";
 import { sidebarAccountEmailOnlyScene, sidebarOrgLongScene } from "./sidebar-identity.tsx";
+import {
+  frameBarOrgFailedScene,
+  frameBarOrgLoadingScene,
+  frameBarOrgLongScene,
+  frameBarScene,
+  frameBarSingleOrgScene,
+  frameHelpScene,
+  frameLibraryTrailScene,
+  frameSettingsLandingScene,
+  frameSettingsMemberScene,
+  frameSettingsScene,
+  frameSettingsSingleOrgScene,
+} from "./console-frame.tsx";
 import { AROUND_CONSOLE_DRAWINGS } from "./around-console.tsx";
 import { DESKTOP_SCREEN_DRAWINGS } from "./desktop-screens.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -639,6 +652,20 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "sidebar-org-long": sidebarOrgLongScene,
   "sidebar-org-long-open": sidebarOrgLongScene,
   "sidebar-account-email-only": sidebarAccountEmailOnlyScene,
+  "frame-bar": frameBarScene,
+  "frame-bar-single-org": frameBarSingleOrgScene,
+  "frame-bar-org-long": frameBarOrgLongScene,
+  "frame-bar-org-loading": frameBarOrgLoadingScene,
+  "frame-bar-org-failed": frameBarOrgFailedScene,
+  "frame-bar-org-open": frameBarScene,
+  "frame-bar-account-open": frameBarScene,
+  "frame-bar-menu-open": frameBarScene,
+  "frame-help": frameHelpScene,
+  "frame-library-trail": frameLibraryTrailScene,
+  "frame-settings": frameSettingsScene,
+  "frame-settings-member": frameSettingsMemberScene,
+  "frame-settings-single-org": frameSettingsSingleOrgScene,
+  "frame-settings-landing": frameSettingsLandingScene,
   ...AROUND_CONSOLE_DRAWINGS,
   ...DESKTOP_SCREEN_DRAWINGS,
   ...HOST_CUSTOMIZATION_DRAWINGS,

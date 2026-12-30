@@ -88,7 +88,16 @@
         "library-agents-failed",
         "library-agents-page-two-failed",
         "library-agents-acts",
-        "library-agents-search"
+        "library-agents-search",
+        "frame-bar",
+        "frame-bar-single-org",
+        "frame-bar-org-long",
+        "frame-bar-org-loading",
+        "frame-bar-org-failed",
+        "frame-bar-org-open",
+        "frame-bar-account-open",
+        "frame-bar-menu-open",
+        "frame-help"
       ]
     },
     "/library/agents/[org]/[slug]": {
@@ -254,7 +263,8 @@
         "agent-in-app",
         "agent-in-app-done",
         "agent-in-app-member",
-        "agent-in-app-local"
+        "agent-in-app-local",
+        "frame-library-trail"
       ]
     },
     "/library/agents/new": {
@@ -399,7 +409,8 @@
     },
     "/settings": {
       "scenes": [
-        "settings-landing"
+        "settings-landing",
+        "frame-settings-landing"
       ]
     },
     "/settings/access-history": {
@@ -469,7 +480,10 @@
       "scenes": [
         "settings-members",
         "settings-members-member",
-        "settings-members-failed"
+        "settings-members-failed",
+        "frame-settings",
+        "frame-settings-member",
+        "frame-settings-single-org"
       ]
     },
     "/settings/memory": {

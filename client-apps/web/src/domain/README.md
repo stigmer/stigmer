@@ -15,13 +15,13 @@ Ask one question: **"Would a platform builder embedding Stigmer need this?"**
 
 | Directory | Purpose |
 |-----------|---------|
-| `_shared/layout/` | App shell, sidebars, org switcher, user menu — the chrome that wraps every page |
+| `_shared/layout/` | App shell, top bar, the Settings area's frame, user menu — the chrome that wraps every page |
 | `_shared/org/` | Organization context and org gate — multi-tenancy infrastructure used across all areas |
 | `_shared/hooks/` | Cross-cutting Console hooks (deployment mode, static route params) |
 | `_shared/ui/` | Console UI primitives (button, card, dialog, etc.) — thin wrappers over `@stigmer/design-tokens` |
 | `session/` | Session page, session launcher, session navigation context, launcher URL builders |
 | `settings/` | Settings section panels (members, API keys, vaults, etc.) |
-| `library/` | Library landing, resource list/detail pages, library navigation, breadcrumb |
+| `library/` | Library landing, resource list/detail pages, library navigation |
 | `library/agents/` | Agent list and detail pages |
 | `library/skills/` | Skill list and detail pages |
 | `library/plugins/` | Plugin list, upload and detail pages, and "Add MCP server" |

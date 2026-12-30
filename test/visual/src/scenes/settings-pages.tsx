@@ -103,7 +103,7 @@ export function settingsScene(
   };
 }
 
-/** The console's settings layout (`client-apps/web/src/app/settings/layout.tsx`): the kit's wide page frame, its page heading read by assistive technology only. */
+/** The page side of the Settings area (the kit's `SettingsArea`): the wide page frame under the heading read by assistive technology only. The list beside it is drawn by the frame's scenes (`console-frame.tsx`). */
 function SettingsColumn({ children }: { readonly children: ReactNode }) {
   return (
     <PageFrame width="wide">
@@ -128,15 +128,21 @@ export function settingsMembersScene(): Drawing {
 }
 
 /**
- * The navigation an owner sees: the base groups with the admin pages after
- * Teams, where the permission-aware navigation places them once the server
- * says yes. Drawn deterministically, so a picture never waits on a check.
+ * The navigation an owner sees over a server's base groups: the admin pages
+ * after Teams, where the permission-aware navigation places them once the
+ * server says yes. Drawn deterministically, so a picture never waits on a
+ * check.
  */
-export const OWNER_SETTINGS_NAV_GROUPS: SettingsNavGroup[] = SETTINGS_NAV_GROUPS.map((group, index) => {
-  if (index !== 0) return group;
-  const at = group.items.findIndex((item) => item.href === "/settings/teams") + 1;
-  return { ...group, items: [...group.items.slice(0, at), ...ORG_ADMIN_SETTINGS_NAV_ITEMS, ...group.items.slice(at)] };
-});
+export function ownerSettingsNavGroups(base: readonly SettingsNavGroup[]): SettingsNavGroup[] {
+  return base.map((group, index) => {
+    if (index !== 0) return group;
+    const at = group.items.findIndex((item) => item.href === "/settings/teams") + 1;
+    return { ...group, items: [...group.items.slice(0, at), ...ORG_ADMIN_SETTINGS_NAV_ITEMS, ...group.items.slice(at)] };
+  });
+}
+
+/** The navigation an organization's owner sees on a server of many organizations. */
+export const OWNER_SETTINGS_NAV_GROUPS: SettingsNavGroup[] = ownerSettingsNavGroups(SETTINGS_NAV_GROUPS);
 
 /** The settings landing: every group of the navigation an organization's owner sees, each page a link. */
 export function settingsLandingScene(): Drawing {

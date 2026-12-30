@@ -41,12 +41,15 @@ export const MODES = ["light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 
 /**
- * The widths a scene is drawn at: the console's desktop, and the 390-wide
- * column a side panel or a popup gives the chat. The height is the first
- * screen's; the picture takes the whole page.
+ * The widths a scene is drawn at: the console's desktop; the 1024-wide
+ * window where the console's top bar first draws every area beside the
+ * organization (below it they fold into a menu); and the 390-wide column a
+ * side panel or a popup gives the chat, which is also a phone. The height is
+ * the first screen's; the picture takes the whole page.
  */
 export const WIDTHS = {
   desktop: { width: 1280, height: 800 },
+  fold: { width: 1024, height: 800 },
   narrow: { width: 390, height: 800 },
 } as const;
 export type WidthName = keyof typeof WIDTHS;
@@ -360,6 +363,20 @@ export type SceneId =
   | "sidebar-org-long"
   | "sidebar-org-long-open"
   | "sidebar-account-email-only"
+  | "frame-bar"
+  | "frame-bar-single-org"
+  | "frame-bar-org-long"
+  | "frame-bar-org-loading"
+  | "frame-bar-org-failed"
+  | "frame-bar-org-open"
+  | "frame-bar-account-open"
+  | "frame-bar-menu-open"
+  | "frame-help"
+  | "frame-library-trail"
+  | "frame-settings"
+  | "frame-settings-member"
+  | "frame-settings-single-org"
+  | "frame-settings-landing"
   | "gate-account-checking"
   | "gate-account-provisioning"
   | "gate-account-failed"
@@ -3349,6 +3366,51 @@ const LISTED: readonly Scene[] = [
     opens: [{ press: "Organization menu", role: "button" }],
   },
   { id: "sidebar-account-email-only", title: "The account chip of a person whose name is their email: the email once", widths: ["desktop"] },
+  {
+    id: "frame-bar",
+    title: "The console's top bar over the Library: an owner in Acme, two conversations wanting a person, the sections' tab row",
+    widths: ["desktop", "fold", "narrow"],
+  },
+  { id: "frame-bar-single-org", title: "The top bar over the Library on a server that holds one organization: no organization to name", widths: ["desktop"] },
+  {
+    id: "frame-bar-org-long",
+    title: "The top bar at 1024px with an organization whose name is longer than its place, and over 99 conversations waiting",
+    widths: ["fold"],
+  },
+  { id: "frame-bar-org-loading", title: "The top bar while the person's organizations load", widths: ["desktop"] },
+  { id: "frame-bar-org-failed", title: "The top bar when the person's organizations could not be read, with a retry", widths: ["desktop"] },
+  {
+    id: "frame-bar-org-open",
+    title: "The top bar's organization menu open",
+    widths: ["desktop"],
+    opens: [{ press: "Organization menu", role: "button" }],
+  },
+  {
+    id: "frame-bar-account-open",
+    title: "The top bar's account menu open: who is signed in, then settings, the color scheme and signing out",
+    widths: ["desktop"],
+    opens: [{ press: "User menu", role: "button" }],
+  },
+  {
+    id: "frame-bar-menu-open",
+    title: "The top bar on a phone with the areas' sheet open, Conversations' count beside it, and help",
+    widths: ["narrow"],
+    opens: [{ press: "Areas", role: "button" }],
+  },
+  {
+    id: "frame-help",
+    title: "The deployment's help link as the top bar's help icon, named Ask IT on Slack, and Stuck? Ask IT on Slack under a failure note",
+    widths: ["desktop"],
+  },
+  { id: "frame-library-trail", title: "An agent's own page in the Library: the Agents tab lit and the trail back", widths: ["desktop"] },
+  {
+    id: "frame-settings",
+    title: "Settings as an owner sees it: every group in the list beside the page, Members open; on a phone the way back",
+    widths: ["desktop", "narrow"],
+  },
+  { id: "frame-settings-member", title: "Settings as Grace, a member of Acme Lab, sees it: without the pages an owner's permissions add", widths: ["desktop"] },
+  { id: "frame-settings-single-org", title: "Settings on a server that holds one organization", widths: ["desktop"] },
+  { id: "frame-settings-landing", title: "The Settings landing on a phone: the list itself", widths: ["narrow"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },
   { id: "gate-account-failed", title: "Gate, your account: it could not be set up", widths: ["desktop", "narrow"] },

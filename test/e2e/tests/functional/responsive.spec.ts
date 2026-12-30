@@ -3,114 +3,63 @@ import { test, expect } from "@playwright/test";
 /**
  * Responsive layout tests.
  *
- * Verifies sidebar behavior at mobile (< 1024px) and desktop (>= 1024px)
- * viewports. The sidebar uses width-based collapse (w-60 / w-0 with
- * overflow-hidden), not translate-x or hidden. At mobile viewports it
- * becomes a fixed overlay with a backdrop.
- *
- * Breakpoint: 1024px (Tailwind lg / LG_BREAKPOINT in AppShell)
- * Toggle buttons: "Open sidebar" (fixed, visible when closed)
- *                 "Collapse sidebar" (inside nav, visible when open)
- * localStorage key: "stigmer:sidebar-open"
+ * The console's top bar holds the areas in a row from 1024px up (Tailwind
+ * `lg`), and below that folds them into the "Areas" menu after the
+ * organization: a sheet of the areas under the bar, closed by Escape, by a
+ * press outside or by going to an area. Nothing about it is remembered.
  *
  * Prerequisites:
  * - Local dev server (auto-started by Playwright config)
  */
 
-test.describe("Responsive: mobile viewport", () => {
+const AREAS = ["Home", "Conversations", "Library", "Models", "Marketplace", "Settings"];
+
+test.describe("Responsive: phone viewport", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test("closed sidebar shows open button", async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem("stigmer:sidebar-open", "false");
-    });
-
+  test("the areas fold into the Areas menu", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByLabel("Open sidebar")).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByRole("button", { name: "Areas" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
   });
 
-  test("opening sidebar makes navigation visible", async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem("stigmer:sidebar-open", "false");
-    });
-
+  test("the Areas menu lists every area and goes to the one pressed", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Areas" }).click({ timeout: 15_000 });
 
-    const openButton = page.getByLabel("Open sidebar");
-    await expect(openButton).toBeVisible({ timeout: 15_000 });
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    for (const area of AREAS) await expect(menu.getByRole("menuitem", { name: area, exact: true })).toBeVisible();
 
-    await openButton.click();
-
-    await expect(page.getByLabel("Main navigation")).toBeVisible();
-    await expect(page.getByLabel("Collapse sidebar")).toBeVisible();
+    await menu.getByRole("menuitem", { name: "Library", exact: true }).click();
+    await page.waitForURL("**/library");
+    await expect(menu).toBeHidden();
   });
 
-  test("the open sidebar lays a backdrop over the page, and clicking it closes the sidebar", async ({
-    page,
-  }) => {
-    // On a narrow viewport the shell closes the sidebar on every route
-    // change, the first render included, so it is opened the way a user
-    // opens it.
+  test("Escape closes the Areas menu and gives the focus back to its button", async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("Open sidebar").click({ timeout: 15_000 });
-    await expect(page.getByLabel("Main navigation")).toBeVisible();
+    const button = page.getByRole("button", { name: "Areas" });
+    await button.click({ timeout: 15_000 });
+    await expect(page.getByRole("menu")).toBeVisible();
 
-    // The mobile backdrop is a decorative, aria-hidden overlay (AppShell);
-    // it has no role or name, so it is found by its marker and position.
-    const backdrop = page.locator('div.fixed.inset-0[aria-hidden="true"]');
-    await expect(backdrop).toBeVisible();
+    await page.keyboard.press("Escape");
 
-    // Click the part of the backdrop the sidebar (240px wide) does not cover.
-    await backdrop.click({ position: { x: 320, y: 400 } });
-
-    await expect(page.getByLabel("Open sidebar")).toBeVisible();
-    await expect(backdrop).toHaveCount(0);
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(button).toBeFocused();
   });
 });
 
 test.describe("Responsive: desktop viewport", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("sidebar is in-flow with no backdrop", async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem("stigmer:sidebar-open", "true");
-    });
+  test("the areas sit in the bar, the current one marked, with no menu", async ({ page }) => {
+    await page.goto("/library");
 
-    await page.goto("/");
-
-    await expect(page.getByLabel("Main navigation")).toBeVisible({
-      timeout: 15_000,
-    });
-
-    await expect(page.getByLabel("Collapse sidebar")).toBeVisible();
-
-    const mainContent = page.locator("main");
-    await expect(mainContent).toBeVisible();
-    // The backdrop is the narrow viewport's alone (`lg:hidden`).
-    await expect(page.locator('div.fixed.inset-0[aria-hidden="true"]')).toBeHidden();
-  });
-
-  test("collapse and reopen cycle works", async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem("stigmer:sidebar-open", "true");
-    });
-
-    await page.goto("/");
-
-    const collapseButton = page.getByLabel("Collapse sidebar");
-    await expect(collapseButton).toBeVisible({ timeout: 15_000 });
-
-    await collapseButton.click();
-
-    const openButton = page.getByLabel("Open sidebar");
-    await expect(openButton).toBeVisible();
-
-    await openButton.click();
-
-    await expect(page.getByLabel("Main navigation")).toBeVisible();
-    await expect(page.getByLabel("Collapse sidebar")).toBeVisible();
+    const areas = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(areas).toBeVisible({ timeout: 15_000 });
+    for (const area of AREAS) await expect(areas.getByRole("link", { name: area, exact: true })).toBeVisible();
+    await expect(areas.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "Areas" })).toBeHidden();
   });
 });

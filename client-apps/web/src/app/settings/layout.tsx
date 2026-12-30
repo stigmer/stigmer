@@ -1,20 +1,14 @@
-import { PageFrame } from "@stigmer/react-sdk/console";
+import { SettingsArea } from "@/domain/_shared/layout/SettingsArea";
 
 /**
- * The settings column: the kit's wide `PageFrame` (wide enough for a
- * settings page's tables), with the document's heading for assistive
- * technology; each page draws its own visible heading through the kit's
- * `SettingsPage`. The desktop app's `SettingsLayout` is the same frame.
+ * Every settings page stands in the Settings area: its list of pages beside
+ * the page, in the kit's wide `PageFrame`. The desktop app's
+ * `SettingsLayout` draws the same parts.
  */
 export default function SettingsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <PageFrame width="wide">
-      <h1 className="sr-only">Settings</h1>
-      {children}
-    </PageFrame>
-  );
+  return <SettingsArea>{children}</SettingsArea>;
 }

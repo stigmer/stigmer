@@ -88,8 +88,9 @@ vi.mock("@stigmer/react-sdk", async (importOriginal) => {
   };
 });
 
-vi.mock("@/domain/library/LibraryBreadcrumb", () => ({
-  LibraryBreadcrumb: () => <nav data-testid="breadcrumb" />,
+vi.mock("@stigmer/react-sdk/console", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stigmer/react-sdk/console")>()),
+  LibraryBreadcrumb: ({ pathname }: { pathname: string }) => <nav data-testid="breadcrumb" data-path={pathname} />,
 }));
 
 /** Point both the Next router mock and the browser URL at `path`. */
@@ -156,6 +157,17 @@ describe("LibraryLayout route-children mounting", () => {
     expect(window.location.pathname).toBe(
       "/library/agents/acme/support-bot",
     );
+  });
+
+  it("hands the trail the Library's own path, which follows a detail opened in place", () => {
+    render(
+      <LibraryLayout>
+        <NavigateToAgentButton />
+      </LibraryLayout>,
+    );
+    expect(screen.getByTestId("breadcrumb").getAttribute("data-path")).toBe("/library/agents");
+    fireEvent.click(screen.getByRole("button", { name: "open detail" }));
+    expect(screen.getByTestId("breadcrumb").getAttribute("data-path")).toBe("/library/agents/acme/support-bot");
   });
 
   it("renders a deep-loaded detail exactly once: the route copy yields to the overlay", () => {

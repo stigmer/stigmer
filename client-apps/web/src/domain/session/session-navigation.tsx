@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
 
 // ---------------------------------------------------------------------------
@@ -20,13 +12,6 @@ interface SessionNavigationValue {
   activeSessionId: string | null;
   /** True when the app is in the "session zone" (home or session view). */
   isSessionZone: boolean;
-  /**
-   * The last pathname the user was on inside the session zone, captured
-   * when they navigated away (e.g. to `/settings`). Consumers like
-   * ManagementSidebar use this to send the user back to where they were
-   * rather than always landing on `/`.
-   */
-  lastSessionZonePath: string | null;
   /** Navigate to an existing session without a full page reload. */
   navigateToSession: (id: string) => void;
   /** Navigate to the new-session screen without a full page reload. */
@@ -63,9 +48,7 @@ export function isSessionZonePath(pathname: string): boolean {
  * Session switching is a thin layer over the shared `currentPath` + `navigate`
  * primitive: the zone flags and active session id are pure derivations of the
  * current path, and `navigateToSession` / `navigateToHome` delegate to the
- * shared `navigate`. The only session-specific state owned here is
- * `lastSessionZonePath`, which powers "Back to Sessions" from the management
- * zone.
+ * shared `navigate`. It owns no state of its own.
  *
  * Non-session routes (e.g. `/library`) continue to use Next.js routing; the
  * shared provider adopts those navigations into `currentPath`, and this layer
@@ -80,21 +63,6 @@ export function SessionNavigationProvider({
 
   const isSessionZone = isSessionZonePath(currentPath);
   const activeSessionId = isSessionZone ? sessionIdFromPath(currentPath) : null;
-
-  // Snapshot of the last session-zone pathname, captured when the user leaves
-  // the zone. "Back to Sessions" uses this to return the user to where they
-  // were rather than always landing on `/`.
-  const [lastSessionZonePath, setLastSessionZonePath] = useState<string | null>(
-    null,
-  );
-  const prevPathRef = useRef(currentPath);
-  useEffect(() => {
-    const prev = prevPathRef.current;
-    if (isSessionZonePath(prev) && !isSessionZonePath(currentPath)) {
-      setLastSessionZonePath(prev);
-    }
-    prevPathRef.current = currentPath;
-  }, [currentPath]);
 
   const navigateToSession = useCallback(
     (id: string) => {
@@ -111,14 +79,12 @@ export function SessionNavigationProvider({
     () => ({
       activeSessionId,
       isSessionZone,
-      lastSessionZonePath,
       navigateToSession,
       navigateToHome,
     }),
     [
       activeSessionId,
       isSessionZone,
-      lastSessionZonePath,
       navigateToSession,
       navigateToHome,
     ],

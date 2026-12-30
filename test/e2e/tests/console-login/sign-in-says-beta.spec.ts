@@ -5,7 +5,7 @@ import { OIDC_STACK } from "../../fixtures/oidc";
  * Stigmer says it is in Beta on a self-hosted server that signs people in:
  * the sign-in page says the line under its lead before anyone signs in, its
  * word linking the page that says what Beta means, and once signed in the
- * sidebar's top row carries the "Beta" mark. The trusted-local stack, where no
+ * top bar carries the "Beta" mark (on a phone, the Areas menu). The trusted-local stack, where no
  * one signs in, shows the mark (tests/functional/beta.spec.ts).
  *
  * Its file name sorts after console-login.spec.ts on purpose: the project
@@ -35,12 +35,15 @@ test.describe("Stigmer says it is in Beta on a server that signs people in", () 
 
       // The issuer auto-consents: the guard's round trip lands signed in.
       await page.goto("/");
-      if (width < 1024) await page.getByRole("button", { name: "Open sidebar" }).click({ timeout: 15_000 });
-      const sidebar = page.getByRole("navigation", { name: "Main navigation" });
-      const mark = sidebar.getByRole("link", { name: BETA_LINE, exact: true });
+      // A phone's bar has no room for the mark: the Areas menu holds it.
+      const phone = width < 640;
+      if (phone) await page.getByRole("button", { name: "Areas" }).click({ timeout: 15_000 });
+      const mark = phone
+        ? page.getByRole("menu").getByRole("menuitem", { name: BETA_LINE, exact: true })
+        : page.getByRole("banner").getByRole("link", { name: BETA_LINE, exact: true });
       await expect(mark).toBeVisible({ timeout: 15_000 });
       await expect(mark).toHaveAttribute("href", BETA_URL);
-      await testInfo.attach(`sidebar-beta-signed-in-${width}`, { body: await page.screenshot(), contentType: "image/png" });
+      await testInfo.attach(`beta-signed-in-${width}`, { body: await page.screenshot(), contentType: "image/png" });
     });
   }
 });

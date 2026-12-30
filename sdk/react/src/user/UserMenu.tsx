@@ -78,19 +78,29 @@ export interface UserMenuProps {
    * navigation and ARIA roles.
    */
   readonly extraItems?: ReactNode;
+  /**
+   * The trigger's shape. `row`: the avatar, the name and the email, sized as
+   * a sidebar row (the sidebar's footer, the organization gates), the menu
+   * opening above it. `avatar`: the person's initial alone in a 28px circle,
+   * on the page's tokens, for the console's top bar; the menu opens below it
+   * and names the person first.
+   * @default "row"
+   */
+  readonly variant?: "row" | "avatar";
   /** Additional CSS class names merged onto the trigger. */
   readonly className?: string;
 }
 
 /**
- * User menu dropdown for sidebar navigation.
+ * User menu dropdown: the person's account, color scheme and sign-out.
  *
  * Displays the current user (avatar + name/email) or a "Local mode"
  * indicator when unauthenticated, with optional color scheme switching,
  * settings navigation, app-specific extra items, and sign out.
  *
- * Designed for sidebar placement — the trigger uses `sidebar-*` design
- * tokens. The portaled dropdown uses standard `popover-*` / main-area
+ * The `row` trigger is drawn for a sidebar and uses `sidebar-*` design
+ * tokens; the `avatar` trigger sits on the page and uses its tokens. The
+ * portaled dropdown uses standard `popover-*` / main-area
  * tokens, because portaled content renders outside the sidebar's DOM tree
  * (the theme-token reference in the repository's sdk-console-architecture
  * skill).
@@ -124,6 +134,7 @@ export function UserMenu({
   onSettingsClick,
   onSignOut,
   extraItems,
+  variant = "row",
   className,
 }: UserMenuProps) {
   const showColorScheme = colorMode != null && onColorModeChange != null;
@@ -138,42 +149,88 @@ export function UserMenu({
   const displayName = name ?? user?.email;
   const triggerLabel = user ? "User menu" : "Settings";
 
+  const isAvatar = variant === "avatar";
+
   return (
     <Menu>
-      <MenuTrigger
-        aria-label={triggerLabel}
-        className={cn(
-          "stg:hover:bg-sidebar-accent stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-lg stg:px-2 stg:py-1.5 stg:transition-colors stg:focus:outline-none",
-          className,
-        )}
-      >
-        <UserAvatar name={displayName} />
-        {user ? (
-          <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:text-left">
-            {name !== undefined && (
-              <span className="stg:truncate stg:text-sm stg:font-medium">
-                {name}
-              </span>
-            )}
-            {/* Alone, the email is the person's one line, drawn as the name would be. */}
-            <span
-              className={cn(
-                "stg:truncate",
-                name !== undefined ? "stg:text-sidebar-muted-foreground stg:text-xs" : "stg:text-sm stg:font-medium",
+      {isAvatar ? (
+        <MenuTrigger
+          aria-label={triggerLabel}
+          className={cn(
+            // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the avatar trigger sits on the page (the top bar), never in a sidebar
+            "stg:bg-muted stg:text-foreground stg:hover:bg-accent-hover stg:flex stg:size-7 stg:shrink-0 stg:cursor-pointer stg:items-center stg:justify-center stg:rounded-full stg:text-xs stg:font-semibold stg:transition-colors stg:motion-reduce:transition-none",
+            "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none",
+            className,
+          )}
+        >
+          {displayName ? displayName.charAt(0).toUpperCase() : <User className="stg:size-3.5" aria-hidden="true" />}
+        </MenuTrigger>
+      ) : (
+        <MenuTrigger
+          aria-label={triggerLabel}
+          className={cn(
+            "stg:hover:bg-sidebar-accent stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-lg stg:px-2 stg:py-1.5 stg:transition-colors stg:focus:outline-none",
+            className,
+          )}
+        >
+          <UserAvatar name={displayName} />
+          {user ? (
+            <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:text-left">
+              {name !== undefined && (
+                <span className="stg:truncate stg:text-sm stg:font-medium">
+                  {name}
+                </span>
               )}
-            >
-              {user.email}
+              {/* Alone, the email is the person's one line, drawn as the name would be. */}
+              <span
+                className={cn(
+                  "stg:truncate",
+                  name !== undefined ? "stg:text-sidebar-muted-foreground stg:text-xs" : "stg:text-sm stg:font-medium",
+                )}
+              >
+                {user.email}
+              </span>
+            </div>
+          ) : (
+            <span className="stg:text-sidebar-muted-foreground stg:truncate stg:text-sm">
+              Local mode
             </span>
-          </div>
-        ) : (
-          <span className="stg:text-sidebar-muted-foreground stg:truncate stg:text-sm">
-            Local mode
-          </span>
-        )}
-        <ChevronsUpDown className="stg:text-sidebar-muted-foreground stg:ml-auto stg:size-3.5 stg:shrink-0" />
-      </MenuTrigger>
+          )}
+          <ChevronsUpDown className="stg:text-sidebar-muted-foreground stg:ml-auto stg:size-3.5 stg:shrink-0" />
+        </MenuTrigger>
+      )}
 
-      <MenuContent align="start" side="top" sideOffset={8}>
+      {/* Under the avatar the menu has its own width: the circle's would cut the email. */}
+      <MenuContent
+        align={isAvatar ? "end" : "start"}
+        side={isAvatar ? "bottom" : "top"}
+        sideOffset={isAvatar ? 4 : 8}
+        className={isAvatar ? "stg:w-60" : undefined}
+      >
+        {isAvatar && (
+          <>
+            {/* Who is signed in, which the circle alone no longer says. */}
+            <MenuGroup aria-label="Signed in as" className="stg:flex stg:max-w-64 stg:min-w-0 stg:flex-col stg:px-1.5 stg:py-1">
+              {user ? (
+                <>
+{name !== undefined && <span
+                    // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                    className="stg:text-foreground stg:truncate stg:text-sm stg:font-medium">{name}</span>}
+                  <span
+                    // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                    className={cn("stg:truncate", name !== undefined ? "stg:text-muted-foreground stg:text-xs" : "stg:text-foreground stg:text-sm stg:font-medium")}>
+                    {user.email}
+                  </span>
+                </>
+              ) : (
+                <span
+                  // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the menu is portaled content (popover context)
+                  className="stg:text-muted-foreground stg:text-sm">Local mode</span>
+              )}
+            </MenuGroup>
+            {(hasContentBeforeSignOut || showSignOut) && <MenuSeparator />}
+          </>
+        )}
         {showSettings && (
           <MenuItem onClick={onSettingsClick}>
             <Settings className="stg:size-4" />

@@ -1,7 +1,9 @@
 // @stigmer/react-sdk/console — what only a Stigmer console renders: the
 // platform operator's consoles (model catalog, licenses, plan catalog), the
-// settings navigation and its section components, the user menu and the
-// sidebars. The web console and the desktop app import them from here.
+// settings navigation and its section components, the user menu, and the
+// console's frame (its top bar, area tabs and, until the desktop app leaves
+// them, the sidebars). The web console and the desktop app import them from
+// here.
 //
 // Versioned with the kit and held to its standards, but shaped by the
 // console's needs rather than an embedder's: these parts may change with the
@@ -70,8 +72,10 @@ export {
   PLATFORM_SETTINGS_NAV_GROUP,
   ORG_ADMIN_SETTINGS_NAV_ITEMS,
   useSettingsNavGroups,
+  SettingsNav,
+  SettingsArea,
 } from "./settings/index.js";
-export type { SettingsNavItem, SettingsNavGroup } from "./settings/index.js";
+export type { SettingsNavItem, SettingsNavGroup, SettingsNavProps, SettingsAreaProps } from "./settings/index.js";
 export { ApiKeysSection } from "./settings/index.js";
 export { SettingsPage, SettingsSkeleton, SettingsOverview } from "./settings/index.js";
 export type {
@@ -107,11 +111,34 @@ export { UsageSection } from "./settings/index.js";
 export { UserMenu } from "./user/index.js";
 export type { UserMenuProps } from "./user/index.js";
 
+// Frame — the console's top bar over every page, the six areas it lists and
+// lights, an area's tab row (the Library's sections) and the Library's
+// trail. Hosts inject routing via `renderLink` and identity via the
+// account slot.
+export {
+  ConsoleTopBar,
+  ConsoleAreaTabs,
+  LibraryBreadcrumb,
+  CONSOLE_AREAS,
+  LIBRARY_SECTIONS,
+  activeConsoleArea,
+  activeAreaTab,
+} from "./console-frame/index.js";
+export type {
+  ConsoleTopBarProps,
+  ConsoleAreaTabsProps,
+  LibraryBreadcrumbProps,
+  ConsoleArea,
+  ConsoleAreaId,
+  ConsoleAreaTab,
+} from "./console-frame/index.js";
+
 // Sidebar — the console's navigation chrome (workspace + settings zones).
 // The web console, desktop app, and documentation tours all render these;
 // hosts inject routing via `renderLink` and identity via the footer slot.
 // Help — the server operator's help link, for the console's own screens
-// (the sidebar's footer, sign-in, a gate's failure); never a builder's app
+// (the top bar, the sidebar's footer, sign-in, a gate's failure); never a
+// builder's app
 export { HelpLink } from "./help/index.js";
 export type { HelpLinkProps } from "./help/index.js";
 

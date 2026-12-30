@@ -245,7 +245,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   over(pair("--stgm-foreground", "--stgm-status-running-band", "text", "a lone step at work's words on the band (ToolCallItem, SubagentSection)"), "--stgm-background"),
 
   // ── Semantic text ───────────────────────────────────────────────────
-  pair("--stgm-destructive-foreground", "--stgm-destructive", "text", "destructive buttons (approval Deny)"),
+  pair("--stgm-destructive-foreground", "--stgm-destructive", "text", "destructive buttons (approval Deny), the top bar's wants-a-person count (CountBadge alert)"),
   pair("--stgm-destructive", "--stgm-destructive-subtle", "text", "error notices (ExecutionErrorNotice failure state), terminal exit-code badge (TerminalSession)"),
   pair("--stgm-destructive", "--stgm-muted-subtle", "text", "stderr output on the shared code/output surface (TerminalSession)"),
   pair("--stgm-destructive", "--stgm-background", "text", "inline error text (FailedUserMessage)"),

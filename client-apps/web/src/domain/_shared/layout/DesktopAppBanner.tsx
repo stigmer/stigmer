@@ -152,9 +152,8 @@ function useHasInstaller(asking: boolean): boolean | undefined {
 /**
  * Manages the desktop app nudge banner lifecycle.
  *
- * Uses `useSyncExternalStore` with localStorage (matching the sidebar
- * pattern in `use-layout-state.tsx`) so the banner reacts to cross-tab
- * changes and avoids SSR hydration mismatches.
+ * Uses `useSyncExternalStore` with localStorage so the banner reacts to
+ * cross-tab changes and avoids SSR hydration mismatches.
  *
  * The banner is suppressed when any desktop signal is detected:
  * - Running inside Tauri (user is already in the desktop app)

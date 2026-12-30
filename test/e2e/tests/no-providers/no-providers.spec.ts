@@ -9,7 +9,7 @@ import { NO_PROVIDERS_STACK } from "../../fixtures/no-providers";
  * if someone asks it directly.
  *
  * What a person sees, and what the server answers:
- * - Models & providers (the sidebar's own row) shows every provider not
+ * - Models & providers (the top bar's Models area) shows every provider not
  *   connected, each with the command that gives this machine's runner its
  *   key, and a Copy button;
  * - the launcher's first screen asks what the newcomer's agent should do
@@ -44,9 +44,9 @@ test.describe("a laptop whose runner reaches no model provider", () => {
 
   test("Models & providers shows every provider not connected, with this machine's command", async ({ page }) => {
     await page.goto("/");
-    const row = page.getByRole("link", { name: "Models & providers" });
-    await expect(row).toBeVisible({ timeout: 15_000 });
-    await row.click();
+    const area = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Models", exact: true });
+    await expect(area).toBeVisible({ timeout: 15_000 });
+    await area.click();
     await expect(page).toHaveURL(/\/models$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "Models & providers", level: 1 })).toBeVisible({
       timeout: 15_000,

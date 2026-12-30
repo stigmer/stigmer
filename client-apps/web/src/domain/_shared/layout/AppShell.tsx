@@ -1,34 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { PanelLeft } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
-import { IconButton } from "@stigmer/react-sdk";
-import { RunResolveView } from "@stigmer/react-sdk/console";
+import {
+  CONSOLE_AREAS,
+  ConsoleAreaTabs,
+  RunResolveView,
+  activeConsoleArea,
+} from "@stigmer/react-sdk/console";
 import { renderJourneyLink } from "@/domain/journey/journey-links";
 import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
+import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 import { AttentionNotifier } from "@/domain/session/AttentionNotifier";
 import { ConversationsArea } from "@/domain/conversations/ConversationsArea";
 import { isConversationsAreaPath } from "@/domain/conversations/conversations-area-path";
 import { ShellDesktopBanner } from "./DesktopAppBanner";
-import { ManagementSidebar } from "./ManagementSidebar";
-import { Sidebar } from "./Sidebar";
-import { LG_BREAKPOINT, useSidebarOpen } from "./use-layout-state";
+import { TopBar } from "./TopBar";
 import { WorkspaceActivityProvider } from "./workspace-activity";
 
+/**
+ * The signed-in console's frame: the top bar, the desktop app's banner, the
+ * area's tab row where the area has one (the Library's sections), then the
+ * page. The page region holds the run zone, the Conversations area (a new
+ * session, your sessions and your customers' conversations) and every
+ * routed page. Conversations and Settings keep a column beside a page of
+ * their own, so they own their scroll; every other page scrolls in the
+ * region. Public routes (a sign-in, an invitation, a chat link) get no
+ * frame: they hold no session, and the bar reads one.
+ */
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const sidebar = useSidebarOpen();
   const pathname = usePathname();
   const { isSessionZone } = useSessionNavigation();
   const { activeRunId, isExecutionZone } = useRunNavigation();
   const { currentPath } = useAppNavigation();
 
-  const isManagementZone = pathname.startsWith("/settings");
-  // The public routes render no sidebar: they hold no session (a Connect
-  // link's customer, a sign-in's popup returning) and the sidebar reads one.
   const isPublicZone =
     pathname.startsWith("/invite/") ||
     pathname.startsWith("/login") ||
@@ -37,100 +44,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/connect/") ||
     pathname.startsWith("/auth/oauth/callback");
 
-  // Close the sidebar overlay when the route changes on mobile viewports.
-  // Desktop keeps the sidebar open across navigations.
-  useEffect(() => {
-    if (sidebar.isOpen && window.innerWidth < LG_BREAKPOINT) {
-      sidebar.close();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed on pathname only; including sidebar would re-fire on every open/close
-  }, [pathname]);
-
-  const sidebarOpen = sidebar.isOpen;
-  const closeSidebar = sidebar.close;
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && sidebarOpen && window.innerWidth < LG_BREAKPOINT) {
-        closeSidebar();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sidebarOpen, closeSidebar]);
-
   if (isPublicZone) {
     return (
-      // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- app shell wraps both sidebar and main content
       <div className="bg-background text-foreground min-h-screen">
         <main>{children}</main>
       </div>
     );
   }
 
+  const area = CONSOLE_AREAS.find((each) => each.id === activeConsoleArea(currentPath));
+  const inConversations = !(isExecutionZone && activeRunId) && isConversationsAreaPath(currentPath, isSessionZone);
+  const ownsScroll = inConversations || area?.id === "settings";
+
   // The fetch cache lives in Providers.tsx (above OrgProvider) so an org
   // switch clears it — see the provider composition doc there.
   return (
     <WorkspaceActivityProvider>
       <AttentionNotifier />
-      {/* eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- app shell wraps both sidebar and main content */}
-      <div className="bg-background text-foreground flex h-screen">
-        {/* Mobile backdrop */}
-        {sidebar.isOpen && (
-          <div
-            className="bg-backdrop fixed inset-0 z-40 backdrop-blur-sm lg:hidden"
-            onClick={sidebar.close}
-            aria-hidden="true"
+      <div className="bg-background text-foreground flex h-screen flex-col">
+        <TopBar />
+        {/* Signed-in only: the banner reads the organization's journey,
+            and a public route must never seed its first-seen key. */}
+        <ShellDesktopBanner />
+        {area?.tabs !== undefined && (
+          <ConsoleAreaTabs
+            tabs={area.tabs}
+            pathname={currentPath}
+            ariaLabel={`${area.label} sections`}
+            renderLink={renderNextLink}
           />
         )}
-
-        {/* Reopen button — visible on all screen sizes when sidebar is collapsed */}
-        <IconButton
-          label="Open sidebar"
-          size="xs"
-          icon={<PanelLeft className="size-4" />}
-          onClick={sidebar.open}
-          className={cn(
-            "fixed top-2 left-2 z-30",
-            sidebar.isOpen && "hidden",
-          )}
-        />
-
-        {/* Sidebar — collapsible on all screen sizes */}
-        <div
-          className={cn(
-            "shrink-0 overflow-hidden",
-            "border-sidebar-border border-r",
-            "transition-[width] duration-200 ease-in-out motion-reduce:transition-none",
-            sidebar.isOpen ? "w-60" : "w-0",
-            "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:shadow-lg",
-          )}
-        >
-          <div className="h-full w-60">
-            <div
-              key={isManagementZone ? "management" : "session"}
-              className="h-full animate-in fade-in duration-150"
-            >
-              {isManagementZone ? <ManagementSidebar /> : <Sidebar />}
-            </div>
-          </div>
-        </div>
-
-        {/* Main content */}
-        <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
-          {/* Signed-in only: the banner reads the organization's journey,
-              and a public route must never seed its first-seen key. */}
-          <ShellDesktopBanner />
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Positioned, so a positioned descendant (every screen-reader-only
               span) is clipped by this region and counted in its scroll, never
               in the document's: the document never scrolls (stigmer#3765). */}
-          <div className="relative min-w-0 flex-1 overflow-y-auto">
-            {isManagementZone ? (
-              children
-            ) : isExecutionZone && activeRunId ? (
+          <div className={cn("relative min-h-0 min-w-0 flex-1", ownsScroll ? "overflow-hidden" : "overflow-y-auto")}>
+            {isExecutionZone && activeRunId ? (
               <RunZoneContent runId={activeRunId} key={activeRunId} />
-            ) : isConversationsAreaPath(currentPath, isSessionZone) ? (
-              // Conversations: a new session, your sessions and your
-              // customers' conversations, drawn by the area itself.
+            ) : inConversations ? (
               <ConversationsArea />
             ) : (
               children

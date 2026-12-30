@@ -84,7 +84,7 @@ describe("web DashboardPage", () => {
   it("opens on the page heading", () => {
     render(<DashboardPage />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
   });
 
   it("leads the journey's steps to the console's routes, drawn with its link", () => {

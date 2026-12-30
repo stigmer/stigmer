@@ -12,7 +12,12 @@ import { createUserManager, signupRedirectArgs } from "@/auth/oidc/oidc-manager"
 import { StigmerLogo } from "@/auth/StigmerLogo";
 
 const REDIRECT_PATH_KEY = "stigmer:auth:redirect_path";
-const HOME = "/";
+/**
+ * Where a sign-in or sign-up lands when it asked for no page: Home, the
+ * dashboard, since a team comes to the console to manage its agents more
+ * than to talk to one. The launcher keeps `/`, reached from New session.
+ */
+const HOME = "/dashboard";
 
 /** Whatever was thrown, as an Error the failure note can classify. */
 function toError(err: unknown): Error {

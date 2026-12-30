@@ -14,8 +14,8 @@ The connected server's help link, or nothing when its operator set none,
 and nothing outside a `StigmerProvider` (a page that failed before its
 client was made), so it is safe on any error screen.
 
-Place it on your own console's screens: the sidebar's `footer` (`row`),
-under a sign-in button or a gate's "Try again" (`line`). A web address
+Place it on your own console's screens: the top bar (`icon`), the
+sidebar's `footer` (`row`), under a sign-in button or a gate's "Try again" (`line`). A web address
 opens in a new tab; a `mailto:` address opens in place. Never place it
 inside an app you make for your own users: the link is where your
 server's operator answers, not where your users get help.
@@ -25,7 +25,7 @@ server's operator answers, not where your users get help.
 <TypeTable
   type={{
     className: { type: "string", description: "" },
-    variant: { type: "\"line\" | \"row\"", description: "`row`: an icon and the words, sized as a sidebar row, for the sidebar's `footer`. `line`: \"Stuck? <words>\" in small muted text, under an act." },
+    variant: { type: "\"line\" | \"row\" | \"icon\"", description: "`icon`: the help mark alone, a 32px button for the console's top bar, named by the words and showing them on hover. `row`: an icon and the words, sized as a sidebar row, for the sidebar's `footer`. `line`: \"Stuck? <words>\" in small muted text, under an act." },
   }}
 />
 

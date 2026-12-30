@@ -41,12 +41,20 @@ export interface OrgSwitcherProps {
    * guards on the active org.
    */
   readonly onOrgChanged?: (org: Organization) => void;
+  /**
+   * The trigger's shape. `sidebar`: the name over the slug, filling a
+   * sidebar's row, on the sidebar's tokens. `bar`: one line (the building
+   * mark, then the name, cut at 240px with the whole name on hover), on the
+   * page's tokens, for the console's top bar; the mark drops on a phone.
+   * @default "sidebar"
+   */
+  readonly variant?: "sidebar" | "bar";
   /** Additional CSS class names merged onto the trigger (or root in error/loading states). */
   readonly className?: string;
 }
 
 /**
- * Organization switcher dropdown for sidebar navigation.
+ * Organization switcher dropdown, for the console's top bar or a sidebar.
  *
  * Shows the active organization (name + slug), lists every organization the
  * caller belongs to in the order the server returns them, and provides a
@@ -60,8 +68,8 @@ export interface OrgSwitcherProps {
  * one of those switches to it, and the opened organization leaves the
  * menu: the menu never lists children the caller has not opened.
  *
- * Designed for sidebar placement — the trigger uses `sidebar-*` design
- * tokens. The portaled dropdown and dialog use standard `popover-*` /
+ * The `sidebar` trigger uses `sidebar-*` design tokens and the `bar`
+ * trigger the page's. The portaled dropdown and dialog use standard `popover-*` /
  * main-area tokens, because portaled content renders outside the sidebar's
  * DOM tree (the theme-token reference in the repository's
  * sdk-console-architecture skill).
@@ -75,7 +83,8 @@ export interface OrgSwitcherProps {
  * }
  * ```
  */
-export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
+export function OrgSwitcher({ onOrgChanged, variant = "sidebar", className }: OrgSwitcherProps) {
+  const bar = variant === "bar";
   const { orgs, activeOrg, setActiveOrg, isLoading, error, retry, refresh } =
     useOrg();
   const [createOpen, setCreateOpen] = useState(false);
@@ -102,12 +111,12 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
   );
 
   if (isLoading) {
-    return <OrgSwitcherSkeleton className={className} />;
+    return <OrgSwitcherSkeleton bar={bar} className={className} />;
   }
 
   if (error) {
     return (
-      <div className={cn("stg:flex stg:items-center stg:gap-2 stg:px-2 stg:py-1.5", className)}>
+      <div className={cn("stg:flex stg:items-center stg:gap-2 stg:px-2 stg:py-1.5", bar && "stg:max-w-60 stg:min-w-0 stg:py-1", className)}>
         <AlertCircle className="stg:text-destructive stg:size-4 stg:shrink-0" />
         <span className="stg:text-destructive stg:truncate stg:text-xs">{error}</span>
         <IconButton
@@ -115,7 +124,7 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
           size="xs"
           onClick={retry}
           icon={<RefreshCw className="stg:size-3" aria-hidden="true" />}
-          className="stg:text-sidebar-muted-foreground stg:hover:bg-sidebar-accent stg:hover:text-sidebar-foreground"
+          className={bar ? undefined : "stg:text-sidebar-muted-foreground stg:hover:bg-sidebar-accent stg:hover:text-sidebar-foreground"}
         />
       </div>
     );
@@ -130,26 +139,51 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
   return (
     <>
       <Menu>
-        <MenuTrigger
-          aria-label="Organization menu"
-          className={cn(
-            "stg:hover:bg-sidebar-accent stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-lg stg:px-2 stg:py-1.5 stg:text-sm stg:transition-colors stg:focus:outline-none",
-            className,
-          )}
-        >
-          <Building2 className="stg:text-sidebar-muted-foreground stg:mt-0.5 stg:size-4 stg:shrink-0 stg:self-start" />
-          {hasOrgs ? (
-            <OrgLabel
-              org={activeOrg}
-              slugClassName="stg:text-sidebar-muted-foreground"
-            />
-          ) : (
-            <span className="stg:text-sidebar-muted-foreground stg:truncate">
-              No organizations
-            </span>
-          )}
-          <ChevronsUpDown className="stg:text-sidebar-muted-foreground stg:ml-auto stg:mt-0.5 stg:size-3.5 stg:shrink-0 stg:self-start" />
-        </MenuTrigger>
+        {bar ? (
+          <MenuTrigger
+            aria-label="Organization menu"
+            className={cn(
+              "stg:hover:bg-accent-hover stg:inline-flex stg:max-w-60 stg:min-w-0 stg:cursor-pointer stg:items-center stg:gap-1.5 stg:rounded-md stg:px-2 stg:py-1 stg:text-sm stg:font-medium stg:transition-colors stg:motion-reduce:transition-none",
+              "stg:focus-visible:ring-ring stg:focus-visible:ring-2 stg:focus-visible:outline-none",
+              className,
+            )}
+          >
+            <Building2
+              // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+              className="stg:text-muted-foreground stg:size-3.5 stg:shrink-0 stg:max-sm:hidden" aria-hidden="true" />
+            {hasOrgs ? (
+              <TruncatedText text={activeOrg.metadata?.name || activeOrg.metadata?.slug || ""} side="bottom" />
+            ) : (
+              <span
+                // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+                className="stg:text-muted-foreground stg:truncate">No organizations</span>
+            )}
+            <ChevronsUpDown
+              // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- the bar variant sits on the page (the top bar), never in a sidebar
+              className="stg:text-muted-foreground stg:size-3 stg:shrink-0" aria-hidden="true" />
+          </MenuTrigger>
+        ) : (
+          <MenuTrigger
+            aria-label="Organization menu"
+            className={cn(
+              "stg:hover:bg-sidebar-accent stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-lg stg:px-2 stg:py-1.5 stg:text-sm stg:transition-colors stg:focus:outline-none",
+              className,
+            )}
+          >
+            <Building2 className="stg:text-sidebar-muted-foreground stg:mt-0.5 stg:size-4 stg:shrink-0 stg:self-start" />
+            {hasOrgs ? (
+              <OrgLabel
+                org={activeOrg}
+                slugClassName="stg:text-sidebar-muted-foreground"
+              />
+            ) : (
+              <span className="stg:text-sidebar-muted-foreground stg:truncate">
+                No organizations
+              </span>
+            )}
+            <ChevronsUpDown className="stg:text-sidebar-muted-foreground stg:ml-auto stg:mt-0.5 stg:size-3.5 stg:shrink-0 stg:self-start" />
+          </MenuTrigger>
+        )}
 
         {/* Its own reading width, never narrower than the trigger: at the trigger's width a long name wrapped a word
             to a line beside the sidebar's other controls (stigmer#3630). */}
@@ -294,11 +328,12 @@ function OrgLabel({
   );
 }
 
-function OrgSwitcherSkeleton({ className }: { className?: string }) {
+function OrgSwitcherSkeleton({ bar, className }: { bar: boolean; className?: string }) {
+  const fill = bar ? "stg:bg-muted" : "stg:bg-sidebar-muted";
   return (
-    <div className={cn("stg:flex stg:items-center stg:gap-2 stg:px-2 stg:py-1.5", className)}>
-      <div className="stg:bg-sidebar-muted stg:size-4 stg:animate-pulse stg:rounded" />
-      <div className="stg:bg-sidebar-muted stg:h-4 stg:w-24 stg:animate-pulse stg:rounded" />
+    <div className={cn("stg:flex stg:items-center stg:gap-2 stg:px-2", bar ? "stg:py-1" : "stg:py-1.5", className)}>
+      <div className={cn(fill, bar ? "stg:size-3.5" : "stg:size-4", "stg:animate-pulse stg:rounded")} />
+      <div className={cn(fill, "stg:h-4 stg:w-24 stg:animate-pulse stg:rounded")} />
     </div>
   );
 }

@@ -94,6 +94,14 @@ test("the generator exports current upload pixels and identical runtime paths", 
       paths,
       [...source.matchAll(/<path d="([^"]+)"\/>/g)].map((match) => match[1]),
     );
+    const kitMark = await readFile(
+      join(directory, "sdk/react/src/internal/stigmer-mark-paths.ts"),
+      "utf8",
+    );
+    assert.deepEqual(
+      JSON.parse(kitMark.match(/STIGMER_MARK_PATHS = ([\s\S]+) as const;/)![1]),
+      paths,
+    );
     const actual = await sharp(join(directory, "brand/logo.png"))
       .raw()
       .toBuffer();
@@ -259,3 +267,15 @@ for (const [name, invalid] of [
     );
   });
 }
+
+test("the console kit's committed mark is the one logo.svg draws", async () => {
+  const geometry = await readFile(join(root, "brand/geometry.ts"), "utf8");
+  const kitMark = await readFile(
+    join(root, "sdk/react/src/internal/stigmer-mark-paths.ts"),
+    "utf8",
+  );
+  assert.deepEqual(
+    JSON.parse(kitMark.match(/STIGMER_MARK_PATHS = ([\s\S]+) as const;/)![1]),
+    JSON.parse(geometry.match(/MARK_PATHS = ([\s\S]+) as const;/)![1]),
+  );
+});

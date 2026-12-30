@@ -6,9 +6,9 @@ import {
   useLibraryNavigation,
   type ActiveDetail,
 } from "@/domain/library/library-navigation";
-import { LibraryBreadcrumb } from "@/domain/library/LibraryBreadcrumb";
 import { LibraryBreadcrumbProvider } from "@stigmer/react-sdk";
-import { PageFrame } from "@stigmer/react-sdk/console";
+import { LibraryBreadcrumb, PageFrame } from "@stigmer/react-sdk/console";
+import { renderNextLink } from "@/domain/_shared/navigation/next-link";
 import { AgentDetailPageInner } from "@/domain/library/agents/AgentDetailPage";
 import { SkillDetailPageInner } from "@/domain/library/skills/SkillDetailPage";
 import { RoutineDetailPageInner } from "@/domain/library/routines/RoutineDetailPage";
@@ -30,7 +30,7 @@ export default function LibraryLayout({
 }
 
 function LibraryLayoutContent({ children }: { children: React.ReactNode }) {
-  const { activeDetail } = useLibraryNavigation();
+  const { activeDetail, currentLibraryPath } = useLibraryNavigation();
 
   const overlayActive = activeDetail != null;
 
@@ -50,7 +50,12 @@ function LibraryLayoutContent({ children }: { children: React.ReactNode }) {
   // constraint, not drift.
   return (
     <PageFrame width="wide">
-      <LibraryBreadcrumb />
+      {/* A thing's own page shows its trail; the shell's tab row names
+          the section everywhere else. */}
+      <LibraryBreadcrumb
+        pathname={currentLibraryPath}
+        renderLink={renderNextLink}
+      />
       <div
         data-slot="library-route-children"
         className={overlayActive ? "hidden" : undefined}

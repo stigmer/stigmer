@@ -11,14 +11,15 @@ Import from `@stigmer/react-sdk/console`.
 
 ### UserMenu
 
-User menu dropdown for sidebar navigation.
+User menu dropdown: the person's account, color scheme and sign-out.
 
 Displays the current user (avatar + name/email) or a "Local mode"
 indicator when unauthenticated, with optional color scheme switching,
 settings navigation, app-specific extra items, and sign out.
 
-Designed for sidebar placement — the trigger uses `sidebar-*` design
-tokens. The portaled dropdown uses standard `popover-*` / main-area
+The `row` trigger is drawn for a sidebar and uses `sidebar-*` design
+tokens; the `avatar` trigger sits on the page and uses its tokens. The
+portaled dropdown uses standard `popover-*` / main-area
 tokens, because portaled content renders outside the sidebar's DOM tree
 (the theme-token reference in the repository's sdk-console-architecture
 skill).
@@ -38,6 +39,7 @@ systems.
     onSettingsClick: { type: "() => void", description: "Called when the user clicks the \"Settings\" menu item. When omitted, the Settings item is hidden." },
     onSignOut: { type: "() => void", description: "Called when the user clicks \"Sign out\". When omitted, the Sign out item is hidden." },
     user: { type: "{ email?: string; name?: string } | null", description: "The authenticated user. Pass `null` for unauthenticated / local mode, which renders a generic icon and \"Local mode\" label in the trigger.", required: true },
+    variant: { type: "\"avatar\" | \"row\"", description: "The trigger's shape. `row`: the avatar, the name and the email, sized as a sidebar row (the sidebar's footer, the organization gates), the menu opening above it. `avatar`: the person's initial alone in a 28px circle, on the page's tokens, for the console's top bar; the menu opens below it and names the person first." },
   }}
 />
 

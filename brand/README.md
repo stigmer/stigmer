@@ -214,8 +214,10 @@ three-fin mark is a closed hexagonal enclosure with three broad, angled fins
 joined to its lower-right wall, each rising the full height of the inner cube's
 side. The inner negative space gives the impression of a cube. It is one filled
 outline with a transparent interior; no strokes, masks, gradients or separate
-dots are needed. `geometry.ts` and `shaded-geometry.ts` are generated for inline UI marks; do not
-edit them directly.
+dots are needed. `geometry.ts` and `shaded-geometry.ts` are generated for inline UI marks, and
+`sdk/react/src/internal/stigmer-mark-paths.ts` is the console kit's copy of the outline (the kit
+ships alone on npm, so it cannot import this folder); do not edit them directly. The brand tests
+fail when the kit's copy drifts from `logo.svg`.
 
 `source/shaded.svg` draws the shaded mark over the same outline as seven filled
 faces, in this order: the inner cube's top, left and right, then the hexagon's
