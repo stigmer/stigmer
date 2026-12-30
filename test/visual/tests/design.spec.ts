@@ -413,6 +413,16 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual([]);
   });
 
+  test("a control whose words sit in a child element is read once, by the control", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<a href="#docs" style="height:24px;padding:0 8px;border:0;font:inherit"><span>Docs</span></a>`));
+    expect(await touching(page)).toEqual(['a "Docs": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("a line and a box inside its own element are not neighbours: a label around its field", async ({ page }) => {
+    await page.setContent(`<label style="display:flex;flex-direction:column;width:320px;font:14px/20px sans-serif">Secret name<input aria-label="Secret name" style="height:32px;border:1px solid #ddd"></label>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
   test("two cards with no room between them break touching, once", async ({ page }) => {
     await page.setContent(column(0, `${card("STRIPE_KEY")}${card("Add a secret")}`));
     expect(await touching(page)).toEqual(['div "Add a secret": 0px from the bottom border of div "STRIPE_KEY"']);

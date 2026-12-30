@@ -188,8 +188,12 @@ export interface PlacementBreak {
  *   1px, not transparent) from outside it, or over it by any amount, while
  *   running alongside that side by 2px or more. A line of text is one side
  *   of a pair too: the part of its glyphs that shows, against any visible
- *   border side of an element that does not contain it; words inside a
- *   bordered box are still `edge-inset`'s, never that box's neighbour.
+ *   border side of an element that does not contain it. Nor is a line read
+ *   against a box inside its own element: a bare text node wrapped round a
+ *   bordered chip, or a label around its field, holds the box and is not
+ *   paired with it. Words inside a bordered box are still `edge-inset`'s,
+ *   never that box's neighbour, and a line inside a control is not read
+ *   again: the control's rectangle already is.
  *   4px is the kit's smallest gap between separate things (`gap-1`);
  *   closer, the eye reads the two as one. Neither may contain the other:
  *   a field in its card, or a tab on its own list's line, is where the box
@@ -558,6 +562,9 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     return result;
   };
   const neighbours: Neighbour[] = [];
+  // The controls that became neighbours: a line of text inside one is not
+  // read again, the control's rectangle is the side that shows.
+  const controlNeighbours = new Set<Element>();
   for (const element of root.querySelectorAll("*")) {
     if (element.closest("svg, script, style, [data-layout-audit='skip']") !== null) continue;
     const style = styleOf(element);
@@ -616,6 +623,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     const table = element.closest("table");
     const filled = alpha(style.backgroundColor) > 0 || style.backgroundImage !== "none";
     neighbours.push({ element, rect, bordered: sides, cut, control, filled, text: false, layer: layerOf(element), table });
+    if (control) controlNeighbours.add(element);
   }
   // A line of text has no border of its own: the part of its glyphs that
   // shows is its side, against any bordered element that does not contain
@@ -624,6 +632,16 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   // on by an overflow ancestor is cut for the line too: what the element
   // draws near that edge scrolls out of sight with it.
   for (const line of lines) {
+    // A control reads its own rectangle: words inside it would report the
+    // same touch again, from the smaller line.
+    let inControl = false;
+    for (let at: Element | null = line.element; at !== null && at !== document.documentElement; at = at.parentElement) {
+      if (controlNeighbours.has(at)) {
+        inControl = true;
+        break;
+      }
+    }
+    if (inControl) continue;
     const cut = new Set<Side>();
     for (const side of Object.keys(line.cut) as Side[]) cut.add(side);
     const outer = line.element.getBoundingClientRect();
