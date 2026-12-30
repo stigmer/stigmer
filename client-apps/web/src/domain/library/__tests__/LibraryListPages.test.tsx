@@ -4,7 +4,8 @@
  * sections in @stigmer/react-sdk): each route serves its page, each page
  * links with Next's `Link` and opens a resource as a Library detail through
  * the overlay's client-side navigation, under its organization's slug. A
- * row's Start session on the agents list goes where the agent page's does. The
+ * row's Start session on the agents list tries the agent in the side panel,
+ * as the agent page's does, open while the person stays in Agents. The
  * plugins list opens "Add MCP server" on arrival through `?add=mcp-server`
  * (the Library's Add menu), and the landing goes to a card's list through
  * Next's router.
@@ -20,6 +21,7 @@ const page = vi.hoisted(() => ({
   props: new Map<string, Props>(),
   search: new URLSearchParams(),
   pushed: [] as string[],
+  tried: [] as unknown[][],
 }));
 
 vi.mock("@stigmer/react-sdk/console", async (importOriginal) => {
@@ -36,6 +38,10 @@ vi.mock("@stigmer/react-sdk/console", async (importOriginal) => {
     LibraryRoutinesSection: capture("LibraryRoutinesSection"),
     LibraryEnvironmentsSection: capture("LibraryEnvironmentsSection"),
     LibraryFilesSection: capture("LibraryFilesSection"),
+    useConsoleSidePanel: () => ({
+      tryAgent: (...args: unknown[]) => page.tried.push(args),
+      close: () => undefined,
+    }),
   };
 });
 
@@ -84,6 +90,7 @@ beforeEach(() => {
   page.props.clear();
   page.search = new URLSearchParams();
   page.pushed.length = 0;
+  page.tried.length = 0;
   window.history.replaceState(null, "", "/library");
 });
 
@@ -115,12 +122,13 @@ describe.each([
 });
 
 describe("web AgentListPage", () => {
-  it("starts a session with a row's agent where the agent page's Start session goes, under its organization's slug", () => {
+  it("tries a row's agent in the side panel beside the list, under its organization's slug", () => {
     renderInZone(AgentsPage);
 
     act(() => (propsOf("LibraryAgentsSection").onStartSession as (r: LibraryResourceRef) => void)({ kind: "agents", org: "org_acme", slug: "kit" }));
 
-    expect(page.pushed).toEqual(["/?agent=acme%2Fkit"]);
+    expect(page.tried).toEqual([[{ org: "acme", slug: "kit" }, { scope: "/library/agents" }]]);
+    expect(page.pushed).toEqual([]);
   });
 });
 

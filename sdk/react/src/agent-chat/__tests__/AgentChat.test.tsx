@@ -340,6 +340,24 @@ describe("AgentChat, the panel", () => {
     expect(screen.getByTestId("new-session-probe")).toBeTruthy();
   });
 
+  it("draws the host's own header buttons after New conversation and before Close, in the panel and the popup", () => {
+    for (const variant of ["panel", "popup"] as const) {
+      render(
+        <AgentChat
+          agent="acme/billing-agent"
+          variant={variant}
+          defaultOpen
+          onOpenChange={() => {}}
+          headerActions={<button type="button">Open as a page</button>}
+        />,
+      );
+      const header = screen.getByRole("heading", { name: "Billing agent" }).closest("header")!;
+      const names = Array.from(header.querySelectorAll("button")).map((button) => button.getAttribute("aria-label") ?? button.textContent);
+      expect(names).toEqual(["New conversation", "Open as a page", "Close the chat"]);
+      cleanup();
+    }
+  });
+
   it("offers close only when the host can reopen it, and hides without unmounting the conversation", async () => {
     const { rerender } = render(<AgentChat agent="acme/billing-agent" variant="panel" />);
     expect(screen.queryByRole("button", { name: "Close the chat" })).toBeNull();

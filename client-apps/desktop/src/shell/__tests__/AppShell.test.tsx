@@ -6,8 +6,11 @@
 // bar over every page inside the shell's one read of your sessions, the
 // Library's sections under the bar on a Library page, and a region that
 // scrolls the page, except in Conversations and Settings, which keep a column
-// beside their page and own their scroll. The bar, the organization gate,
-// that read and the hooks are stubbed; each is pinned in its own suite.
+// beside their page and own their scroll. The side panel docks after the page
+// region, in one positioned row, with the conversation in the active
+// organization and Open as a page's addresses. The bar, the organization
+// gate, that read, the side panel and the hooks are stubbed; each is pinned
+// in its own suite.
 // ---------------------------------------------------------------------------
 
 import type { ReactNode } from "react";
@@ -24,6 +27,26 @@ vi.mock("../../hooks/useDesktopAttentionNotifications", () => ({
 }));
 vi.mock("../../org/OrgGate", () => ({ OrgGate: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("../TopBar", () => ({ TopBar: () => <header>top bar</header> }));
+const panel = vi.hoisted(() => ({
+  props: [] as Array<{
+    pathname: string;
+    org: string;
+    sessionHref: (id: string) => string;
+    newSessionHref: (agent: { org: string; slug: string }) => string;
+  }>,
+}));
+vi.mock("@stigmer/react-sdk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stigmer/react-sdk")>()),
+  useActiveOrgId: () => "org_acme",
+}));
+vi.mock("@stigmer/react-sdk/console", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stigmer/react-sdk/console")>()),
+  ConsoleSidePanelProvider: ({ children }: { children: ReactNode }) => <div data-testid="side-panel-state">{children}</div>,
+  ConsoleSidePanel: (props: (typeof panel.props)[number]) => {
+    panel.props.push(props);
+    return <aside>side panel</aside>;
+  },
+}));
 vi.mock("../workspace-activity", () => ({
   WorkspaceActivityProvider: ({ children }: { children: ReactNode }) => <div data-testid="activity">{children}</div>,
 }));
@@ -90,6 +113,20 @@ describe("AppShell — the area's tab row", () => {
   it.each(["/dashboard", "/models", "/settings/members", "/conversations"])("draws no tab row at %s", (path) => {
     renderShell(path);
     expect(screen.queryByRole("navigation", { name: /sections$/ })).toBeNull();
+  });
+});
+
+describe("AppShell — the side panel", () => {
+  it("docks it after the page region, in one positioned row inside its state, for the conversation in the active organization", () => {
+    renderShell("/library/agents/acme/ledger-reviewer");
+    const row = screen.getByText("side panel").parentElement!;
+    expect(row.className.split(/\s+/)).toContain("relative");
+    expect(Array.from(row.children).map((child) => child.tagName)).toEqual(["MAIN", "ASIDE"]);
+    expect(screen.getByTestId("side-panel-state").contains(row)).toBe(true);
+    const props = panel.props.at(-1)!;
+    expect(props).toMatchObject({ pathname: "/library/agents/acme/ledger-reviewer", org: "org_acme" });
+    expect(props.sessionHref("ses_7")).toBe("/sessions/ses_7");
+    expect(props.newSessionHref({ org: "acme", slug: "ledger-reviewer" })).toBe("/?agent=acme%2Fledger-reviewer");
   });
 });
 

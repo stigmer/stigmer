@@ -112,13 +112,17 @@ export type { UserMenuProps } from "./user/index.js";
 
 // Frame — the console's top bar over every page, the six areas it lists and
 // lights, its status chip (the desktop app's agents), an area's tab row (the
-// Library's sections) and the Library's trail. Hosts inject routing via
-// `renderLink` and identity via the account slot.
+// Library's sections), the Library's trail, and the side panel an agent is
+// tried in beside its page. Hosts inject routing via `renderLink` and
+// identity via the account slot.
 export {
   ConsoleTopBar,
   ConsoleStatusChip,
   ConsoleAreaTabs,
   LibraryBreadcrumb,
+  ConsoleSidePanel,
+  ConsoleSidePanelProvider,
+  useConsoleSidePanel,
   CONSOLE_AREAS,
   LIBRARY_SECTIONS,
   activeConsoleArea,
@@ -132,6 +136,10 @@ export type {
   RenderNavLink,
   ConsoleAreaTabsProps,
   LibraryBreadcrumbProps,
+  ConsoleSidePanelProps,
+  ConsoleSidePanelProviderProps,
+  ConsoleSidePanelAgent,
+  ConsoleSidePanelControls,
   ConsoleArea,
   ConsoleAreaId,
   ConsoleAreaTab,

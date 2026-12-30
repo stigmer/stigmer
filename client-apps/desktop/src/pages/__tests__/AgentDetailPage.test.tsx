@@ -18,8 +18,8 @@
  * build's own server alone: on any other server the page hands the view
  * `null` for each, the kit's "no address known here".
  *
- * And pins the page's own actions: Start session opens the new-session
- * screen on the agent itself (no instance to bind), and the copies, which
+ * And pins the page's own actions: Start session tries the agent in the
+ * shell's side panel beside its page, which stays, and the copies, which
  * declare no relation (CON-01). Delete is the view's (its confirm, its
  * refusal and the relation it needs are pinned in @stigmer/react-sdk): the
  * page says only where to go once the agent is deleted, the agents list.
@@ -74,6 +74,7 @@ const page = vi.hoisted(() => ({
   detail: [] as DetailProps[],
   resolving: [] as Array<string | null>,
   sessionFor: new Map<string, string>(),
+  tried: [] as unknown[][],
 }));
 
 const ACME_ID = "org_01jaaaaaaaaaaaaaaaaaaaaaaa";
@@ -82,6 +83,13 @@ const noop = () => undefined;
 
 const server = vi.hoisted(() => ({ origin: "" }));
 vi.mock("../../server/ServerProvider", () => ({ useServer: () => ({ origin: server.origin }) }));
+
+vi.mock("@stigmer/react-sdk/console", () => ({
+  useConsoleSidePanel: () => ({
+    tryAgent: (...args: unknown[]) => page.tried.push(args),
+    close: () => undefined,
+  }),
+}));
 
 vi.mock("@stigmer/react-sdk", () => ({
   AgentDetailView: (props: DetailProps) => {
@@ -273,15 +281,16 @@ describe("desktop AgentDetailPage — actions", () => {
     expect(page.detail.at(-1)?.actions.map((a) => a.id)).toEqual(["copy-id", "copy-slug"]);
   });
 
-  it("starts a session on the agent itself, with no instance to bind", () => {
+  it("tries the agent in the side panel beside its page, which stays", () => {
     renderAgent();
+    page.tried.length = 0;
 
     act(() => {
       void page.detail.at(-1)?.primaryAction.onAction();
     });
 
-    expect(screen.getByTestId("location").textContent).toBe("/");
-    expect(screen.getByTestId("search").textContent).toBe("?agent=acme%2Fhelper");
+    expect(page.tried).toEqual([[{ org: "acme", slug: "helper" }, { scope: "/library/agents/acme/helper" }]]);
+    expect(screen.getByTestId("location").textContent).toBe("/library/agents/acme/helper");
   });
 
   it("hands the view its Delete, returning to the agents list once the agent is deleted", () => {
