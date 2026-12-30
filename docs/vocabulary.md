@@ -782,16 +782,17 @@ A process that connects to Stigmer and executes your Agents.
 The agent loop that runs a Session's turns: Stigmer's own, or Anthropic's Claude
 Agent SDK. A person picks it beside the model, and the model list follows it.
 
-- **User-facing name**: "harness", in every string a person reads: the console,
-  CLI help and errors, server and runner messages, docs, and the sales site.
-  Never "engine" or "execution engine" for this concept. Internal identifiers
-  and paths that say "engine" stay as they are; people do not read them as the
-  concept.
+- **User-facing name**: "harness" in CLI help and errors, server and runner
+  messages, docs, and the sales site; "engine" in the console (**In the
+  console**, below). Never "execution engine", and never "engine" outside the
+  console, for this concept. Internal identifiers and paths that say "engine"
+  stay as they are; people do not read them as the concept.
 - **Capitalize**: Yes, when referring to the Stigmer concept.
 - **Labels**: each value has one label, the same on every surface.
   - `stigmer` is **Stigmer**: "Stigmer's own harness: runs any catalog model,
-    open source end to end." It is built on LangChain's open source deepagents;
-    the docs say so once, the label does not.
+    open source end to end." The console says "engine" there. It is built on
+    LangChain's open source deepagents; the docs say so once, the label does
+    not.
   - `claude` is **Claude Agent**: "Anthropic's Claude Agent SDK: Claude models
     on your Anthropic key." Anthropic's naming terms prefer "Claude Agent" in a
     picker. Never "Claude Code"; "Powered by Claude" may follow a Stigmer name.
@@ -807,10 +808,11 @@ Agent SDK. A person picks it beside the model, and the model list follows it.
   harness is built on (the `deepagents` package, the runner's
   `execute-deep-agent` adapter and its `ExecuteDeepAgent` activity) are
   implementation names, not the harness's.
-- **In the console**: a row or picker that names the concept says **Engine**:
-  "Engine: Claude Agent" on an Agent's run defaults, "for each engine" on the
-  Models page. Docs and the CLI keep "harness"; a console screen not yet moved
-  to "Engine" moves when its page is redesigned.
+- **In the console**: every label and sentence the console itself writes says
+  **engine**: "Engine: Claude Agent" on an Agent's run defaults, "for each
+  engine" on the Models page. Docs and the CLI keep "harness", and so does a
+  message the console shows but does not write, such as a server error or a
+  plugin warning.
 - **API surface**: `SessionSpec.harness`, enum `Harness` (values: `STIGMER`,
   `CLAUDE`). proto: `session/v1/spec.proto`.
 - **Immutability**: A Session's Harness cannot change after its first run. It
