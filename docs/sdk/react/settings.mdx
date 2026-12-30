@@ -43,7 +43,7 @@ function useSettingsNavGroups(): readonly SettingsNavGroup[]
 ```
 
 ```tsx
-function SettingsNav() {
+function SettingsLinks() {
   const groups = useSettingsNavGroups();
   return groups.map((group) => (
     <nav key={group.label} aria-label={group.label}>
@@ -224,6 +224,47 @@ Open action that makes the child the active organization.
 ### ServiceAccountsSection
 
 Settings section for creating and managing service accounts.
+
+
+### SettingsArea
+
+Every settings page's surroundings: the list beside it, and on a phone the
+way back to the list. It fills its parent's height and owns the page's
+scroll, so give it a box that does not scroll.
+
+**Props** — `SettingsAreaProps`
+
+<TypeTable
+  type={{
+    activePath: { type: "string | null", description: "The current address; the page it is (or sits under) is lit.", required: true },
+    children: { type: "ReactNode", description: "The settings page.", required: true },
+    groups: { type: "readonly SettingsNavGroup[]", description: "The groups to list: `useSettingsNavGroups()` in a console.", required: true },
+    renderLink: { type: "RenderSidebarLink", description: "Renders each link (the list's rows and the phone's way back) as the host's own link element.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+  }}
+/>
+
+```tsx
+import { SettingsArea, SettingsPage, useSettingsNavGroups } from "@stigmer/react-sdk/console";
+
+function MembersRoute({ pathname }: { pathname: string }) {
+  const groups = useSettingsNavGroups();
+  return (
+    <SettingsArea
+      groups={groups}
+      activePath={pathname}
+      renderLink={({ id, href, children, active: _active, ...rest }) => (
+        <a key={id} href={href} {...rest}>
+          {children}
+        </a>
+      )}
+    >
+      <SettingsPage title="Members" description="Who belongs to this organization.">
+        <p>…</p>
+      </SettingsPage>
+    </SettingsArea>
+  );
+}
+```
 
 
 ### SettingsNav
