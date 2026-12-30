@@ -1,7 +1,0 @@
-
-✓ Completed (1m 18s · 160.0k tokens)
-⊘ 1 call did not run: nobody could approve it.
-    Run the tests
-  To let it run, add --approve-default allow (or allow-all).
-
-  To continue:  stigmer resume ses_1
