@@ -73,10 +73,11 @@ describe("harness constants", () => {
     expect(DEFAULT_HARNESS).toBe("stigmer");
   });
 
-  // docs/vocabulary.md "Harness": one label and one description per value, the same on every surface.
+  // docs/vocabulary.md "Harness": one label and one description per value. Only the console reads
+  // this table, so the description says "engine", the console's word, where the CLI and docs say "harness".
   it("names each harness with the vocabulary's label and description", () => {
     expect(HARNESS_META).toEqual({
-      stigmer: { label: "Stigmer", description: "Stigmer's own harness: runs any catalog model, open source end to end" },
+      stigmer: { label: "Stigmer", description: "Stigmer's own engine: runs any catalog model, open source end to end" },
       claude: { label: "Claude Agent", description: "Anthropic's Claude Agent SDK: Claude models on your Anthropic key" },
     });
   });

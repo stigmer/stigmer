@@ -716,7 +716,7 @@ export function RoutineDetailView({
           <DetailRow label="Files">
             <FilesSummary resources={target?.resources ?? []} />
           </DetailRow>
-          <DetailRow label="Harness & model">
+          <DetailRow label="Engine & model">
             {editable && target ? (
               <EngineModelInlineEditor
                 invocation={target}
@@ -1242,7 +1242,7 @@ function EngineModelInlineEditor({
 
   if (!isEditing) {
     return (
-      <InlineReadButton onEdit={startEdit} ariaLabel="Edit harness and model">
+      <InlineReadButton onEdit={startEdit} ariaLabel="Edit engine and model">
         <EngineModelSummary invocation={invocation} />
       </InlineReadButton>
     );
@@ -1279,8 +1279,8 @@ function EngineModelInlineEditor({
         )}
       </div>
       <p className="stg:text-2xs stg:text-muted-foreground">
-        Runs use the platform&rsquo;s default harness and model unless you pick
-        one here. Picking a model pins the harness it belongs to.
+        Runs use the platform&rsquo;s default engine and model unless you pick
+        one here. Picking a model pins the engine it belongs to.
       </p>
       <InlineEditActions
         onCancel={() => setIsEditing(false)}

@@ -888,7 +888,7 @@ describe("RoutineDetailView", () => {
 
     await screen.findByRole("heading", { name: "daily-fee-reminders" });
     fireEvent.click(
-      screen.getByRole("button", { name: "Edit harness and model" }),
+      screen.getByRole("button", { name: "Edit engine and model" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -914,7 +914,7 @@ describe("RoutineDetailView", () => {
 
     await screen.findByRole("heading", { name: "daily-fee-reminders" });
     fireEvent.click(
-      screen.getByRole("button", { name: "Edit harness and model" }),
+      screen.getByRole("button", { name: "Edit engine and model" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Reset to platform default" }),
@@ -944,7 +944,7 @@ describe("RoutineDetailView", () => {
     expect(screen.getByText("Claude Agent · claude-sonnet-4-6")).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Edit harness and model" }),
+      screen.getByRole("button", { name: "Edit engine and model" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Reset to platform default" }),

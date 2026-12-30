@@ -126,7 +126,7 @@ describe("ModelSelector — thinking switch", () => {
   it("names the harness button with the word it shows, so a spoken command finds it (WCAG 2.5.3)", async () => {
     renderSelector();
     await openPopover("Claude Sonnet 5");
-    const harness = screen.getByRole("button", { name: /^Harness:/ });
+    const harness = screen.getByRole("button", { name: /^Engine:/ });
     expect(harness.getAttribute("aria-label")).toContain(harness.textContent!.trim());
   });
 

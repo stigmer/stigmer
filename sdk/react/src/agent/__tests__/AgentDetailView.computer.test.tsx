@@ -169,7 +169,7 @@ describe("AgentDetailView computer", () => {
     expect(screen.getByRole("button", { name: "Choose one" })).toBeTruthy();
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit run defaults" }));
-    const harnesses = await screen.findByRole("radiogroup", { name: "Harness" });
+    const harnesses = await screen.findByRole("radiogroup", { name: "Engine" });
     expect(within(harnesses).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(["Stigmer"]);
     expect(screen.getByText(claudeNotOfferedCopy())).toBeTruthy();
   });

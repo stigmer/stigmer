@@ -169,7 +169,9 @@
         "word I work in finance at Acme. Write amounts in USD with two decimals. Prefer short answers.": "The drawing's example data; the scene shows its own fixture's"
       },
       "ruled": {
-        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)"
+        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)",
+        "word Harness a new conversation starts on": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Each harness's default model is set on Models and providers. A pick in the composer wins for that conversation.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     },
@@ -483,7 +485,9 @@
         "word I work in finance at Acme. Write amounts in USD with two decimals. Prefer short answers.": "The drawing's example data; the scene shows its own fixture's"
       },
       "ruled": {
-        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)"
+        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)",
+        "word Harness a new conversation starts on": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Each harness's default model is set on Models and providers. A pick in the composer wins for that conversation.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     },
@@ -729,7 +733,9 @@
         "word I work in finance at Acme. Write amounts in USD with two decimals. Prefer short answers.": "The drawing's example data; the scene shows its own fixture's"
       },
       "ruled": {
-        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)"
+        "word Agents may propose facts to remember; only facts you confirm are kept, under Memory. Saves as you switch it.": "Kept as built at the settings Built look, 2026-11-18: the drawing's line would be less exact (the account memory switch's line)",
+        "word Harness a new conversation starts on": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Each harness's default model is set on Models and providers. A pick in the composer wins for that conversation.": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
       },
       "pending": {}
     }

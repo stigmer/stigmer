@@ -80,7 +80,7 @@ export function HarnessSelector({
     <div
       ref={groupRef}
       role="radiogroup"
-      aria-label="Harness"
+      aria-label="Engine"
       onKeyDown={handleKeyDown}
       className={[
         "stg:inline-flex stg:items-center stg:rounded-md stg:border stg:border-border stg:bg-background stg:p-0.5",

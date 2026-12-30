@@ -185,7 +185,7 @@ describe("SessionViewer without an inspector", () => {
     expect(row).toBeDefined();
     cleanup();
     render(row!.panel);
-    expect(screen.queryByText("Harness")).toBeNull();
+    expect(screen.queryByText("Engine")).toBeNull();
     expect(screen.queryByText("Target")).toBeNull();
     expect(screen.getByRole("switch", { name: "Auto-approve" })).toBeTruthy();
   });
@@ -201,7 +201,7 @@ describe("SessionViewer without an inspector", () => {
     const row = settings().find((setting) => setting.item.id === "run-settings")!;
     cleanup();
     render(row.panel);
-    expect(screen.getByText("Harness")).toBeTruthy();
+    expect(screen.getByText("Engine")).toBeTruthy();
     expect(screen.getByText("Target")).toBeTruthy();
   });
 

@@ -291,14 +291,14 @@ function RunDefaultsEditor({
           {engine === undefined ? (
             <div>
               <Button variant="outline" size="xs" onClick={() => changeEngine("stigmer")} disabled={isSaving} className="stg:border-dashed">
-                Choose a harness
+                Choose an engine
               </Button>
             </div>
           ) : (
             <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
               <HarnessSelector value={engine} onValueChange={changeEngine} options={harnessesFor(spec)} disabled={isSaving} />
               <Button variant="ghost" size="xs" onClick={() => changeEngine(undefined)} disabled={isSaving}>
-                No harness
+                No engine
               </Button>
             </div>
           )}

@@ -50,7 +50,7 @@ export interface HarnessDisplayInfo {
  * labels for the compact trigger button.
  */
 export const HARNESS_META: Readonly<Record<HarnessOption, HarnessDisplayInfo>> = {
-  stigmer: { label: "Stigmer", description: "Stigmer's own harness: runs any catalog model, open source end to end" },
+  stigmer: { label: "Stigmer", description: "Stigmer's own engine: runs any catalog model, open source end to end" },
   claude: { label: "Claude Agent", description: "Anthropic's Claude Agent SDK: Claude models on your Anthropic key" },
 };
 

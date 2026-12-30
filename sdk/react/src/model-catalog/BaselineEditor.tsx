@@ -244,7 +244,7 @@ function buildBaseline(
 
   const modelId = requireText(form.modelId, "Model id");
   const provider = requireText(form.provider, "Provider");
-  const harness = requireText(form.harness, "Harness");
+  const harness = requireText(form.harness, "Engine");
   const displayName = requireText(form.displayName, "Display name");
 
   const input = requireRate(form.input, "Input rate");
@@ -564,7 +564,7 @@ export function BaselineEditor({
             required
           />
         </Field>
-        <Field label="Harness">
+        <Field label="Engine">
           <Select
             value={form.harness}
             onChange={(e) => set("harness", e.target.value)}

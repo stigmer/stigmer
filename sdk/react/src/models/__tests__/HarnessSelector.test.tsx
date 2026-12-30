@@ -23,7 +23,7 @@ describe("HarnessSelector", () => {
   describe("ARIA structure", () => {
     it("renders a radiogroup with correct aria-label", () => {
       renderSelector();
-      const group = screen.getByRole("radiogroup", { name: "Harness" });
+      const group = screen.getByRole("radiogroup", { name: "Engine" });
       expect(group).toBeDefined();
     });
 

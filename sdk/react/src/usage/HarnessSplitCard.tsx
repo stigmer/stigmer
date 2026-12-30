@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * By harness: the organization's tokens and calls per run harness
+ * By engine: the organization's tokens and calls per run harness
  * (Stigmer, Claude) as a segmented bar over one line per harness
  * ("Stigmer · 18.4M tokens · 3.0k calls · 100%"), each engine named as the
  * pickers name it (`HARNESS_META`), in a section beside "By model".
@@ -58,12 +58,12 @@ export function HarnessSplitCard({
   if (totalTokens <= 0) return null;
 
   return (
-    <Section title="By harness" className={className}>
+    <Section title="By engine" className={className}>
       {/* Segmented bar */}
       <div
         className="stg:flex stg:h-3 stg:w-full stg:overflow-hidden stg:rounded-full"
         role="img"
-        aria-label="Token distribution by harness"
+        aria-label="Token distribution by engine"
       >
         {breakdown.map((entry) => {
           const pct = (Number(entry.totalTokens) / totalTokens) * 100;

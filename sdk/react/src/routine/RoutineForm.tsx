@@ -567,7 +567,7 @@ export function RoutineForm({
           fire-time failures. Nothing is pinned until a model is picked. */}
       <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>
-          Harness and model{" "}
+          Engine and model{" "}
           <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
         </span>
         <div className="stg:flex stg:items-center stg:gap-2">
@@ -601,7 +601,7 @@ export function RoutineForm({
         </div>
         <p className={hintClasses}>
           Runs use the platform&rsquo;s default unless you pick one. Picking a
-          model pins the harness it belongs to.
+          model pins the engine it belongs to.
         </p>
       </div>
 

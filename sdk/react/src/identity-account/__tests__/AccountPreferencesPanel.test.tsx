@@ -355,7 +355,7 @@ describe("AccountPreferencesPanel", () => {
       await findSyncedField("Keep answers terse.");
 
       // One harness of a few: a select, not a list of radio rows.
-      const harness = screen.getByRole("combobox", { name: "Harness a new conversation starts on" });
+      const harness = screen.getByRole("combobox", { name: "Engine a new conversation starts on" });
       expect(within(harness).getAllByRole("option").map((o) => o.textContent)).toEqual([
         // The first option names the harness the platform picks.
         "Platform default (Stigmer)",
@@ -380,7 +380,7 @@ describe("AccountPreferencesPanel", () => {
     it("discards an unsaved engine back to the saved one", async () => {
       renderPanel(createMockStigmer({ whoAmI: vi.fn(async () => ACCOUNT_WITH_DEFAULTS) }));
       await findSyncedField("Keep answers terse.");
-      const harness = () => screen.getByRole("combobox", { name: "Harness a new conversation starts on" }) as HTMLSelectElement;
+      const harness = () => screen.getByRole("combobox", { name: "Engine a new conversation starts on" }) as HTMLSelectElement;
       await waitFor(() => expect(harness().value).toBe("claude"));
 
       fireEvent.change(harness(), { target: { value: "stigmer" } });
@@ -394,7 +394,7 @@ describe("AccountPreferencesPanel", () => {
       renderPanel(createMockStigmer({ update }));
       await findSyncedField("Keep answers terse.");
 
-      fireEvent.change(screen.getByRole("combobox", { name: "Harness a new conversation starts on" }), {
+      fireEvent.change(screen.getByRole("combobox", { name: "Engine a new conversation starts on" }), {
         target: { value: "claude" },
       });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -412,8 +412,8 @@ describe("AccountPreferencesPanel", () => {
 
       // The lines come from HARNESS_META, the single source of harness
       // display copy, plus the platform-default explainer.
-      expect(screen.getByText("Stigmer picks the harness for new sessions.")).toBeTruthy();
-      const harness = screen.getByRole("combobox", { name: "Harness a new conversation starts on" });
+      expect(screen.getByText("Stigmer picks the engine for new sessions.")).toBeTruthy();
+      const harness = screen.getByRole("combobox", { name: "Engine a new conversation starts on" });
       fireEvent.change(harness, { target: { value: "claude" } });
       expect(screen.getByText("Anthropic's Claude Agent SDK: Claude models on your Anthropic key")).toBeTruthy();
       expect(harness.getAttribute("aria-describedby")).toBeTruthy();
@@ -425,7 +425,7 @@ describe("AccountPreferencesPanel", () => {
 
       await waitFor(() => {
         expect(
-          (screen.getByRole("combobox", { name: "Harness a new conversation starts on" }) as HTMLSelectElement).value,
+          (screen.getByRole("combobox", { name: "Engine a new conversation starts on" }) as HTMLSelectElement).value,
         ).toBe("claude");
       });
     });
@@ -463,7 +463,7 @@ describe("AccountPreferencesPanel", () => {
 
         const field = await findSyncedField("Keep answers terse.");
         expect(
-          (screen.getByRole("combobox", { name: "Harness a new conversation starts on" }) as HTMLSelectElement).value,
+          (screen.getByRole("combobox", { name: "Engine a new conversation starts on" }) as HTMLSelectElement).value,
         ).toBe("");
         expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
 
