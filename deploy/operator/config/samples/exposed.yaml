@@ -6,8 +6,14 @@
 # status names, then sign-up opens to acme.dev addresses, each verified by
 # mail.
 #
+# Paste the mail password at this prompt, which shows nothing:
+#
+#   read -rs MAIL_PASSWORD && export MAIL_PASSWORD
+#
+# Then, from the same shell:
+#
 #   kubectl -n stigmer create secret generic mail \
-#     --from-literal=username=<mail user> --from-literal=password=<mail password>
+#     --from-literal=username=<mail user> --from-literal=password="$MAIL_PASSWORD"
 #   kubectl apply -f exposed.yaml
 #   kubectl -n stigmer get stigmer        # the URL, and where the one-time password is
 apiVersion: stigmer.ai/v1

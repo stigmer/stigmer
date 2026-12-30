@@ -33,11 +33,21 @@ Agent in the terminal.
 
 ## Start it
 
+Read your model key into the shell:
+
+```bash
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+This waits for you to paste the key and press Enter. It shows nothing as you
+paste, and the key stays out of your shell's history (bash and zsh). Then start
+the container from the same shell:
+
 ```bash
 docker run -d --name stigmer \
   -p 127.0.0.1:7234:7234 -p 127.0.0.1:7235:7235 \
   -v stigmer-data:/data \
-  -e ANTHROPIC_API_KEY=sk-ant-... \
+  -e ANTHROPIC_API_KEY \
   ghcr.io/stigmer/stigmer:latest
 ```
 
@@ -59,19 +69,19 @@ architectures before the image publishes.
 
 ## What the flags mean
 
-| Flag                       | Why                                                                                                                   |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `-p 127.0.0.1:7234:7234`   | The one port for the API and the console, on this machine only: without sign-in, every caller is the operator.        |
-| `-p 127.0.0.1:7235:7235`   | The file server. Files are uploaded and downloaded through it.                                                        |
-| `-v stigmer-data:/data`    | Everything the stack stores: the database, its encryption keys, Temporal's history, Workspaces, files, logs. Keep it. |
-| `-e ANTHROPIC_API_KEY=...` | The runner's LLM credential. Without one the console works, but no Agent runs — the container warns you on start.     |
+| Flag                     | Why                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `-p 127.0.0.1:7234:7234` | The one port for the API and the console, on this machine only: without sign-in, every caller is the operator.                           |
+| `-p 127.0.0.1:7235:7235` | The file server. Files are uploaded and downloaded through it.                                                                           |
+| `-v stigmer-data:/data`  | Everything the stack stores: the database, its encryption keys, Temporal's history, Workspaces, files, logs. Keep it.                    |
+| `-e ANTHROPIC_API_KEY`   | The runner's LLM credential, taken from your shell. Without one the console works, but no Agent runs — the container warns you on start. |
 
 Without `-v`, Docker still keeps your data in an anonymous volume, but
 `docker rm` discards it. Name the volume.
 
-For OpenAI or Gemini models, pass `-e OPENAI_API_KEY=...` or
-`-e GEMINI_API_KEY=...` too, or in place of the Anthropic key. The start-up
-warning counts every provider's key.
+For OpenAI or Gemini models, read `OPENAI_API_KEY` or `GEMINI_API_KEY` into the
+shell the same way and pass `-e OPENAI_API_KEY` or `-e GEMINI_API_KEY` too, or
+in place of the Anthropic key. The start-up warning counts every provider's key.
 
 If your model traffic goes through an LLM gateway in front of Anthropic, add
 `-e ANTHROPIC_BASE_URL=https://llm-gateway.internal` beside the key (see
@@ -89,7 +99,8 @@ Docker's default ten. A container that was killed instead of stopped still
 starts cleanly.
 
 To upgrade, stop and remove the container, then run the new tag against the same
-volume. In-flight runs do not survive an upgrade on this image.
+volume, from a shell that holds the key. In-flight runs do not survive an
+upgrade on this image.
 
 ## Look inside
 

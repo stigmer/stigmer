@@ -65,10 +65,20 @@ chart's values and the rights it holds.
 
 ### Give it your model key
 
+Read the key into the shell:
+
+```bash
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+This waits for you to paste the key and press Enter. It shows nothing as you
+paste, and the key stays out of your shell's history (bash and zsh). Then write
+the Secret from the same shell:
+
 ```bash
 kubectl create namespace stigmer
 kubectl -n stigmer create secret generic anthropic \
-  --from-literal=ANTHROPIC_API_KEY=sk-ant-...
+  --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 ```
 
 This Secret is the only one you write. The runner reads the providers' keys from
@@ -352,9 +362,18 @@ bundled database archives to the same bucket from its first minute, and takes a
 full backup on the schedule you set, so the bucket and the keys Secret are a
 complete backup.
 
+Paste the bucket's secret key at the prompt, which shows nothing:
+
+```bash
+read -rs SECRET_ACCESS_KEY && export SECRET_ACCESS_KEY
+```
+
+Then write the Secret from the same shell:
+
 ```bash
 kubectl -n stigmer create secret generic bucket \
-  --from-literal=ACCESS_KEY_ID=<key id> --from-literal=SECRET_ACCESS_KEY=<secret>
+  --from-literal=ACCESS_KEY_ID=<key id> \
+  --from-literal=SECRET_ACCESS_KEY="$SECRET_ACCESS_KEY"
 ```
 
 ```yaml validate-as="Stigmer"
@@ -472,11 +491,18 @@ a Session moves between them, and
 A license Secret switches the server to the Enterprise image. It signs every
 caller in through your identity provider, and runs every Session whose Agent has
 a computer in a sandbox of its own rather than on a shared runner, so a licensed
-install declares a bucket and a sandbox driver:
+install declares a bucket and a sandbox driver. Paste the license key you were
+sent at the prompt, which shows nothing:
+
+```bash
+read -rs STIGMER_LICENSE_KEY && export STIGMER_LICENSE_KEY
+```
+
+Then write the Secret from the same shell:
 
 ```bash
 kubectl -n stigmer create secret generic stigmer-license \
-  --from-literal=STIGMER_LICENSE_KEY=<the key you were sent>
+  --from-literal=STIGMER_LICENSE_KEY="$STIGMER_LICENSE_KEY"
 ```
 
 ```yaml validate-as="Stigmer"

@@ -55,7 +55,7 @@ if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${OPENAI_API_KEY:-}" ] && [ -z "${GE
    && [ -z "${STIGMER_ANTHROPIC_BACKEND:-}" ] && [ -z "${STIGMER_OPENAI_BACKEND:-}" ]; then
   cat <<EOF
   WARNING: no LLM credential in the environment. Agents will not execute.
-           Pass one:  docker run -e ANTHROPIC_API_KEY=sk-ant-... …
+           Read one into your shell, then:  docker run -e ANTHROPIC_API_KEY …
 
 EOF
 fi

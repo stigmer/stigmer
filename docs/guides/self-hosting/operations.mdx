@@ -413,11 +413,18 @@ server or runner setting the resource has no field for goes in
 `spec.server.extraEnv` or `spec.runner.extraEnv`.
 
 A Secret's contents is different: the pod reads its Secrets when it starts, and
-nothing restarts it when one changes. Replace the Secret, then restart the pod:
+nothing restarts it when one changes. Paste the new key at the prompt, which
+shows nothing:
+
+```bash
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+Then, from the same shell, replace the Secret and restart the pod:
 
 ```bash
 kubectl -n stigmer create secret generic anthropic \
-  --from-literal=ANTHROPIC_API_KEY=sk-ant-... \
+  --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n stigmer rollout restart deploy/stigmer
 ```

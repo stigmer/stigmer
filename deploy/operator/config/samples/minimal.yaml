@@ -1,8 +1,14 @@
 # The smallest Stigmer: the operator runs Postgres and Temporal, mints every
 # key, and the shared runner reads its model key from the Secret named here.
 #
+# Paste the key at this prompt, which shows nothing:
+#
+#   read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+#
+# Then, from the same shell:
+#
 #   kubectl create namespace stigmer
-#   kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY=<your key>
+#   kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 #   kubectl apply -f minimal.yaml
 #   kubectl -n stigmer get stigmer
 apiVersion: stigmer.ai/v1

@@ -13,14 +13,14 @@
 //    what they test and include deliberately wrong lines; dated works (blog
 //    posts, rendered films), which record what was true on their date; and
 //    the module itself.
-// 2. No page of the local edition, the installer, the formula or the CLI's
-//    help puts a model key on a command line, where it stays in the shell's
+// 2. No page, the installer, the formula, the CLI's help or anything under
+//    deploy/ puts a model key, or a Secret the self-hosting pages have the
+//    reader write, on a command line, where it stays in the shell's
 //    history and in a coding agent's transcript: `stigmer up` asks for the
 //    Anthropic key at a hidden prompt, and a key that must be in the shell is
 //    read with `read -rs`, which ends its block, so lines pasted after it
 //    cannot arrive as the key. A key given from a variable
-//    (`"$ANTHROPIC_API_KEY"`) is fine. The self-hosting pages are not scanned
-//    yet (their own issue).
+//    (`"$ANTHROPIC_API_KEY"`) is fine.
 //
 // Each failure names the file and line.
 
@@ -48,9 +48,10 @@ const SKIPPED = [
   /^scripts\/homebrew-lines\.mjs$/,
 ];
 
-/** Where the key rule holds: the local edition's pages and what prints its first steps. */
+/** Where the key rule holds: the docs, and what prints an install's first steps. */
 const KEY_SURFACES = [
-  /^docs\/(?!guides\/self-hosting\/)/,
+  /^docs\//,
+  /^deploy\//,
   /^README\.md$/,
   /^site\//,
   /^coding-agents\//,
@@ -67,9 +68,16 @@ const HOMEBREW_COMMAND = /\bbrew +(?:install|upgrade|reinstall|trust|tap)\b.*\bs
  * a model key and is not judged here.
  */
 const KEY_ON_COMMAND_LINE = /\b(?!STIGMER_)[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
-/** A line that waits at a hidden prompt: anything pasted after it in the same block would arrive as the key. */
-const HIDDEN_PROMPT = /^\s*read -rs\b/;
+/** A Secret a self-hosted install is given, written from a literal or a placeholder, not a variable. */
+const SECRET_ON_COMMAND_LINE = /--from-literal=(?:SECRET_ACCESS_KEY|STIGMER_LICENSE_KEY|password)=(?!["']?\$)\S/;
+/**
+ * A line that waits at a hidden prompt, in a page or a YAML file's comment:
+ * anything pasted after it in the same block would arrive as the key.
+ */
+const HIDDEN_PROMPT = /^\s*(?:#\s*)?read -rs\b/;
 const FENCE_LINE = /^\s*`{3,}/;
+/** What ends a block outside Markdown, where there are no fences: a blank line, or a comment with no text. */
+const BLANK_LINE = /^\s*#?\s*$/;
 const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?sk-/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
@@ -143,17 +151,23 @@ test("every Homebrew line we print is scripts/homebrew-lines.mjs's", () => {
   );
 });
 
-test("no local-edition page, the installer, the formula or the CLI's help puts a key on a command line", () => {
+/** Whether the block of `lines[index]` ends there: at its fence in Markdown, else at a blank line. */
+function endsItsBlock(path, lines, index) {
+  if (!/\.mdx?$/.test(path)) return BLANK_LINE.test(lines[index + 1] ?? "");
+  const next = lines.slice(index + 1).find((line) => line.trim() !== "");
+  return next !== undefined && FENCE_LINE.test(next);
+}
+
+test("no page, the installer, the formula, the CLI's help or deploy/ puts a key on a command line", () => {
   const leaks = [];
   for (const { path, lines } of scanned) {
     if (!KEY_SURFACES.some((pattern) => pattern.test(path))) continue;
     lines.forEach((text, index) => {
-      if (KEY_ON_COMMAND_LINE.test(text) || API_KEY_FLAG_LITERAL.test(text)) leaks.push(`${path}:${index + 1}: ${text.trim()}`);
-      if (HIDDEN_PROMPT.test(text)) {
-        const next = lines.slice(index + 1).find((line) => line.trim() !== "");
-        if (next === undefined || !FENCE_LINE.test(next)) {
-          leaks.push(`${path}:${index + 1}: ${text.trim()}   (end its block here: a pasted line after it arrives as the key)`);
-        }
+      if ([KEY_ON_COMMAND_LINE, SECRET_ON_COMMAND_LINE, API_KEY_FLAG_LITERAL].some((pattern) => pattern.test(text))) {
+        leaks.push(`${path}:${index + 1}: ${text.trim()}`);
+      }
+      if (HIDDEN_PROMPT.test(text) && !endsItsBlock(path, lines, index)) {
+        leaks.push(`${path}:${index + 1}: ${text.trim()}   (end its block here: a pasted line after it arrives as the key)`);
       }
     });
   }

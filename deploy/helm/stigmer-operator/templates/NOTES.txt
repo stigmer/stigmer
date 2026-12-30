@@ -1,10 +1,15 @@
 The Stigmer operator {{ include "stigmer-operator.version" . }} is installed in {{ .Release.Namespace }}.
 
-Declare Stigmer in a namespace of its own, with the Secret that holds your
-model provider's key:
+Paste your model provider's key at this prompt, which shows nothing and keeps
+the key out of your shell's history:
+
+  read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+
+From the same shell, declare Stigmer in a namespace of its own, with the Secret
+that holds the key:
 
   kubectl create namespace stigmer
-  kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY=<your key>
+  kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
   kubectl apply -f - <<'YAML'
   apiVersion: stigmer.ai/v1
   kind: Stigmer
