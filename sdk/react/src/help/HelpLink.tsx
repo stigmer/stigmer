@@ -1,7 +1,8 @@
 "use client";
 
 // Where a person stuck on this server asks for help, drawn where they look
-// for it: a row at the foot of the console's sidebar, and a line under a
+// for it: an icon in the console's top bar, a row at the foot of the
+// desktop app's sidebar, and a line under a
 // sign-in button, an invite or a failure ("Stuck? Ask IT on Slack"). The
 // address and its words are the server operator's (`getServerInfo`'s
 // `help`, read through `useHelpLink`); nothing about any deployment's help
@@ -14,16 +15,20 @@ import { cn } from "@stigmer/design-tokens";
 import type { HelpLink as HelpLinkValue } from "@stigmer/client";
 import { useHelpLink } from "../server-info.js";
 import { navRowClassName } from "../sidebar/chrome.js";
+import { iconButtonClasses } from "../button/buttonClasses.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
 import { useShowHelpLink } from "./help-link-context.js";
 
 /** Props for {@link HelpLink}. */
 export interface HelpLinkProps {
   /**
-   * `row`: an icon and the words, sized as a sidebar row, for the sidebar's
-   * `footer`. `line`: "Stuck? <words>" in small muted text, under an act.
+   * `icon`: the help mark alone, a 32px button for the console's top bar,
+   * named by the words and showing them on hover. `row`: an icon and the
+   * words, sized as a sidebar row, for the sidebar's `footer`. `line`:
+   * "Stuck? <words>" in small muted text, under an act.
    * @default "line"
    */
-  readonly variant?: "row" | "line";
+  readonly variant?: "icon" | "row" | "line";
   readonly className?: string;
 }
 
@@ -32,8 +37,8 @@ export interface HelpLinkProps {
  * and nothing outside a `StigmerProvider` (a page that failed before its
  * client was made), so it is safe on any error screen.
  *
- * Place it on your own console's screens: the sidebar's `footer` (`row`),
- * under a sign-in button or a gate's "Try again" (`line`). A web address
+ * Place it on your own console's screens: the top bar (`icon`), the
+ * sidebar's `footer` (`row`), under a sign-in button or a gate's "Try again" (`line`). A web address
  * opens in a new tab; a `mailto:` address opens in place. Never place it
  * inside an app you make for your own users: the link is where your
  * server's operator answers, not where your users get help.
@@ -60,6 +65,7 @@ export function HelpLink(props: HelpLinkProps) {
 function ServerHelpLink({ variant = "line", className }: HelpLinkProps) {
   const help = useHelpLink();
   if (help === undefined) return null;
+  if (variant === "icon") return <HelpIcon help={help} className={className} />;
   return variant === "row" ? (
     <HelpRow help={help} className={className} />
   ) : (
@@ -79,6 +85,26 @@ export function FailureHelpLine() {
 /** A web address opens beside the console; a mail address opens the mail app in place. */
 function linkTarget(url: string): { target?: "_blank"; rel?: string } {
   return url.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" };
+}
+
+function HelpIcon({ help, className }: { readonly help: HelpLinkValue; readonly className: string | undefined }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <a
+            href={help.url}
+            {...linkTarget(help.url)}
+            aria-label={help.label}
+            className={cn(iconButtonClasses("ghost", "sm"), "stg:no-underline", className)}
+          >
+            <LifeBuoy className="stg:size-4" aria-hidden="true" />
+          </a>
+        }
+      />
+      <TooltipContent side="bottom">{help.label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 function HelpRow({ help, className }: { readonly help: HelpLinkValue; readonly className: string | undefined }) {

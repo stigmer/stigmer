@@ -56,7 +56,7 @@ function ActiveId() {
   return <output aria-label="active org">{useActiveOrgId()}</output>;
 }
 
-function renderSwitcher(client: unknown, onOrgChanged = vi.fn()) {
+function renderSwitcher(client: unknown, onOrgChanged = vi.fn(), variant: "sidebar" | "bar" = "sidebar") {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <StigmerContext.Provider value={client as never}>
@@ -66,7 +66,7 @@ function renderSwitcher(client: unknown, onOrgChanged = vi.fn()) {
   }
   render(
     <>
-      <OrgSwitcher onOrgChanged={onOrgChanged} />
+      <OrgSwitcher onOrgChanged={onOrgChanged} variant={variant} />
       <ActiveId />
     </>,
     { wrapper: Wrapper },
@@ -260,5 +260,39 @@ describe("OrgSwitcher", () => {
     await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
     expect(listMine).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("organizations unavailable")).toBeNull();
+  });
+});
+
+describe("OrgSwitcher in the top bar", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("draws the active organization's name on one line, and switches from the same menu", async () => {
+    const onOrgChanged = renderSwitcher(
+      clientFor([[{ metadata: { id: ACME_ID, slug: "acme", name: "Acme" }, spec: { parentOrg: "" } } as Organization, GLOBEX]]),
+      vi.fn(),
+      "bar",
+    );
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
+    const trigger = screen.getByRole("button", { name: "Organization menu" });
+    // The name alone: the slug lives in the menu, so the bar keeps one line.
+    expect(trigger.textContent).toBe("Acme");
+
+    await openMenu(trigger);
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /globex/ }));
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(GLOBEX_ID));
+    expect(onOrgChanged).toHaveBeenCalledWith(GLOBEX);
+  });
+
+  it("shows a failed load in the bar and loads again on Retry", async () => {
+    let calls = 0;
+    const listMine = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("organizations unavailable");
+      return { entries: [ACME], nextPageToken: "" };
+    });
+    renderSwitcher({ organization: { listMine, create: vi.fn(), get: vi.fn() } }, vi.fn(), "bar");
+    expect(await screen.findByText("organizations unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry loading organizations" }));
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
   });
 });

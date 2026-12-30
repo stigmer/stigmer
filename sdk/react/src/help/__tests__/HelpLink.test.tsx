@@ -101,6 +101,14 @@ describe("CON-13 HelpLink", () => {
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
+  it("draws the top bar's mark: named by the words, with no words drawn, opening in a new tab", async () => {
+    inConsole(ACME, <HelpLink variant="icon" />);
+    const link = await screen.findByRole("link", { name: "Ask IT on Slack" });
+    expect(link.getAttribute("href")).toBe(ACME.url);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.textContent).toBe("");
+  });
+
   it("draws the line as 'Stuck? <words>'", async () => {
     inConsole(ACME, <HelpLink />);
     const link = await screen.findByRole("link", { name: "Ask IT on Slack" });
