@@ -12,8 +12,8 @@ run's creator does.
 
 - `--plugin thermos` alone runs the plugin's own cases on the built-in
   assistant, with and without the plugin, the way `claude plugin eval` runs them
-  in Claude Code. It runs the plugin's installed version; `thermos@<digest>` is
-  refused unless the digest is the installed version's.
+  in Claude Code. It runs the plugin's installed version; `thermos@<digest>`
+  runs that version and its own cases.
 - `--agent variance-reporter` runs the agent's own cases and those of every
   plugin the agent uses on the agent itself, with its own instructions, Skills
   and subagents, at its current version or `variance-reporter@<version>` (a tag

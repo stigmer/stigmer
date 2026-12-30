@@ -66,7 +66,7 @@ export function registerEval(program: Command): void {
     )
     .option(
       "--plugin <plugin>",
-      "alone: the plugin whose own cases run on the built-in assistant, with and without it (<plugin>@<digest> must be its installed version); with --agent: the plugin each case runs with and without",
+      "alone: the plugin whose own cases run on the built-in assistant, with and without it (<plugin>@<digest> runs that version); with --agent: the plugin each case runs with and without",
     )
     .option(
       "--cases-from <plugin>",
