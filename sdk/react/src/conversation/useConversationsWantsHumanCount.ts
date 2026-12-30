@@ -41,7 +41,7 @@ export interface UseConversationsWantsHumanCountReturn {
 }
 
 /**
- * Data hook for the sidebar's Conversations badge: how many
+ * Data hook for the top bar's Conversations badge: how many
  * conversations want a human right now, org-wide.
  *
  * The count is `countConversations` with `filter_wants_human`: the

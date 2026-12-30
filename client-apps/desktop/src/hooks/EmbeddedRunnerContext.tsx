@@ -47,10 +47,10 @@ export function EmbeddedRunnerProvider({
   const { isRunning, refreshStatus } = runner;
 
   // While the runner is up, periodically reconcile activeSessions with its
-  // truth. This is what lets the sidebar's "running in background" dot appear
+  // truth. This is what lets the "running in background" dot in Yours appear
   // for a session whose worker is kept alive by an in-flight run and
   // disappear once that run drains, and how a runner that stopped by itself
-  // is noticed: the read that finds it gone turns the sidebar's row to
+  // is noticed: the read that finds it gone turns the top bar's chip to
   // "Agents stopped", with Restart. Idle when the runner isn't running.
   useEffect(() => {
     if (!isRunning) return;

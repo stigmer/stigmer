@@ -16,7 +16,7 @@ import {
   conversationsListForAddress,
   useConversationsListChoice,
   type ConversationsList,
-  type SidebarLinkRenderProps,
+  type NavLinkRenderProps,
 } from "@stigmer/react-sdk/console";
 import { useWorkspaceActivity, sessionIdOfPath } from "../../shell/workspace-activity";
 import { useBackgroundRunAccessory } from "../../shell/background-run";
@@ -55,7 +55,7 @@ export function ConversationsArea() {
   // Rows and New session navigate imperatively (buttons): the desktop shell
   // has no meaning for "open in a new tab".
   const renderLink = useCallback(
-    ({ href, className, children, entry, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
+    ({ href, className, children, entry, "aria-current": ariaCurrent }: NavLinkRenderProps) => (
       <button
         type="button"
         onClick={() => navigate(entry ? `/sessions/${entry.id}` : href)}

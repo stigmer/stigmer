@@ -1,6 +1,6 @@
 /**
- * Pins the desktop router's Models & providers address: /models (where the
- * sidebar and every "Models & providers" link send a person) renders the
+ * Pins the desktop router's Models address: /models (where the
+ * top bar and every "Models" link send a person) renders the
  * React SDK's ModelsHub for the active organization, and nothing until one
  * is active. The page loads lazily, so the test renders the matched route's
  * element and waits for the hub; the hub itself is stubbed and pinned by

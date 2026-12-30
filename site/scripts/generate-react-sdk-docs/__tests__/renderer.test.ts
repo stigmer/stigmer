@@ -160,7 +160,7 @@ describe("renderDomainPage", () => {
   });
 
   it("names the entry a console page's exports import from", () => {
-    expect(renderDomainPage({ ...domain("sidebar"), importPath: "@stigmer/react-sdk/console" })).toContain(
+    expect(renderDomainPage({ ...domain("console-frame"), importPath: "@stigmer/react-sdk/console" })).toContain(
       "\nImport from `@stigmer/react-sdk/console`.\n",
     );
   });

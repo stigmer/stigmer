@@ -1,6 +1,6 @@
 // The desktop router's own states, inside the app's shell: an address that
 // leads nowhere, and a page that broke while it drew. Both are the kit's
-// page states, so the sidebar stays and the screen says what happened in the
+// page states, so the frame stays and the screen says what happened in the
 // console's words, where react-router's developer page stood before.
 
 import { isRouteErrorResponse, Link, useNavigate, useRouteError } from "react-router-dom";

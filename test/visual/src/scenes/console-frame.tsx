@@ -8,7 +8,13 @@
 // member's and a one-organization server's), with a phone's landing and its
 // way back. The frame is drawn as the web console composes it
 // (`client-apps/web/src/domain/_shared/layout/AppShell.tsx`): the bar, the
-// area's tab row, then the page.
+// area's tab row, then the page. The desktop app's frame
+// (`client-apps/desktop/src/shell/AppShell.tsx`) is the same parts with its
+// agents' status in the bar: each of its six states, the first three areas
+// and More below 1280px (More open), the status as its dot below 1024px (the
+// dot open on why the agents couldn't start), and the bar at 1024 with the
+// longest organization name and the longest status words, the fit that put
+// the desktop's fold at 1280.
 import { useEffect, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
@@ -26,6 +32,7 @@ import {
 } from "@stigmer/react-sdk";
 import {
   ConsoleAreaTabs,
+  ConsoleStatusChip,
   ConsoleTopBar,
   LIBRARY_SECTIONS,
   LibraryBreadcrumb,
@@ -36,8 +43,9 @@ import {
   SettingsOverview,
   SettingsPage,
   UserMenu,
+  type ConsoleStatusChipProps,
   type SettingsNavGroup,
-  type SidebarLinkRenderProps,
+  type NavLinkRenderProps,
 } from "@stigmer/react-sdk/console";
 import { samples } from "@stigmer/react-sdk/test";
 import { HELP_EXAMPLE } from "../docs-examples.ts";
@@ -117,7 +125,7 @@ function renderLink({
   className,
   children,
   "aria-current": ariaCurrent,
-}: SidebarLinkRenderProps) {
+}: NavLinkRenderProps) {
   return (
     <a
       key={id}
@@ -131,16 +139,23 @@ function renderLink({
   );
 }
 
-/** The frame around a page: the bar, the area's tab row where it has one, then the page, as the console's shell lays them. */
+/**
+ * The frame around a page: the bar, the area's tab row where it has one, then
+ * the page, as the console's shell lays them. `status` draws the desktop
+ * app's frame: its agents' status in the bar, and three areas and More below
+ * 1280px.
+ */
 function Frame({
   pathname,
   waiting = 0,
   person = ADA,
+  status,
   children,
 }: {
   readonly pathname: string;
   readonly waiting?: number;
   readonly person?: Person;
+  readonly status?: ConsoleStatusChipProps;
   readonly children: ReactNode;
 }) {
   const inLibrary = pathname.startsWith("/library");
@@ -149,6 +164,8 @@ function Frame({
       <ConsoleTopBar
         pathname={pathname}
         renderLink={renderLink}
+        narrow={status === undefined ? "menu" : "more"}
+        status={status === undefined ? undefined : <ConsoleStatusChip {...status} />}
         wantsHumanCount={waiting}
         account={
           <UserMenu
@@ -414,3 +431,52 @@ export function frameSettingsLandingScene(): Drawing {
     ),
   };
 }
+
+/** The desktop app's agents' status in each state, in the runner's words (`client-apps/desktop/src/hooks/runner-state.ts`). */
+const RUNNER = {
+  idle: { tone: "quiet", label: "Agents start with a conversation" },
+  starting: { tone: "quiet", label: "Starting agents…" },
+  ready: { tone: "live", label: "Agents ready" },
+  working: { tone: "live", label: "Agents working on 2 conversations" },
+  stopped: { tone: "alert", label: "Agents stopped", action: { label: "Restart", onClick: () => {} } },
+  failed: {
+    tone: "alert",
+    label: "Agents couldn't start",
+    detail: "The agents' process exited: port 7466 is in use by another app.",
+    action: { label: "Try again", onClick: () => {} },
+  },
+} as const satisfies Record<string, ConsoleStatusChipProps>;
+
+/** One of the runner's states. */
+export type RunnerFace = keyof typeof RUNNER;
+
+/**
+ * The desktop app's frame over the Library's agents, its agents' status in
+ * the bar: in words at 1024px and up, its dot below; below 1280px the first
+ * three areas stay and the rest go under More.
+ */
+export function desktopFrameScene(face: RunnerFace = "ready"): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Frame pathname="/library/agents" status={RUNNER[face]}>
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** The desktop app's bar at 1024 with the longest organization name, the longest status words and over 99 conversations waiting: the fit the fold point is chosen by. */
+export function desktopFrameOrgLongScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: [LONG, ACME] }),
+    render: () => (
+      <Frame pathname="/library/agents" waiting={104} status={RUNNER.working}>
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+

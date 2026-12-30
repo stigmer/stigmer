@@ -5,8 +5,8 @@
 // kept, no titles, no new tab stops); it cannot honestly pin the
 // REVEAL — Base UI opens on real pointer movement, which only a real
 // browser delivers. This suite proves a mouse user actually gets the
-// explanation. First real-browser tooltip coverage in the SDK; the
-// WorkspaceSidebar recents tooltip rides the same primitive.
+// explanation. First real-browser tooltip coverage in the SDK; every kit
+// tooltip (the top bar's, the composer's) rides the same primitive.
 
 import "../../../dist/styles.css";
 

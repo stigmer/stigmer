@@ -13,12 +13,12 @@ import {
   LibraryBreadcrumbProvider,
   useBreadcrumbOverride,
 } from "../../library/LibraryBreadcrumbContext";
-import type { RenderSidebarLink } from "../../sidebar/types";
+import type { RenderNavLink } from "../types";
 import { LibraryBreadcrumb } from "../LibraryBreadcrumb";
 
 afterEach(cleanup);
 
-const renderLink: RenderSidebarLink = ({
+const renderLink: RenderNavLink = ({
   id,
   href,
   children,

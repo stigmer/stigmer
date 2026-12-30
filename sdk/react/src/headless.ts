@@ -248,7 +248,7 @@ export type {
   AttentionNotificationsSetting,
 } from "./session/index.js";
 
-// Activity — recent sessions for the sidebar recents section
+// Activity — your recent sessions, for Conversations' "Yours"
 export {
   useRecentActivity,
   groupRecentActivityByTime,

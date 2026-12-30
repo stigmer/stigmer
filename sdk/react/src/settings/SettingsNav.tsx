@@ -10,7 +10,7 @@
 
 import { useId } from "react";
 import { cn } from "@stigmer/design-tokens";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "../console-frame/types.js";
 import { isSettingsItemActive, type SettingsNavGroup } from "./settings-nav.js";
 
 /** Props for {@link SettingsNav}. */
@@ -28,7 +28,7 @@ export interface SettingsNavProps {
    * settings route basenames (`"api-keys"`, `"members"`). Apply `className`
    * and `aria-current` verbatim.
    */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** Additional CSS class names merged onto the list's column. */
   readonly className?: string;
 }

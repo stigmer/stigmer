@@ -106,7 +106,7 @@ describe("conversation polling composition", () => {
 
   it("the wants-human count keeps polling under the row poll's render cadence (the fourth poller)", async () => {
     // The badge hook joins the same composition (the console mounts
-    // the sidebar beside the open conversation), so it inherits the
+    // the top bar over the open conversation), so it inherits the
     // starvation exposure by construction: every row-poll firing re-renders,
     // and a timer keyed on identity would never complete a period.
     // Offset intervals for the same reason as above — aligned periods

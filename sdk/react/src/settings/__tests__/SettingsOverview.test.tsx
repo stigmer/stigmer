@@ -3,14 +3,14 @@
  * settings frame, each group the navigation holds as a list of rows, each
  * page with the line that says what it is for (`{org}` read as the active
  * organization), its name the host's own link (`renderLink`), named by its
- * route's basename as the sidebar names its rows. With no groups passed it draws
+ * route's basename as `SettingsNav` names its rows. With no groups passed it draws
  * the permission-aware navigation, so a page the person may not open is
  * never offered here.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { SettingsNavGroup } from "../settings-nav";
-import type { SidebarLinkRenderProps } from "../../sidebar/types";
+import type { NavLinkRenderProps } from "../../console-frame/types";
 
 function icon(name: string) {
   function NavIcon({ className }: { className?: string }) {
@@ -56,8 +56,8 @@ afterEach(() => {
 });
 
 /** A host's link: an anchor carrying what the overview hands it, and a record of each call. */
-function recordingLink(calls: SidebarLinkRenderProps[]) {
-  return (props: SidebarLinkRenderProps) => {
+function recordingLink(calls: NavLinkRenderProps[]) {
+  return (props: NavLinkRenderProps) => {
     calls.push(props);
     return (
       <a href={props.href} className={props.className} data-row={props.id}>
@@ -83,7 +83,7 @@ describe("SettingsOverview", () => {
   });
 
   it("draws each page as the host's link, with its icon and label, named by its route's basename", () => {
-    const calls: SidebarLinkRenderProps[] = [];
+    const calls: NavLinkRenderProps[] = [];
     render(<SettingsOverview groups={GROUPS} renderLink={recordingLink(calls)} />);
     expect(calls.map((call) => [call.id, call.href, call.active])).toEqual([
       ["org-profile", "/settings/org-profile", false],

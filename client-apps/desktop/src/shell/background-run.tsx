@@ -1,7 +1,6 @@
 // The desktop's mark on a session still running in the background: its
 // runner worker is alive while you look at something else. Drawn on a
-// session's row wherever your sessions are listed (the sidebar's Recents,
-// Conversations' Yours).
+// session's row in Conversations' Yours.
 
 import { useCallback, useMemo, type ReactNode } from "react";
 import type { RecentActivityEntry } from "@stigmer/react-sdk";
@@ -34,9 +33,8 @@ export function useBackgroundRunAccessory(
  * background (its session worker is kept alive by an in-flight activity even
  * though the user navigated away).
  *
- * No `title` here: a compact row's house tooltip already owns hover, and a
- * native title on the dot would fight it with a second, OS-styled popup.
- * The `aria-label` carries the name for screen readers.
+ * No `title` here: an OS-styled popup would be the row's only one. The
+ * `aria-label` carries the name for screen readers.
  */
 export function BackgroundRunDot() {
   return (

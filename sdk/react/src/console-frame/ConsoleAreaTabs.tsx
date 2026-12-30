@@ -8,7 +8,7 @@
 
 import { cn } from "@stigmer/design-tokens";
 import { tabLinkClassName } from "./tab-link.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "./types.js";
 import { activeAreaTab, type ConsoleAreaTab } from "./areas.js";
 
 /** Props for {@link ConsoleAreaTabs}. */
@@ -18,7 +18,7 @@ export interface ConsoleAreaTabsProps {
   /** The current address; the tab it sits in is lit, and an address in none lights none. */
   readonly pathname: string;
   /** Renders each tab as the host's own link element. Apply `className` and `aria-current` verbatim. */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** Names the row for assistive tech ("Library sections"). */
   readonly ariaLabel: string;
   /** Additional CSS class names merged onto the row. */

@@ -9,8 +9,8 @@ import { useStigmerPortalContainer } from "../portal-container.js";
 // SDK-internal styled Tooltip primitives over @base-ui/react.
 //
 // Like ./menu.tsx, these are NOT exported from @stigmer/react-sdk. They give SDK
-// styled components (WorkspaceSidebar recents rows, and any future hover
-// hints) one source of truth for tooltip styling, portaled into the Stigmer
+// styled components (the top bar's marks, the composer's buttons, and any
+// future hover hints) one source of truth for tooltip styling, portaled into the Stigmer
 // theme scope so tokens resolve in embeds.
 //
 // Portaled content uses popover-* / main-area tokens; the ring

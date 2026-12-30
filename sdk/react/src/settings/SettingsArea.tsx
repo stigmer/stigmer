@@ -11,7 +11,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { PageFrame } from "../page-frame/PageFrame.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "../console-frame/types.js";
 import type { SettingsNavGroup } from "./settings-nav.js";
 import { SettingsNav } from "./SettingsNav.js";
 
@@ -25,7 +25,7 @@ export interface SettingsAreaProps {
   /** The current address; the page it is (or sits under) is lit. */
   readonly activePath: string | null;
   /** Renders each link (the list's rows and the phone's way back) as the host's own link element. */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** The settings page. */
   readonly children: ReactNode;
 }

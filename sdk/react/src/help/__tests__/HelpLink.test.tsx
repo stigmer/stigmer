@@ -3,7 +3,7 @@
  * bar): the operator's address and words, from `getServerInfo`'s `help`.
  *
  *   - `useHelpLink` reads it, and reads nothing from a server that set none;
- *   - `HelpLink` draws a sidebar row or a "Stuck?" line, a web address in a
+ *   - `HelpLink` draws the top bar's mark or a "Stuck?" line, a web address in a
  *     new tab and a mail address in place, and nothing without a link;
  *   - a failed notice ends with the line only when the host turned it on
  *     (`StigmerProvider`'s `showHelpLink`): a builder's app, which leaves it
@@ -93,19 +93,12 @@ describe("CON-13 useHelpLink", () => {
 });
 
 describe("CON-13 HelpLink", () => {
-  it("draws the sidebar row: the words, opening the address in a new tab", async () => {
-    inConsole(ACME, <HelpLink variant="row" />);
-    const link = await screen.findByRole("link", { name: "Ask IT on Slack" });
-    expect(link.getAttribute("href")).toBe(ACME.url);
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-  });
-
   it("draws the top bar's mark: named by the words, with no words drawn, opening in a new tab", async () => {
     inConsole(ACME, <HelpLink variant="icon" />);
     const link = await screen.findByRole("link", { name: "Ask IT on Slack" });
     expect(link.getAttribute("href")).toBe(ACME.url);
     expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link.textContent).toBe("");
   });
 
@@ -123,12 +116,12 @@ describe("CON-13 HelpLink", () => {
   });
 
   it("draws nothing outside a provider: an error page drawn before the client exists stays whole", () => {
-    render(<HelpLink variant="row" />);
+    render(<HelpLink variant="icon" />);
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("draws nothing when the server set no link", async () => {
-    const { reads } = inConsole(undefined, <HelpLink variant="row" />);
+    const { reads } = inConsole(undefined, <HelpLink variant="icon" />);
     await waitFor(() => expect(reads).toHaveBeenCalled());
     expect(screen.queryByRole("link")).toBeNull();
   });

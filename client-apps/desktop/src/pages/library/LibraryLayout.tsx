@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LibraryBreadcrumbProvider, useCanonicalOrgSlug } from "@stigmer/react-sdk";
-import { PageFrame } from "@stigmer/react-sdk/console";
-import { LibraryBreadcrumb } from "./LibraryBreadcrumb";
+import { LibraryBreadcrumb, PageFrame } from "@stigmer/react-sdk/console";
+import { renderRouterLink } from "../../shell/router-link";
 
 export default function LibraryLayout() {
   return (
@@ -42,10 +42,13 @@ function useCanonicalLibraryUrl(): void {
 
 function LibraryLayoutContent() {
   useCanonicalLibraryUrl();
+  const { pathname } = useLocation();
 
   return (
     <PageFrame width="wide">
-      <LibraryBreadcrumb />
+      {/* A thing's own page shows its trail; the shell's tab row names
+          the section everywhere else. */}
+      <LibraryBreadcrumb pathname={pathname} renderLink={renderRouterLink} />
       <Outlet />
     </PageFrame>
   );

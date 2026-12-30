@@ -10,7 +10,7 @@ import { Lock, Plus, Users } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import { buttonClasses } from "../button/buttonClasses.js";
 import { ChoiceGroup } from "../internal/form/index.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "../console-frame/types.js";
 
 /**
  * The two lists Conversations holds: `yours`, the sessions you ran with
@@ -34,7 +34,7 @@ export interface ConversationsColumnHeadProps {
    * Renders New session as the host's link (`id` `"new-session"`, `href`
    * `"/"`), so each host starts a session through its own navigation.
    */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /**
    * How many conversations want a person right now
    * (`useConversationsWantsHumanCount`), shown on "From channels". Hidden at

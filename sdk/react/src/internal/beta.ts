@@ -9,7 +9,7 @@
  * them out here, and brand/__tests__/beta.test.ts holds this copy equal.
  */
 
-/** The sidebar mark's word. */
+/** The top bar mark's word. */
 export const BETA_WORD = "Beta";
 
 /** The one line, said on the sign-in screen and as the mark's accessible name. */

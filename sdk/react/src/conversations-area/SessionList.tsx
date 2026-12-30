@@ -1,8 +1,7 @@
 "use client";
 
-// Your sessions, newest first, grouped by day: the one list the console
-// draws wherever it lists them (Conversations' "Yours", and the sidebar's
-// Recents while the sidebar lasts), so the two places can never drift.
+// Your sessions, newest first, grouped by day: Conversations' "Yours", one
+// list both the web console and the desktop app draw, so they never drift.
 
 import { memo, useMemo, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
@@ -11,12 +10,10 @@ import type { RecentActivityEntry, RecentActivityGroup } from "../activity/types
 import { groupRecentActivityByTime } from "../activity/group-activity.js";
 import { formatRelativeTime } from "../activity/format-relative-time.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
-import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "../internal/tooltip.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
-import { Button } from "../button/Button.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "../console-frame/types.js";
 
 /**
  * The sessions a {@link SessionList} draws, and the state of reading them:
@@ -47,9 +44,9 @@ export interface SessionListProps {
   /**
    * Renders each row as the host's link. Each row carries its `entry`
    * and `href` (`/sessions/<id>`), so a host opens the session through its
-   * own navigation. See {@link RenderSidebarLink}.
+   * own navigation. See {@link RenderNavLink}.
    */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** The open session, lit in the list. */
   readonly activeSessionId?: string | null;
   /**
@@ -57,12 +54,6 @@ export interface SessionListProps {
    * background" dot.
    */
   readonly renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
-  /**
-   * `regular` (the default): the page's tokens, a title and its time on two
-   * lines, the rows of a column such as Conversations' "Yours". `compact`:
-   * the sidebar's tokens, one 12px line with a house tooltip.
-   */
-  readonly density?: "regular" | "compact";
   /**
    * Reference instant for the day groups ("Today", "Yesterday") and the
    * relative stamps ("2h"). Defaults to the live clock; deterministic hosts
@@ -110,47 +101,24 @@ export function SessionList({
   renderLink,
   activeSessionId = null,
   renderEntryAccessory,
-  density = "regular",
   now,
   className,
 }: SessionListProps) {
   const { entries, isLoading = false, error = null, limit = null, refetch } = activity;
   const groups = useMemo(() => groupRecentActivityByTime(entries, now), [entries, now]);
-  const compact = density === "compact";
 
   if (isLoading) {
     return (
-      <LoadingRegion
-        className={cn("stg:flex stg:flex-col stg:gap-2", compact ? "stg:px-2" : "stg:p-2", className)}
-        label="Loading sessions"
-      >
+      <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-2 stg:p-2", className)} label="Loading sessions">
         {Array.from({ length: 5 }, (_, i) => (
-          <div
-            key={i}
-            className={cn(
-              "stg:animate-pulse stg:rounded",
-              compact ? "stg:h-5 stg:bg-sidebar-muted" : "stg:h-11 stg:rounded-md stg:bg-muted-faint",
-            )}
-            style={compact ? { width: `${70 + Math.sin(i * 1.5) * 20}%` } : undefined}
-          />
+          <div key={i} className="stg:bg-muted-faint stg:h-11 stg:animate-pulse stg:rounded-md" />
         ))}
       </LoadingRegion>
     );
   }
 
   if (error) {
-    return compact ? (
-      <div className={cn("stg:flex stg:flex-col stg:items-start stg:gap-2 stg:px-2", className)}>
-        <p className="stg:text-destructive stg:text-xs" role="alert">
-          Couldn&apos;t load your sessions.
-        </p>
-        {refetch && (
-          <Button variant="ghost" size="xs" onClick={refetch}>
-            Try again
-          </Button>
-        )}
-      </div>
-    ) : (
+    return (
       <div className={cn("stg:p-2", className)}>
         <ErrorMessage error={error} title="Couldn't load your sessions." retry={refetch} />
       </div>
@@ -158,16 +126,7 @@ export function SessionList({
   }
 
   if (groups.length === 0) {
-    return compact ? (
-      <div
-        role="status"
-        className={cn("stg:flex stg:flex-col stg:items-center stg:gap-2 stg:px-2 stg:py-8 stg:text-center", className)}
-      >
-        <MessageSquare className="stg:text-sidebar-muted-foreground stg:size-8" aria-hidden="true" />
-        <p className="stg:text-sidebar-foreground stg:text-xs stg:font-medium">{EMPTY_TITLE}</p>
-        <p className="stg:text-sidebar-muted-foreground stg:text-xs">{EMPTY_LINE}</p>
-      </div>
-    ) : (
+    return (
       <div className={cn("stg:p-2", className)}>
         <EmptyState
           variant="first-use"
@@ -180,57 +139,42 @@ export function SessionList({
   }
 
   return (
-    <TooltipProvider>
-      <div className={cn("stg:flex stg:flex-col", compact ? "stg:gap-4" : "stg:gap-3 stg:p-2", className)}>
-        {groups.map((group) => (
-          <SessionGroup
-            key={group.label}
-            group={group}
-            compact={compact}
-            activeSessionId={activeSessionId}
-            renderLink={renderLink}
-            renderEntryAccessory={renderEntryAccessory}
-            now={now}
-          />
-        ))}
-        {limit !== null && (
-          <p
-            className={cn(
-              "stg:text-xs",
-              compact ? "stg:px-2 stg:text-sidebar-muted-foreground" : "stg:px-2.5 stg:pb-2 stg:text-muted-foreground",
-            )}
-          >
-            Your {limit} newest sessions are listed; older ones are not shown.
-          </p>
-        )}
-      </div>
-    </TooltipProvider>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3 stg:p-2", className)}>
+      {groups.map((group) => (
+        <SessionGroup
+          key={group.label}
+          group={group}
+          activeSessionId={activeSessionId}
+          renderLink={renderLink}
+          renderEntryAccessory={renderEntryAccessory}
+          now={now}
+        />
+      ))}
+      {limit !== null && (
+        <p className="stg:text-muted-foreground stg:px-2.5 stg:pb-2 stg:text-xs">
+          Your {limit} newest sessions are listed; older ones are not shown.
+        </p>
+      )}
+    </div>
   );
 }
 
 function SessionGroup({
   group,
-  compact,
   activeSessionId,
   renderLink,
   renderEntryAccessory,
   now,
 }: {
   readonly group: RecentActivityGroup;
-  readonly compact: boolean;
   readonly activeSessionId: string | null;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
   readonly now?: Date;
 }) {
   return (
     <div>
-      <p
-        className={cn(
-          "stg:mb-1 stg:text-2xs stg:font-medium stg:tracking-wide stg:uppercase",
-          compact ? "stg:px-2 stg:text-sidebar-muted-foreground" : "stg:px-2.5 stg:text-muted-foreground",
-        )}
-      >
+      <p className="stg:text-muted-foreground stg:mb-1 stg:px-2.5 stg:text-2xs stg:font-medium stg:tracking-wide stg:uppercase">
         {group.label}
       </p>
       <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")} role="list">
@@ -238,7 +182,6 @@ function SessionGroup({
           <SessionRow
             key={entry.id}
             entry={entry}
-            compact={compact}
             active={entry.id === activeSessionId}
             renderLink={renderLink}
             renderEntryAccessory={renderEntryAccessory}
@@ -252,89 +195,44 @@ function SessionGroup({
 
 const SessionRow = memo(function SessionRow({
   entry,
-  compact,
   active,
   renderLink,
   renderEntryAccessory,
   now,
 }: {
   readonly entry: RecentActivityEntry;
-  readonly compact: boolean;
   readonly active: boolean;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
   readonly now?: Date;
 }) {
   const when = formatRelativeTime(entry.updatedAt, now);
 
-  if (!compact) {
-    // The sibling of a channel conversation's row in the same column: the
-    // same geometry, a title and when it last moved.
-    return (
-      <li>
-        {renderLink({
-          id: entry.id,
-          href: `/sessions/${entry.id}`,
-          active,
-          "aria-current": active ? "page" : undefined,
-          entry,
-          className: cn(
-            "stg:flex stg:w-full stg:items-start stg:gap-2.5 stg:rounded-md stg:px-2.5 stg:py-2 stg:text-left stg:no-underline",
-            "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
-            active ? "stg:bg-primary-subtle" : "stg:hover:bg-accent",
-          ),
-          children: (
-            <>
-              <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
-                <span className="stg:line-clamp-2 stg:text-sm stg:font-medium stg:text-foreground">{entry.subject}</span>
-                <span className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground stg:tabular-nums">{when}</span>
-              </span>
-              {renderEntryAccessory?.(entry)}
-            </>
-          ),
-        })}
-      </li>
-    );
-  }
-
-  const row = renderLink({
-    id: entry.id,
-    href: `/sessions/${entry.id}`,
-    active,
-    "aria-current": active ? "page" : undefined,
-    entry,
-    className: compactRowClassName(active),
-    children: (
-      <>
-        <MessageSquare className="stg:mt-0.5 stg:size-3 stg:shrink-0 stg:opacity-50" aria-hidden="true" />
-        <span className="stg:line-clamp-2 stg:flex-1">{entry.subject}</span>
-        {/* Last-activity stamp: the list sorts by activity, so the row
-            says when it last moved ("2h"). */}
-        <span className="stg:shrink-0 stg:text-2xs stg:text-sidebar-muted-foreground stg:tabular-nums">{when}</span>
-        {renderEntryAccessory?.(entry)}
-      </>
-    ),
-  });
-
+  // The sibling of a channel conversation's row in the same column: the
+  // same geometry, a title and when it last moved.
   return (
     <li>
-      <Tooltip>
-        <TooltipTrigger render={row} />
-        <TooltipContent side="right" sideOffset={12}>
-          {entry.subject}
-        </TooltipContent>
-      </Tooltip>
+      {renderLink({
+        id: entry.id,
+        href: `/sessions/${entry.id}`,
+        active,
+        "aria-current": active ? "page" : undefined,
+        entry,
+        className: cn(
+          "stg:flex stg:w-full stg:items-start stg:gap-2.5 stg:rounded-md stg:px-2.5 stg:py-2 stg:text-left stg:no-underline",
+          "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
+          active ? "stg:bg-primary-subtle" : "stg:hover:bg-accent",
+        ),
+        children: (
+          <>
+            <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
+              <span className="stg:line-clamp-2 stg:text-sm stg:font-medium stg:text-foreground">{entry.subject}</span>
+              <span className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground stg:tabular-nums">{when}</span>
+            </span>
+            {renderEntryAccessory?.(entry)}
+          </>
+        ),
+      })}
     </li>
   );
 });
-
-/**
- * Compact rows are denser than the sidebar's navigation rows: 12px text, a
- * top-aligned icon. Muted at rest, the accent fill when active, one weight
- * throughout so activation never shifts the text's width.
- */
-function compactRowClassName(active: boolean): string {
-  return active
-    ? "stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:px-2 stg:py-1 stg:text-xs stg:transition-colors stg:bg-sidebar-accent stg:text-sidebar-accent-foreground"
-    : "stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:px-2 stg:py-1 stg:text-xs stg:transition-colors stg:text-sidebar-muted-foreground stg:hover:bg-sidebar-accent stg:hover:text-sidebar-accent-foreground";
-}

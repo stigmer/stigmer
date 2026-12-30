@@ -8,9 +8,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import type { SidebarLinkRenderProps } from "@stigmer/react-sdk/console";
+import type { NavLinkRenderProps } from "@stigmer/react-sdk/console";
 
-const ROWS: readonly SidebarLinkRenderProps[] = [
+const ROWS: readonly NavLinkRenderProps[] = [
   {
     id: "members",
     href: "/settings/members",
@@ -22,7 +22,7 @@ const ROWS: readonly SidebarLinkRenderProps[] = [
 ];
 
 vi.mock("@stigmer/react-sdk/console", () => ({
-  SettingsOverview: ({ renderLink }: { renderLink: (props: SidebarLinkRenderProps) => React.ReactElement }) => (
+  SettingsOverview: ({ renderLink }: { renderLink: (props: NavLinkRenderProps) => React.ReactElement }) => (
     <div>{ROWS.map((row) => renderLink(row))}</div>
   ),
 }));

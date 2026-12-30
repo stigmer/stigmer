@@ -41,7 +41,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { OrgProvider } from "../../organization/OrgProvider";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 import { BETA_LINE, BETA_URL } from "../../internal/beta";
-import type { RenderSidebarLink } from "../../sidebar/types";
+import type { RenderNavLink } from "../types";
 import { ConsoleTopBar, type ConsoleTopBarProps } from "../ConsoleTopBar";
 
 beforeAll(() => {
@@ -120,7 +120,7 @@ function renderBar(
       });
     }),
   });
-  const renderLink: RenderSidebarLink = ({
+  const renderLink: RenderNavLink = ({
     id,
     href,
     children,
@@ -204,6 +204,13 @@ describe("ConsoleTopBar's row", () => {
     expect(conversations.textContent).toBe(
       "Conversations99+104 conversations need a human",
     );
+  });
+
+  it("speaks the singular for one conversation", () => {
+    renderBar({ wantsHumanCount: 1 });
+    expect(
+      within(nav()).getByRole("link", { name: /Conversations/ }).textContent,
+    ).toBe("Conversations11 conversation needs a human");
   });
 
   it("draws no count when nothing waits", () => {
@@ -315,13 +322,14 @@ describe("ConsoleTopBar below 1024px", () => {
     ).not.toContain("stg:font-medium");
   });
 
-  it("hides the desktop's last three row links below 1024px and nothing on the web console's row", async () => {
+  it("hides the desktop's last three row links below 1280px, More above it, and nothing on the web console's row", async () => {
     renderBar({ narrow: "more" });
     const hidden = within(nav())
       .getAllByRole("link")
-      .filter((link) => link.className.includes("stg:max-lg:hidden"))
+      .filter((link) => link.className.includes("stg:max-xl:hidden"))
       .map((link) => link.textContent);
     expect(hidden).toEqual(["Models", "Marketplace", "Settings"]);
+    expect(screen.getByRole("button", { name: "More" }).className).toContain("stg:xl:hidden");
     cleanup();
     renderBar({ narrow: "menu" });
     expect(nav().className).toContain("stg:max-lg:hidden");

@@ -1,8 +1,7 @@
 /**
- * Pins how a wire recent-activity entry becomes the sidebar's entry (an
+ * Pins how a wire recent-activity entry becomes a session in Yours (an
  * empty subject reads "Untitled session", a missing timestamp sorts as the
- * epoch) and how entries fall into the time buckets the recents section
- * renders, keeping the server's order within each bucket.
+ * epoch) and how entries fall into the day groups the list draws, keeping the server's order within each bucket.
  */
 import { describe, it, expect } from "vitest";
 import { create } from "@bufbuild/protobuf";

@@ -9,7 +9,7 @@
 
 import { cn } from "@stigmer/design-tokens";
 import { useBreadcrumbLabel } from "../library/LibraryBreadcrumbContext.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "./types.js";
 import { LIBRARY_SECTIONS } from "./areas.js";
 
 /** Props for {@link LibraryBreadcrumb}. */
@@ -17,7 +17,7 @@ export interface LibraryBreadcrumbProps {
   /** The current address, under `/library`. */
   readonly pathname: string;
   /** Renders each crumb that is a link as the host's own link element. */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** Additional CSS class names merged onto the trail. */
   readonly className?: string;
 }

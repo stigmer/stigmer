@@ -33,7 +33,7 @@ import {
   ConversationsColumnHead,
   SessionList,
   type ConversationsList,
-  type RenderSidebarLink,
+  type RenderNavLink,
   type SessionListActivity,
 } from "@stigmer/react-sdk/console";
 import { samples, sampleDate, scenarios } from "@stigmer/react-sdk/test";
@@ -161,7 +161,7 @@ export function conversationsScene(holder: Holder): Drawing {
 export type ConversationsState = "empty" | "failed" | "none-selected" | "open" | "taken";
 
 /** The hosts' links, drawn as plain anchors with no underline, as the console's are. */
-const anchor: RenderSidebarLink = ({ href, className, children, "aria-current": current }) => (
+const anchor: RenderNavLink = ({ href, className, children, "aria-current": current }) => (
   <a href={href} className={className} aria-current={current} style={{ textDecoration: "none" }}>
     {children}
   </a>

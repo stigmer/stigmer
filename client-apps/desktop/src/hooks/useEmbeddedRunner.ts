@@ -5,7 +5,7 @@
  * addSession call, not at mount time.
  * Provides methods to add/remove per-session Workers and
  * push token updates to the running runner process, and keeps the
- * runner's state for the sidebar (runner-state.ts): a runner that was up
+ * runner's state for the top bar (runner-state.ts): a runner that was up
  * and is gone reads as stopped, and starting it again gives it back every
  * conversation the window holds.
  *
@@ -66,7 +66,7 @@ export interface UseEmbeddedRunnerResult {
    * conversation makes when it opens.
    */
   restart: () => Promise<void>;
-  /** What the runner is doing, as the sidebar shows it. */
+  /** What the runner is doing, as the top bar shows it. */
   state: RunnerState;
   error: string | null;
 }
