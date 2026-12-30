@@ -41,6 +41,7 @@ import { ApiResourceIdSchema, ApiResourceReferenceSchema } from "@stigmer/apis/a
 import { ApiResourceMetadataSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { UsageError } from "../errors/index.js";
+import { readEnvValue } from "./env-value.js";
 import { CommandResult } from "../output/index.js";
 import type { DeletePlan } from "./delete.js";
 import { parseReference } from "./reference.js";
@@ -91,14 +92,10 @@ export async function readValue(label: string, source: ValueSource, io: ValueIo)
   if (source.fromEnv !== undefined && source.fromFile !== undefined) {
     throw new UsageError("read the value from one place: --from-env or --from-file, not both");
   }
-  let value: string;
   if (source.fromEnv !== undefined) {
-    value = io.env[source.fromEnv] ?? "";
-    if (value === "") {
-      throw new UsageError(`environment variable ${source.fromEnv} is not set or empty`);
-    }
-    return value;
+    return readEnvValue(source.fromEnv, io.env);
   }
+  let value: string;
   if (source.fromFile !== undefined) {
     try {
       value = readFileSync(source.fromFile, "utf8");

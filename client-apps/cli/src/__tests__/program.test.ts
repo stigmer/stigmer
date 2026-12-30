@@ -1,7 +1,9 @@
 // The CLI's command tree: what buildProgram registers, that an unknown
 // option is refused without echoing a value written after '=' (it may be a
 // key), and that the run command's vault and plugin flags reach the wire: My
-// vault unless --no-my-vault, and each --plugin as a plugin reference.
+// vault unless --no-my-vault, and each --plugin as a plugin reference; and
+// that --git-token-from-env carries the variable's value, never its own
+// argument, onto the git workspace the conversation is created with.
 
 import { describe, expect, it } from "vitest";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -185,6 +187,57 @@ describe("buildProgram", () => {
       expect(spec?.plugins.every((ref) => ref.kind === ApiResourceKind.plugin)).toBe(true);
     },
   );
+
+  it("sends the token --git-token-from-env names on the git workspace, through commander to the wire", async () => {
+    const program = buildProgram();
+    const run = program.commands.find((command) => command.name() === "run");
+    let parsed: AgentExecOptions | undefined;
+    run?.action((_agent: string | undefined, options: AgentExecOptions) => {
+      parsed = options;
+    });
+    await program.parseAsync(
+      ["run", "-m", "hi", "-w", "https://github.com/acme/app", "--branch", "feature", "--git-token-from-env", "CI_TOKEN"],
+      { from: "user" },
+    );
+    if (parsed === undefined) throw new Error("run's action did not run");
+
+    const prepared = await prepareAgentExec(toAgentExecFlags(parsed), STUB_CLIENT, undefined, {
+      org: "acme",
+      env: { CI_TOKEN: "ghs_job" },
+    });
+    let sent: Run | undefined;
+    const controller = (() => ({
+      create: (run: Run) => {
+        sent = run;
+        return Promise.resolve(run);
+      },
+    })) as unknown as ControllerFn;
+    await createAgentRun(controller, {
+      orgId: "acme",
+      message: prepared.message,
+      vaults: prepared.vaults,
+      includeMyVault: prepared.includeMyVault,
+      plugins: prepared.plugins,
+      fileIds: [],
+      workspaceFileRefs: [],
+      resources: prepared.resources,
+      model: "",
+      mode: "",
+      serviceTier: "",
+      thinking: "",
+      autoApproveAll: false,
+      harness: "",
+    });
+    const target = sent?.spec?.target;
+    const spec = target?.case === "sessionSpec" ? target.value : undefined;
+    const resource = spec?.resources[0]?.resource;
+    expect(resource?.case).toBe("gitRepository");
+    if (resource?.case === "gitRepository") {
+      expect(resource.value.url).toBe("https://github.com/acme/app");
+      expect(resource.value.branch).toBe("feature");
+      expect(resource.value.token).toBe("ghs_job");
+    }
+  });
 
   it("sends each --file-id File in the first message's file_ids, through commander to the wire", async () => {
     const program = buildProgram();

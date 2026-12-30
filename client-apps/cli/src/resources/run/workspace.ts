@@ -1,10 +1,13 @@
 // Workspace flag parsing for runs.
 //
 // Turns repeatable `--workspace` values
-// (plus `--branch`/`--commit`) into the conversation's resources. A workspace is
-// either an HTTPS git repository (branch/commit allowed) or a local directory
-// (branch/commit rejected). SSH git URLs are rejected with HTTPS guidance, and `--branch`/
-// `--commit` only apply to a single git workspace.
+// (plus `--branch`/`--commit` and the token `--git-token-from-env` read) into the
+// conversation's resources. A workspace is either an HTTPS git repository
+// (branch, commit and token allowed) or a local directory (all three rejected).
+// SSH git URLs are rejected with HTTPS guidance, and `--branch`/`--commit` and a
+// token only apply to a single git workspace. The token rides the resource's
+// own field, which the server seals for the conversation and accepts only for
+// a github.com repository; a refusal here never echoes it.
 
 import { statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -19,18 +22,24 @@ import {
 import { UsageError } from "../../errors/index.js";
 
 /**
- * Convert `--workspace`/`--branch`/`--commit` flags into the conversation's
- * repository and folder resources. Returns an empty list when no workspace is
- * requested. Enforces the single-git-workspace rule for branch/commit and duplicate-name detection.
+ * Convert `--workspace`/`--branch`/`--commit` flags, and the token read for
+ * `--git-token-from-env` ("" when none), into the conversation's repository
+ * and folder resources. Returns an empty list when no workspace is requested.
+ * Enforces the single-git-workspace rule for branch, commit and token, and
+ * duplicate-name detection.
  */
 export function parseWorkspaceResources(
   workspaces: readonly string[],
   branch: string,
   commit: string,
+  token = "",
 ): SessionResource[] {
   if (workspaces.length === 0) {
     if (branch !== "" || commit !== "") {
       throw new UsageError("--branch and --commit require --workspace");
+    }
+    if (token !== "") {
+      throw new UsageError("--git-token-from-env requires --workspace");
     }
     return [];
   }
@@ -38,11 +47,14 @@ export function parseWorkspaceResources(
   if (workspaces.length > 1 && (branch !== "" || commit !== "")) {
     throw new UsageError("--branch and --commit are only valid with a single git workspace");
   }
+  if (workspaces.length > 1 && token !== "") {
+    throw new UsageError("--git-token-from-env is only valid with a single git workspace");
+  }
 
   const entries: SessionResource[] = [];
   const seenNames = new Map<string, string>(); // derived name -> original value
   for (const ws of workspaces) {
-    const resource = parseWorkspaceSource(ws, branch, commit);
+    const resource = parseWorkspaceSource(ws, branch, commit, token);
     const name = deriveEntryName(ws);
     const prev = seenNames.get(name);
     if (prev !== undefined) {
@@ -73,8 +85,13 @@ export function localWorkspaceRoots(resources: readonly SessionResource[]): stri
 }
 
 // The resource arm (git vs local) plus the
-// branch/commit applicability rules and SSH rejection.
-function parseWorkspaceSource(workspace: string, branch: string, commit: string): SessionResource["resource"] {
+// branch/commit/token applicability rules and SSH rejection.
+function parseWorkspaceSource(
+  workspace: string,
+  branch: string,
+  commit: string,
+  token: string,
+): SessionResource["resource"] {
   if (isSshGitUrl(workspace)) {
     throw new UsageError(
       `SSH git URLs are not supported: ${workspace}\n\n` +
@@ -85,12 +102,15 @@ function parseWorkspaceSource(workspace: string, branch: string, commit: string)
   if (isGitUrl(workspace)) {
     return {
       case: "gitRepository",
-      value: create(GitRepositoryResourceSchema, { url: workspace, branch, commit }),
+      value: create(GitRepositoryResourceSchema, { url: workspace, branch, commit, token }),
     };
   }
 
   if (branch !== "" || commit !== "") {
     throw new UsageError("--branch and --commit are only valid with git workspace URLs (https://...)");
+  }
+  if (token !== "") {
+    throw new UsageError("--git-token-from-env is only valid with a git workspace URL (https://...)");
   }
   return parseLocalWorkspace(workspace);
 }
