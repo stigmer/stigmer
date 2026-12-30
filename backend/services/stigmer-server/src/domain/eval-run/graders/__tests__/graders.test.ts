@@ -774,6 +774,14 @@ describe("when a pattern cannot run", () => {
 });
 
 describe("path globs", () => {
+  /**
+   * How long "at once" may take. The match takes a few milliseconds, but the
+   * clock also counts time a busy CI machine spends elsewhere, which has read
+   * 50 to 60 ms. A glob that backtracks takes seconds or more, so 500 ms still
+   * catches it. The same limit as in glob.test.ts.
+   */
+  const AT_ONCE_MS = 500;
+
   it("lets a trailing ** cross every segment below it", async () => {
     const view = trace({
       files: { kind: "recorded", created: ["src/new/thing.ts"], contents: new Map() },
@@ -810,7 +818,7 @@ describe("path globs", () => {
     expect(
       await verdictOf({ type: "file_exists", path: `${"**/".repeat(8)}x`, exists: true }, view),
     ).toMatchObject({ passed: false });
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(performance.now() - started).toBeLessThan(AT_ONCE_MS);
   });
 });
 
