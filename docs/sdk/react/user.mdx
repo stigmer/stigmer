@@ -17,9 +17,10 @@ Displays the current user (avatar + name/email) or a "Local mode"
 indicator when unauthenticated, with optional color scheme switching,
 settings navigation, app-specific extra items, and sign out.
 
-The `row` trigger keeps the `sidebar-*` design tokens it was drawn with
-for the console's former sidebar; the `avatar` trigger sits on the page
-and uses its tokens. The portaled dropdown uses standard `popover-*` /
+The `row` trigger, which the organization gates draw, keeps the
+`sidebar-*` design tokens it was drawn with for the console's former
+sidebar until those tokens leave the theme (stigmer#4387); the `avatar`
+trigger sits on the page and uses its tokens. The portaled dropdown uses standard `popover-*` /
 main-area tokens.
 
 Framework-agnostic: all actions are expressed as callback props.
