@@ -98,7 +98,11 @@ test.describe("Settings index", () => {
 
     const heading = page.locator("h1");
     await expect(heading).toHaveText("Settings", { timeout: 15_000 });
-    await expect(page.getByRole("heading", { level: 2, name: "Settings" })).toBeVisible();
+    // Two visible "Settings" headings at a desk's width: the area's list beside
+    // the page heads itself, and the landing heads its own overview of the pages.
+    const list = page.getByRole("navigation", { name: "Settings", exact: true });
+    await expect(list.getByRole("heading", { level: 2, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Settings" })).toHaveCount(2);
 
     await expect(
       page.getByRole("heading", { name: "Organization" }),
