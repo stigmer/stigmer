@@ -4,8 +4,9 @@
 // `temporal` binary on demand, replacing one under ~/.stigmer/bin that reports
 // a version other than the pin (stigmer#1319), starts the dev server in its own process group,
 // and answers "is it really running?" with a layered check (the process recorded, by PID and start
-// time, still alive -> actually Temporal -> port listening); stop signals the group only after the same
-// check, so a PID the OS has handed to another program is never signalled (stigmer#2750). Start is
+// time, alive, a Temporal server, and started on this home's database -> port listening); stop
+// signals the group only after the same check, so a PID the OS has handed to another program, or
+// another project's Temporal, is never signalled (stigmer#2750, stigmer#4338). Start is
 // idempotent: a healthy instance that Stigmer started is reused. A program Stigmer didn't start
 // is never signalled or used: while one holds the port, start refuses.
 // Stop returns only once the process itself has exited, not when its port
@@ -178,10 +179,9 @@ export class TemporalManager {
     // The record first (stigmer#4044): a recorded process of this home's
     // passes without `lsof`, which a slim Linux machine may not have, and
     // then the port lookup below can only answer "nobody I can name". A
-    // record without this home's database on its command line is checked
-    // like any other holder (stigmer#4316).
-    const recorded = this.recordedTemporal();
-    if (recorded !== null && isOwnTemporal(recorded, this.dbFile)) return;
+    // record without this home's database on its command line is not a
+    // recorded process at all (stigmer#4316, stigmer#4338).
+    if (this.recordedTemporal() !== null) return;
     if (!(await tcpConnects(this.port, "127.0.0.1", 1000))) return;
     const holder = findProcessByPort(this.port);
     if (holder !== null && isOwnTemporal(holder, this.dbFile)) return;
@@ -252,8 +252,9 @@ export class TemporalManager {
   /**
    * Stop the dev server gracefully (SIGTERM, then SIGKILL), releasing the lock.
    * The process group is signalled only once the recorded PID is proven to be
-   * the process recorded and a Temporal server; a record naming anything else
-   * is released with no signal sent (stigmer#2750).
+   * the process recorded, a Temporal server, and started on this home's
+   * database; a record naming anything else is released with no signal sent
+   * (stigmer#2750, stigmer#4338).
    */
   async stop(): Promise<void> {
     const pid = this.recordedTemporal();
@@ -280,17 +281,19 @@ export class TemporalManager {
     this.finishStop();
   }
 
-  /** Layered liveness: the process recorded, still alive -> actually Temporal -> port open. */
+  /** Layered liveness: a recorded process that is this home's, still alive -> actually Temporal -> port open. */
   async isRunning(): Promise<boolean> {
     if (this.recordedTemporal() === null) return false;
     return this.isPortInUse();
   }
 
   // The recorded PID while it is the process recorded (same PID, same start
-  // time) and still looks like the Temporal server; null otherwise.
+  // time), still looks like the Temporal server, and runs on this home's
+  // database file — another project's Temporal on the record is not ours
+  // (stigmer#4338); null otherwise.
   private recordedTemporal(): number | null {
     const pid = recordedLiveProcess(this.pidFile);
-    return pid !== null && isLikelyTemporal(pid, this.binPath) ? pid : null;
+    return pid !== null && isLikelyTemporal(pid, this.binPath) && isOwnTemporal(pid, this.dbFile) ? pid : null;
   }
 
   // Gone, or the PID no longer names a Temporal process: a PID reused by

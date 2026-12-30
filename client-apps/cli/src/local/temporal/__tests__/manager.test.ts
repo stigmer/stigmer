@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { freePort } from "../../../__test-utils__/ports.js";
 import { waitForTcp } from "../../net/tcp.js";
-import { temporalPidFile } from "../../paths.js";
+import { temporalDataDir, temporalPidFile } from "../../paths.js";
 import { readPidFile, writePidFile } from "../../state/pidfile.js";
 import { findProcessByPort, isProcessAlive, processStartTime } from "../../state/proc.js";
 import { DEFAULT_TEMPORAL_VERSION, installedTemporalVersion, type TarballInstall, type TemporalDownloadTarget } from "../download.js";
@@ -53,10 +53,19 @@ describe("TemporalManager", () => {
   // closed; the dev server goes on writing its database for a moment after.
   it("returns from stop only once the Temporal process itself has exited", async () => {
     const home = tempHome();
-    // Named like the dev server, in its own process group, and slow to exit.
+    // Named like the dev server, on this home's database, in its own process
+    // group, and slow to exit.
     const child = spawn(
       process.execPath,
-      ["-e", `process.on("SIGTERM", () => setTimeout(() => process.exit(0), 300)); process.stdout.write("ready\\n"); setInterval(() => {}, 1000);`, "temporal", "server", "start-dev"],
+      [
+        "-e",
+        `process.on("SIGTERM", () => setTimeout(() => process.exit(0), 300)); process.stdout.write("ready\\n"); setInterval(() => {}, 1000);`,
+        "temporal",
+        "server",
+        "start-dev",
+        "--db-filename",
+        join(temporalDataDir(home), "temporal.db"),
+      ],
       { detached: true, stdio: ["ignore", "pipe", "ignore"] },
     );
     await new Promise<void>((resolve) => child.stdout.once("data", () => resolve()));
@@ -234,8 +243,22 @@ describe("TemporalManager", () => {
         vi.mocked(findProcessByPort).mockImplementation(() => null);
         try {
           await expect(manager.refuseForeignHolder()).rejects.toThrow(`port ${port} is already in use`);
-          expect(await manager.isRunning()).toBe(true);
+          expect(await manager.isRunning(), "another project's Temporal is not ours to run").toBe(false);
           expect(isProcessAlive(holder)).toBe(true);
+        } finally {
+          await cleanUp();
+        }
+      });
+
+      // stigmer#4338: nor may stop() signal it, or isRunning() read it as ours.
+      it("signals nothing and reads not running when the record names a server started without this home's database", async () => {
+        const { manager, holder, pidFile, cleanUp } = await startBesideHolder(() => []);
+        writeFileSync(pidFile, `${holder}\n`);
+        try {
+          expect(await manager.isRunning(), "another project's Temporal is not ours to run").toBe(false);
+          await manager.stop();
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          expect(isProcessAlive(holder), "stop sends it no signal").toBe(true);
         } finally {
           await cleanUp();
         }
