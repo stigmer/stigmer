@@ -18,6 +18,7 @@ import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/quer
 import { GetServerInfoOutputSchema, PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import { MARKETPLACES_STORAGE_KEY, MarketplaceCatalog, PageHeader } from "@stigmer/react-sdk";
+import { PageFrame } from "@stigmer/react-sdk/console";
 import { samples } from "@stigmer/react-sdk/test";
 import { countedFetch } from "../fake-server.ts";
 import { ORGANIZATION } from "../fixtures.ts";
@@ -85,7 +86,7 @@ export function marketplaceScene(viewer: MarketplaceViewer, catalogue: "read" | 
         window.localStorage.setItem(MARKETPLACES_STORAGE_KEY, JSON.stringify({ "acme-plugins": { type: "github", repo: "acme/plugins" } }));
       }
       return (
-      <div style={{ maxWidth: "64rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
+      <PageFrame width="wide">
         <div style={{ marginBottom: "1.5rem" }}>
           <PageHeader
             title="Marketplace"
@@ -93,7 +94,7 @@ export function marketplaceScene(viewer: MarketplaceViewer, catalogue: "read" | 
           />
         </div>
         <MarketplaceCatalog org={ORG_ID} fetchImpl={fetchImpl} />
-      </div>
+      </PageFrame>
       );
     },
   };
