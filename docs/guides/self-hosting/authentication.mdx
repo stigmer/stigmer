@@ -291,7 +291,8 @@ stigmer config context set --org <your-org-slug>
 `stigmer auth login` signs you in through your provider, once you have
 registered the client for installed apps
 ([Let the desktop app sign in](#let-the-desktop-app-sign-in)). Until then, or
-for a script, give the backend your own key instead: `--api-key stk_...` on
+for a script, give the backend your own key instead: read it into the shell with
+`read -rs STIGMER_API_KEY`, then pass `--api-key "$STIGMER_API_KEY"` to
 `config backend add`.
 
 Port 443 is the one port the CLI dials with TLS. A named backend keeps its own
@@ -309,7 +310,7 @@ From the boot that read the issuer, every request needs a credential:
   it against the issuer's published keys and checks the audience, then resolves
   the token to that person's Identity Account. The account is created at their
   first sign-in through the console, or the first time they run
-  `STIGMER_API_KEY=<oidc-access-token> stigmer auth whoami`; the command says
+  `stigmer auth whoami` with that token in `STIGMER_API_KEY`; the command says
   when it did.
 - **Machines** send an API key (`stk_...`) the same way, as a bearer token.
   Settings → API keys and `stigmer apikey create` mint them; deleting a key
@@ -468,10 +469,10 @@ Machines use API keys:
   [service account](/docs/guides/authentication/service-accounts)'s key, with
   the smallest role the job needs. The job passes it as `STIGMER_API_KEY`.
 - **Your CLI before the client is registered** takes your own key from
-  **Settings → API keys** (`--api-key stk_...` on `config backend add`). If you
-  hold an access token from your provider, the CLI accepts it in place of a key:
-  `STIGMER_API_KEY=<oidc-access-token>` in front of `stigmer auth whoami`
-  creates your Identity Account if you have never signed in.
+  **Settings → API keys** (`--api-key "$STIGMER_API_KEY"` on
+  `config backend add`). If you hold an access token from your provider, the CLI
+  accepts it in place of a key: `stigmer auth whoami` with the token in
+  `STIGMER_API_KEY` creates your Identity Account if you have never signed in.
 
 ## Next step
 

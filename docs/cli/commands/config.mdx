@@ -54,8 +54,9 @@ endpoint and its own credentials, so switching never clobbers another backend's
 login.
 
 ```bash
-# Register a self-hosted server (mint the key with `stigmer apikey create`)
-stigmer config backend add staging --endpoint stigmer.example.com:7234 --api-key stk_...
+# Register a self-hosted server, with a key from `stigmer apikey create` read
+# into your shell (`read -rs STIGMER_API_KEY`)
+stigmer config backend add staging --endpoint stigmer.example.com:7234 --api-key "$STIGMER_API_KEY"
 
 # Switch between backends
 stigmer config backend use staging

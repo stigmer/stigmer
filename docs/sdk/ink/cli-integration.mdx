@@ -207,7 +207,14 @@ you created there:
 
 ```text not-output="commands the reader types, with values of their own"
 export STIGMER_BASE_URL=https://api.stigmer.ai
-export STIGMER_API_KEY=stk_...
+read -rs STIGMER_API_KEY && export STIGMER_API_KEY
+```
+
+The last line waits for you to paste the key and press Enter. It shows nothing
+as you paste, and the key stays out of your shell's history (bash and zsh). Then
+run the binary from the same shell:
+
+```text not-output="a command the reader types, with values of their own"
 stigmer-ink --agent your-org/release-checker --message "Check v2.3 is safe to ship"
 ```
 
