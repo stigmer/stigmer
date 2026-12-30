@@ -82,7 +82,7 @@ import { ProviderAvailability } from "@stigmer/apis/ai/stigmer/platform/v1/model
 import { agentChannelsScene, embedWidgetScene } from "./channel.tsx";
 import { channelAppsScene } from "./channel-app.tsx";
 import { oauthAppsScene, serviceAccountsScene } from "./access.tsx";
-import { conversationsScene, conversationsStateScene } from "./conversations.tsx";
+import { conversationsScene, conversationsStateScene, conversationsYoursScene } from "./conversations.tsx";
 import { agentEnvironmentScene, environmentNewScene, runSettingsScene } from "./environment.tsx";
 import { routineDetailScene, routineNewRefusedScene, routineNewScene, triageRoutineScene } from "./routine.tsx";
 import { agentNewScene, libraryFirstAgentScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
@@ -470,6 +470,10 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "conversations-none-selected": () => conversationsStateScene("none-selected"),
   "conversations-open": () => conversationsStateScene("open"),
   "conversations-taken-over": () => conversationsStateScene("taken"),
+  "conversations-yours": () => conversationsYoursScene("listed"),
+  "conversations-yours-empty": () => conversationsYoursScene("empty"),
+  "conversations-yours-open": () => conversationsYoursScene("open"),
+  "conversations-yours-phone": () => conversationsYoursScene("phone"),
   "marketplace-admin": () => marketplaceScene("admin"),
   "marketplace-member": () => marketplaceScene("member"),
   "marketplace-no-match": () => marketplaceScene("admin"),

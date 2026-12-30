@@ -86,6 +86,9 @@ export const DOMAIN_GROUPS: readonly DomainGroup[] = [
     label: "Platform Building Blocks",
     slugs: [
       "sidebar",
+      // The console's Conversations area: your sessions beside your
+      // customers' conversations, under one column head.
+      "conversations-area",
       "help",
       "page",
       "page-frame",

@@ -4,8 +4,9 @@
  * page size it was given (30 by default) and returns the entries in the
  * server's order, each normalized (an empty subject reads "Untitled
  * session"), keeping only entries whose id carries the session prefix
- * `ses_` (any other id would not open as a session). The client and the active
- * organization are stubbed.
+ * `ses_` (any other id would not open as a session). It says when the server
+ * stopped at the page size, counting every listed entry, so a list can say
+ * it is not whole. The client and the active organization are stubbed.
  */
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -78,6 +79,39 @@ describe("useRecentActivity", () => {
 
     await waitFor(() => expect(result.current.entries).toHaveLength(1));
     expect(result.current.entries.map((e) => e.id)).toEqual(["ses_1"]);
+  });
+
+  it("says the list stopped at its page size, counting the entries the session filter drops", async () => {
+    const listRecentActivity = vi.fn().mockResolvedValue(
+      create(ListRecentActivityResponseSchema, {
+        entries: [
+          create(RecentActivityEntrySchema, { id: "other_1", subject: "Nightly report run" }),
+          create(RecentActivityEntrySchema, { id: "ses_1", subject: "Triage the inbox" }),
+        ],
+      }),
+    );
+
+    const { result } = renderHook(() => useRecentActivity({ pageSize: 2 }), {
+      wrapper: clientWith(listRecentActivity),
+    });
+
+    await waitFor(() => expect(result.current.entries).toHaveLength(1));
+    expect(result.current.limit).toBe(2);
+  });
+
+  it("says the list is whole when the server returned fewer than the page size", async () => {
+    const listRecentActivity = vi.fn().mockResolvedValue(
+      create(ListRecentActivityResponseSchema, {
+        entries: [create(RecentActivityEntrySchema, { id: "ses_1", subject: "Triage the inbox" })],
+      }),
+    );
+
+    const { result } = renderHook(() => useRecentActivity({ pageSize: 2 }), {
+      wrapper: clientWith(listRecentActivity),
+    });
+
+    await waitFor(() => expect(result.current.entries).toHaveLength(1));
+    expect(result.current.limit).toBeNull();
   });
 
   it("asks for thirty entries when no page size is given", async () => {

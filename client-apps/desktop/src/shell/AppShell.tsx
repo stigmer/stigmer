@@ -13,6 +13,7 @@ import {
   useOpenNotifiedConversation,
 } from "../hooks/useDesktopAttentionNotifications";
 import { useSidebarOpen } from "./use-layout-state";
+import { WorkspaceActivityProvider } from "./workspace-activity";
 
 function isSessionZonePath(p: string): boolean {
   return p === "/" || p.startsWith("/sessions/");
@@ -42,6 +43,9 @@ export function AppShell() {
 
   return (
     <OrgGate>
+      {/* One read of your sessions and the wants-a-person count, for the
+          sidebar and Conversations alike. */}
+      <WorkspaceActivityProvider>
       <div className="flex h-screen overflow-hidden bg-background text-foreground">
         {/* Reopen button — visible when sidebar is collapsed */}
         <IconButton
@@ -85,6 +89,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
+      </WorkspaceActivityProvider>
     </OrgGate>
   );
 }

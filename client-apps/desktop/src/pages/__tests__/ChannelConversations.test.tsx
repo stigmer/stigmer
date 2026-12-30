@@ -1,14 +1,15 @@
 /**
- * Pins the desktop Conversations page's wiring: the route names the selected
- * conversation, a selection change navigates the hash router, the header
- * mounts the CHANNEL's access dialog (participant grants are per channel,
+ * Pins the desktop From channels half's wiring: the route names the selected
+ * conversation, a selection change navigates the hash router (leaving one
+ * returns to this list by name), the route takes the area's column head
+ * from the layout above it and draws it above the list, the header mounts the CHANNEL's access dialog (participant grants are per channel,
  * never per conversation), and a channel links to its agent's Channels tab.
  * The workbench itself is pinned in @stigmer/react-sdk.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 interface WorkbenchProps {
@@ -17,6 +18,7 @@ interface WorkbenchProps {
   onSelectionChange: (selection: { channelId: string; conversationKey: string } | null) => void;
   headerAccessory?: (args: { channel: unknown }) => ReactNode;
   channelHref: (channel: unknown) => string | null;
+  listHeader?: ReactNode;
 }
 
 const page = vi.hoisted(() => ({
@@ -29,10 +31,13 @@ const CHANNEL = { metadata: { name: "Support line", slug: "support" } };
 vi.mock("@stigmer/react-sdk", () => ({
   ConversationsWorkbench: (props: WorkbenchProps) => {
     page.workbench.push(props);
-    return <>{props.headerAccessory?.({ channel: CHANNEL })}</>;
+    return (
+      <>
+        {props.listHeader}
+        {props.headerAccessory?.({ channel: CHANNEL })}
+      </>
+    );
   },
-  // The page names itself above the workbench.
-  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
   ManageAccessButton: (props: Record<string, unknown>) => {
     page.access.push(props);
     return null;
@@ -42,18 +47,25 @@ vi.mock("@stigmer/react-sdk", () => ({
   useOrgSlugForId: () => (id: string) => (id === "org_acme" ? "acme" : id),
 }));
 
-import ConversationsPage from "../conversations/ConversationsPage";
+import ChannelConversationsRoute from "../conversations/ChannelConversations";
+import type { ConversationsOutletContext } from "../conversations/ConversationsArea";
 
 function LocationProbe() {
-  return <span data-testid="location">{useLocation().pathname}</span>;
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{pathname + search}</span>;
 }
+
+/** What the Conversations area's layout hands its From channels routes. */
+const AREA: ConversationsOutletContext = { listHeader: <h1>Conversations</h1> };
 
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/conversations" element={<ConversationsPage />} />
-        <Route path="/conversations/:channelId/:key" element={<ConversationsPage />} />
+        <Route element={<Outlet context={AREA} />}>
+          <Route path="/conversations" element={<ChannelConversationsRoute />} />
+          <Route path="/conversations/:channelId/:key" element={<ChannelConversationsRoute />} />
+        </Route>
       </Routes>
       <LocationProbe />
     </MemoryRouter>,
@@ -65,8 +77,8 @@ beforeEach(() => {
   page.access.length = 0;
 });
 
-describe("desktop ConversationsPage", () => {
-  it("names the page Conversations above the workbench", () => {
+describe("desktop ChannelConversations", () => {
+  it("draws the area's column head above the list", () => {
     renderAt("/conversations");
     expect(screen.getByRole("heading", { level: 1, name: "Conversations" })).toBeTruthy();
   });
@@ -96,14 +108,14 @@ describe("desktop ConversationsPage", () => {
     expect(page.access).toEqual([]);
   });
 
-  it("navigates to the selected conversation and back to the inbox", () => {
+  it("navigates to the selected conversation and back to this list by name", () => {
     renderAt("/conversations");
 
     act(() => page.workbench.at(-1)?.onSelectionChange({ channelId: "ach/2", conversationKey: "k 1" }));
     expect(screen.getByTestId("location").textContent).toBe("/conversations/ach%2F2/k%201");
 
     act(() => page.workbench.at(-1)?.onSelectionChange(null));
-    expect(screen.getByTestId("location").textContent).toBe("/conversations");
+    expect(screen.getByTestId("location").textContent).toBe("/conversations?list=channels");
   });
 
   it("links a channel to its agent's Channels tab, and an agentless channel nowhere", () => {

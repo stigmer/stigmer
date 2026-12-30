@@ -9,19 +9,22 @@ import { RunResolveView } from "@stigmer/react-sdk/console";
 import { renderJourneyLink } from "@/domain/journey/journey-links";
 import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
-import { SessionLauncher } from "@/domain/session/SessionLauncher";
+import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
 import { AttentionNotifier } from "@/domain/session/AttentionNotifier";
-import { SessionPageInner } from "@/domain/session/SessionPage";
+import { ConversationsArea } from "@/domain/conversations/ConversationsArea";
+import { isConversationsAreaPath } from "@/domain/conversations/conversations-area-path";
 import { ShellDesktopBanner } from "./DesktopAppBanner";
 import { ManagementSidebar } from "./ManagementSidebar";
 import { Sidebar } from "./Sidebar";
 import { LG_BREAKPOINT, useSidebarOpen } from "./use-layout-state";
+import { WorkspaceActivityProvider } from "./workspace-activity";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebar = useSidebarOpen();
   const pathname = usePathname();
-  const { activeSessionId, isSessionZone } = useSessionNavigation();
+  const { isSessionZone } = useSessionNavigation();
   const { activeRunId, isExecutionZone } = useRunNavigation();
+  const { currentPath } = useAppNavigation();
 
   const isManagementZone = pathname.startsWith("/settings");
   // The public routes render no sidebar: they hold no session (a Connect
@@ -67,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The fetch cache lives in Providers.tsx (above OrgProvider) so an org
   // switch clears it — see the provider composition doc there.
   return (
-    <>
+    <WorkspaceActivityProvider>
       <AttentionNotifier />
       {/* eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- app shell wraps both sidebar and main content */}
       <div className="bg-background text-foreground flex h-screen">
@@ -125,15 +128,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               children
             ) : isExecutionZone && activeRunId ? (
               <RunZoneContent runId={activeRunId} key={activeRunId} />
-            ) : isSessionZone ? (
-              <SessionZoneContent activeSessionId={activeSessionId} />
+            ) : isConversationsAreaPath(currentPath, isSessionZone) ? (
+              // Conversations: a new session, your sessions and your
+              // customers' conversations, drawn by the area itself.
+              <ConversationsArea />
             ) : (
               children
             )}
           </div>
         </main>
       </div>
-    </>
+    </WorkspaceActivityProvider>
   );
 }
 
@@ -161,33 +166,5 @@ function RunZoneContent({ runId }: { runId: string }) {
       conversationsHref="/conversations"
       renderLink={renderJourneyLink}
     />
-  );
-}
-
-/**
- * Renders the session zone: either the new-session launcher or an
- * existing session view.
- *
- * The `SessionLauncher` stays mounted (but hidden) while a session is
- * active so that draft text typed in the composer survives round-trip
- * navigation — matching the ChatGPT pattern.
- */
-function SessionZoneContent({
-  activeSessionId,
-}: {
-  activeSessionId: string | null;
-}) {
-  return (
-    <>
-      <div
-        className={cn("h-full", activeSessionId != null && "hidden")}
-        aria-hidden={activeSessionId != null}
-      >
-        <SessionLauncher />
-      </div>
-      {activeSessionId != null && (
-        <SessionPageInner id={activeSessionId} key={activeSessionId} />
-      )}
-    </>
   );
 }

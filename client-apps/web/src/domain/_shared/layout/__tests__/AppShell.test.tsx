@@ -6,9 +6,11 @@
  * A public route (a Connect link's page, the sign-in callback a popup returns
  * to) renders with no sidebar, which would read a session it does not have,
  * and with no Desktop banner, which reads the organization's journey and would
- * seed its first-seen key before the person ever signed in (stigmer#3194). The
- * kit's run view, the sidebars, the banner and the session zone are
- * stubbed; their wiring is pinned in their own suites.
+ * seed its first-seen key before the person ever signed in (stigmer#3194).
+ * A new session, a session and every `/conversations…` address draw the
+ * Conversations area, which the shell hands its one read of your sessions.
+ * The kit's run view, the sidebars, the banner and the area are stubbed;
+ * their wiring is pinned in their own suites.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -36,7 +38,7 @@ vi.mock("@/domain/_shared/navigation/app-navigation", () => ({
 vi.mock("@/domain/session/session-navigation", () => ({
   useSessionNavigation: () => ({
     activeSessionId: null,
-    isSessionZone: false,
+    isSessionZone: shell.path === "/" || shell.path.startsWith("/sessions/"),
     navigateToSession: (id: string) => shell.openedSessions.push(id),
   }),
 }));
@@ -72,8 +74,12 @@ vi.mock("@stigmer/react-sdk/console", async () => {
 });
 
 vi.mock("@/domain/session/AttentionNotifier", () => ({ AttentionNotifier: () => null }));
-vi.mock("@/domain/session/SessionLauncher", () => ({ SessionLauncher: () => null }));
-vi.mock("@/domain/session/SessionPage", () => ({ SessionPageInner: () => null }));
+vi.mock("@/domain/conversations/ConversationsArea", () => ({
+  ConversationsArea: () => <p>conversations area</p>,
+}));
+vi.mock("../workspace-activity", () => ({
+  WorkspaceActivityProvider: ({ children }: { children: ReactNode }) => <div data-testid="activity">{children}</div>,
+}));
 vi.mock("../Sidebar", () => ({ Sidebar: () => <nav>sidebar</nav> }));
 vi.mock("../ManagementSidebar", () => ({ ManagementSidebar: () => null }));
 vi.mock("../DesktopAppBanner", () => ({
@@ -166,5 +172,28 @@ describe("web AppShell — the public routes", () => {
     renderShell("/dashboard");
     expect(screen.getByText("sidebar")).toBeTruthy();
     expect(shell.bannerMounts).toBeGreaterThan(0);
+  });
+});
+
+describe("web AppShell — Conversations", () => {
+  it.each(["/", "/sessions/ses_1", "/conversations", "/conversations/chn_1/1712.0001"])(
+    "draws the Conversations area for %s, in place of the route's own content",
+    (path) => {
+      renderShell(path);
+      expect(screen.getByText("conversations area")).toBeTruthy();
+      expect(screen.queryByText("page content")).toBeNull();
+    },
+  );
+
+  it("draws the sidebar and the area inside the shell's one read of your sessions", () => {
+    renderShell("/conversations");
+    const activity = screen.getByTestId("activity");
+    expect(activity.contains(screen.getByText("sidebar"))).toBe(true);
+    expect(activity.contains(screen.getByText("conversations area"))).toBe(true);
+  });
+
+  it("leaves a run's address to the run zone", () => {
+    renderShell("/runs/run_missing");
+    expect(screen.queryByText("conversations area")).toBeNull();
   });
 });

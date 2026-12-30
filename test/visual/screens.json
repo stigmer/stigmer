@@ -40,7 +40,10 @@
       "scenes": [
         "conversations-empty",
         "conversations-none-selected",
-        "conversations-failed"
+        "conversations-failed",
+        "conversations-yours",
+        "conversations-yours-empty",
+        "conversations-yours-phone"
       ]
     },
     "/conversations/[channelId]/[key]": {
@@ -390,7 +393,8 @@
         "session-busy",
         "session-approval",
         "session-finished",
-        "session-failed"
+        "session-failed",
+        "conversations-yours-open"
       ]
     },
     "/settings": {

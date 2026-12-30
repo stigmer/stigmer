@@ -42,6 +42,12 @@ export interface ChoiceGroupProps<T extends string | number> {
    * choice that saves the moment it is made (an inline editor).
    */
   readonly activation?: "auto" | "manual";
+  /**
+   * A segmented row that fills its box, each choice an equal share (a
+   * column's switch between two lists). Off by default: the row is as wide
+   * as its choices.
+   */
+  readonly fill?: boolean;
   readonly className?: string;
 }
 
@@ -54,6 +60,7 @@ export function ChoiceGroup<T extends string | number>({
   size = "sm",
   disabled,
   activation = "auto",
+  fill = false,
   className,
   ...aria
 }: ChoiceGroupProps<T>) {
@@ -154,7 +161,8 @@ export function ChoiceGroup<T extends string | number>({
       role="radiogroup"
       {...aria}
       className={cn(
-        "stg:inline-flex stg:max-w-full stg:gap-0.5 stg:overflow-x-auto stg:rounded-lg stg:border stg:border-input stg:bg-muted stg:p-px",
+        "stg:max-w-full stg:gap-0.5 stg:overflow-x-auto stg:rounded-lg stg:border stg:border-input stg:bg-muted stg:p-px",
+        fill ? "stg:flex stg:w-full" : "stg:inline-flex",
         className,
       )}
     >
@@ -175,7 +183,8 @@ export function ChoiceGroup<T extends string | number>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => move(e, i)}
             className={cn(
-              "stg:inline-flex stg:shrink-0 stg:items-center stg:gap-1.5 stg:rounded-md stg:font-medium stg:whitespace-nowrap stg:transition-colors stg:motion-reduce:transition-none",
+              "stg:inline-flex stg:items-center stg:gap-1.5 stg:rounded-md stg:font-medium stg:whitespace-nowrap stg:transition-colors stg:motion-reduce:transition-none",
+              fill ? "stg:flex-1 stg:justify-center" : "stg:shrink-0",
               size === "xs"
                 ? "stg:h-6 stg:px-2 stg:text-xs"
                 : "stg:h-7 stg:px-2.5 stg:text-sm",

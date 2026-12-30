@@ -1,7 +1,6 @@
-// The desktop workspace sidebar's data wiring: the Conversations badge counts
-// the conversations wanting a human in the active organization, asked for by
-// the organization's id, and the count reaches the SDK sidebar as a prop
-// (the sidebar never fetches for itself). Each recents row's accessory marks a
+// The desktop workspace sidebar's data wiring: Recents and the Conversations
+// badge come from the shell's one read (the same Conversations draws) and
+// reach the SDK sidebar as props (the sidebar never fetches for itself). Each recents row's accessory marks a
 // session the embedded runner is still running in the background (any session
 // but the one on screen) with the background-run dot, and every other row with
 // nothing. The footer holds the runner's status row above the user menu. The
@@ -16,35 +15,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "../Sidebar";
 
 const shell = vi.hoisted(() => ({
-  activeOrgId: "org_acme" as string | null,
-  wantsHumanFor: [] as (string | null)[],
+  sessions: { entries: [], isLoading: false, error: null, limit: null, refetch: () => undefined },
+  recents: [] as unknown[],
   badge: [] as (number | undefined)[],
   activeSessions: [] as string[],
   accessory: undefined as ((entry: RecentActivityEntry) => ReactNode) | undefined,
   footer: undefined as ReactNode,
 }));
 
-vi.mock("@stigmer/react-sdk", () => ({
-  useActiveOrgId: () => shell.activeOrgId,
-  useRecentActivity: () => ({
-    entries: [],
-    refetch: () => undefined,
-  }),
-  useConversationsWantsHumanCount: (org: string | null) => {
-    shell.wantsHumanFor.push(org);
-    return { count: org ? 3 : 0 };
-  },
+vi.mock("../workspace-activity", () => ({
+  useWorkspaceActivity: () => ({ sessions: shell.sessions, wantsHuman: { count: 3, isLoading: false } }),
 }));
 vi.mock("@stigmer/react-sdk/console", () => ({
   WorkspaceSidebar: ({
+    recentActivity,
     conversationsBadgeCount,
     renderEntryAccessory,
     footer,
   }: {
+    recentActivity: unknown;
     conversationsBadgeCount?: number;
     renderEntryAccessory?: (entry: RecentActivityEntry) => ReactNode;
     footer?: ReactNode;
   }) => {
+    shell.recents.push(recentActivity);
     shell.badge.push(conversationsBadgeCount);
     shell.accessory = renderEntryAccessory;
     shell.footer = footer;
@@ -79,28 +73,19 @@ function renderAccessory(id: string): void {
 }
 
 beforeEach(() => {
-  shell.activeOrgId = "org_acme";
-  shell.wantsHumanFor.length = 0;
+  shell.recents.length = 0;
   shell.badge.length = 0;
   shell.activeSessions = [];
   shell.accessory = undefined;
   shell.footer = undefined;
 });
 
-describe("desktop Sidebar — the Conversations badge", () => {
-  it("counts the active organization by id and hands the count to the SDK sidebar", () => {
+describe("desktop Sidebar — the shell's one read", () => {
+  it("hands the SDK sidebar the shell's sessions and wants-a-person count", () => {
     renderSidebar();
 
-    expect(shell.wantsHumanFor.at(-1)).toBe("org_acme");
+    expect(shell.recents.at(-1)).toBe(shell.sessions);
     expect(shell.badge.at(-1)).toBe(3);
-  });
-
-  it("asks for no count while no organization is active", () => {
-    shell.activeOrgId = null;
-    renderSidebar();
-
-    expect(shell.wantsHumanFor.at(-1)).toBeNull();
-    expect(shell.badge.at(-1)).toBe(0);
   });
 });
 

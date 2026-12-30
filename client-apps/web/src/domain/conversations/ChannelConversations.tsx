@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import {
   ConversationsWorkbench,
-  PageHeader,
   ManageAccessButton,
   useActiveOrgId,
   useOrgSlugForId,
@@ -21,7 +20,7 @@ import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
  */
 const CONVERSATION_DETAIL_RE = /^\/conversations\/([^/]+)\/([^/]+)\/?$/;
 
-function parseSelection(path: string): ConversationIdentity | null {
+export function parseConversationSelection(path: string): ConversationIdentity | null {
   const match = path.match(CONVERSATION_DETAIL_RE);
   if (!match) return null;
   return {
@@ -31,8 +30,9 @@ function parseSelection(path: string): ConversationIdentity | null {
 }
 
 /**
- * The Conversations area — a thin shell over the SDK's
- * `ConversationsWorkbench` (zero domain logic here).
+ * Conversations' From channels half: your customers' conversations, a thin
+ * shell over the SDK's `ConversationsWorkbench` (zero domain logic here),
+ * with the area's column head drawn above its list (`listHeader`).
  * This file owns exactly three console concerns: mapping selection onto
  * the URL through the app's single navigation source of truth, mounting
  * the CHANNEL access trigger (participant grants are per channel, never
@@ -40,19 +40,20 @@ function parseSelection(path: string): ConversationIdentity | null {
  * and routing the header's channel link to the owning agent's Channels
  * tab (channels have no standalone page).
  */
-export function ConversationsPage() {
+export function ChannelConversations({ listHeader }: { readonly listHeader?: ReactNode }) {
   const org = useActiveOrgId();
   const slugForOrg = useOrgSlugForId();
   const { currentPath, navigate } = useAppNavigation();
 
-  const selected = useMemo(() => parseSelection(currentPath), [currentPath]);
+  const selected = useMemo(() => parseConversationSelection(currentPath), [currentPath]);
 
   const handleSelectionChange = useCallback(
     (selection: ConversationIdentity | null) => {
       navigate(
         selection
           ? `/conversations/${encodeURIComponent(selection.channelId)}/${encodeURIComponent(selection.conversationKey)}`
-          : "/conversations",
+          : // Back to this list, named, so the area does not choose again.
+            "/conversations?list=channels",
       );
     },
     [navigate],
@@ -60,16 +61,11 @@ export function ConversationsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <PageHeader
-        className="border-b border-border px-4 py-4 sm:px-6"
-        headingLevel={1}
-        title="Conversations"
-        description="Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person."
-      />
       <ConversationsWorkbench
         org={org}
         selected={selected}
         onSelectionChange={handleSelectionChange}
+        listHeader={listHeader}
         headerAccessory={
           selected
             ? ({ channel }) => (

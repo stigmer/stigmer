@@ -79,6 +79,48 @@ describe("AppNavigationProvider", () => {
     expect(result.current.currentPath).toBe("/sessions/s_back");
   });
 
+  it("seeds the query beside the path, and carries a query-only move through navigate()", () => {
+    setBrowserPath("/conversations?list=channels");
+    const { result } = renderHook(() => useAppNavigation(), {
+      wrapper: AppNavigationProvider,
+    });
+    expect(result.current.currentPath).toBe("/conversations");
+    expect(result.current.currentSearch).toBe("?list=channels");
+
+    const pushSpy = vi.spyOn(window.history, "pushState");
+    act(() => result.current.navigate("/conversations?list=yours"));
+    expect(result.current.currentPath).toBe("/conversations");
+    expect(result.current.currentSearch).toBe("?list=yours");
+    expect(pushSpy).toHaveBeenCalledWith(null, "", "/conversations?list=yours");
+
+    // The same address again is a no-op; a path with no query clears it.
+    pushSpy.mockClear();
+    act(() => result.current.navigate("/conversations?list=yours"));
+    expect(pushSpy).not.toHaveBeenCalled();
+    act(() => result.current.navigate("/sessions/ses_1"));
+    expect(result.current.currentSearch).toBe("");
+    pushSpy.mockRestore();
+  });
+
+  it("syncs the query on back/forward, and takes a Next.js navigation's own query", () => {
+    const { result, rerender } = renderHook(() => useAppNavigation(), {
+      wrapper: AppNavigationProvider,
+    });
+    act(() => {
+      setBrowserPath("/conversations?list=yours");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(result.current.currentSearch).toBe("?list=yours");
+
+    act(() => {
+      setBrowserPath("/library");
+      mockPathname = "/library";
+      rerender();
+    });
+    expect(result.current.currentPath).toBe("/library");
+    expect(result.current.currentSearch).toBe("");
+  });
+
   it("adopts a genuine Next.js navigation as the new source of truth", () => {
     const { result, rerender } = renderHook(() => useAppNavigation(), {
       wrapper: AppNavigationProvider,

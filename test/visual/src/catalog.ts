@@ -1570,9 +1570,10 @@ const LIBRARY_NEW_SCENES = [
 ] as const satisfies readonly { readonly id: SceneId; readonly title: string; readonly widths: readonly WidthName[]; readonly opens?: readonly Act[] }[];
 
 /**
- * The console's Conversations page in the states the take-over guide's
- * scenes do not draw: no conversation yet, a list that could not be read,
- * nothing selected, and the page at a phone's width.
+ * The console's Conversations area in the states the take-over guide's
+ * scenes do not draw: From channels with no conversation yet, a list that
+ * could not be read, nothing selected, and the page at a phone's width;
+ * and Yours, your own sessions, listed, none yet, one open, and on a phone.
  */
 export type ConversationsSceneName = (typeof CONVERSATIONS_SCENES)[number]["id"] extends `conversations-${infer Name}` ? Name : never;
 
@@ -1582,6 +1583,10 @@ const CONVERSATIONS_SCENES = [
   { id: "conversations-none-selected", title: "Conversations: two conversations listed, none opened", widths: ["desktop", "narrow"] },
   { id: "conversations-open", title: "Conversations: Northwind's conversation open, escalated to a person", widths: ["desktop", "narrow"] },
   { id: "conversations-taken-over", title: "Conversations: Northwind's conversation, taken over by the person viewing it", widths: ["desktop"] },
+  { id: "conversations-yours", title: "Conversations, Yours: Ada's sessions by day, none opened", widths: ["desktop"] },
+  { id: "conversations-yours-empty", title: "Conversations, Yours: no session yet, and what a session is", widths: ["desktop"] },
+  { id: "conversations-yours-open", title: "Conversations, Yours: a session open beside the list, lit in it", widths: ["desktop"] },
+  { id: "conversations-yours-phone", title: "Conversations, Yours: on a phone, the list is the page", widths: ["narrow"] },
 ] as const satisfies readonly { readonly id: `conversations-${string}`; readonly title: string; readonly widths: readonly WidthName[] }[];
 
 /**

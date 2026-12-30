@@ -271,7 +271,9 @@
         "word The customer asked for a person.": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (the notice says \"The agent asked for a person.\": the flag is the agent's escalation and its reason is the agent's own words).",
         "type Dismiss": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (Dismiss is the notice's link beside Take over, not a second button).",
         "word Take over to reply": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (the composer keeps its own words (\"Reply as your business…\") while the agent holds the conversation).",
-        "button Dismiss": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (Dismiss is the notice's link beside Take over, not a second button)."
+        "button Dismiss": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (Dismiss is the notice's link beside Take over, not a second button).",
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
       },
       "pending": {}
     },
@@ -503,7 +505,9 @@
         "word Chat link": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "type Northwind Books": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
         "type Agent": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word Reply as Acme Books…": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "word Reply as Acme Books…": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
       },
       "pending": {}
     },
@@ -665,7 +669,10 @@
         "word Chat link": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
         "word Jul 19": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
       },
-      "ruled": {},
+      "ruled": {
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
+      },
       "pending": {}
     },
     {
@@ -728,7 +735,9 @@
       "sample": {},
       "ruled": {
         "word Open Channels": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (the empty conversations page offers no way to the channels yet: the workbench gets no channels address from its host).",
-        "button Open Channels": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (the empty conversations page offers no way to the channels yet: the workbench gets no channels address from its host)."
+        "button Open Channels": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen (the empty conversations page offers no way to the channels yet: the workbench gets no channels address from its host).",
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
       },
       "pending": {}
     },
@@ -838,7 +847,10 @@
         "word the channel service did not answer": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
         "word Stuck? Ask IT on Slack": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
       },
-      "ruled": {},
+      "ruled": {
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links. Step in when one asks for a person.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
+      },
       "pending": {}
     },
     {
@@ -983,7 +995,10 @@
         "word Chat link": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
         "word Jul 19": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
       },
-      "ruled": {},
+      "ruled": {
+        "type Conversations": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header",
+        "word Your customers' chats on Slack, WhatsApp and your chat links.": "His look on the console's frame, 2026-12-30 (yes to all): Conversations holds both lists under one column head, the area's 16px heading over who can see the list, in place of this page's header"
+      },
       "pending": {}
     },
     {
