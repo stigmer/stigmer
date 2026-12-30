@@ -18,7 +18,7 @@
  * So this installs the browser alone, from Playwright's download host (about
  * 10 s), and then proves it: the same CLI's `screenshot` of about:blank is a
  * real headless launch through Playwright's launcher, the binary every gate
- * suite starts.
+ * suite starts. A probe that fails is tried again, three times in all.
  *
  * The trade-offs:
  *   - A launch, not the install's warning. Without `--with-deps`, `install`
@@ -45,6 +45,25 @@
  *     closes, which killing the CLI does. Measured on Ubuntu 24.04 and macOS
  *     with Playwright 1.60: no browser process was left 1.5 s after a SIGKILL
  *     of the CLI's group during a held-open launch.
+ *   - Three probes, not one. The probe asks one thing of the machine, whether
+ *     Chromium can start here, and every suite that follows starts it again
+ *     many times. So a probe that passes on any attempt is a true answer, and
+ *     trying again is not a test retried into green, which
+ *     scripts/test-integrity.mjs refuses. Now and then a probe fails with the
+ *     browser up and the page open: "Unable to capture screenshot", from
+ *     Page.captureScreenshot on about:blank (#1741). That one error ended a
+ *     job before its first test about forty times in three months, each time
+ *     on a change that touched no browser path. Every attempt is a new
+ *     browser, after a short pause, inside the same deadline. An attempt that
+ *     failed stays in the log, and the line the step ends on says which
+ *     attempt passed.
+ *   - Playwright's two progress lines choose words, never the verdict. The
+ *     CLI prints "Navigating to" once the browser has launched and "Capturing
+ *     screenshot into" once the page is open. The failure message reads them
+ *     to say how far the last attempt got, so a failed screenshot is not
+ *     reported as a browser that did not launch. If Playwright rewords them,
+ *     the message falls back to the launch wording and the verdict is the
+ *     same.
  *   - No apt fallback. A missing library means the runner image changed: it
  *     fails here, named, once, and is fixed by installing the package that
  *     provides it in .github/actions/playwright-chromium, not by bringing
@@ -73,10 +92,17 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 /** The whole step's bound: about 25 times the install and launch together on a hosted runner. */
 export const DEADLINE_MS = 5 * 60 * 1000;
+
+/** How many times the launch probe runs before the step fails: each a new browser. */
+export const PROBE_ATTEMPTS = 3;
+
+/** The wait before another probe: about three times one launch on a hosted runner. */
+export const PROBE_PAUSE_MS = 2_000;
 
 /** The action every job calls instead of installing Playwright's browsers itself. */
 export const ACTION = "./.github/actions/playwright-chromium";
@@ -114,9 +140,15 @@ export function playwrightCli(root) {
  *
  * The CLI's output streams to `out` and `err` as it comes, so the job log
  * shows Playwright's own progress and errors. Returns a verdict:
- * `{ ok: true, seconds }`, or `{ ok: false, phase, ... }`, where the phase
- * is `setup`, `install` or `probe`. verdictMessage turns either into the
- * line the step ends on.
+ * `{ ok: true, seconds, attempts }`, or `{ ok: false, phase, ... }`, where
+ * the phase is `setup`, `install` or `probe`. verdictMessage turns either
+ * into the line the step ends on.
+ *
+ * The probe runs up to `probeAttempts` times, `probePauseMs` apart. Only a
+ * probe the CLI itself ended as failed is tried again: one the deadline
+ * stopped, one that could not be run, and one that exited 0 without a PNG end
+ * the step at once. A failed probe's verdict carries `attempts` and `reached`,
+ * how far the last attempt got: `launch`, `navigation` or `capture`.
  *
  * `deadline` is the deadline itself, a signal that aborts when it passes; by
  * default `deadlineMs` after the call, over both phases. A caller that passes
@@ -128,6 +160,8 @@ export async function installChromium({
   probeFile,
   deadlineMs = DEADLINE_MS,
   deadline = AbortSignal.timeout(deadlineMs),
+  probeAttempts = PROBE_ATTEMPTS,
+  probePauseMs = PROBE_PAUSE_MS,
   env = process.env,
   out = process.stdout,
   err = process.stderr,
@@ -143,32 +177,63 @@ export async function installChromium({
   if (!install.ok)
     return { ok: false, phase: "install", cli, deadlineMs, ...install };
 
-  rmSync(probeFile, { force: true });
-  const probe = await runPhase(
-    cli,
-    ["screenshot", "--browser", "chromium", "about:blank", probeFile],
-    deadline,
-    {
-      env,
-      out,
-      err,
-    },
-  );
+  let probe;
+  let attempts = 0;
+  for (;;) {
+    attempts++;
+    // Every attempt starts without a file, so a PNG is always the last attempt's own.
+    rmSync(probeFile, { force: true });
+    const { output, ...result } = await runPhase(
+      cli,
+      ["screenshot", "--browser", "chromium", "about:blank", probeFile],
+      deadline,
+      { env, out, err, keepOutput: true },
+    );
+    probe = result;
+    if (probe.ok || probe.timedOut || probe.error) break;
+    probe.reached = probeReached(output);
+    if (attempts >= probeAttempts) break;
+    err.write(
+      `${PREFIX} launch probe ${attempts} of ${probeAttempts} ${ended(probe)} ` +
+        `${REACHED[probe.reached]}; trying again\n`,
+    );
+    // The deadline ends the wait early, and then the step: no probe starts after it.
+    await sleep(probePauseMs, undefined, { signal: deadline }).catch(() => {});
+    if (deadline.aborted) {
+      probe = { ok: false, code: null, signal: null, timedOut: true };
+      break;
+    }
+  }
   if (!probe.ok)
-    return { ok: false, phase: "probe", cli, deadlineMs, ...probe };
+    return {
+      ok: false,
+      phase: "probe",
+      cli,
+      deadlineMs,
+      attempts,
+      probeAttempts,
+      ...probe,
+    };
   if (!isPng(probeFile))
     return { ok: false, phase: "probe", cli, noPng: true, probeFile };
 
-  return { ok: true, seconds: (Date.now() - started) / 1000 };
+  return {
+    ok: true,
+    seconds: (Date.now() - started) / 1000,
+    attempts,
+    probeAttempts,
+  };
 }
 
 /**
  * Runs one CLI call in its own process group, streaming its output, and kills
  * the group when the call ends or the deadline passes. A deadline already
- * passed when the phase starts stops it at once.
+ * passed when the phase starts stops it at once. With `keepOutput`, the
+ * result also carries what the call wrote to stdout, as `output`.
  */
-function runPhase(cli, args, deadline, { env, out, err }) {
+function runPhase(cli, args, deadline, { env, out, err, keepOutput = false }) {
   return new Promise((settle) => {
+    let output = "";
     let timedOut = false;
     let exit = { code: null, signal: null };
     let settled = false;
@@ -200,6 +265,8 @@ function runPhase(cli, args, deadline, { env, out, err }) {
     else deadline.addEventListener("abort", onDeadline, { once: true });
 
     child.stdout.pipe(out, { end: false });
+    if (keepOutput)
+      child.stdout.on("data", (chunk) => (output += chunk.toString("utf8")));
     child.stderr.pipe(err, { end: false });
     child.on("error", (error) =>
       finish({ ok: false, error: error.message, timedOut }),
@@ -210,9 +277,33 @@ function runPhase(cli, args, deadline, { env, out, err }) {
       killGroup();
     });
     child.on("close", () =>
-      finish({ ok: !timedOut && exit.code === 0, ...exit, timedOut }),
+      finish({
+        ok: !timedOut && exit.code === 0,
+        ...exit,
+        timedOut,
+        ...(keepOutput ? { output } : {}),
+      }),
     );
   });
+}
+
+// What a failed probe did before it failed, for the lines the log gets.
+const REACHED = {
+  launch: "before the browser launched",
+  navigation: "after the browser launched, before about:blank was open",
+  capture:
+    "at the screenshot, after the browser launched and opened about:blank",
+};
+
+/**
+ * How far a probe got, from the two lines Playwright's CLI prints on the way:
+ * "Navigating to" once the browser has launched, "Capturing screenshot into"
+ * once the page is open. Neither line, or lines reworded, reads as `launch`.
+ */
+function probeReached(output) {
+  if (/^Capturing screenshot into /m.test(output)) return "capture";
+  if (/^Navigating to /m.test(output)) return "navigation";
+  return "launch";
 }
 
 function isPng(file) {
@@ -237,8 +328,13 @@ function ended({ code, signal }) {
 
 /** The line the step ends on, for either verdict. */
 export function verdictMessage(verdict) {
-  if (verdict.ok)
-    return `${PREFIX} chromium installed and launched in ${verdict.seconds.toFixed(1)} s`;
+  if (verdict.ok) {
+    const attempt =
+      verdict.attempts > 1
+        ? `, on launch probe ${verdict.attempts} of ${verdict.probeAttempts} (#1741)`
+        : "";
+    return `${PREFIX} chromium installed and launched in ${verdict.seconds.toFixed(1)} s${attempt}`;
+  }
   const { phase } = verdict;
   if (phase === "setup")
     return `${PREFIX} ${verdict.cli} does not exist; run the root \`npm ci\` before this action`;
@@ -258,8 +354,25 @@ export function verdictMessage(verdict) {
       "so the CLI no longer does what this installer expects of it"
     );
   }
+  // How far it got is known of the last attempt only.
+  const last =
+    verdict.attempts > 1
+      ? `the launch probe failed on each of ${verdict.attempts} attempts. On the last, `
+      : "";
+  if (verdict.reached === "capture") {
+    return (
+      `${PREFIX} ${last}Chromium launched and opened about:blank, and only the screenshot failed: ` +
+      `the probe ${ended(verdict)}. Playwright's error is above (#1741)`
+    );
+  }
+  if (verdict.reached === "navigation") {
+    return (
+      `${PREFIX} ${last}Chromium launched, but the probe failed before about:blank was open: ` +
+      `the probe ${ended(verdict)}. Playwright's error is above`
+    );
+  }
   return (
-    `${PREFIX} Chromium was installed but did not launch: the screenshot probe ${ended(verdict)}. ` +
+    `${PREFIX} ${last}Chromium was installed but did not launch: the screenshot probe ${ended(verdict)}. ` +
     "When Playwright's message above lists missing libraries, the runner image no longer ships what Chromium " +
     `needs; the fix is to install the packages that provide those libraries in ${ACTION}, ` +
     "not to bring back `--with-deps` (#1663)"

@@ -14,7 +14,9 @@
 #
 # What the script does:
 #   - installs Chromium from Playwright's download host (about 10 s);
-#   - proves it with a headless screenshot of about:blank, a real launch;
+#   - proves it with a headless screenshot of about:blank, a real launch,
+#     tried up to three times: now and then the browser starts, opens the page
+#     and only the screenshot fails (#1741);
 #   - bounds both at 5 minutes, killing the CLI's process group; the browser,
 #     which Playwright runs in a group of its own, exits when the CLI is gone.
 #
@@ -24,6 +26,8 @@
 #   - a browser that cannot start. Playwright's own message above it lists
 #     the missing libraries: the runner image changed. Install the package
 #     that provides each one here, rather than bringing back `--with-deps`.
+#   - a probe that failed three times running, with how far the last one got:
+#     a browser that started and only failed its screenshot is said to be that.
 #
 # A caller runs it after checkout and the root `npm ci`: the script runs the
 # workspace's own Playwright CLI (node_modules/.bin/playwright).
