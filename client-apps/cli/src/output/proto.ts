@@ -4,10 +4,11 @@
 // field names and no unpopulated fields, 2-space indented. protobuf-es
 // `toJson` with { useProtoFieldName: true } gives exactly that — snake_case fields, omitted defaults, base64 bytes,
 // string enums, RFC-3339 timestamps — and the YAML path round-trips through the
-// same JSON value so field naming stays identical.
+// same JSON value so field naming stays identical. Long text is printed as
+// written (yaml.ts).
 
 import { type DescMessage, type JsonValue, type MessageShape, toJson } from "@bufbuild/protobuf";
-import { stringify as toYaml } from "yaml";
+import { renderYaml } from "./yaml.js";
 
 const JSON_WRITE_OPTIONS = { useProtoFieldName: true } as const;
 
@@ -32,7 +33,7 @@ export function renderProtoYaml<Desc extends DescMessage>(
   schema: Desc,
   message: MessageShape<Desc>,
 ): string {
-  return toYaml(protoToJsonValue(schema, message));
+  return renderYaml(protoToJsonValue(schema, message));
 }
 
 /** Render a list of proto messages as a pretty JSON array, newline-terminated. */
@@ -50,5 +51,5 @@ export function renderProtoListYaml<Desc extends DescMessage>(
   messages: readonly MessageShape<Desc>[],
 ): string {
   const array = messages.map((message) => protoToJsonValue(schema, message));
-  return toYaml(array);
+  return renderYaml(array);
 }
