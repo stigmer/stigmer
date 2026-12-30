@@ -804,5 +804,110 @@
   },
   "session-steps-opened": {
     "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 2px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
+  },
+  "agent-chat-panel": {
+    "touching span \"Find every place invoices round\": 0px from the bottom border of header \"Fix invoice rounding Working · 1m 30s · 2 of 5 to-dos done\"": "The session summary's bottom border meets the thread's first line at 0px: stigmer/stigmer#4333, the summary header's spacing"
+  },
+  "agent-edit-environment": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-environment-failed": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-environment-new": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-hooks": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-hooks-after": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-hooks-command": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-hooks-list": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-hooks-tools": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-instructions": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-instructions-review": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-plugins": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-plugins-failed": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-plugins-upload": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-run": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-skills": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-skills-failed": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-skills-upload": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-subagents": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-subagents-failed": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-tools": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-edit-variables": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-profile-gone-parts": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-profile-owner": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-profile-sign-in": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-profile-viewer": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-quality-history": {
+    "touching span \"2026-07-07 · from the conversation June close, first pass · \": 2px from the bottom border of span \"current\"": "The eval history's current pill sits 2px above its date line (a gap-0.5 column): stigmer/stigmer#4332, the history row's spacing"
+  },
+  "agent-trouble-conflict": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-trouble-saving": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-trouble-stale": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-versions-as-it-was": {
+    "touching p \"Claude Agent always works on a computer. Pick Stigmer in Run\": 3px from the bottom border of span \"Always on\"": "The Computer section's Always on badge sits 3px above its hint (a gap-0.5 column): stigmer/stigmer#4330, the Computer row's spacing"
+  },
+  "agent-where-held": {
+    "touching p \"Every day at 02:00 (UTC) · next tonight, 02:00 · owned by Gr\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing",
+    "touching p \"On day 28 of every month at 07:00 (UTC) · next Jul 28, 07:00\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing"
+  },
+  "agent-where-new-routine": {
+    "touching p \"Every day at 02:00 (UTC) · next tonight, 02:00 · owned by Gr\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing",
+    "touching p \"On day 28 of every month at 07:00 (UTC) · next Jul 28, 07:00\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing"
+  },
+  "agent-where-routines": {
+    "touching p \"Every day at 02:00 (UTC) · next tonight, 02:00 · owned by Gr\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing",
+    "touching p \"On day 28 of every month at 07:00 (UTC) · next Jul 28, 07:00\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing"
   }
 }

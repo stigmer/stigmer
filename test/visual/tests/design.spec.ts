@@ -391,6 +391,28 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual(['button "Copy": 0px from the bottom border of div "STRIPE_KEY"']);
   });
 
+  // A line of text has no border of its own: the part of its glyphs that
+  // shows sits against a neighbour's border, as a borderless control does.
+  test("a borderless line 0px above a card breaks touching", async ({ page }) => {
+    await page.setContent(column(0, `<div style="margin:0;line-height:16px">Matched by name, such as OPENAI_API_KEY</div>${card("STRIPE_KEY")}`));
+    expect(await touching(page)).toEqual(['div "Matched by name, such as OPENAI_API_KEY": 0px from the top border of div "STRIPE_KEY"']);
+  });
+
+  test("a borderless line 4px above a card, the kit's smallest gap, is apart", async ({ page }) => {
+    await page.setContent(column(4, `<div style="margin:0">Matched by name, such as OPENAI_API_KEY</div>${card("STRIPE_KEY")}`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a line inside the card is placement, not a neighbour of it", async ({ page }) => {
+    await page.setContent(card("STRIPE_KEY"));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a line hidden until a hover is not read, however close", async ({ page }) => {
+    await page.setContent(column(0, `<div style="opacity:0">Matched by name, such as OPENAI_API_KEY</div>${card("STRIPE_KEY")}`));
+    expect(await touching(page)).toEqual([]);
+  });
+
   test("two cards with no room between them break touching, once", async ({ page }) => {
     await page.setContent(column(0, `${card("STRIPE_KEY")}${card("Add a secret")}`));
     expect(await touching(page)).toEqual(['div "Add a secret": 0px from the bottom border of div "STRIPE_KEY"']);

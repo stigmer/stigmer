@@ -186,11 +186,15 @@ export interface PlacementBreak {
  *   control's role) or a box with a border on the side it faces comes
  *   closer than 4px to another element's visible border side (at least
  *   1px, not transparent) from outside it, or over it by any amount, while
- *   running alongside that side by 2px or more. 4px is the kit's smallest
- *   gap between separate things (`gap-1`); closer, the eye reads the two as
- *   one. Neither may contain the other: a field in its card, or a tab on
- *   its own list's line, is where the box puts it, which `edge-inset`
- *   reads. Two parts of one table share their borders by design, and what
+ *   running alongside that side by 2px or more. A line of text is one side
+ *   of a pair too: the part of its glyphs that shows, against any visible
+ *   border side of an element that does not contain it; words inside a
+ *   bordered box are still `edge-inset`'s, never that box's neighbour.
+ *   4px is the kit's smallest gap between separate things (`gap-1`);
+ *   closer, the eye reads the two as one. Neither may contain the other:
+ *   a field in its card, or a tab on its own list's line, is where the box
+ *   puts it, which `edge-inset` reads. Two parts of one table share their
+ *   borders by design, and what
  *   floats over the page (a menu, a popover, a dialog, anything fixed) is
  *   not its neighbour. A control drawn with no border and no fill shows no
  *   edge of its own: a field so drawn is the inside of the box that draws
@@ -212,7 +216,8 @@ export interface PlacementBreak {
  * hidden: one pixel square, or clipped to nothing) is not read, and
  * neither is an element hidden so, or the part of one its overflow
  * ancestors cut away. Reported once per box and side, once per pair of
- * texts, and once per pair of neighbours.
+ * texts, and once per pair of neighbours (a line of text and the box
+ * whose border it sits on are neighbours too).
  */
 export function auditTextPlacement(selector: string): PlacementBreak[] {
   const root = document.querySelector(selector) ?? document.body;
@@ -506,10 +511,11 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   } finally {
     hittable.remove();
   }
-  // Neighbours touching. What can touch: a control, or an element with a
-  // border; what it touches: a side of another element's border. Each is
-  // read by the part of it that shows, after every ancestor that clips its
-  // overflow; an element or a side cut away entirely is not read.
+  // Neighbours touching. What can touch: a control, a line of text, or an
+  // element with a border; what it touches: a side of another element's
+  // border. Each is read by the part of it that shows, after every ancestor
+  // that clips its overflow; an element or a side cut away entirely is not
+  // read.
   const NEIGHBOUR_GAP = 4;
   // The containers a run of rows or tabs divided by hairlines is drawn in.
   const RUN_CONTAINERS = "ul, ol, [role='list'], [role='listbox'], [role='tablist'], [role='menu'], [role='radiogroup'], [role='toolbar'], [role='tree'], [role='grid']";
@@ -527,6 +533,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     readonly control: boolean;
     /** A fill of its own, which draws its edge on every side. */
     readonly filled: boolean;
+    /** A line of text: only its glyphs' rectangle is the side it shows. */
+    readonly text: boolean;
     /** The floating layer it is in (anything fixed, in the top layer, or portaled), or the page's (`null`). */
     readonly layer: Element | null;
     /** The table it is in or is, if any: a table's parts and contents are drawn as one grid. */
@@ -607,7 +615,41 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     if (sides.size === 0 && !control) continue;
     const table = element.closest("table");
     const filled = alpha(style.backgroundColor) > 0 || style.backgroundImage !== "none";
-    neighbours.push({ element, rect, bordered: sides, cut, control, filled, layer: layerOf(element), table });
+    neighbours.push({ element, rect, bordered: sides, cut, control, filled, text: false, layer: layerOf(element), table });
+  }
+  // A line of text has no border of its own: the part of its glyphs that
+  // shows is its side, against any bordered element that does not contain
+  // it (the pair loop's containment check keeps words inside a bordered box
+  // from being read as touching it). A side the line's own element is cut
+  // on by an overflow ancestor is cut for the line too: what the element
+  // draws near that edge scrolls out of sight with it.
+  for (const line of lines) {
+    const cut = new Set<Side>();
+    for (const side of Object.keys(line.cut) as Side[]) cut.add(side);
+    const outer = line.element.getBoundingClientRect();
+    for (let at: Element | null = line.element.parentElement; at !== null && at !== document.documentElement; at = at.parentElement) {
+      const clip = styleOf(at);
+      const clipsX = clip.overflowX !== "visible";
+      const clipsY = clip.overflowY !== "visible";
+      if (!clipsX && !clipsY) continue;
+      const box = at.getBoundingClientRect();
+      const inner = { left: box.left + at.clientLeft, top: box.top + at.clientTop, right: box.left + at.clientLeft + at.clientWidth, bottom: box.top + at.clientTop + at.clientHeight };
+      if (clipsX && outer.left < inner.left) cut.add("left");
+      if (clipsX && outer.right > inner.right) cut.add("right");
+      if (clipsY && outer.top < inner.top) cut.add("top");
+      if (clipsY && outer.bottom > inner.bottom) cut.add("bottom");
+    }
+    neighbours.push({
+      element: line.element,
+      rect: line.rect,
+      bordered: new Set<Side>(),
+      cut,
+      control: false,
+      filled: false,
+      text: true,
+      layer: layerOf(line.element),
+      table: line.element.closest("table"),
+    });
   }
   // For each side of a bordered element, how far a neighbour outside it
   // sits from that side, whether the two run alongside each other there,
@@ -667,8 +709,9 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         // A neighbour cut where it faces the side goes on out of sight
         // there (scrolled under a header): where it ends is not drawn.
         if (other.cut.has(facing[side])) continue;
-        // A neighbour that is no control touches with its own border only.
-        if (!other.control && !other.bordered.has(facing[side])) continue;
+        // A neighbour that is no control touches with its own border only;
+        // a line of text has no border: its glyphs are the side.
+        if (!other.control && !other.text && !other.bordered.has(facing[side])) continue;
         const { distance, alongside, outside } = reach(box.rect, side, other.rect);
         if (!outside || alongside < CROSSING || distance >= NEIGHBOUR_GAP) continue;
         // The next part of a run divided by hairlines: it meets the side
@@ -679,7 +722,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         // row a sibling of the box, like it), or sections of one card
         // (the card that holds the side's box holds it too). A control with
         // a fill or a border shows its own edge, and that edge touches.
-        if (!other.bordered.has(facing[side]) && !other.filled && Math.abs(distance) <= 1) {
+        if (!other.text && !other.bordered.has(facing[side]) && !other.filled && Math.abs(distance) <= 1) {
           const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
           const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
           const run = box.element.closest(RUN_CONTAINERS);
