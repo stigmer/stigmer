@@ -19,7 +19,7 @@ describe("PageFrame", () => {
       </PageFrame>,
     );
     const frame = screen.getByText("Agents").parentElement!;
-    expect(frame.className).toContain("stg:max-w-5xl");
+    expect(frame.className).toContain("stg:max-w-7xl");
     for (const cls of MARGINS) expect(frame.className).toContain(cls);
   });
 
@@ -31,7 +31,7 @@ describe("PageFrame", () => {
     );
     const frame = screen.getByText("Profile").parentElement!;
     expect(frame.className).toContain("stg:max-w-3xl");
-    expect(frame.className).not.toContain("stg:max-w-5xl");
+    expect(frame.className).not.toContain("stg:max-w-7xl");
     for (const cls of MARGINS) expect(frame.className).toContain(cls);
   });
 });

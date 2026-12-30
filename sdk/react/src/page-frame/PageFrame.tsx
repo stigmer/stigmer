@@ -12,7 +12,7 @@ import { cn } from "@stigmer/design-tokens";
 /**
  * How wide a page's column runs.
  *
- * - `"wide"`: lists, tables and settings (64rem, 1024px).
+ * - `"wide"`: lists, tables and settings (80rem, 1280px).
  * - `"reading"`: a single column of text or one form (48rem, 768px), the
  *   width of a session's conversation.
  */
@@ -27,7 +27,7 @@ export interface PageFrameProps {
 }
 
 const WIDTH_CLASSES: Record<PageFrameWidth, string> = {
-  wide: "stg:max-w-5xl",
+  wide: "stg:max-w-7xl",
   reading: "stg:max-w-3xl",
 };
 
