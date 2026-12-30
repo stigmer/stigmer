@@ -35,6 +35,10 @@
  *   - a healthy connection without workers retries the failed start on each
  *     health check, without another dial or reconnect hook, and a retry that
  *     crosses close() stops the workers and native connection it started.
+ *   - a reconnect whose worker restart fails is retried on the next healthy
+ *     check with no further dial or hook; a healthy reconnect's workers are
+ *     not recreated on later checks; and a health check that resolves after
+ *     close() starts no worker and opens no native connection.
  *
  * The manager's private dial, the SDK's NativeConnection/Worker.create and
  * the process SDK log bridge are stubbed (module mock + private-seam
@@ -1075,5 +1079,207 @@ describe("TemporalManager worker retry after a failed start", () => {
       "the retry closed the connection it created after close()",
     ).toBe(2);
     expect(dial.dials(), "closing did not trigger a client reconnect").toBe(1);
+  });
+
+  it("retries a reconnect's failed worker restart on the next healthy tick, with no further dial or hook", async () => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "Date",
+      ],
+    });
+    const record: FakeWorkerRecord = { shutdowns: 0 };
+    const worker = fakeWorkerFactory(record);
+    let attempts = 0;
+    const manager = newManager([
+      async (deps) => {
+        attempts++;
+        if (attempts === 2) {
+          throw new Error("Namespace default is not found");
+        }
+        return worker(deps);
+      },
+    ]);
+    let serving = true;
+    const firstConnection = {
+      close: async () => {},
+      withDeadline: (_deadline: number, fn: () => Promise<unknown>) => fn(),
+      healthService: { check: async () => ({ status: serving ? 1 : 0 }) },
+    };
+    let dials = 0;
+    stubDial(manager, async () => {
+      dials++;
+      return dials === 1
+        ? { connection: firstConnection, client: { dial: dials } }
+        : { connection: healthyConnection(), client: { dial: dials } };
+    });
+    let hooks = 0;
+    manager.addReconnectHook(() => {
+      hooks++;
+    });
+
+    expect(await manager.initialConnect()).toBe(true);
+    await manager.startWorkers();
+    expect(attempts, "the first start runs the worker").toBe(1);
+    expect(record.runs, "the worker polls before the reconnect").toBe(1);
+
+    manager.startHealthMonitor();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(hooks, "a healthy check is not a reconnection").toBe(0);
+
+    serving = false;
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(dials, "the unhealthy check dials the new connection").toBe(2);
+    expect(
+      attempts,
+      "the reconnect's restart tries the factory again",
+    ).toBe(2);
+    expect(record.runs, "the failed restart runs no new worker").toBe(1);
+    expect(hooks, "the reconnected server fires the hook once").toBe(1);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(attempts, "the next healthy tick retries the worker start").toBe(3);
+    expect(record.runs, "the retried restart runs the worker").toBe(2);
+    expect(dials, "the retry keeps the reconnected client, no new dial").toBe(
+      2,
+    );
+    expect(hooks, "a worker retry is not a reconnection").toBe(1);
+
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(attempts, "a running worker set is not recreated").toBe(3);
+    expect(record.runs).toBe(2);
+    expect(dials).toBe(2);
+  });
+
+  it("does not recreate the workers of a healthy reconnect on later health checks", async () => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "Date",
+      ],
+    });
+    const record: FakeWorkerRecord = { shutdowns: 0 };
+    const worker = fakeWorkerFactory(record);
+    let attempts = 0;
+    const manager = newManager([
+      async (deps) => {
+        attempts++;
+        return worker(deps);
+      },
+    ]);
+    let serving = true;
+    const firstConnection = {
+      close: async () => {},
+      withDeadline: (_deadline: number, fn: () => Promise<unknown>) => fn(),
+      healthService: { check: async () => ({ status: serving ? 1 : 0 }) },
+    };
+    let dials = 0;
+    stubDial(manager, async () => {
+      dials++;
+      return dials === 1
+        ? { connection: firstConnection, client: { dial: dials } }
+        : { connection: healthyConnection(), client: { dial: dials } };
+    });
+    let hooks = 0;
+    manager.addReconnectHook(() => {
+      hooks++;
+    });
+
+    expect(await manager.initialConnect()).toBe(true);
+    await manager.startWorkers();
+    manager.startHealthMonitor();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(attempts).toBe(1);
+    expect(record.runs).toBe(1);
+
+    serving = false;
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(dials, "the unhealthy check dials the new connection").toBe(2);
+    expect(attempts, "the reconnect restarts the workers once").toBe(2);
+    expect(record.runs, "the recreated worker polls").toBe(2);
+    expect(record.shutdowns, "the old worker is stopped").toBe(1);
+    expect(hooks, "the reconnect fires the hook once").toBe(1);
+
+    await vi.advanceTimersByTimeAsync(31_000);
+
+    expect(
+      attempts,
+      "the reconnected workers are not recreated on later healthy ticks",
+    ).toBe(2);
+    expect(record.runs).toBe(2);
+    expect(record.shutdowns, "the running workers are not shut down again").toBe(
+      1,
+    );
+    expect(dials, "no further dial after the reconnect").toBe(2);
+  });
+
+  it("starts no worker or native connection when a health check resolves after close()", async () => {
+    const record: FakeWorkerRecord = { shutdowns: 0 };
+    const worker = fakeWorkerFactory(record);
+    let attempts = 0;
+    const manager = newManager([
+      async (deps) => {
+        attempts++;
+        if (attempts === 1) {
+          throw new Error("Namespace default is not found");
+        }
+        return worker(deps);
+      },
+    ]);
+    let releaseCheck: (() => void) | undefined;
+    const checkGate = new Promise<void>((resolve) => {
+      releaseCheck = resolve;
+    });
+    let signalCheckEntered: (() => void) | undefined;
+    const checkEntered = new Promise<void>((resolve) => {
+      signalCheckEntered = resolve;
+    });
+    const connection = {
+      close: async () => {},
+      withDeadline: (_deadline: number, fn: () => Promise<unknown>) => fn(),
+      healthService: {
+        check: async () => {
+          signalCheckEntered!();
+          await checkGate;
+          return { status: 1 };
+        },
+      },
+    };
+    let dials = 0;
+    stubDial(manager, async () => {
+      dials++;
+      return { connection, client: { dial: dials } };
+    });
+
+    await manager.initialConnect();
+    await manager.startWorkers();
+    expect(attempts, "the first start fails its factory").toBe(1);
+    expect(sdkSpy.nativeConnectCalls).toHaveLength(1);
+
+    const healthCheck = (
+      manager as unknown as { checkAndReconnect: () => Promise<void> }
+    ).checkAndReconnect();
+    await checkEntered;
+
+    await manager.close();
+    releaseCheck!();
+    await healthCheck;
+
+    expect(attempts, "the retry starts no worker after close()").toBe(1);
+    expect(
+      sdkSpy.nativeConnectCalls,
+      "no native connection opens after close()",
+    ).toHaveLength(1);
+    expect(dials, "no dial after close()").toBe(1);
+    expect(record.runs ?? 0, "no worker runs after close()").toBe(0);
   });
 });
