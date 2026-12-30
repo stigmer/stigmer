@@ -84,6 +84,7 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
       autoApproveAll: prepared.autoApproveAll,
       unattended: answers.nobody,
       harness: prepared.harness,
+      ...(prepared.structuredOutputSchema === undefined ? {} : { structuredOutputSchema: prepared.structuredOutputSchema }),
     });
   } finally {
     // Once the run exists its conversation holds copies; when it was never
@@ -131,6 +132,7 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
     until: input.until ?? "exit",
     bell: input.bell,
     downloadDir: input.downloadDir,
+    structuredOutput: prepared.structuredOutputSchema !== undefined,
     progress,
   });
   exitByTurn(finalExec);

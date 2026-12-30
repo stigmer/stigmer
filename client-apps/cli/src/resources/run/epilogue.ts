@@ -54,6 +54,8 @@ export interface EpilogueOptions {
   readonly readTurn?: boolean;
   /** What the closing lines say to do to let a call nobody could approve run; `stigmer run`'s flag by default. */
   readonly allowHint?: string;
+  /** Print the turn's structured output as JSON to stdout (the summary stays on stderr). */
+  readonly printStructuredOutput?: boolean;
 }
 
 /** The most labels a group of refused calls lists; the rest are counted. */
@@ -79,7 +81,20 @@ export async function runEpilogue(
   const usage = await fetchUsage(client, runId);
 
   const turn =
-    result.turn ?? (options.readTurn === true ? await readTurn(client, sessionId, runId).catch(() => undefined) : undefined);
+    result.turn ??
+    (options.readTurn === true || options.printStructuredOutput === true
+      ? await readTurn(client, sessionId, runId).catch(() => undefined)
+      : undefined);
+  // The structured output is the run's answer for a script: stdout, as
+  // JSON, only when the turn completed with one. A failed or cancelled
+  // turn prints nothing here; its summary below says why.
+  if (
+    options.printStructuredOutput === true &&
+    exec.status?.phase === RunPhase.RUN_COMPLETED &&
+    turn?.structuredOutput !== undefined
+  ) {
+    process.stdout.write(`${JSON.stringify(turn.structuredOutput, null, 2)}\n`);
+  }
   const failure = (): Promise<string> => resolveFailureError(client, sessionId, runId, exec, turn);
   const refusals = turn === undefined ? [] : refusalLines(refusedCalls(turn, { settingReason: DENY_REASON }), options.allowHint ?? RUN_ALLOW.closing);
 

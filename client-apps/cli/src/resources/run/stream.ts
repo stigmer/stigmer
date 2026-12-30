@@ -77,6 +77,8 @@ export interface StreamDeps {
   readonly downloadDir?: string;
   /** Where headless download lines go (stderr on a terminal); none by default. */
   readonly progress?: ProgressSink;
+  /** The run asked for structured output (`--json-schema`): print it to stdout at the end, except in json mode. */
+  readonly structuredOutput?: boolean;
 }
 
 /**
@@ -109,8 +111,13 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
 }
 
 /** The closing lines' way to let a refused call run, from the command's hint. */
-function epilogueOptions(deps: StreamDeps): { readonly allowHint: string } {
-  return { allowHint: (deps.allow ?? RUN_ALLOW).closing };
+function epilogueOptions(deps: StreamDeps): { readonly allowHint: string; readonly printStructuredOutput: boolean } {
+  return {
+    allowHint: (deps.allow ?? RUN_ALLOW).closing,
+    // In json mode the structured output already rode stdout as its own
+    // event line; printing it again would corrupt the NDJSON stream.
+    printStructuredOutput: deps.structuredOutput === true && deps.outputMode !== "json",
+  };
 }
 
 /**

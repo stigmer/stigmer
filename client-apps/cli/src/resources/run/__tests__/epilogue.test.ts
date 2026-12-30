@@ -100,12 +100,18 @@ function denied(runId: string, call: string, denyMessage: string): SessionEvent 
 }
 
 let stderr: string[];
+let stdout: string[];
 
 beforeEach(() => {
   vi.stubEnv("NO_COLOR", "1");
   stderr = [];
   vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
     stderr.push(String(chunk));
+    return true;
+  });
+  stdout = [];
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    stdout.push(String(chunk));
     return true;
   });
 });
@@ -447,5 +453,44 @@ describe("runEpilogue", () => {
     await runEpilogue(d.client, "", "run_1", ok);
     expect(stderr).toContain("✗ Run failed: Run failed (error details unavailable — check run logs)\n");
     expect(d.eventRequests).toEqual([]);
+  });
+
+  it("prints the structured output as JSON to stdout when asked, summary still on stderr", async () => {
+    const d = double(finalRun({ phase: RunPhase.RUN_COMPLETED, startedAt: STARTED, completedAt: "2026-06-12T10:01:30Z" }));
+    await runEpilogue(
+      d.client,
+      "ses_1",
+      "run_1",
+      folded([
+        user("run_1", "go"),
+        ev("run_1", { case: "stigmerAgentStructuredOutput", value: { id: "run_1.so", output: { answer: 42 } } }),
+        phase("run_1", "completed"),
+      ]),
+      { printStructuredOutput: true },
+    );
+    expect(stdout).toEqual(['{\n  "answer": 42\n}\n']);
+    expect(stderr.join("")).toContain("✓ Completed");
+    expect(stderr.join("")).not.toContain("answer");
+  });
+
+  it("prints no structured output when not asked, when none came, or when the turn failed", async () => {
+    const structured = folded([
+      user("run_1", "go"),
+      ev("run_1", { case: "stigmerAgentStructuredOutput", value: { id: "run_1.so", output: { answer: 42 } } }),
+      phase("run_1", "completed"),
+    ]);
+    const done = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    await runEpilogue(done.client, "ses_1", "run_1", structured);
+    expect(stdout).toEqual([]);
+
+    const plain = double(finalRun({ phase: RunPhase.RUN_COMPLETED }));
+    await runEpilogue(plain.client, "ses_1", "run_1", folded([user("run_1", "go"), phase("run_1", "completed")]), {
+      printStructuredOutput: true,
+    });
+    expect(stdout).toEqual([]);
+
+    const failed = double(finalRun({ phase: RunPhase.RUN_FAILED }));
+    await runEpilogue(failed.client, "ses_1", "run_1", structured, { printStructuredOutput: true });
+    expect(stdout).toEqual([]);
   });
 });
