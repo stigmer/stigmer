@@ -664,11 +664,11 @@ export const SHOWN: readonly Shown[] = [
   // The operations page (docs/guides/self-hosting/operations.mdx).
   {
     name: "help-link",
-    scene: "help",
-    title: "The deployment's help link, Ask IT on Slack, at the sidebar's foot, and Stuck? Ask IT on Slack under a failure note",
+    scene: "frame-help",
+    title: "The deployment's help link as the top bar's help icon, and Stuck? Ask IT on Slack under a failure note",
     viewport: { width: 1280, height: 800 },
-    // The sidebar, x 24 to 231 and y 24 to 556, and the failure note beside it, to x 1256.
-    clip: { x: 16, y: 16, width: 1248, height: 548 },
+    // The bar, y 24 to 72 across x 24 to 1256, down to the failure note's foot at y 400.
+    clip: { x: 16, y: 16, width: 1248, height: 400 },
   },
   // The editor page (docs/guides/editors/connect-mcp.mdx).
   {

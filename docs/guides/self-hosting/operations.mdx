@@ -428,8 +428,8 @@ kubectl -n stigmer rollout restart deploy/stigmer
 ### Where your people ask for help
 
 Set where your people ask when they're stuck (your support desk, team chat or a
-mail address) and every console screen shows it: at the foot of the sidebar,
-under the Sign in button, and under every failure. Every command the server
+mail address) and every console screen shows it: as the help icon in the top
+bar, under the Sign in button, and under every failure. Every command the server
 refuses ends with it too. Unset, nothing shows.
 
 | `.env`               | `Stigmer` resource       | What it holds                                            |
@@ -442,12 +442,12 @@ STIGMER_HELP_URL=https://support.example.com/stigmer
 STIGMER_HELP_LABEL=Ask IT on Slack
 ```
 
-A console shows it as "Stuck? Ask IT on Slack" under a failure, and as its words
-at the foot of the sidebar:
+A console shows it as "Stuck? Ask IT on Slack" under a failure, and as the help
+icon at the top bar's right, which its words name:
 
 <Screen
   name="help-link"
-  alt="The console with the help link set: Ask IT on Slack at the foot of the sidebar, above the user menu, and Stuck? Ask IT on Slack under a failure note"
+  alt="The console with the help link set: the help icon at the right of the top bar, beside Beta and the account, and Stuck? Ask IT on Slack under a failure note"
 />
 
 The server never announces an address with another scheme: it drops one at start

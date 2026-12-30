@@ -9,7 +9,7 @@
 // way back. The frame is drawn as the web console composes it
 // (`client-apps/web/src/domain/_shared/layout/AppShell.tsx`): the bar, the
 // area's tab row, then the page.
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import {
@@ -18,7 +18,7 @@ import {
   ServerEdition,
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { PageHeader } from "@stigmer/react-sdk";
+import { ErrorMessage, LibraryBreadcrumbProvider, PageHeader, useBreadcrumbOverride } from "@stigmer/react-sdk";
 import {
   ConsoleAreaTabs,
   ConsoleTopBar,
@@ -34,9 +34,7 @@ import {
   type SettingsNavGroup,
   type SidebarLinkRenderProps,
 } from "@stigmer/react-sdk/console";
-import { LibraryBreadcrumbProvider, useBreadcrumbOverride } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
-import { useEffect } from "react";
 import { HELP_EXAMPLE } from "../docs-examples.ts";
 import type { Drawing } from "./drawing.ts";
 import { OWNER_SETTINGS_NAV_GROUPS, ownerSettingsNavGroups } from "./settings-pages.tsx";
@@ -135,6 +133,32 @@ export function frameBarScene(): Drawing {
     render: () => (
       <Frame pathname="/library/agents" waiting={2}>
         <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** The agents' read when the store does not answer, under the page's heading. */
+const UNAVAILABLE = new ConnectError("the agent store did not answer", Code.Unavailable);
+
+/**
+ * The deployment's help link where the web console shows it: the bar's help
+ * icon, named with its words (its tooltip shows them), and "Stuck? <words>"
+ * at the end of a failure note on the page under it.
+ */
+export function frameHelpScene(): Drawing {
+  return {
+    inOrganization: true,
+    showHelpLink: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Frame pathname="/library/agents">
+        <PageFrame width="wide">
+          <PageHeader title="Agents" description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach." />
+          <div style={{ marginTop: "var(--stgm-space-6, 24px)" }}>
+            <ErrorMessage error={UNAVAILABLE} title="Couldn't load your agents." retry={() => {}} />
+          </div>
+        </PageFrame>
       </Frame>
     ),
   };

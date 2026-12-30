@@ -103,7 +103,7 @@ export function settingsScene(
   };
 }
 
-/** The console's settings layout (`client-apps/web/src/app/settings/layout.tsx`): the kit's wide page frame, its page heading read by assistive technology only. */
+/** The page side of the Settings area (the kit's `SettingsArea`): the wide page frame under the heading read by assistive technology only. The list beside it is drawn by the frame's scenes (`console-frame.tsx`). */
 function SettingsColumn({ children }: { readonly children: ReactNode }) {
   return (
     <PageFrame width="wide">

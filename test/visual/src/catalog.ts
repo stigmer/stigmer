@@ -371,6 +371,7 @@ export type SceneId =
   | "frame-bar-org-open"
   | "frame-bar-account-open"
   | "frame-bar-menu-open"
+  | "frame-help"
   | "frame-library-trail"
   | "frame-settings"
   | "frame-settings-member"
@@ -3395,6 +3396,11 @@ const LISTED: readonly Scene[] = [
     title: "The top bar on a phone with the areas' sheet open, Conversations' count beside it, and help",
     widths: ["narrow"],
     opens: [{ press: "Areas", role: "button" }],
+  },
+  {
+    id: "frame-help",
+    title: "The deployment's help link as the top bar's help icon, named Ask IT on Slack, and Stuck? Ask IT on Slack under a failure note",
+    widths: ["desktop"],
   },
   { id: "frame-library-trail", title: "An agent's own page in the Library: the Agents tab lit and the trail back", widths: ["desktop"] },
   {
