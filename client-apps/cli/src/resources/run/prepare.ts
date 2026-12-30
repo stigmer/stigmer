@@ -17,6 +17,7 @@ import type { SessionResource } from "@stigmer/apis/ai/stigmer/agentic/session/v
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import type { Stigmer } from "@stigmer/client";
 import { UsageError } from "../../errors/index.js";
+import { readEnvValue } from "../env-value.js";
 import { parseApproveDefault, type ApproveDefault } from "../stream/answer.js";
 import { type FilePlan, type ProgressSink, planFiles } from "./files.js";
 import { resolveRunEnvironment } from "./environment.js";
@@ -62,6 +63,11 @@ export interface AgentExecFlags {
   readonly workspace: readonly string[];
   readonly branch: string;
   readonly commit: string;
+  /**
+   * The environment variable `--git-token-from-env` names, whose value is
+   * the git workspace's token; "" when not given.
+   */
+  readonly gitTokenFromEnv: string;
   /** The `--vault` references, in the order given. */
   readonly vault: readonly string[];
   /** False when `--no-my-vault` leaves the person's own My vault out. */
@@ -144,6 +150,8 @@ export interface PrepareAgentExecOptions {
    * server resolves to the conversation's organization.
    */
   readonly org?: string;
+  /** Where `--git-token-from-env`'s variable is read; `process.env` when omitted. */
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 /**
@@ -200,10 +208,13 @@ export async function prepareAgentExec(
           : accountDefaults.harness;
   const model = wantsModelFill ? accountDefaults.models[harness === "" ? "stigmer" : harness] : flags.model;
 
+  const gitToken =
+    flags.gitTokenFromEnv === "" ? "" : readEnvValue(flags.gitTokenFromEnv, options?.env ?? process.env);
   const resources = parseWorkspaceResources(
     flags.workspace,
     flags.branch,
     flags.commit,
+    gitToken,
   );
 
   const vaults = await resolveRunVaults(client, flags.vault, options?.org ?? "");

@@ -1,6 +1,7 @@
 // Unit tests for workspace flag parsing: git vs local variant selection, SSH
-// rejection, branch/commit applicability rules, name derivation, and duplicate
-// detection.
+// rejection, branch/commit applicability rules, a git token's applicability
+// rules (one git workspace, like --branch and --commit), name derivation, and
+// duplicate detection.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -85,5 +86,51 @@ describe("derived helpers", () => {
   it("localWorkspaceRoots returns only local paths", () => {
     const entries = parseWorkspaceResources([dir, "https://github.com/a/b.git"], "", "");
     expect(localWorkspaceRoots(entries)).toEqual([dir]);
+  });
+});
+
+describe("parseWorkspaceResources (git token)", () => {
+  it("puts the token on the single git workspace's resource", () => {
+    const entries = parseWorkspaceResources(["https://github.com/acme/app"], "feature", "abc123", "ghs_job");
+    const resource = entries[0]!.resource;
+    expect(resource.case).toBe("gitRepository");
+    if (resource.case === "gitRepository") {
+      expect(resource.value.token).toBe("ghs_job");
+      expect(resource.value.url).toBe("https://github.com/acme/app");
+    }
+  });
+
+  it("leaves the token empty when none is given", () => {
+    const resource = parseWorkspaceResources(["https://github.com/acme/app"], "", "")[0]!.resource;
+    expect(resource.case === "gitRepository" ? resource.value.token : undefined).toBe("");
+  });
+
+  it("refuses a token without --workspace", () => {
+    expect(() => parseWorkspaceResources([], "", "", "ghs_job")).toThrow(/--git-token-from-env requires --workspace/);
+  });
+
+  it("refuses a token with more than one workspace", () => {
+    expect(() =>
+      parseWorkspaceResources(["https://github.com/a/b", "https://github.com/c/d"], "", "", "ghs_job"),
+    ).toThrow(/--git-token-from-env is only valid with a single git workspace/);
+  });
+
+  it("refuses a token on a local workspace", () => {
+    expect(() => parseWorkspaceResources([dir], "", "", "ghs_job")).toThrow(
+      /--git-token-from-env is only valid with a git workspace URL/,
+    );
+  });
+
+  it("never names the token's value in a refusal", () => {
+    const refusal = (() => {
+      try {
+        parseWorkspaceResources([dir], "", "", "ghs_secret_value");
+      } catch (err) {
+        return (err as Error).message;
+      }
+      return "";
+    })();
+    expect(refusal).not.toBe("");
+    expect(refusal).not.toContain("ghs_secret_value");
   });
 });

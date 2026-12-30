@@ -19,6 +19,7 @@ export interface AgentExecOptions {
   workspace: string[];
   branch?: string;
   commit?: string;
+  gitTokenFromEnv?: string;
   vault: string[];
   /** False when `--no-my-vault` was given. */
   myVault: boolean;
@@ -44,6 +45,7 @@ export function addAgentExecFlags(command: Command): Command {
     .option("-w, --workspace <source>", "workspace: HTTPS git URL or local path (repeatable)", collect, [])
     .option("--branch <name>", "git branch to clone (single git workspace only)")
     .option("--commit <sha>", "git commit SHA to checkout (single git workspace only)")
+    .option("--git-token-from-env <var>", "read the git workspace's token from this environment variable, for a private github.com repository (single git workspace only); the server keeps it sealed for the conversation")
     .option("--vault <ref>", "a shared vault the conversation uses, by id, org/slug or slug, after your My vault, in the order given (repeatable)", collect, [])
     .option("--no-my-vault", "leave your own My vault out of the conversation: it uses only the vaults named with --vault")
     .option("--plugin <ref>", "a plugin the conversation uses, by id, org/slug or slug: its skills, agents, MCP servers and hooks join the agent's, or the assistant's with no agent (repeatable)", collect, [])
@@ -68,6 +70,7 @@ export function toAgentExecFlags(options: AgentExecOptions): AgentExecFlags {
     workspace: options.workspace,
     branch: options.branch ?? "",
     commit: options.commit ?? "",
+    gitTokenFromEnv: options.gitTokenFromEnv ?? "",
     vault: options.vault,
     myVault: options.myVault,
     plugin: options.plugin,

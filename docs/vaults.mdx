@@ -225,9 +225,12 @@ The runner fetches the values from those vaults when the run's work starts, so:
 A conversation holds no keys of its own, with one exception: a repository entry
 may carry a `token` for cloning that repository. It is kept sealed for the
 conversation's life, replaceable by an update, never returned by a read, and
-destroyed with the conversation. Every other key a conversation needs lives in a
-vault: a key you type into the console is saved in My vault, and
-`stigmer run --vault` names the vaults a run from a terminal uses.
+destroyed with the conversation. `stigmer run --git-token-from-env` gives it
+from an environment variable, as a GitHub Actions job hands its own read-only
+token to [a review of each pull request](/docs/pull-request-reviews). Every
+other key a conversation needs lives in a vault: a key you type into the console
+is saved in My vault, and `stigmer run --vault` names the vaults a run from a
+terminal uses.
 
 An integrator that keeps keys for its own customers follows
 [Keep your customers' keys](/docs/guides/authentication/customer-keys).

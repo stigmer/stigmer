@@ -20,8 +20,9 @@
 // --approve-default deny, or the person, each without a hint; a sub-agent's
 // count; repeats fold into a count and a group lists at most ten labels;
 // after the live view the turn is read from the session's log, and a log
-// that cannot be read leaves the summary without them. The client
-// is a double recording what it was asked.
+// that cannot be read leaves the summary without them; the closing lines a
+// docs page shows are frozen as its golden. The client is a double recording
+// what it was asked.
 
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { RunSchema, type Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -35,6 +36,7 @@ import { CliExitError, ExitCode } from "../../../errors/index.js";
 import { background, customUse, ev, failure, note, phase, result, said, threadRunning, use, user } from "../../__test-utils__/session-events.js";
 import { DENY_REASON } from "../../stream/answer.js";
 import type { HeadlessResult } from "../../stream/headless.js";
+import { expectGolden } from "../../../__test-utils__/golden.js";
 import { runEpilogue } from "../epilogue.js";
 
 const STARTED = "2026-06-12T10:00:00Z";
@@ -162,6 +164,23 @@ describe("runEpilogue", () => {
       "\n",
       "  To continue:  stigmer resume ses_1\n",
     ]);
+  });
+
+  it("writes the closing lines the pull-request review page shows for a test run nobody could approve", async () => {
+    const run = finalRun({ phase: RunPhase.RUN_COMPLETED, startedAt: STARTED, completedAt: "2026-06-12T10:01:18Z" });
+    const d = double(run, { totalTokens: 160_000n, llmCallCount: 6 });
+    await runEpilogue(
+      d.client,
+      "ses_1",
+      "run_1",
+      folded([
+        user("run_1", "Review pull request #42"),
+        use("run_1", "c1", "execute", { permission: "deny", input: { command: "npm test", description: "Run the tests" } }),
+        said("run_1", 1, "I could not run the tests."),
+        phase("run_1", "completed"),
+      ]),
+    );
+    await expectGolden(stderr.join(""), "docs-pull-request-reviews-skipped");
   });
 
   it("tells the run's own deny and a person's no apart from nobody, with no hint, a sub-agent's included", async () => {

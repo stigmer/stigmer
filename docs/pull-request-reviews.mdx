@@ -1,0 +1,290 @@
+---
+title: Review every pull request with your Agent
+description:
+  Copy one GitHub Actions file into your repository, save three settings, and
+  your team's own Agent posts a review comment on every pull request, private
+  repositories included, with a token that cannot push.
+---
+
+Your team already has an Agent that reviews code the way you do: built from
+your own skills or your own Claude Code plugin. This guide runs it on every pull
+request in your GitHub repository. You copy one workflow file into
+`.github/workflows/` and save three settings; from then on, each pull request
+opened from a branch of that repository gets a review comment from your Agent a
+few minutes after it opens, and the same comment is updated on every new push.
+
+The repository can be private. The review borrows GitHub's own short-lived
+token for the job, which can read the code and nothing else, so Stigmer stores
+no GitHub token and nothing the Agent does can push to your repository.
+
+<Callout type="info">
+  `--git-token-from-env`, the flag that hands a private repository's token to
+  the run, reaches `npm install -g @stigmer/cli` with the next release
+  ([#4303](https://github.com/stigmer/stigmer/issues/4303)). Until then the file
+  works as written on a public repository once that one line is removed.
+</Callout>
+
+## What you get
+
+- **One comment per pull request**, written by your Agent and posted by the
+  workflow, never by the Agent. A new push replaces its text.
+- **The review sees the whole repository**, not only the diff: the Agent gets
+  the pull request's diff as a file and a clone of the branch at the pushed
+  commit, so it can read the code around each change.
+- **Nothing runs that nobody approved.** A shell command the Agent wanted is
+  skipped, and the job's log ends by naming it
+  ([When your Agent needs a command](#when-your-agent-needs-a-command)).
+
+## Set up once
+
+You need a Stigmer Organization with your Agent in it and a model provider key,
+as for any run. Then:
+
+1. **A service account and its key.** An Organization admin creates a service
+   account for the workflow, with the Member role, which may start
+   conversations, and a key for it.
+   [Service accounts](/docs/guides/authentication/service-accounts) explains
+   both; from the CLI:
+
+   ```bash
+   stigmer service-account create pr-review --role member
+   stigmer apikey create --service-account pr-review --name github-actions --expires-in 90d
+   ```
+
+2. **Three settings in your repository.** Under **Settings > Secrets and
+   variables > Actions**, save the key as the secret `STIGMER_API_KEY`, then add
+   two variables: `STIGMER_ORG`, your Organization, and `STIGMER_AGENT`, the
+   Agent's name.
+
+The service account must be able to run the Agent: an Agent shared with the
+Organization is, and an Agent shared with fewer people needs the service
+account added ([Sharing and access](/docs/sharing-and-access)).
+
+## The workflow file
+
+Save this as `.github/workflows/stigmer-review.yaml`. It has two jobs, so the
+token Stigmer holds can only read: `review` runs your Agent with a token that
+reads the code and the pull request, and `comment` posts the result with a
+token that can write comments and never reaches Stigmer.
+
+```yaml no-validate="a GitHub Actions workflow, not resource YAML; scripts/pull-request-review-docs.test.mjs holds it"
+name: Stigmer review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# One review per pull request at a time; a newer push replaces one still waiting.
+concurrency:
+  group: stigmer-review-${{ github.event.pull_request.number }}
+
+# bash with pipefail, so a failed command in a pipe fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  review:
+    # Not drafts, and not pull requests from forks, which get no secrets.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      STIGMER_API_KEY: ${{ secrets.STIGMER_API_KEY }}
+      STIGMER_ORG: ${{ vars.STIGMER_ORG }}
+      STIGMER_AGENT: ${{ vars.STIGMER_AGENT }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - name: Install the Stigmer CLI
+        run: |
+          npm install -g @stigmer/cli
+          stigmer config backend use cloud
+      - name: Fetch the pull request's diff
+        run: |
+          if ! gh pr diff "$PR" --repo "$REPO" > pr.diff; then
+            echo "::error::GitHub would not serve this pull request's diff, so there is nothing to review."
+            exit 1
+          fi
+      - name: Review
+        run: |
+          stigmer run "$STIGMER_AGENT" \
+            -w "https://github.com/$REPO" --branch "$HEAD_REF" --commit "$HEAD_SHA" \
+            --git-token-from-env GITHUB_TOKEN \
+            --attach pr.diff --download out \
+            -m "Review pull request #$PR, which merges $HEAD_REF into $BASE_REF. Its diff is .stigmer/uploads/pr.diff. Save your review as .stigmer/outputs/review.md."
+          if [ ! -s out/review.md ]; then
+            echo "::error::The Agent saved no review: .stigmer/outputs/review.md is missing or empty."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: stigmer-review
+          path: out/review.md
+          retention-days: 1
+
+  comment:
+    needs: review
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: stigmer-review
+      - name: Post or update the review comment
+        run: |
+          marker='<!-- stigmer-review -->'
+          limit=60000
+          review=$(cat review.md)
+          if [ "${#review}" -gt "$limit" ]; then
+            review="${review:0:$limit}"$'\n\n'"_The review was cut at $limit characters, under GitHub's limit for a comment._"
+          fi
+          printf '%s\n\n%s\n' "$marker" "$review" > body.md
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file body.md
+          fi
+```
+
+What each part does:
+
+- **The trigger** is `pull_request`, so the job runs the workflow as it stands
+  on the pull request's branch, with your secrets, only for branches of your own
+  repository. A draft gets its review when it is marked ready.
+- **Every value from the pull request** (the branch names, the number) reaches
+  the commands through `env:`, never written into a `run:` line, because a
+  branch name is text its author chose.
+- **The review job** fetches the diff, then runs your Agent on a clone of the
+  pushed commit with the diff attached. The Agent finds the diff at
+  `.stigmer/uploads/pr.diff` and saves its review in `.stigmer/outputs/`, where
+  `--download out` collects it ([Files](/docs/files)). A run that saves no
+  review fails the job, saying so. The review is passed to the next job as an
+  artifact kept for one day.
+- **The comment job** finds its own comment by the hidden marker on its first
+  line and edits it, or posts it the first time. It cuts a review longer than
+  GitHub allows in a comment and says where.
+- **The actions are pinned** by commit, with their version beside each, so an
+  update to an action reaches your workflow only when you change the line.
+
+GitHub will not return the diff of a very large pull request; the job then fails
+with a line saying so, and posts nothing.
+
+## The Agent
+
+Any Agent your team already uses can review: name it in `STIGMER_AGENT` and its
+skills, its plugins and its instructions do the review. The message the workflow
+sends tells it where the diff is and where to save the review. An Agent made for
+the job looks like this:
+
+```yaml
+apiVersion: agentic.stigmer.ai/v1
+kind: Agent
+metadata:
+  name: pr-reviewer
+  visibility: visibility_org
+spec:
+  description: Reviews a pull request and saves the review as a file.
+  instructions: |
+    You review a pull request. Read the diff the message names, then read the
+    code around each change in the repository. Look for bugs, missing tests
+    and anything that breaks the code's own conventions; say what is good too.
+    Save the review as Markdown in .stigmer/outputs/review.md: a short summary
+    first, then one point per finding, naming its file and line.
+  tools: [Read, Grep, Glob, Write]
+  run_config:
+    max_cost_usd: 2
+```
+
+`tools` keeps it to reading and writing files: no shell, so it runs no command
+at all, and `Write` is there to save the review
+([Keeping an Agent away from a tool](/docs/approval-flows#keeping-an-agent-away-from-a-tool)).
+`max_cost_usd` stops a review once its estimated cost reaches $2
+([Agents](/docs/agents)). Apply it with `stigmer apply -f pr-reviewer.yaml`.
+
+## Private repositories, and why nothing can push
+
+The `review` job hands Stigmer the job's own token through
+`--git-token-from-env GITHUB_TOKEN`. That token:
+
+- **reads only**: the job asks GitHub for `contents: read` and
+  `pull-requests: read`, and nothing more;
+- **expires with the job**, so there is nothing to rotate or revoke;
+- **is kept sealed** for the conversation, used only to clone, and never
+  returned by a read ([A repository's own token](/docs/vaults#a-repositorys-own-token)).
+
+When a run that holds a repository's token ends with files changed in the
+clone, Stigmer tries to push them to a new branch. With this token GitHub
+refuses the push, the run records the refusal, and nothing reaches your
+repository. A review that edits nothing never tries.
+
+A team that cannot use the job's token can save a GitHub token as a
+`GITHUB_TOKEN` secret in a shared vault and name the vault with `--vault` in
+place of `--git-token-from-env`
+([where each key comes from](/docs/vaults)). That is a token someone has to
+rotate, and it can push unless it was made to read only, so make it a
+fine-grained token with read access to the repository's contents.
+
+## Forks and drafts
+
+GitHub gives a workflow no secrets on a pull request from a fork, on purpose, so
+the review job skips those and a fork's pull request gets no review. Never
+switch the trigger to `pull_request_target` to reach them: it runs with your
+secrets and your key while it reviews code anyone can send. Drafts are skipped
+until they are marked ready for review.
+
+## When your Agent needs a command
+
+A run with nobody at a terminal skips any call that would ask first, such as a
+shell command, tells the Agent nobody could approve it, and names each skipped
+call in the job's log:
+
+```text output="client-apps/cli/src/resources/run/__tests__/__goldens__/docs-pull-request-reviews-skipped.txt"
+✓ Completed (1m 18s · 160.0k tokens)
+⊘ 1 call did not run: nobody could approve it.
+    Run the tests
+  To let it run, add --approve-default allow (or allow-all).
+
+  To continue:  stigmer resume ses_1
+```
+
+To let a command run, either:
+
+- **allow just that command** with a hook in your plugin that answers it
+  ([Guard an agent's tools with hooks](/docs/plugins/use-hooks)), so every other
+  command is still skipped; or
+- **add `--approve-default allow`** to the `stigmer run` line, which allows
+  every call that asks, in the Agent's sandbox. With the read-only token,
+  nothing it runs can reach your repository.
+
+[stigmer run](/docs/cli/commands/run#when-a-tool-call-asks-first) has the
+details.
+
+## Cost
+
+Each push to a pull request starts one review. A review already running
+finishes; a newer push replaces one still waiting, so a burst of pushes costs
+at most two reviews. `max_cost_usd` on the Agent bounds each one, and the job
+stops waiting after 30 minutes (`timeout-minutes`); a review it stops waiting
+for keeps running in Stigmer until it ends. On a private repository, both jobs
+spend your GitHub Actions minutes, a few per review.

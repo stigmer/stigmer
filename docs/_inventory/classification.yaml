@@ -589,6 +589,16 @@ pages:
       A how-to whose reader compares the routine's API tab, the key shown once,
       the Participant grant and the History row with their own screen.
 
+  pull-request-reviews:
+    fate: keep
+    diataxis: how-to
+    teaches:
+      Run your team's own Agent on every pull request from one GitHub Actions
+      file: a service account's key and two settings, a review job holding a
+      read-only token that cannot push, a comment job that posts and updates
+      one comment, and what forks, drafts, commands and cost do.
+    medium: none
+
   # ── Access and organizations ───────────────────────────────────────────
   sharing-and-access:
     fate: keep

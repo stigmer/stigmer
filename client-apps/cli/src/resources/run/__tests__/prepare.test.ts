@@ -3,7 +3,9 @@
 // --vault in order), and the layered engine/model seeds (flag, the
 // agent's run defaults, the account preference), and the plan for --attach:
 // an attached file inside a --workspace folder is a mention, any other is
-// carried by the message, and nothing is uploaded here. Uploading is covered
+// carried by the message, and nothing is uploaded here; and the git token
+// --git-token-from-env names, read from that variable onto the one git
+// workspace. Uploading is covered
 // in files.test.ts and agent-exec.test.ts.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -86,6 +88,7 @@ const BASE_FLAGS: AgentExecFlags = {
   workspace: [],
   branch: "",
   commit: "",
+  gitTokenFromEnv: "",
   vault: [],
   myVault: true,
   plugin: [],
@@ -173,6 +176,46 @@ describe("prepareAgentExec files", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("prepareAgentExec git token", () => {
+  const GIT_FLAGS: AgentExecFlags = {
+    ...BASE_FLAGS,
+    workspace: ["https://github.com/acme/app"],
+    branch: "feature",
+    commit: "abc123",
+    gitTokenFromEnv: "GITHUB_TOKEN",
+  };
+
+  it("reads the token from the named variable onto the git workspace", async () => {
+    const prepared = await prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: { GITHUB_TOKEN: "ghs_job" } });
+    const resource = prepared.resources[0]?.resource;
+    expect(resource?.case).toBe("gitRepository");
+    expect(resource?.case === "gitRepository" ? resource.value.token : undefined).toBe("ghs_job");
+  });
+
+  it("refuses an unset variable before anything is sent", async () => {
+    await expect(prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: {} })).rejects.toThrow(
+      "environment variable GITHUB_TOKEN is not set or empty",
+    );
+  });
+
+  it("refuses an empty variable in the same words", async () => {
+    await expect(
+      prepareAgentExec(GIT_FLAGS, STUB_CLIENT, undefined, { env: { GITHUB_TOKEN: "" } }),
+    ).rejects.toThrow("environment variable GITHUB_TOKEN is not set or empty");
+  });
+
+  it("reads no variable and sends no token when the flag is unset", async () => {
+    const prepared = await prepareAgentExec(
+      { ...GIT_FLAGS, gitTokenFromEnv: "" },
+      STUB_CLIENT,
+      undefined,
+      { env: { GITHUB_TOKEN: "ghs_job" } },
+    );
+    const resource = prepared.resources[0]?.resource;
+    expect(resource?.case === "gitRepository" ? resource.value.token : undefined).toBe("");
   });
 });
 
