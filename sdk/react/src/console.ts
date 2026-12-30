@@ -73,8 +73,9 @@ export {
   ORG_ADMIN_SETTINGS_NAV_ITEMS,
   useSettingsNavGroups,
   SettingsNav,
+  SettingsArea,
 } from "./settings/index.js";
-export type { SettingsNavItem, SettingsNavGroup, SettingsNavProps } from "./settings/index.js";
+export type { SettingsNavItem, SettingsNavGroup, SettingsNavProps, SettingsAreaProps } from "./settings/index.js";
 export { ApiKeysSection } from "./settings/index.js";
 export { SettingsPage, SettingsSkeleton, SettingsOverview } from "./settings/index.js";
 export type {

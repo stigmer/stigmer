@@ -8,6 +8,8 @@ export type { SettingsNavItem, SettingsNavGroup } from "./settings-nav.js";
 export { useSettingsNavGroups } from "./useSettingsNavGroups.js";
 export { SettingsNav } from "./SettingsNav.js";
 export type { SettingsNavProps } from "./SettingsNav.js";
+export { SettingsArea } from "./SettingsArea.js";
+export type { SettingsAreaProps } from "./SettingsArea.js";
 
 export { ApiKeysSection } from "./ApiKeysSection.js";
 export { BillingSection } from "./BillingSection.js";

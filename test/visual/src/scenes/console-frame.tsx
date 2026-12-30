@@ -1,0 +1,282 @@
+// The console's frame, in each state a person meets it in: the top bar over
+// a page (an owner in Acme, two conversations wanting a person, the Library
+// open with its sections' tab row), on a server that holds one organization,
+// with an organization whose name is longer than the bar gives it, while the
+// organizations load and when they fail, with the account menu open, and on a
+// phone with the areas' sheet open; the Library's trail on an agent's own
+// page; and the Settings area's list beside a settings page (an owner's, a
+// member's and a one-organization server's), with a phone's landing and its
+// way back. The frame is drawn as the web console composes it
+// (`client-apps/web/src/domain/_shared/layout/AppShell.tsx`): the bar, the
+// area's tab row, then the page.
+import type { ReactNode } from "react";
+import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import {
+  GetServerInfoOutputSchema,
+  PlatformQueryController,
+  ServerEdition,
+} from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
+import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
+import { PageHeader } from "@stigmer/react-sdk";
+import {
+  ConsoleAreaTabs,
+  ConsoleTopBar,
+  LIBRARY_SECTIONS,
+  LibraryBreadcrumb,
+  PageFrame,
+  SETTINGS_NAV_GROUPS,
+  SINGLE_ORG_SETTINGS_NAV_GROUPS,
+  SettingsArea,
+  SettingsOverview,
+  SettingsPage,
+  UserMenu,
+  type SettingsNavGroup,
+  type SidebarLinkRenderProps,
+} from "@stigmer/react-sdk/console";
+import { LibraryBreadcrumbProvider, useBreadcrumbOverride } from "@stigmer/react-sdk";
+import { samples } from "@stigmer/react-sdk/test";
+import { useEffect } from "react";
+import { HELP_EXAMPLE } from "../docs-examples.ts";
+import type { Drawing } from "./drawing.ts";
+import { OWNER_SETTINGS_NAV_GROUPS } from "./settings-pages.tsx";
+
+const ACME = samples.organization({ id: "org_00000000000000000000000011", name: "Acme", slug: "acme" });
+const ACME_LAB = samples.organization({ id: "org_00000000000000000000000012", name: "Acme Lab", slug: "acme-lab" });
+const GLOBEX = samples.organization({ id: "org_00000000000000000000000013", name: "Globex", slug: "globex" });
+/** An organization whose name is longer than the bar's 240px for it. */
+const LONG = samples.organization({
+  id: "org_00000000000000000000000014",
+  name: "Acme Trading and Logistics International",
+  slug: "acme-trading-and-logistics-intl",
+});
+
+const ADA = { name: "Ada Lovelace", email: "ada@acme.example" };
+
+/** What the organizations' read does: answer with these, never answer, or fail. */
+type Organizations = readonly ReturnType<typeof samples.organization>[] | "loading" | "failed";
+
+function frameRoutes({ organizations = [ACME, ACME_LAB, GLOBEX], singleOrg = false }: { organizations?: Organizations; singleOrg?: boolean } = {}) {
+  return (router: ConnectRouter) => {
+    router.service(PlatformQueryController, {
+      getServerInfo: () =>
+        create(GetServerInfoOutputSchema, {
+          edition: ServerEdition.cloud,
+          version: "dev",
+          authenticationRequired: true,
+          singleOrg,
+          help: { url: HELP_EXAMPLE.url, label: HELP_EXAMPLE.label },
+        }),
+    });
+    router.service(OrganizationQueryController, {
+      listMine: () => {
+        if (organizations === "loading") return new Promise<never>(() => {});
+        if (organizations === "failed") throw new ConnectError("the organization store did not answer", Code.Unavailable);
+        return samples.organizationList([...organizations]);
+      },
+      get: () => (Array.isArray(organizations) ? organizations[0] : ACME),
+    });
+  };
+}
+
+/** A link that stays on the picture. */
+function renderLink({ id, href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) {
+  return (
+    <a key={id} href={href} className={className} aria-current={ariaCurrent} onClick={(event) => event.preventDefault()}>
+      {children}
+    </a>
+  );
+}
+
+/** The frame around a page: the bar, the area's tab row where it has one, then the page, as the console's shell lays them. */
+function Frame({ pathname, waiting = 0, children }: { readonly pathname: string; readonly waiting?: number; readonly children: ReactNode }) {
+  const inLibrary = pathname.startsWith("/library");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", minHeight: 800 }}>
+      <ConsoleTopBar
+        pathname={pathname}
+        renderLink={renderLink}
+        wantsHumanCount={waiting}
+        account={<UserMenu variant="avatar" user={ADA} onSignOut={() => {}} onSettingsClick={() => {}} />}
+      />
+      {inLibrary && <ConsoleAreaTabs tabs={LIBRARY_SECTIONS} pathname={pathname} ariaLabel="Library sections" renderLink={renderLink} />}
+      {children}
+    </div>
+  );
+}
+
+/** A Library list page's place in the frame: its heading, the page's own content left out. */
+function AgentsPage() {
+  return (
+    <PageFrame width="wide">
+      <PageHeader title="Agents" description="The agents your organization keeps, each with its instructions, skills and tools." />
+    </PageFrame>
+  );
+}
+
+/** The bar over the Library's agents, as an owner in Acme sees it with two conversations wanting a person. */
+export function frameBarScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Frame pathname="/library/agents" waiting={2}>
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** The bar on a server that holds one organization: no organization to name. */
+export function frameBarSingleOrgScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: [ACME], singleOrg: true }),
+    render: () => (
+      <Frame pathname="/dashboard">
+        <PageFrame width="wide">
+          <PageHeader title="Home" description="What your organization's agents did this week, in conversations you can see." />
+        </PageFrame>
+      </Frame>
+    ),
+  };
+}
+
+/** An organization whose name is longer than the bar gives it: cut, its whole name on hover. */
+export function frameBarOrgLongScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: [LONG, ACME] }),
+    render: () => (
+      <Frame pathname="/library/agents" waiting={104}>
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** The bar while the person's organizations load. */
+export function frameBarOrgLoadingScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: "loading" }),
+    uncounted: ["listMine"],
+    render: () => (
+      <Frame pathname="/library/agents">
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** The bar when the person's organizations could not be read, with the way to read them again. */
+export function frameBarOrgFailedScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: "failed" }),
+    render: () => (
+      <Frame pathname="/library/agents">
+        <AgentsPage />
+      </Frame>
+    ),
+  };
+}
+
+/** Sets the page's own words in the trail, as an agent's page does once it has read the agent. */
+function TrailWords({ words }: { readonly words: string }) {
+  const { setLabel } = useBreadcrumbOverride();
+  useEffect(() => {
+    setLabel(words);
+    return () => setLabel(null);
+  }, [setLabel, words]);
+  return null;
+}
+
+/** An agent's own page: the Agents tab lit, and the trail back through the Library. */
+export function frameLibraryTrailScene(): Drawing {
+  const pathname = "/library/agents/acme/ledger-reviewer";
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Frame pathname={pathname}>
+        <LibraryBreadcrumbProvider>
+          <TrailWords words="Ledger reviewer" />
+          <PageFrame width="wide">
+            <LibraryBreadcrumb pathname={pathname} renderLink={renderLink} />
+            <PageHeader title="Ledger reviewer" description="Reviews each journal entry against the chart of accounts before the books close." />
+          </PageFrame>
+        </LibraryBreadcrumbProvider>
+      </Frame>
+    ),
+  };
+}
+
+/** The Settings area in the frame, as the console lays it. */
+function Settings({ groups, pathname, children }: { readonly groups: readonly SettingsNavGroup[]; readonly pathname: string; readonly children: ReactNode }) {
+  return (
+    <Frame pathname={pathname}>
+      <SettingsArea groups={groups} activePath={pathname} renderLink={renderLink}>
+        {children}
+      </SettingsArea>
+    </Frame>
+  );
+}
+
+const MEMBERS_PAGE = (
+  <SettingsPage title="Members" description="Who belongs to this organization and the role each holds: owner, admin, member or viewer. Only an owner grants or removes owner.">
+    <></>
+  </SettingsPage>
+);
+
+/** An owner's Settings: every group, Members the page open. */
+export function frameSettingsScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Settings groups={OWNER_SETTINGS_NAV_GROUPS} pathname="/settings/members">
+        {MEMBERS_PAGE}
+      </Settings>
+    ),
+  };
+}
+
+/** A member's Settings: the organization's pages without the ones an owner's permissions add. */
+export function frameSettingsMemberScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Settings groups={SETTINGS_NAV_GROUPS} pathname="/settings/members">
+        {MEMBERS_PAGE}
+      </Settings>
+    ),
+  };
+}
+
+/** Settings on a server that holds one organization. */
+export function frameSettingsSingleOrgScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes({ organizations: [ACME], singleOrg: true }),
+    render: () => (
+      <Settings groups={SINGLE_ORG_SETTINGS_NAV_GROUPS} pathname="/settings/members">
+        {MEMBERS_PAGE}
+      </Settings>
+    ),
+  };
+}
+
+/** The Settings landing, which on a phone is the list. */
+export function frameSettingsLandingScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: frameRoutes(),
+    render: () => (
+      <Settings groups={OWNER_SETTINGS_NAV_GROUPS} pathname="/settings">
+        <SettingsOverview groups={OWNER_SETTINGS_NAV_GROUPS} renderLink={renderLink} />
+      </Settings>
+    ),
+  };
+}

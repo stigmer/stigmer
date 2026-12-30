@@ -200,7 +200,13 @@ export function UserMenu({
         </MenuTrigger>
       )}
 
-      <MenuContent align={isAvatar ? "end" : "start"} side={isAvatar ? "bottom" : "top"} sideOffset={isAvatar ? 4 : 8}>
+      {/* Under the avatar the menu has its own width: the circle's would cut the email. */}
+      <MenuContent
+        align={isAvatar ? "end" : "start"}
+        side={isAvatar ? "bottom" : "top"}
+        sideOffset={isAvatar ? 4 : 8}
+        className={isAvatar ? "stg:w-60" : undefined}
+      >
         {isAvatar && (
           <>
             {/* Who is signed in, which the circle alone no longer says. */}

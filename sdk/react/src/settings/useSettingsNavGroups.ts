@@ -61,7 +61,7 @@ const ORG_ADMIN_ITEMS_AFTER = "/settings/teams";
  *
  * @example
  * ```tsx
- * function SettingsNav() {
+ * function SettingsLinks() {
  *   const groups = useSettingsNavGroups();
  *   return groups.map((group) => (
  *     <nav key={group.label} aria-label={group.label}>

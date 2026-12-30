@@ -55,7 +55,8 @@ export function ConsoleAreaTabs({ tabs, pathname, renderLink, ariaLabel, classNa
     <nav
       aria-label={ariaLabel}
       className={cn(
-        "stg:border-border stg:bg-background stg:flex stg:h-11 stg:shrink-0 stg:gap-0.5 stg:overflow-x-auto stg:border-b stg:px-4",
+        // The tabs stand 4px below the bar's hairline, so a tab never sits on it.
+        "stg:border-border stg:bg-background stg:flex stg:h-11 stg:shrink-0 stg:gap-0.5 stg:overflow-x-auto stg:border-b stg:px-4 stg:pt-1",
         className,
       )}
     >

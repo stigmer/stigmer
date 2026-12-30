@@ -97,7 +97,8 @@ function MenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
       closeOnClick
       className={cn(
         "stg:focus:bg-accent stg:focus:text-accent-foreground",
-        "stg:relative stg:flex stg:cursor-default stg:items-center stg:gap-1.5 stg:rounded-md stg:px-1.5 stg:py-1 stg:text-sm stg:no-underline stg:outline-hidden stg:select-none",
+        // A link takes no colour from the popup by itself, so it is given the popup's text.
+        "stg:text-popover-foreground stg:relative stg:flex stg:cursor-default stg:items-center stg:gap-1.5 stg:rounded-md stg:px-1.5 stg:py-1 stg:text-sm stg:no-underline stg:outline-hidden stg:select-none",
         "stg:[&_svg]:pointer-events-none stg:[&_svg]:shrink-0 stg:[&_svg:not([class*='size-'])]:size-4",
         className,
       )}
