@@ -72,7 +72,7 @@ test.describe("Conversations page", () => {
   test("a plain /conversations opens Yours when no conversation wants a person", async ({ page }) => {
     await page.goto("/conversations");
     await waitForConversationsSettled(page);
-    if (await isAuthGate(page)) return;
+    test.skip(await isAuthGate(page), "production sends the signed-out console to its identity provider; no area to read");
 
     // The local stack's conversations are an empty list: nothing wants a
     // person, so the area opens the person's own sessions, and says who sees them.
