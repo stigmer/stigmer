@@ -1,8 +1,8 @@
 /**
  * OrgSwitcher picks organizations by id: it lists every organization in the
  * order the server returns them, choosing one in the menu makes it active
- * (and remembered by id) and reports the choice, choosing the active one
- * again does nothing, and an organization created from the menu becomes the
+ * (and remembered by id), reports the choice and closes the menu, choosing
+ * the active one again does nothing, and an organization created from the menu becomes the
  * active one once the list is fetched again. The create dialog is a form, so
  * a click outside it leaves it open with what was typed. An organization open outside
  * the caller's list (a child its parent's admin opened) is the menu's first,
@@ -100,6 +100,17 @@ describe("OrgSwitcher", () => {
     expect(localStorage.getItem("stigmer:activeOrg")).toBe(GLOBEX_ID);
   });
 
+  it("closes the menu once an organization is chosen", async () => {
+    renderSwitcher(clientFor([[ACME, GLOBEX]]));
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
+
+    await openMenu(screen.getByRole("button", { name: "Organization menu" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /globex/ }));
+
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(GLOBEX_ID));
+    await waitFor(() => expect(screen.queryByRole("menuitemradio")).toBeNull());
+  });
+
   it("does nothing when the active organization is chosen again", async () => {
     const onOrgChanged = renderSwitcher(clientFor([[ACME, GLOBEX]]));
     await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
@@ -190,13 +201,13 @@ describe("OrgSwitcher", () => {
     expect(onOrgChanged).toHaveBeenCalledTimes(1);
     expect(onOrgChanged).toHaveBeenCalledWith(GLOBEX);
     expect(localStorage.getItem("stigmer:activeOrg")).toBe(GLOBEX_ID);
-    // A radio item leaves the menu open: it now lists the caller's own alone.
-    await waitFor(() =>
-      expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
-        "acme",
-        "globex",
-      ]),
-    );
+    // The choice closes the menu; opened again, it lists the caller's own alone.
+    await waitFor(() => expect(screen.queryByRole("menuitemradio")).toBeNull());
+    await openMenu(screen.getByRole("button", { name: "Organization menu" }));
+    expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
+      "acme",
+      "globex",
+    ]);
   });
 
   it.each([
