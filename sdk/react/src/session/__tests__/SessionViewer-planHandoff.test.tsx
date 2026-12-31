@@ -57,12 +57,14 @@ vi.mock("../../workspace/WorkspaceSurface", () => ({
 }));
 
 const composerSubmit = vi.fn();
+const composerProps: CapturedProps[] = [];
 vi.mock("../../composer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../composer")>();
   return {
     ...actual,
-    SessionComposer: ({ ref }: { ref?: Ref<SessionComposerHandle> }) => {
-      useImperativeHandle(ref, () => ({
+    SessionComposer: (props: CapturedProps & { ref?: Ref<SessionComposerHandle> }) => {
+      composerProps.push(props);
+      useImperativeHandle(props.ref, () => ({
         submit: composerSubmit,
         setMessage: vi.fn(),
         focus: vi.fn(),
@@ -393,5 +395,14 @@ describe("SessionViewer — Build from plan hands the build turn the plan", () =
       fileIds: undefined,
     });
     await screen.findByText(/attach plan\.md/);
+  });
+});
+
+describe("SessionViewer — pre-send hook", () => {
+  it("forwards onBeforeSend through ConversationColumn to SessionComposer", async () => {
+    const onBeforeSend = vi.fn(() => ({ action: "send" as const }));
+    render(<SessionViewer sessionId="ses_1" org="acme" onBeforeSend={onBeforeSend} />, { wrapper: WithClient });
+    await waitFor(() => expect(composerProps.length).toBeGreaterThan(0));
+    expect(composerProps.at(-1)?.onBeforeSend).toBe(onBeforeSend);
   });
 });

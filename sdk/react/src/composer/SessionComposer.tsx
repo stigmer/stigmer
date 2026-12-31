@@ -955,7 +955,8 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     () => new Map(),
   );
 
-  const isDisabled = disabled || isSubmitting;
+  const [isCheckingBeforeSend, setIsCheckingBeforeSend] = useState(false);
+  const isDisabled = disabled || isSubmitting || isCheckingBeforeSend;
 
   // Stop-mode: an in-flight, stoppable run. The person can still write: a
   // message sent now is queued for the agent's next step. Send gives way to
@@ -1407,7 +1408,6 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // ---------------------------------------------------------------------------
 
   const [beforeSendReason, setBeforeSendReason] = useState<string | null>(null);
-  const [isCheckingBeforeSend, setIsCheckingBeforeSend] = useState(false);
   const checkingBeforeSendRef = useRef(false);
   const clearComposerRef = useRef<() => void>(() => {});
   const mountedRef = useRef(true);
@@ -1503,6 +1503,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
         fileIds?: string[];
         buildFromPlan?: boolean;
       },
+      source: "composer" | "imperative" = "composer",
     ): boolean => {
       if (!onBeforeSend) {
         dispatchSubmit(message, overrides);
@@ -1523,8 +1524,16 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           setBeforeSendReason(result.reason);
           return false;
         }
+        let nextMessage = message;
+        if (result?.action === "rewrite") {
+          nextMessage = result.message.trim();
+          if (!nextMessage) {
+            setBeforeSendReason("Message could not be sent because the rewritten message was empty.");
+            return false;
+          }
+        }
         setBeforeSendReason(null);
-        dispatchSubmit(result?.action === "rewrite" ? result.message : message, overrides);
+        dispatchSubmit(nextMessage, overrides);
         return true;
       };
 
@@ -1543,7 +1552,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           .then(
             (resolved) => {
               if (!mountedRef.current) return;
-              if (applyResult(resolved)) {
+              if (applyResult(resolved) && source === "composer") {
                 clearComposerRef.current();
               }
             },
@@ -1580,7 +1589,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     submit: (message, options) => {
       const trimmed = message.trim();
       if (!trimmed || isDisabled) return;
-      handleSubmit(trimmed, options);
+      handleSubmit(trimmed, options, "imperative");
     },
   }), [composer.setMessage, composer.textareaRef, handleSubmit, isDisabled]);
 
@@ -2432,16 +2441,17 @@ export const SessionComposer = memo(SessionComposerInner);
 /** Why Send is held while the agent the composer was opened for is still being read. */
 const AGENT_LOADING_REASON = "Loading the agent\u2026";
 
+/** Type guard for thenable values returned by async hooks such as `onBeforeSend`. */
+function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
+  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
+}
+
 /**
  * Why Send waits for the agent the composer was opened for, by where its
  * setup stands: still being read; owed a sign-in or a key, which the
  * agent's panel (opened for it) asks for; or failed, in the error's words,
  * with a retry when it was the read that failed.
  */
-function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
-  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
-}
-
 function agentWaitOf(setup: AgentSetupState): { readonly reason: string; readonly retry: boolean } {
   if (setup.error !== null) return { reason: getUserMessage(setup.error), retry: setup.status === "resolving" };
   if (setup.status === "needsEnvVars" || setup.status === "submitting") {
