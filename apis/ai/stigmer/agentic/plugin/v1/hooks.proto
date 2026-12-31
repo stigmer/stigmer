@@ -85,17 +85,36 @@ message HookGroup {
   repeated HookHandler handlers = 3;
 }
 
-// HookHandler is one command a hook runs.
+// HookHandler is one command a hook runs, or one answer it gives without
+// running anything.
 //
 // The command reads the call as JSON on stdin and answers as its format's
 // hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or
 // deny with a reason. A Cursor-format "ask" waits for a person on every
-// harness, where Cursor itself lets the call run.
+// harness, where Cursor itself lets the call run. A handler with a decision
+// in place of a command gives that answer itself.
 message HookHandler {
-  // The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-  // names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-  // Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
-  string command = 1 [(buf.validate.field).string.min_len = 1];
+  option (buf.validate.message).cel = {
+    id: "hook_handler.command_or_decision"
+    message: "a hook handler sets exactly one of command and decision"
+    expression: "(this.command != '') != (this.decision != '')"
+  };
+  option (buf.validate.message).cel = {
+    id: "hook_handler.decision_runs_nothing"
+    message: "a hook handler with a decision runs no command, so it takes no args and no timeout_seconds"
+    expression: "this.decision == '' || (this.args.size() == 0 && this.timeout_seconds == 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "hook_handler.reason_needs_decision"
+    message: "reason is the reason a decision gives: set it only with a decision"
+    expression: "this.reason == '' || this.decision != ''"
+  };
+
+  // The command to run; empty when the handler gives a decision instead.
+  // Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+  // files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+  // ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+  string command = 1;
 
   // Arguments for the command's exec form; when set, the command runs without
   // a shell. Claude Code's format only.
@@ -125,4 +144,34 @@ message HookHandler {
   // error, so a Claude Code handler never sets it, and apply refuses an
   // agent's own block that does.
   bool fail_closed = 5;
+
+  // The answer the handler gives without running a command: "allow", "ask"
+  // or "deny", as Claude Code's permissionDecision spells them. On a shell
+  // call its allow holds only when the condition names every command of the
+  // line: with "Bash(git status *)", "git status" runs without asking, and
+  // "git status && rm -rf build" is treated as if no hook had answered.
+  // Claude Code's format, before a tool (PreToolUse), only.
+  //
+  // @internal
+  // What the agent editor's Add rule form writes for its ready answers. The
+  // runner answers it itself, with no process, and reads the exact echo
+  // command the form saved before this field existed as the same answer
+  // (backend/services/runner/src/shared/hooks/declared.ts). An answer that
+  // never reads the call cannot judge the rest of a chained line the way a
+  // script can, so its allow is held to a line its condition names whole;
+  // a command keeps Claude Code's meaning, where any matching command runs
+  // it and its script decides.
+  string decision = 6 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      in: [
+        "allow",
+        "ask",
+        "deny"
+      ]
+    }
+  ];
+
+  // The reason the agent reads with the decision; only with a decision.
+  string reason = 7;
 }

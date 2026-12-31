@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(ai/stigmer/agentic/plugin/v1/hooks.proto\x12\x1c\x61i.stigmer.agentic.plugin.v1\x1a\x1b\x62uf/validate/validate.proto\"\x8f\x01\n\nHookConfig\x12@\n\x06\x66ormat\x18\x01 \x01(\x0e\x32(.ai.stigmer.agentic.plugin.v1.HookFormatR\x06\x66ormat\x12?\n\x06groups\x18\x02 \x03(\x0b\x32\'.ai.stigmer.agentic.plugin.v1.HookGroupR\x06groups\"\x8b\x01\n\tHookGroup\x12\x1d\n\x05\x65vent\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01R\x05\x65vent\x12\x18\n\x07matcher\x18\x02 \x01(\tR\x07matcher\x12\x45\n\x08handlers\x18\x03 \x03(\x0b\x32).ai.stigmer.agentic.plugin.v1.HookHandlerR\x08handlers\"\xb5\x01\n\x0bHookHandler\x12!\n\x07\x63ommand\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01R\x07\x63ommand\x12\x12\n\x04\x61rgs\x18\x02 \x03(\tR\x04\x61rgs\x12\x30\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00R\x0etimeoutSeconds\x12\x1c\n\tcondition\x18\x04 \x01(\tR\tcondition\x12\x1f\n\x0b\x66\x61il_closed\x18\x05 \x01(\x08R\nfailClosed*^\n\nHookFormat\x12\x1b\n\x17HOOK_FORMAT_UNSPECIFIED\x10\x00\x12\x1b\n\x17HOOK_FORMAT_CLAUDE_CODE\x10\x01\x12\x16\n\x12HOOK_FORMAT_CURSOR\x10\x02\x42\xc3\x01\n com.ai.stigmer.agentic.plugin.v1B\nHooksProtoP\x01\xa2\x02\x04\x41SAP\xaa\x02\x1c\x41i.Stigmer.Agentic.Plugin.V1\xca\x02\x1c\x41i\\Stigmer\\Agentic\\Plugin\\V1\xe2\x02(Ai\\Stigmer\\Agentic\\Plugin\\V1\\GPBMetadata\xea\x02 Ai::Stigmer::Agentic::Plugin::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(ai/stigmer/agentic/plugin/v1/hooks.proto\x12\x1c\x61i.stigmer.agentic.plugin.v1\x1a\x1b\x62uf/validate/validate.proto\"\x8f\x01\n\nHookConfig\x12@\n\x06\x66ormat\x18\x01 \x01(\x0e\x32(.ai.stigmer.agentic.plugin.v1.HookFormatR\x06\x66ormat\x12?\n\x06groups\x18\x02 \x03(\x0b\x32\'.ai.stigmer.agentic.plugin.v1.HookGroupR\x06groups\"\x8b\x01\n\tHookGroup\x12\x1d\n\x05\x65vent\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01R\x05\x65vent\x12\x18\n\x07matcher\x18\x02 \x01(\tR\x07matcher\x12\x45\n\x08handlers\x18\x03 \x03(\x0b\x32).ai.stigmer.agentic.plugin.v1.HookHandlerR\x08handlers\"\xf5\x05\n\x0bHookHandler\x12\x18\n\x07\x63ommand\x18\x01 \x01(\tR\x07\x63ommand\x12\x12\n\x04\x61rgs\x18\x02 \x03(\tR\x04\x61rgs\x12\x30\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00R\x0etimeoutSeconds\x12\x1c\n\tcondition\x18\x04 \x01(\tR\tcondition\x12\x1f\n\x0b\x66\x61il_closed\x18\x05 \x01(\x08R\nfailClosed\x12\x36\n\x08\x64\x65\x63ision\x18\x06 \x01(\tB\x1a\xbaH\x17r\x12R\x05\x61llowR\x03\x61skR\x04\x64\x65ny\xd8\x01\x01R\x08\x64\x65\x63ision\x12\x16\n\x06reason\x18\x07 \x01(\tR\x06reason:\xf6\x03\xbaH\xf2\x03\x1a\x8a\x01\n hook_handler.command_or_decision\x12\x37\x61 hook handler sets exactly one of command and decision\x1a-(this.command != \'\') != (this.decision != \'\')\x1a\xcd\x01\n\"hook_handler.decision_runs_nothing\x12Za hook handler with a decision runs no command, so it takes no args and no timeout_seconds\x1aKthis.decision == \'\' || (this.args.size() == 0 && this.timeout_seconds == 0)\x1a\x92\x01\n\"hook_handler.reason_needs_decision\x12\x42reason is the reason a decision gives: set it only with a decision\x1a(this.reason == \'\' || this.decision != \'\'*^\n\nHookFormat\x12\x1b\n\x17HOOK_FORMAT_UNSPECIFIED\x10\x00\x12\x1b\n\x17HOOK_FORMAT_CLAUDE_CODE\x10\x01\x12\x16\n\x12HOOK_FORMAT_CURSOR\x10\x02\x42\xc3\x01\n com.ai.stigmer.agentic.plugin.v1B\nHooksProtoP\x01\xa2\x02\x04\x41SAP\xaa\x02\x1c\x41i.Stigmer.Agentic.Plugin.V1\xca\x02\x1c\x41i\\Stigmer\\Agentic\\Plugin\\V1\xe2\x02(Ai\\Stigmer\\Agentic\\Plugin\\V1\\GPBMetadata\xea\x02 Ai::Stigmer::Agentic::Plugin::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,16 +35,18 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'\n com.ai.stigmer.agentic.plugin.v1B\nHooksProtoP\001\242\002\004ASAP\252\002\034Ai.Stigmer.Agentic.Plugin.V1\312\002\034Ai\\Stigmer\\Agentic\\Plugin\\V1\342\002(Ai\\Stigmer\\Agentic\\Plugin\\V1\\GPBMetadata\352\002 Ai::Stigmer::Agentic::Plugin::V1'
   _globals['_HOOKGROUP'].fields_by_name['event']._loaded_options = None
   _globals['_HOOKGROUP'].fields_by_name['event']._serialized_options = b'\272H\004r\002\020\001'
-  _globals['_HOOKHANDLER'].fields_by_name['command']._loaded_options = None
-  _globals['_HOOKHANDLER'].fields_by_name['command']._serialized_options = b'\272H\004r\002\020\001'
   _globals['_HOOKHANDLER'].fields_by_name['timeout_seconds']._loaded_options = None
   _globals['_HOOKHANDLER'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\004\032\002(\000'
-  _globals['_HOOKFORMAT']._serialized_start=575
-  _globals['_HOOKFORMAT']._serialized_end=669
+  _globals['_HOOKHANDLER'].fields_by_name['decision']._loaded_options = None
+  _globals['_HOOKHANDLER'].fields_by_name['decision']._serialized_options = b'\272H\027r\022R\005allowR\003askR\004deny\330\001\001'
+  _globals['_HOOKHANDLER']._loaded_options = None
+  _globals['_HOOKHANDLER']._serialized_options = b'\272H\362\003\032\212\001\n hook_handler.command_or_decision\0227a hook handler sets exactly one of command and decision\032-(this.command != \'\') != (this.decision != \'\')\032\315\001\n\"hook_handler.decision_runs_nothing\022Za hook handler with a decision runs no command, so it takes no args and no timeout_seconds\032Kthis.decision == \'\' || (this.args.size() == 0 && this.timeout_seconds == 0)\032\222\001\n\"hook_handler.reason_needs_decision\022Breason is the reason a decision gives: set it only with a decision\032(this.reason == \'\' || this.decision != \'\''
+  _globals['_HOOKFORMAT']._serialized_start=1151
+  _globals['_HOOKFORMAT']._serialized_end=1245
   _globals['_HOOKCONFIG']._serialized_start=104
   _globals['_HOOKCONFIG']._serialized_end=247
   _globals['_HOOKGROUP']._serialized_start=250
   _globals['_HOOKGROUP']._serialized_end=389
   _globals['_HOOKHANDLER']._serialized_start=392
-  _globals['_HOOKHANDLER']._serialized_end=573
+  _globals['_HOOKHANDLER']._serialized_end=1149
 # @@protoc_insertion_point(module_scope)

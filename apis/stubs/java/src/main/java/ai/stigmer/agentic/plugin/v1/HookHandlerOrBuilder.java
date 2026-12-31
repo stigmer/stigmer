@@ -12,23 +12,25 @@ public interface HookHandlerOrBuilder extends
 
   /**
    * <pre>
-   * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-   * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-   * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+   * The command to run; empty when the handler gives a decision instead.
+   * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+   * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+   * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
    * </pre>
    *
-   * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+   * <code>string command = 1 [json_name = "command"];</code>
    * @return The command.
    */
   java.lang.String getCommand();
   /**
    * <pre>
-   * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-   * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-   * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+   * The command to run; empty when the handler gives a decision instead.
+   * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+   * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+   * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
    * </pre>
    *
-   * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+   * <code>string command = 1 [json_name = "command"];</code>
    * @return The bytes for command.
    */
   com.google.protobuf.ByteString
@@ -125,4 +127,54 @@ public interface HookHandlerOrBuilder extends
    * @return The failClosed.
    */
   boolean getFailClosed();
+
+  /**
+   * <pre>
+   * The answer the handler gives without running a command: "allow", "ask"
+   * or "deny", as Claude Code's permissionDecision spells them. On a shell
+   * call its allow holds only when the condition names every command of the
+   * line: with "Bash(git status *)", "git status" runs without asking, and
+   * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+   * Claude Code's format, before a tool (PreToolUse), only.
+   * </pre>
+   *
+   * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+   * @return The decision.
+   */
+  java.lang.String getDecision();
+  /**
+   * <pre>
+   * The answer the handler gives without running a command: "allow", "ask"
+   * or "deny", as Claude Code's permissionDecision spells them. On a shell
+   * call its allow holds only when the condition names every command of the
+   * line: with "Bash(git status *)", "git status" runs without asking, and
+   * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+   * Claude Code's format, before a tool (PreToolUse), only.
+   * </pre>
+   *
+   * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for decision.
+   */
+  com.google.protobuf.ByteString
+      getDecisionBytes();
+
+  /**
+   * <pre>
+   * The reason the agent reads with the decision; only with a decision.
+   * </pre>
+   *
+   * <code>string reason = 7 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  java.lang.String getReason();
+  /**
+   * <pre>
+   * The reason the agent reads with the decision; only with a decision.
+   * </pre>
+   *
+   * <code>string reason = 7 [json_name = "reason"];</code>
+   * @return The bytes for reason.
+   */
+  com.google.protobuf.ByteString
+      getReasonBytes();
 }

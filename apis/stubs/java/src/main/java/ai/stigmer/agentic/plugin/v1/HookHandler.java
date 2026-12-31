@@ -7,12 +7,14 @@ package ai.stigmer.agentic.plugin.v1;
 
 /**
  * <pre>
- * HookHandler is one command a hook runs.
+ * HookHandler is one command a hook runs, or one answer it gives without
+ * running anything.
  *
  * The command reads the call as JSON on stdin and answers as its format's
  * hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or
  * deny with a reason. A Cursor-format "ask" waits for a person on every
- * harness, where Cursor itself lets the call run.
+ * harness, where Cursor itself lets the call run. A handler with a decision
+ * in place of a command gives that answer itself.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.plugin.v1.HookHandler}
@@ -41,6 +43,8 @@ private static final long serialVersionUID = 0L;
     args_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     condition_ = "";
+    decision_ = "";
+    reason_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -66,12 +70,13 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object command_ = "";
   /**
    * <pre>
-   * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-   * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-   * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+   * The command to run; empty when the handler gives a decision instead.
+   * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+   * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+   * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
    * </pre>
    *
-   * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+   * <code>string command = 1 [json_name = "command"];</code>
    * @return The command.
    */
   @java.lang.Override
@@ -89,12 +94,13 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-   * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-   * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+   * The command to run; empty when the handler gives a decision instead.
+   * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+   * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+   * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
    * </pre>
    *
-   * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+   * <code>string command = 1 [json_name = "command"];</code>
    * @return The bytes for command.
    */
   @java.lang.Override
@@ -253,6 +259,110 @@ private static final long serialVersionUID = 0L;
     return failClosed_;
   }
 
+  public static final int DECISION_FIELD_NUMBER = 6;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object decision_ = "";
+  /**
+   * <pre>
+   * The answer the handler gives without running a command: "allow", "ask"
+   * or "deny", as Claude Code's permissionDecision spells them. On a shell
+   * call its allow holds only when the condition names every command of the
+   * line: with "Bash(git status *)", "git status" runs without asking, and
+   * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+   * Claude Code's format, before a tool (PreToolUse), only.
+   * </pre>
+   *
+   * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+   * @return The decision.
+   */
+  @java.lang.Override
+  public java.lang.String getDecision() {
+    java.lang.Object ref = decision_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      decision_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * The answer the handler gives without running a command: "allow", "ask"
+   * or "deny", as Claude Code's permissionDecision spells them. On a shell
+   * call its allow holds only when the condition names every command of the
+   * line: with "Bash(git status *)", "git status" runs without asking, and
+   * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+   * Claude Code's format, before a tool (PreToolUse), only.
+   * </pre>
+   *
+   * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for decision.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getDecisionBytes() {
+    java.lang.Object ref = decision_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      decision_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int REASON_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object reason_ = "";
+  /**
+   * <pre>
+   * The reason the agent reads with the decision; only with a decision.
+   * </pre>
+   *
+   * <code>string reason = 7 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  @java.lang.Override
+  public java.lang.String getReason() {
+    java.lang.Object ref = reason_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      reason_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * The reason the agent reads with the decision; only with a decision.
+   * </pre>
+   *
+   * <code>string reason = 7 [json_name = "reason"];</code>
+   * @return The bytes for reason.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getReasonBytes() {
+    java.lang.Object ref = reason_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      reason_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -281,6 +391,12 @@ private static final long serialVersionUID = 0L;
     }
     if (failClosed_ != false) {
       output.writeBool(5, failClosed_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(decision_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 6, decision_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 7, reason_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -313,6 +429,12 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(5, failClosed_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(decision_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(6, decision_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, reason_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -338,6 +460,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCondition())) return false;
     if (getFailClosed()
         != other.getFailClosed()) return false;
+    if (!getDecision()
+        .equals(other.getDecision())) return false;
+    if (!getReason()
+        .equals(other.getReason())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -362,6 +488,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + FAIL_CLOSED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getFailClosed());
+    hash = (37 * hash) + DECISION_FIELD_NUMBER;
+    hash = (53 * hash) + getDecision().hashCode();
+    hash = (37 * hash) + REASON_FIELD_NUMBER;
+    hash = (53 * hash) + getReason().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -461,12 +591,14 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * HookHandler is one command a hook runs.
+   * HookHandler is one command a hook runs, or one answer it gives without
+   * running anything.
    *
    * The command reads the call as JSON on stdin and answers as its format's
    * hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or
    * deny with a reason. A Cursor-format "ask" waits for a person on every
-   * harness, where Cursor itself lets the call run.
+   * harness, where Cursor itself lets the call run. A handler with a decision
+   * in place of a command gives that answer itself.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.plugin.v1.HookHandler}
@@ -508,6 +640,8 @@ private static final long serialVersionUID = 0L;
       timeoutSeconds_ = 0;
       condition_ = "";
       failClosed_ = false;
+      decision_ = "";
+      reason_ = "";
       return this;
     }
 
@@ -557,6 +691,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.failClosed_ = failClosed_;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.decision_ = decision_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.reason_ = reason_;
+      }
     }
 
     @java.lang.Override
@@ -596,6 +736,16 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getFailClosed() != false) {
         setFailClosed(other.getFailClosed());
+      }
+      if (!other.getDecision().isEmpty()) {
+        decision_ = other.decision_;
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      if (!other.getReason().isEmpty()) {
+        reason_ = other.reason_;
+        bitField0_ |= 0x00000040;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -648,6 +798,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 50: {
+              decision_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 50
+            case 58: {
+              reason_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -668,12 +828,13 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object command_ = "";
     /**
      * <pre>
-     * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-     * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-     * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+     * The command to run; empty when the handler gives a decision instead.
+     * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+     * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+     * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
      * </pre>
      *
-     * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+     * <code>string command = 1 [json_name = "command"];</code>
      * @return The command.
      */
     public java.lang.String getCommand() {
@@ -690,12 +851,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-     * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-     * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+     * The command to run; empty when the handler gives a decision instead.
+     * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+     * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+     * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
      * </pre>
      *
-     * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+     * <code>string command = 1 [json_name = "command"];</code>
      * @return The bytes for command.
      */
     public com.google.protobuf.ByteString
@@ -713,12 +875,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-     * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-     * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+     * The command to run; empty when the handler gives a decision instead.
+     * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+     * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+     * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
      * </pre>
      *
-     * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+     * <code>string command = 1 [json_name = "command"];</code>
      * @param value The command to set.
      * @return This builder for chaining.
      */
@@ -732,12 +895,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-     * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-     * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+     * The command to run; empty when the handler gives a decision instead.
+     * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+     * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+     * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
      * </pre>
      *
-     * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+     * <code>string command = 1 [json_name = "command"];</code>
      * @return This builder for chaining.
      */
     public Builder clearCommand() {
@@ -748,12 +912,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-     * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-     * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+     * The command to run; empty when the handler gives a decision instead.
+     * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+     * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+     * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
      * </pre>
      *
-     * <code>string command = 1 [json_name = "command", (.buf.validate.field) = { ... }</code>
+     * <code>string command = 1 [json_name = "command"];</code>
      * @param value The bytes for command to set.
      * @return This builder for chaining.
      */
@@ -1118,6 +1283,215 @@ private static final long serialVersionUID = 0L;
     public Builder clearFailClosed() {
       bitField0_ = (bitField0_ & ~0x00000010);
       failClosed_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object decision_ = "";
+    /**
+     * <pre>
+     * The answer the handler gives without running a command: "allow", "ask"
+     * or "deny", as Claude Code's permissionDecision spells them. On a shell
+     * call its allow holds only when the condition names every command of the
+     * line: with "Bash(git status *)", "git status" runs without asking, and
+     * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+     * Claude Code's format, before a tool (PreToolUse), only.
+     * </pre>
+     *
+     * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+     * @return The decision.
+     */
+    public java.lang.String getDecision() {
+      java.lang.Object ref = decision_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        decision_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The answer the handler gives without running a command: "allow", "ask"
+     * or "deny", as Claude Code's permissionDecision spells them. On a shell
+     * call its allow holds only when the condition names every command of the
+     * line: with "Bash(git status *)", "git status" runs without asking, and
+     * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+     * Claude Code's format, before a tool (PreToolUse), only.
+     * </pre>
+     *
+     * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for decision.
+     */
+    public com.google.protobuf.ByteString
+        getDecisionBytes() {
+      java.lang.Object ref = decision_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        decision_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The answer the handler gives without running a command: "allow", "ask"
+     * or "deny", as Claude Code's permissionDecision spells them. On a shell
+     * call its allow holds only when the condition names every command of the
+     * line: with "Bash(git status *)", "git status" runs without asking, and
+     * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+     * Claude Code's format, before a tool (PreToolUse), only.
+     * </pre>
+     *
+     * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+     * @param value The decision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDecision(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      decision_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The answer the handler gives without running a command: "allow", "ask"
+     * or "deny", as Claude Code's permissionDecision spells them. On a shell
+     * call its allow holds only when the condition names every command of the
+     * line: with "Bash(git status *)", "git status" runs without asking, and
+     * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+     * Claude Code's format, before a tool (PreToolUse), only.
+     * </pre>
+     *
+     * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDecision() {
+      decision_ = getDefaultInstance().getDecision();
+      bitField0_ = (bitField0_ & ~0x00000020);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The answer the handler gives without running a command: "allow", "ask"
+     * or "deny", as Claude Code's permissionDecision spells them. On a shell
+     * call its allow holds only when the condition names every command of the
+     * line: with "Bash(git status *)", "git status" runs without asking, and
+     * "git status &amp;&amp; rm -rf build" is treated as if no hook had answered.
+     * Claude Code's format, before a tool (PreToolUse), only.
+     * </pre>
+     *
+     * <code>string decision = 6 [json_name = "decision", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for decision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDecisionBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      decision_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object reason_ = "";
+    /**
+     * <pre>
+     * The reason the agent reads with the decision; only with a decision.
+     * </pre>
+     *
+     * <code>string reason = 7 [json_name = "reason"];</code>
+     * @return The reason.
+     */
+    public java.lang.String getReason() {
+      java.lang.Object ref = reason_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        reason_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The reason the agent reads with the decision; only with a decision.
+     * </pre>
+     *
+     * <code>string reason = 7 [json_name = "reason"];</code>
+     * @return The bytes for reason.
+     */
+    public com.google.protobuf.ByteString
+        getReasonBytes() {
+      java.lang.Object ref = reason_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        reason_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The reason the agent reads with the decision; only with a decision.
+     * </pre>
+     *
+     * <code>string reason = 7 [json_name = "reason"];</code>
+     * @param value The reason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReason(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      reason_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The reason the agent reads with the decision; only with a decision.
+     * </pre>
+     *
+     * <code>string reason = 7 [json_name = "reason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReason() {
+      reason_ = getDefaultInstance().getReason();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The reason the agent reads with the decision; only with a decision.
+     * </pre>
+     *
+     * <code>string reason = 7 [json_name = "reason"];</code>
+     * @param value The bytes for reason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReasonBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      reason_ = value;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }

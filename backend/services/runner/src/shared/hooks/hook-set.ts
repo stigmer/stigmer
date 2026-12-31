@@ -14,9 +14,15 @@
  * Order matters only for attribution: when two hooks give the winning
  * answer, the first source in the agent's list is recorded as the decider
  * (`evaluate.ts`).
+ *
+ * Each entry also records, once, which of its handlers answer without
+ * running (`declared.ts`): such a handler needs no shell and no time, so a
+ * turn whose hooks are only the Add rule form's ready answers asks for
+ * neither `bash` nor a hook budget.
  */
 
 import type { HookGroup, HookHandler } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
+import { declaredAnswerOf, type DeclaredAnswer } from "./declared.js";
 import { compileMatcher, type Matcher } from "./matcher.js";
 
 /** Claude Code's `${user_config.KEY}`; global, so read it only with `matchAll` or `replace`. */
@@ -84,6 +90,8 @@ export interface HookEntry {
   /** The matcher compiled once, by the format's rule, which every call is tested with (`matcher.ts`). */
   readonly compiled: Matcher;
   readonly handlers: readonly HookHandler[];
+  /** Each handler's declared answer, by position in `handlers`; `null` for a handler that runs a command. */
+  readonly declared: readonly (DeclaredAnswer | null)[];
 }
 
 /** One source and its recorded groups, as the turn resolved them. */
@@ -105,7 +113,8 @@ export class HookSet {
       for (const group of groups) {
         if (!isRunEvent(group.event, format) || group.handlers.length === 0) continue;
         const compiled = compileMatcher(group.matcher, format);
-        entries.push({ source, format, order, event: group.event, matcher: group.matcher, compiled, handlers: group.handlers });
+        const declared = group.handlers.map((handler) => declaredAnswerOf(handler, format, group.event));
+        entries.push({ source, format, order, event: group.event, matcher: group.matcher, compiled, handlers: group.handlers, declared });
       }
     });
     return new HookSet(entries);
@@ -121,18 +130,19 @@ export class HookSet {
     return this.entries;
   }
 
-  /** Whether any entry runs a handler in shell form (no `args`), which needs `bash`; every Cursor handler does. */
+  /** Whether any entry runs a handler in shell form (no `args`), which needs `bash`; every Cursor handler does, and no declared one. */
   get needsShell(): boolean {
-    return this.entries.some((entry) => entry.handlers.some((handler) => handler.args.length === 0));
+    return this.entries.some((entry) => entry.handlers.some((handler, i) => entry.declared[i] === null && handler.args.length === 0));
   }
 
-  /** The longest any one handler may run, in seconds, each handler's own or its format's default. */
+  /** The longest any one handler may run, in seconds, each handler's own or its format's default; a declared one runs nothing. */
   longestTimeoutSeconds(defaultFor: (format: HookFormatName) => number): number {
     let longest = 0;
     for (const entry of this.entries) {
-      for (const handler of entry.handlers) {
+      entry.handlers.forEach((handler, i) => {
+        if (entry.declared[i] !== null) return;
         longest = Math.max(longest, handler.timeoutSeconds > 0 ? handler.timeoutSeconds : defaultFor(entry.format));
-      }
+      });
     }
     return longest;
   }

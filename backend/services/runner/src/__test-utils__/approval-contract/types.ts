@@ -268,7 +268,11 @@ export type ContractHookBehaviour =
   /** A PostToolUse hook that blocks on the result with this reason, beside optional context. */
   | { readonly postBlock: string; readonly context?: string }
   /** Print something that is not JSON and exit 0. */
-  | { readonly invalidJson: true };
+  | { readonly invalidJson: true }
+  /** The echo the Add rule form saved for a ready answer before the decision field existed, byte for byte. */
+  | { readonly formSaved: "allow" | "deny" | "ask" }
+  /** A declared answer: the handler carries this decision in place of a command, and runs nothing. */
+  | { readonly declared: "allow" | "deny" | "ask" };
 
 /** One command hook, in Claude Code's format or Cursor's. */
 export interface ContractHook {
