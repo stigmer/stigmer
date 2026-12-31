@@ -180,30 +180,30 @@ export function DetailRooms({
     if (target !== undefined) buttons.current.get(target.id)?.focus();
   };
 
+  // The rooms stand in their own size container (a container lays out only
+  // what is inside it), so the list sits beside the room once they have
+  // 720px between them, wherever they are drawn.
   return (
-    <div
-      className={cn(
-        "stg:grid stg:grid-cols-1 stg:gap-4 stg:md:grid-cols-[212px_minmax(0,1fr)] stg:md:gap-0",
-        className,
-      )}
-    >
-      <nav
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className="stg:flex stg:flex-row stg:flex-wrap stg:gap-1.5 stg:md:mr-6 stg:md:flex-col stg:md:flex-nowrap stg:md:gap-0.5 stg:md:border-r stg:md:border-border stg:md:pr-4"
-      >
-        {groups.map((group, index) => (
-          <RoomGroup
-            key={group.label ?? `group-${index}`}
-            group={group}
-            first={index === 0}
-            open={open}
-            onOpen={state.setRoom}
-            buttons={buttons.current}
-          />
-        ))}
-      </nav>
-      <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-4">{children(open)}</div>
+    <div className={cn("stg:@container/detail stg:w-full", className)}>
+      <div className="stg:grid stg:grid-cols-1 stg:gap-4 stg:@min-[45rem]/detail:grid-cols-[212px_minmax(0,1fr)] stg:@min-[45rem]/detail:gap-0">
+        <nav
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          className="stg:flex stg:flex-row stg:flex-wrap stg:gap-1.5 stg:@min-[45rem]/detail:mr-6 stg:@min-[45rem]/detail:flex-col stg:@min-[45rem]/detail:flex-nowrap stg:@min-[45rem]/detail:gap-0.5 stg:@min-[45rem]/detail:border-r stg:@min-[45rem]/detail:border-border stg:@min-[45rem]/detail:pr-4"
+        >
+          {groups.map((group, index) => (
+            <RoomGroup
+              key={group.label ?? `group-${index}`}
+              group={group}
+              first={index === 0}
+              open={open}
+              onOpen={state.setRoom}
+              buttons={buttons.current}
+            />
+          ))}
+        </nav>
+        <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-4">{children(open)}</div>
+      </div>
     </div>
   );
 }
@@ -228,7 +228,7 @@ function RoomGroup({
         <p
           aria-hidden
           className={cn(
-            "stg:hidden stg:px-2 stg:pb-1 stg:pt-4 stg:text-xs stg:font-semibold stg:text-muted-foreground stg:md:block",
+            "stg:hidden stg:px-2 stg:pb-1 stg:pt-4 stg:text-xs stg:font-semibold stg:text-muted-foreground stg:@min-[45rem]/detail:block",
             !first && "stg:mt-2 stg:border-t stg:border-border",
           )}
         >
@@ -249,10 +249,10 @@ function RoomGroup({
             onClick={() => onOpen(entry.id)}
             className={cn(
               "stg:relative stg:flex stg:items-center stg:gap-2 stg:rounded-md stg:border stg:border-border stg:px-2.5 stg:py-1 stg:text-left stg:text-sm stg:text-foreground stg:transition-colors",
-              "stg:md:border-0 stg:md:px-2 stg:md:py-1.5",
+              "stg:@min-[45rem]/detail:border-0 stg:@min-[45rem]/detail:px-2 stg:@min-[45rem]/detail:py-1.5",
               "stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
               on &&
-                "stg:bg-accent stg:font-semibold stg:md:before:absolute stg:md:before:inset-y-1.5 stg:md:before:-left-2 stg:md:before:w-[3px] stg:md:before:rounded-sm stg:md:before:bg-foreground",
+                "stg:bg-accent stg:font-semibold stg:@min-[45rem]/detail:before:absolute stg:@min-[45rem]/detail:before:inset-y-1.5 stg:@min-[45rem]/detail:before:-left-2 stg:@min-[45rem]/detail:before:w-[3px] stg:@min-[45rem]/detail:before:rounded-sm stg:@min-[45rem]/detail:before:bg-foreground",
             )}
           >
             {entry.icon !== undefined && (

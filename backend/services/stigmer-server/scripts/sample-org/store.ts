@@ -49,7 +49,9 @@ import {
   JUDGE_NO_KEY_REASON,
   RUN_HEALTH_METRIC,
 } from "../../src/domain/score/constants.js";
+import { DatabaseUnavailableError } from "../../src/store/interface.js";
 import { CURRENT_SCHEMA_VERSION } from "../../src/store/postgres/migrations.js";
+import { newBoundedPool } from "../../src/store/postgres/pool.js";
 import { currentSchemaVersion } from "../../src/store/postgres/schema-chain.js";
 import { PostgresStore } from "../../src/store/postgres/store.js";
 import { apiResourceKindName } from "../../src/store/proto-fields.js";
@@ -72,6 +74,34 @@ const PUBLIC_SCHEMA = "public";
 /** A refusal: the store phase stops, having written nothing. */
 export class SampleStoreRefusal extends Error {}
 
+/** The database went away partway through the store phase: the message says where, and what to do. */
+export class SampleStoreInterrupted extends Error {}
+
+/**
+ * `error` as the seeder tells it: a lost connection names what the store
+ * phase was `doing`, and any other error is returned as it is.
+ */
+export function interruptedAt(error: unknown, doing: string): unknown {
+  if (!isLostConnection(error)) return error;
+  return new SampleStoreInterrupted(
+    `the database connection was lost while ${doing} (${error.message}): run the same command again to finish, it keeps what is already there`,
+    { cause: error },
+  );
+}
+
+/**
+ * True when no connection could be had, when Postgres said it is ending
+ * this one (SQLSTATE classes 08 and 57P), or when the socket or pg failed
+ * under a query: both of those raise a bare Error, where a mistake in this
+ * code or an answer from the store has a class of its own.
+ */
+function isLostConnection(error: unknown): error is Error {
+  if (error instanceof DatabaseUnavailableError) return true;
+  if (error instanceof pg.DatabaseError)
+    return /^(?:08|57P)/.test(error.code ?? "");
+  return error instanceof Error && error.constructor === Error;
+}
+
 /** The store and its pool, open only after the schema check passed. */
 export interface SampleStore {
   readonly store: PostgresStore;
@@ -88,7 +118,12 @@ export interface SampleStore {
 export async function openSampleStore(
   databaseUrl: string,
 ): Promise<SampleStore> {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 8 });
+  const pool = newBoundedPool({
+    connectionString: databaseUrl,
+    max: 8,
+    // The next query opens a new connection, or fails and says so.
+    onIdleError: () => {},
+  });
   try {
     const client = await pool.connect();
     try {
@@ -448,18 +483,23 @@ export function gradesOf(
   return out;
 }
 
-/** Runs a list of writes, a few at a time. */
+/** Rows one statement writes, so a database across a slow link is asked hundreds of times, not tens of thousands. */
+const ROWS_PER_WRITE = 500;
+
+/** Writes a list in statements of many rows, a few at a time, telling `wrote` how many each one added. */
 async function inBatches<T>(
   items: readonly T[],
-  each: (item: T) => Promise<void>,
+  write: (batch: readonly T[]) => Promise<void>,
+  wrote: (rows: number) => void,
   width = 8,
 ): Promise<void> {
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(width, items.length) }, async () => {
+    Array.from({ length: width }, async () => {
       while (next < items.length) {
-        const item = items[next++];
-        if (item !== undefined) await each(item);
+        const batch = items.slice(next, (next += ROWS_PER_WRITE));
+        await write(batch);
+        wrote(batch.length);
       }
     }),
   );
@@ -469,7 +509,8 @@ async function inBatches<T>(
  * Writes the counted-only history of one agent: each record run's grades,
  * keyed by `<prefix>-run-<n>`, and `failed` runs that ended with no answer,
  * each with no session. Ids are fixed by the prefix and the run's place,
- * so a second seed overwrites what the first wrote.
+ * so a second seed overwrites what the first wrote. `progress` hears the
+ * rows written so far, out of all of them.
  */
 export async function writeCountedHistory(
   store: PostgresStore,
@@ -477,6 +518,7 @@ export async function writeCountedHistory(
   runs: readonly CountedRun[],
   failed: ReadonlyArray<{ readonly versionHash: string; readonly at: Date }>,
   judgeNotGradedReason?: string,
+  progress: (written: number, total: number) => void = () => {},
 ): Promise<{ readonly scores: number; readonly failedRuns: number }> {
   const scores = runs.flatMap((counted, n) =>
     gradesOf(
@@ -486,33 +528,37 @@ export async function writeCountedHistory(
       judgeNotGradedReason,
     ),
   );
-  await inBatches(scores, ({ id, score }) =>
-    store.saveResource(ApiResourceKind.score, id, ScoreSchema, score),
+  const total = scores.length + failed.length;
+  let written = 0;
+  const wrote = (rows: number): void => progress((written += rows), total);
+  progress(0, total);
+  await inBatches(
+    scores.map(({ id, score }) => ({ id, msg: score })),
+    (rows) => store.saveResources(ApiResourceKind.score, ScoreSchema, rows),
+    wrote,
   );
   await inBatches(
-    failed.map((f, n) => ({ ...f, id: `${target.prefix}-failed-${n}` })),
-    async ({ id, versionHash, at }) => {
+    failed.map(({ versionHash, at }, n) => {
+      const id = `${target.prefix}-failed-${n}`;
       const stamp = ts(at);
-      await store.saveResource(
-        ApiResourceKind.run,
-        id,
-        RunSchema,
-        create(RunSchema, {
-          apiVersion: "agentic.stigmer.ai/v1",
-          kind: "Run",
-          metadata: { id, name: id, slug: id, org: target.org },
-          status: {
-            phase: RunPhase.RUN_FAILED,
-            agentId: target.agentId,
-            agentVersionHash: versionHash,
-            audit: {
-              specAudit: { createdAt: stamp, updatedAt: stamp },
-              statusAudit: { createdAt: stamp, updatedAt: stamp },
-            },
+      const msg = create(RunSchema, {
+        apiVersion: "agentic.stigmer.ai/v1",
+        kind: "Run",
+        metadata: { id, name: id, slug: id, org: target.org },
+        status: {
+          phase: RunPhase.RUN_FAILED,
+          agentId: target.agentId,
+          agentVersionHash: versionHash,
+          audit: {
+            specAudit: { createdAt: stamp, updatedAt: stamp },
+            statusAudit: { createdAt: stamp, updatedAt: stamp },
           },
-        }),
-      );
-    },
+        },
+      });
+      return { id, msg };
+    }),
+    (rows) => store.saveResources(ApiResourceKind.run, RunSchema, rows),
+    wrote,
   );
   return { scores: scores.length, failedRuns: failed.length };
 }

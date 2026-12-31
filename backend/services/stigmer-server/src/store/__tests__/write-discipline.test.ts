@@ -7,9 +7,10 @@
  * write that lands in between is never undone.
  *
  * Two shapes would break it, and the scan refuses both:
- *   - a `saveResource` call, the store's upsert, outside the modules listed
- *     below, each a create (the row is new: a refusal of a held id precedes
- *     it, or a fresh id) and none a write onto a row the caller read;
+ *   - a `saveResource` call, the store's upsert (or `saveResources`, the
+ *     same for many rows), outside the modules listed below, each a create
+ *     (the row is new: a refusal of a held id precedes it, or a fresh id)
+ *     and none a write onto a row the caller read;
  *   - a whole-row write member on a port of a kind kept outside the shared
  *     store (`update` or `replace` taking the row): such a port offers
  *     `readForWrite` and `swap` instead (store/guarded-port.ts).
@@ -78,7 +79,10 @@ function forEachNode(node: ts.Node, visit: (node: ts.Node) => void): void {
   ts.forEachChild(node, (child) => forEachNode(child, visit));
 }
 
-/** Every `<anything>.saveResource(...)` call, as module:line. */
+/** The store's upserts, of one row and of many. */
+const UPSERTS: ReadonlySet<string> = new Set(["saveResource", "saveResources"]);
+
+/** Every `<anything>.saveResource(...)` or `.saveResources(...)` call, as module:line. */
 function saveResourceCalls(): string[] {
   const calls: string[] = [];
   for (const file of modules(SRC)) {
@@ -87,7 +91,7 @@ function saveResourceCalls(): string[] {
       if (
         ts.isCallExpression(node) &&
         ts.isPropertyAccessExpression(node.expression) &&
-        node.expression.name.text === "saveResource"
+        UPSERTS.has(node.expression.name.text)
       ) {
         const line =
           source.getLineAndCharacterOfPosition(node.getStart()).line + 1;

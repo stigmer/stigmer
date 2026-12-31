@@ -19,6 +19,12 @@ const page = vi.hoisted(() => ({
   applyDialog: [] as Array<{ open: boolean; org: string }>,
 }));
 
+// Start session's side panel is the shell's; this page only asks for it.
+vi.mock("@stigmer/react-sdk/console", async () => ({
+  ...(await vi.importActual<typeof import("@stigmer/react-sdk/console")>("@stigmer/react-sdk/console")),
+  useConsoleSidePanel: () => ({ tryAgent: () => undefined, close: () => undefined }),
+}));
+
 vi.mock("@stigmer/react-sdk", async () => {
   const kit = await vi.importActual<typeof import("@stigmer/react-sdk")>("@stigmer/react-sdk");
   const count = (org: string | null) => {

@@ -3,7 +3,8 @@
  * whose org segment is an id, or a slug the org was renamed away from, is
  * replaced (no new history entry) by the route naming the org's current
  * slug, keeping the query; a current slug and a list route are left alone.
- * The web console's library navigation pins the same behaviour.
+ * The web console's library navigation pins the same behaviour. The kit's
+ * trail is handed the router's path and the app's one link renderer.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -20,11 +21,20 @@ vi.mock("@stigmer/react-sdk", () => ({
     segment === "org_01jaaaaaaaaaaaaaaaaaaaaaaa" || segment === "acme-old" ? "acme" : null,
 }));
 
-vi.mock("../library/LibraryBreadcrumb", () => ({
-  LibraryBreadcrumb: () => null,
-}));
+const trail = vi.hoisted(() => ({ props: null as null | { pathname: string; renderLink: unknown } }));
+vi.mock("@stigmer/react-sdk/console", async () => {
+  const kit = await vi.importActual<typeof import("@stigmer/react-sdk/console")>("@stigmer/react-sdk/console");
+  return {
+    ...kit,
+    LibraryBreadcrumb: (props: NonNullable<typeof trail.props>) => {
+      trail.props = props;
+      return null;
+    },
+  };
+});
 
 import LibraryLayout from "../library/LibraryLayout";
+import { renderRouterLink } from "../../shell/router-link";
 
 function Location() {
   const location = useLocation();
@@ -80,5 +90,13 @@ describe("desktop LibraryLayout — canonical org segment", () => {
 
     renderAt("/library/agents");
     expect(screen.getByTestId("location").textContent).toBe("/library/agents|POP");
+  });
+});
+
+describe("desktop LibraryLayout — the trail", () => {
+  it("hands the kit's trail the router's path and the app's one link renderer", () => {
+    renderAt("/library/agents/acme/ledger-reviewer");
+    expect(trail.props?.pathname).toBe("/library/agents/acme/ledger-reviewer");
+    expect(trail.props?.renderLink).toBe(renderRouterLink);
   });
 });

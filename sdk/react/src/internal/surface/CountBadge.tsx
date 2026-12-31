@@ -2,8 +2,8 @@
 
 // The console's one count badge: a number on a round fill, beside or over
 // the control it counts for (the panel button's new items, the composer's
-// attached files, a tab's rows, the sidebar's waiting sessions, the top
-// bar's conversations that want a person). Its type is
+// attached files, a tab's rows, the top bar's conversations that want a
+// person). Its type is
 // the scale's smallest step on its paired line (11px on 16px), so a count
 // never sits on lines its step does not pair with. Internal: the kit's own
 // components use it; where it sits (pinned to a corner) is its caller's.
@@ -12,7 +12,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@stigmer/design-tokens";
 
 /** How a {@link CountBadge} is filled. */
-export type CountBadgeTone = "primary" | "primary-subtle" | "muted" | "sidebar" | "alert";
+export type CountBadgeTone = "primary" | "primary-subtle" | "muted" | "alert";
 
 /** Props for {@link CountBadge}. */
 export interface CountBadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -22,7 +22,7 @@ export interface CountBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   readonly size?: "sm" | "md";
   /**
    * The fill: the primary pair (the default), its subtle form, the muted
-   * pair, the sidebar's primary pair, or `alert`, the status pair for a count
+   * pair, or `alert`, the status pair for a count
    * that is waiting on someone (the conversations that want a person).
    */
   readonly tone?: CountBadgeTone;
@@ -32,7 +32,6 @@ const TONES: Readonly<Record<CountBadgeTone, string>> = {
   primary: "stg:bg-primary stg:text-primary-foreground",
   "primary-subtle": "stg:bg-primary-subtle stg:text-primary",
   muted: "stg:bg-muted stg:text-muted-foreground",
-  sidebar: "stg:bg-sidebar-primary stg:text-sidebar-primary-foreground",
   alert: "stg:bg-destructive stg:text-destructive-foreground",
 };
 

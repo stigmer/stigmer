@@ -154,6 +154,35 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
         await store.close();
       }
     });
+
+    it("rejects the query of a connection lost while it is held, and the process lives", async () => {
+      const pool = newBoundedPool({
+        connectionString: db.databaseUrl,
+        max: 1,
+        onIdleError: () => {},
+      });
+      try {
+        const held = await pool.connect();
+        const pid = (
+          await held.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")
+        ).rows[0]?.pid;
+        const admin = new pg.Client({ connectionString: db.databaseUrl });
+        await admin.connect();
+        const lost = held.query("SELECT pg_sleep(30)").then(
+          () => "answered",
+          () => "rejected",
+        );
+        await admin.query("SELECT pg_terminate_backend($1)", [pid]);
+        await admin.end();
+        expect(await lost).toBe("rejected");
+        // The socket closes after the query's own error, with no query left to take it.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        held.release();
+        expect((await pool.query("SELECT 1 AS n")).rows).toEqual([{ n: 1 }]);
+      } finally {
+        await pool.end();
+      }
+    });
   },
 );
 

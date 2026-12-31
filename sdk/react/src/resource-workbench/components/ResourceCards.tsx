@@ -59,7 +59,7 @@ export function ResourceCards<TData>({
       role="list"
       aria-label={ariaLabel}
       className={cn(
-        "stg:grid stg:grid-cols-1 stg:gap-3 stg:sm:grid-cols-2 stg:lg:grid-cols-3",
+        "stg:grid stg:grid-cols-1 stg:gap-3 stg:@min-[37rem]/workbench:grid-cols-2 stg:@min-[61rem]/workbench:grid-cols-3",
         className,
       )}
     >

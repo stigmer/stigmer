@@ -62,12 +62,11 @@ const KEY_SURFACES = [
 
 const HOMEBREW_COMMAND = /\bbrew +(?:install|upgrade|reinstall|trust|tap)\b.*\bstigmer\b/;
 /**
- * A model key assigned a literal or a placeholder, not a variable: any
- * provider's `*_API_KEY` (ANTHROPIC_FOUNDRY_API_KEY included), so the next
- * provider's name is held too. STIGMER_API_KEY, a Stigmer server key, is not
- * a model key and is not judged here.
+ * A key assigned a literal or a placeholder, not a variable: any provider's
+ * `*_API_KEY` (ANTHROPIC_FOUNDRY_API_KEY included), so the next provider's
+ * name is held too, and STIGMER_API_KEY, a Stigmer server key.
  */
-const KEY_ON_COMMAND_LINE = /\b(?!STIGMER_)[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
+const KEY_ON_COMMAND_LINE = /\b[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
 /** A Secret a self-hosted install is given, written from a literal or a placeholder, not a variable. */
 const SECRET_ON_COMMAND_LINE = /--from-literal=(?:SECRET_ACCESS_KEY|STIGMER_LICENSE_KEY|password)=(?!["']?\$)\S/;
 /**
@@ -78,7 +77,7 @@ const HIDDEN_PROMPT = /^\s*(?:#\s*)?read -rs\b/;
 const FENCE_LINE = /^\s*`{3,}/;
 /** What ends a block outside Markdown, where there are no fences: a blank line, or a comment with no text. */
 const BLANK_LINE = /^\s*#?\s*$/;
-const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?sk-/;
+const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?(?:sk-|stk_)/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0")

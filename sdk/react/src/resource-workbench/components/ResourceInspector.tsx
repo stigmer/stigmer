@@ -43,7 +43,7 @@ export function ResourceInspector({
       aria-label={ariaLabel}
       className={cn(
         "stg:flex stg:w-80 stg:shrink-0 stg:flex-col stg:border-l stg:border-border stg:bg-card",
-        "stg:lg:w-96",
+        "stg:@min-[61rem]/workbench:w-96",
         className,
       )}
     >

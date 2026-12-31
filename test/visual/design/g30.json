@@ -949,8 +949,12 @@
     {
       "caption": "The console's frame at 800: the areas behind the menu after the organization",
       "narrow": false,
-      "built": [],
-      "unbuilt": "The gallery draws the bar at 1024, where the areas still show, and at 390, where they fold into the menu as they do at 800; no scene draws the 800 between.",
+      "built": [
+        {
+          "scene": "frame-bar",
+          "width": "small"
+        }
+      ],
       "words": [
         {
           "text": "Acme",
@@ -1331,7 +1335,45 @@
           "height": 22
         }
       ],
-      "sample": {},
+      "sample": {
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
       "ruled": {},
       "pending": {}
     },

@@ -90,7 +90,7 @@ export const HELP_EXAMPLES: ReadonlyMap<string, readonly HelpExample[]> = new Ma
   ["stigmer channel link", [{ say: "turn on an Agent's chat link for your Organization's members", run: "stigmer channel link variance-reporter" }, { say: "make the link public and print the embed snippet", run: "stigmer channel link variance-reporter --audience public" }]],
   ["stigmer coding-agent", [{ say: "print the guide your coding agent follows", run: "stigmer coding-agent" }]],
   ["stigmer completion", [{ say: "install permanently", run: "stigmer completion bash > /etc/bash_completion.d/stigmer" }]],
-  ["stigmer config backend add", [{ say: "register a self-hosted server (mint the key with `stigmer apikey create`)", run: "stigmer config backend add staging --endpoint stigmer.example.com:7234 --api-key stk_..." }]],
+  ["stigmer config backend add", [{ say: "register a self-hosted server, with a key from `stigmer apikey create` read into your shell (`read -rs STIGMER_API_KEY`)", run: "stigmer config backend add staging --endpoint stigmer.example.com:7234 --api-key \"$STIGMER_API_KEY\"" }]],
   ["stigmer config backend list", [{ say: "see what is configured", run: "stigmer config backend list" }]],
   ["stigmer config backend remove", [{ say: "remove one (switch away from it first)", run: "stigmer config backend remove staging" }]],
   ["stigmer config backend set", [{ say: "switch backend", run: "stigmer config backend set cloud" }]],

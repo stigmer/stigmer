@@ -191,7 +191,7 @@ export function AgentVersionsTab({
     const spec = getSpec(openedEntry.id);
     if (spec !== null) {
       return (
-        <div ref={rootRef} className={className}>
+        <div ref={rootRef} className={cn("stg:@container/detail stg:w-full", className)}>
           <VersionAsItWas
             agent={agent}
             version={openedEntry}
@@ -226,7 +226,7 @@ export function AgentVersionsTab({
 
   if (error !== null && !isLoading && versions.length === 0) {
     return (
-      <div ref={rootRef} className={cn("stg:flex stg:min-h-[24rem] stg:flex-col stg:gap-3", className)}>
+      <div ref={rootRef} className={cn("stg:@container/detail stg:flex stg:w-full stg:min-h-[24rem] stg:flex-col stg:gap-3", className)}>
         {head("Versions", "", false)}
         <Notice
           tone="failed"
@@ -360,7 +360,7 @@ export function AgentVersionsTab({
   const popupSpec = popupEntry !== undefined ? getSpec(popupEntry.id) : null;
 
   return (
-    <div ref={rootRef} className={cn("stg:flex stg:min-h-[24rem] stg:gap-6", className)}>
+    <div ref={rootRef} className={cn("stg:@container/detail stg:flex stg:w-full stg:min-h-[24rem] stg:gap-6", className)}>
       {narrow && detail !== null ? (
         <div className="stg:min-w-0 stg:flex-1">{detail}</div>
       ) : (

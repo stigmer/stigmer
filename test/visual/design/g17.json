@@ -100991,7 +100991,7 @@
       "caption": "An agent: Opened from a link in your other organization",
       "narrow": false,
       "built": [],
-      "unbuilt": "The switch is the host's organization menu, which no agent-page scene mounts (the scenes draw the kit's page without the host's shell, so the drawing's menu and breadcrumb aren't there; the menu itself is drawn by sidebar-org-long); the kit's part, following the agent's organization once per visit, is pinned by sdk/react/src/organization/__tests__/useFollowResourceOrganization.test.tsx.",
+      "unbuilt": "The switch is the host's organization menu, which no agent-page scene mounts (the scenes draw the kit's page without the host's shell, so the drawing's menu and breadcrumb aren't there; the menu itself is drawn by frame-bar-org-open); the kit's part, following the agent's organization once per visit, is pinned by sdk/react/src/organization/__tests__/useFollowResourceOrganization.test.tsx.",
       "words": [
         {
           "text": "A",
@@ -102308,7 +102308,7 @@
       "caption": "An agent: Opened from a link in your other organization, at 390 wide",
       "narrow": true,
       "built": [],
-      "unbuilt": "The switch is the host's organization menu, which no agent-page scene mounts (the scenes draw the kit's page without the host's shell, so the drawing's menu and breadcrumb aren't there; the menu itself is drawn by sidebar-org-long); the kit's part, following the agent's organization once per visit, is pinned by sdk/react/src/organization/__tests__/useFollowResourceOrganization.test.tsx.",
+      "unbuilt": "The switch is the host's organization menu, which no agent-page scene mounts (the scenes draw the kit's page without the host's shell, so the drawing's menu and breadcrumb aren't there; the menu itself is drawn by frame-bar-org-open); the kit's part, following the agent's organization once per visit, is pinned by sdk/react/src/organization/__tests__/useFollowResourceOrganization.test.tsx.",
       "words": [
         {
           "text": "A",

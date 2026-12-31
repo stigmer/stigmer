@@ -9,14 +9,14 @@
 import { describe, it, afterEach } from "vitest";
 import { ConversationsColumnHead } from "../../ConversationsColumnHead.js";
 import { SessionList, type SessionListActivity } from "../../SessionList.js";
-import type { RenderSidebarLink } from "../../../sidebar/types.js";
+import type { RenderNavLink } from "../../../console-frame/types.js";
 import { COLOR_MODES, auditA11y, renderAudited, resetAudit } from "../../../__tests__/helpers/a11y-audit.js";
 
 const NOW = new Date("2026-07-20T11:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
 const noop = () => {};
 
-const anchor: RenderSidebarLink = ({ href, className, children, "aria-current": current }) => (
+const anchor: RenderNavLink = ({ href, className, children, "aria-current": current }) => (
   <a href={href} className={className} aria-current={current}>
     {children}
   </a>
@@ -49,13 +49,10 @@ describe("Conversations area a11y", () => {
     await auditA11y(container, `conversations column head · ${mode}`);
   });
 
-  it.each(COLOR_MODES)("your sessions listed, the open one lit, in both densities (%s)", async (mode) => {
+  it.each(COLOR_MODES)("your sessions listed, the open one lit (%s)", async (mode) => {
     const container = renderAudited(
       <div>
         <SessionList activity={LISTED} renderLink={anchor} activeSessionId="ses_1" now={NOW} />
-        <div className="stg:bg-sidebar">
-          <SessionList activity={LISTED} renderLink={anchor} activeSessionId="ses_2" density="compact" now={NOW} />
-        </div>
       </div>,
       mode,
       { width: 320 },
@@ -63,16 +60,12 @@ describe("Conversations area a11y", () => {
     await auditA11y(container, `session list · ${mode}`);
   });
 
-  it.each(COLOR_MODES)("your sessions empty and failed, in both densities (%s)", async (mode) => {
+  it.each(COLOR_MODES)("your sessions empty and failed (%s)", async (mode) => {
     const failed: SessionListActivity = { entries: [], error: new Error("the activity service did not answer"), refetch: noop };
     const container = renderAudited(
       <div>
         <SessionList activity={{ entries: [] }} renderLink={anchor} now={NOW} />
         <SessionList activity={failed} renderLink={anchor} now={NOW} />
-        <div className="stg:bg-sidebar">
-          <SessionList activity={{ entries: [] }} renderLink={anchor} density="compact" now={NOW} />
-          <SessionList activity={failed} renderLink={anchor} density="compact" now={NOW} />
-        </div>
       </div>,
       mode,
       { width: 320, height: 1200 },

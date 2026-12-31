@@ -1,5 +1,6 @@
 /**
- * The dashboard route: the kit's page heading over `OperationalDashboard`,
+ * Home, the dashboard route: the kit's page heading (the area's word) over
+ * `OperationalDashboard`,
  * with the app's routes for the journey's six steps (the launcher, the
  * models hub, the agent page's tabs, the members page). Wired as the web
  * console's page is; only the link component differs (the router's, so the
@@ -41,7 +42,7 @@ export default function DashboardPage() {
     <PageFrame width="wide">
       <PageHeader
         className="mb-8"
-        title="Dashboard"
+        title="Home"
         description="What your organization's agents did this week, in conversations you can see."
       />
 

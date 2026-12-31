@@ -279,7 +279,7 @@ export const PLATFORM_SETTINGS_NAV_GROUP: SettingsNavGroup = {
 /**
  * Whether a settings entry is where `path` is: the entry's own address or
  * any address under it (a member's page lights Members). `null` lights none.
- * The settings list and the sidebar share it. @internal
+ * The settings landing's list and `SettingsNav` share it. @internal
  */
 export function isSettingsItemActive(href: string, path: string | null): boolean {
   return path !== null && (path === href || path.startsWith(`${href}/`));

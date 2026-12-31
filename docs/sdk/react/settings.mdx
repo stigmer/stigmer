@@ -239,7 +239,7 @@ scroll, so give it a box that does not scroll.
     activePath: { type: "string | null", description: "The current address; the page it is (or sits under) is lit.", required: true },
     children: { type: "ReactNode", description: "The settings page.", required: true },
     groups: { type: "readonly SettingsNavGroup[]", description: "The groups to list: `useSettingsNavGroups()` in a console.", required: true },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each link (the list's rows and the phone's way back) as the host's own link element.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    renderLink: { type: "RenderNavLink", description: "Renders each link (the list's rows and the phone's way back) as the host's own link element.", required: true, typeDescriptionLink: "/docs/sdk/react/console-frame#rendernavlink" },
   }}
 />
 
@@ -278,7 +278,7 @@ The Settings area's grouped list of pages.
     activePath: { type: "string | null", description: "The current address; the page it is (or sits under) is lit. `null` lights none.", required: true },
     className: { type: "string", description: "Additional CSS class names merged onto the list's column." },
     groups: { type: "readonly SettingsNavGroup[]", description: "The groups to list. The console passes `useSettingsNavGroups()` (permission-aware); a host with no server passes `SETTINGS_NAV_GROUPS` or a subset.", required: true },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each row as the host's own link element. Row ids are the settings route basenames (`\"api-keys\"`, `\"members\"`). Apply `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    renderLink: { type: "RenderNavLink", description: "Renders each row as the host's own link element. Row ids are the settings route basenames (`\"api-keys\"`, `\"members\"`). Apply `className` and `aria-current` verbatim.", required: true, typeDescriptionLink: "/docs/sdk/react/console-frame#rendernavlink" },
   }}
 />
 
@@ -312,8 +312,8 @@ with the line that says what it is for, the row a link to the page.
 <TypeTable
   type={{
     className: { type: "string", description: "" },
-    groups: { type: "readonly SettingsNavGroup[]", description: "The groups to draw. Defaults to `useSettingsNavGroups()`, the permission-aware navigation the settings sidebar draws; deterministic hosts pass `SETTINGS_NAV_GROUPS` or a fixture." },
-    renderLink: { type: "RenderSidebarLink", description: "Renders each page's link as the host's router link (see RenderSidebarLink).", required: true, typeDescriptionLink: "/docs/sdk/react/sidebar#rendersidebarlink" },
+    groups: { type: "readonly SettingsNavGroup[]", description: "The groups to draw. Defaults to `useSettingsNavGroups()`, the permission-aware navigation `SettingsNav` draws; deterministic hosts pass `SETTINGS_NAV_GROUPS` or a fixture." },
+    renderLink: { type: "RenderNavLink", description: "Renders each page's link as the host's router link (see RenderNavLink).", required: true, typeDescriptionLink: "/docs/sdk/react/console-frame#rendernavlink" },
   }}
 />
 

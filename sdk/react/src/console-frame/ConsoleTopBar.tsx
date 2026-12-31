@@ -2,13 +2,15 @@
 
 // The console's top bar: one 48px row over every signed-in page, holding
 // where you are (the mark, the organization) and where you can go (the six
-// areas), with help, the Beta mark and your account at its right. It
-// replaces the sidebar's column, so the console reads as a place a team
+// areas), with the desktop app's agents' status, help, the Beta mark and
+// your account at its right, so the console reads as a place a team
 // manages its agents. The areas come from CONSOLE_AREAS, and the bar lights
 // the one that owns the current address. Below 1024px the web console folds
-// the areas into a sheet and the desktop app keeps three of them beside a
-// "More" menu; each app says which it is, so the bar never guesses where it
-// runs. The bar keeps no state between visits.
+// the areas into a sheet; below 1280px the desktop app keeps three of them
+// beside a "More" menu, because its bar also holds the agents' status, whose
+// longest words beside a long organization name need that room. Each app
+// says which it is, so the bar never guesses where it runs. The bar keeps no
+// state between visits.
 
 import type { ReactNode } from "react";
 import { ChevronDown, LifeBuoy, Menu as MenuGlyph } from "lucide-react";
@@ -31,7 +33,7 @@ import {
   MenuLinkItem,
   MenuTrigger,
 } from "../internal/menu.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "./types.js";
 import {
   CONSOLE_AREAS,
   activeConsoleArea,
@@ -44,7 +46,7 @@ import { tabLinkClassName } from "./tab-link.js";
 /** The kit's phone width: below its `sm` step (640px). */
 const PHONE = "(max-width: 639.98px)";
 
-/** How many areas the desktop app keeps on the row below 1024px; the rest go under "More". */
+/** How many areas the desktop app keeps on the row below 1280px; the rest go under "More". */
 const KEPT_WHEN_NARROW = 3;
 
 /** Props for {@link ConsoleTopBar}. */
@@ -56,7 +58,7 @@ export interface ConsoleTopBarProps {
    * element: `next/link` in the web console, a `react-router` link in the
    * desktop app. Apply the given `className` and `aria-current` verbatim.
    */
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   /** The account control at the right end: `<UserMenu variant="avatar" … />`. */
   readonly account: ReactNode;
   /** The desktop app's agents' status, drawn before help; the web console has none. */
@@ -70,10 +72,11 @@ export interface ConsoleTopBarProps {
   /** Called after the organization switches, with the new one. */
   readonly onOrgChanged?: (org: Organization) => void;
   /**
-   * What the areas do below 1024px. `menu` (the web console): they fold into
-   * a sheet opened from a button after the organization, which also holds
-   * help and Beta on a phone. `more` (the desktop app): the first three stay and the
-   * rest go under a "More" menu.
+   * What the areas do when the bar runs short. `menu` (the web console):
+   * below 1024px they fold into a sheet opened from a button after the
+   * organization, which also holds help and Beta on a phone. `more` (the
+   * desktop app): below 1280px the first three stay and the rest go under a
+   * "More" menu, leaving room for the agents' status.
    * @default "menu"
    */
   readonly narrow?: "menu" | "more";
@@ -154,7 +157,6 @@ export function ConsoleTopBar({
             /
           </span>
           <OrgSwitcher
-            variant="bar"
             onOrgChanged={onOrgChanged}
             className="stg:max-sm:max-w-[40vw]"
           />
@@ -185,7 +187,7 @@ export function ConsoleTopBar({
             "aria-current": area.id === active ? "page" : undefined,
             className: cn(
               tabLinkClassName(area.id === active),
-              !folds && index >= KEPT_WHEN_NARROW && "stg:max-lg:hidden",
+              !folds && index >= KEPT_WHEN_NARROW && "stg:max-xl:hidden",
             ),
             children: (
               <AreaLabel area={area} wantsHumanCount={wantsHumanCount} />
@@ -210,7 +212,7 @@ export function ConsoleTopBar({
           className={folds ? "stg:max-sm:hidden" : undefined}
         />
         <span className={cn("stg:flex", folds && "stg:max-sm:hidden")}>
-          <BetaMark surface="page" />
+          <BetaMark />
         </span>
         <div className="stg:ml-1.5 stg:flex">{account}</div>
       </div>
@@ -230,7 +232,7 @@ function AreaLabel({
     <>
       {area.label}
       {area.id === "conversations" && wantsHumanCount > 0 && (
-        <WantsHumanCount count={wantsHumanCount} tone="alert" />
+        <WantsHumanCount count={wantsHumanCount} />
       )}
     </>
   );
@@ -240,7 +242,7 @@ function AreaLabel({
 function areaMenuRow(
   area: ConsoleArea,
   active: ConsoleAreaId | null,
-  renderLink: RenderSidebarLink,
+  renderLink: RenderNavLink,
   wantsHumanCount: number,
 ) {
   const lit = area.id === active;
@@ -266,7 +268,7 @@ function areaMenuRow(
             />
             <span className="stg:flex-1">{area.label}</span>
             {area.id === "conversations" && wantsHumanCount > 0 && (
-              <WantsHumanCount count={wantsHumanCount} tone="alert" />
+              <WantsHumanCount count={wantsHumanCount} />
             )}
           </>
         ),
@@ -289,7 +291,7 @@ function AreaSheet({
   className,
 }: {
   readonly active: ConsoleAreaId | null;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly wantsHumanCount: number;
   readonly className: string;
 }) {
@@ -371,7 +373,7 @@ function AreaSheet({
 }
 
 /**
- * The desktop app's areas past the first three, below 1024px: a "More" menu
+ * The desktop app's areas past the first three, below 1280px: a "More" menu
  * at the row's end, lit (with its underline) when the current area is one
  * of them.
  */
@@ -383,7 +385,7 @@ function MoreAreas({
 }: {
   readonly areas: readonly ConsoleArea[];
   readonly active: ConsoleAreaId | null;
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly wantsHumanCount: number;
 }) {
   const holdsActive = areas.some((area) => area.id === active);
@@ -392,7 +394,7 @@ function MoreAreas({
       <MenuTrigger
         className={cn(
           tabLinkClassName(holdsActive),
-          "stg:cursor-pointer stg:lg:hidden",
+          "stg:cursor-pointer stg:xl:hidden",
         )}
       >
         More

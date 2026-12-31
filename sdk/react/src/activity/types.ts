@@ -1,6 +1,6 @@
 /**
  * A normalized recent session, as listed by {@link useRecentActivity}
- * and rendered in the sidebar recents section.
+ * and drawn in Conversations' "Yours" (`SessionList`).
  */
 export interface RecentActivityEntry {
   /** Session ID. */

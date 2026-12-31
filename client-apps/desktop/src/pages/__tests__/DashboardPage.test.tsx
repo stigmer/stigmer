@@ -72,10 +72,10 @@ describe("desktop DashboardPage — opening a run", () => {
     expect(screen.getByTestId("location").textContent).toBe("/runs/run_failed");
   });
 
-  it("opens on the page heading", () => {
+  it("opens on the page heading, the area's word", () => {
     renderDashboard();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
   });
 
   it("leads a new organization's first steps to the app's routes, through the router", () => {

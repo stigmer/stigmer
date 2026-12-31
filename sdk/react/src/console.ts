@@ -1,9 +1,8 @@
 // @stigmer/react-sdk/console — what only a Stigmer console renders: the
 // platform operator's consoles (model catalog, licenses, plan catalog), the
 // settings navigation and its section components, the user menu, and the
-// console's frame (its top bar, area tabs and, until the desktop app leaves
-// them, the sidebars). The web console and the desktop app import them from
-// here.
+// console's frame (its top bar, its status chip and an area's tabs). The web
+// console and the desktop app import them from here.
 //
 // Versioned with the kit and held to its standards, but shaped by the
 // console's needs rather than an embedder's: these parts may change with the
@@ -112,13 +111,18 @@ export { UserMenu } from "./user/index.js";
 export type { UserMenuProps } from "./user/index.js";
 
 // Frame — the console's top bar over every page, the six areas it lists and
-// lights, an area's tab row (the Library's sections) and the Library's
-// trail. Hosts inject routing via `renderLink` and identity via the
-// account slot.
+// lights, its status chip (the desktop app's agents), an area's tab row (the
+// Library's sections), the Library's trail, and the side panel an agent is
+// tried in beside its page. Hosts inject routing via `renderLink` and
+// identity via the account slot.
 export {
   ConsoleTopBar,
+  ConsoleStatusChip,
   ConsoleAreaTabs,
   LibraryBreadcrumb,
+  ConsoleSidePanel,
+  ConsoleSidePanelProvider,
+  useConsoleSidePanel,
   CONSOLE_AREAS,
   LIBRARY_SECTIONS,
   activeConsoleArea,
@@ -126,33 +130,25 @@ export {
 } from "./console-frame/index.js";
 export type {
   ConsoleTopBarProps,
+  ConsoleStatusChipProps,
+  ConsoleStatusTone,
+  NavLinkRenderProps,
+  RenderNavLink,
   ConsoleAreaTabsProps,
   LibraryBreadcrumbProps,
+  ConsoleSidePanelProps,
+  ConsoleSidePanelProviderProps,
+  ConsoleSidePanelAgent,
+  ConsoleSidePanelControls,
   ConsoleArea,
   ConsoleAreaId,
   ConsoleAreaTab,
 } from "./console-frame/index.js";
 
-// Sidebar — the console's navigation chrome (workspace + settings zones).
-// The web console, desktop app, and documentation tours all render these;
-// hosts inject routing via `renderLink` and identity via the footer slot.
 // Help — the server operator's help link, for the console's own screens
-// (the top bar, the sidebar's footer, sign-in, a gate's failure); never a
-// builder's app
+// (the top bar, sign-in, a gate's failure); never a builder's app
 export { HelpLink } from "./help/index.js";
 export type { HelpLinkProps } from "./help/index.js";
-
-export { WorkspaceSidebar, SettingsSidebar, SidebarStatusRow } from "./sidebar/index.js";
-export type {
-  WorkspaceSidebarProps,
-  WorkspaceSidebarActivity,
-  WorkspaceNavId,
-  SettingsSidebarProps,
-  SidebarLinkRenderProps,
-  RenderSidebarLink,
-  SidebarStatusRowProps,
-  SidebarStatusTone,
-} from "./sidebar/index.js";
 
 // Conversations — the console's area holding your sessions ("Yours") beside
 // your customers' conversations ("From channels"): your sessions as a list,

@@ -5,7 +5,7 @@
 // what it is for, inside the same frame every settings page opens with. The
 // web console and the desktop app both draw it, so the landing cannot drift
 // between them; each host passes only its router's link through
-// `renderLink`, the seam `SettingsSidebar` already takes.
+// `renderLink`, the seam every frame part takes (`RenderNavLink`).
 //
 // It draws what `groups` says, defaulting to `useSettingsNavGroups()`, so a
 // page the person may not open (an operator's console, an admin's page) is
@@ -16,18 +16,18 @@ import { ChevronRight } from "lucide-react";
 import { List, ListRow } from "../internal/surface/List.js";
 import type { RenderLink } from "../button/LinkButton.js";
 import { useOrgDisplayName } from "../organization/useOrgDisplayName.js";
-import type { RenderSidebarLink } from "../sidebar/types.js";
+import type { RenderNavLink } from "../console-frame/types.js";
 import type { SettingsNavGroup, SettingsNavItem } from "./settings-nav.js";
 import { SettingsPage } from "./SettingsPage.js";
 import { useSettingsNavGroups } from "./useSettingsNavGroups.js";
 
 /** Props for {@link SettingsOverview}. */
 export interface SettingsOverviewProps {
-  /** Renders each page's link as the host's router link (see {@link RenderSidebarLink}). */
-  readonly renderLink: RenderSidebarLink;
+  /** Renders each page's link as the host's router link (see {@link RenderNavLink}). */
+  readonly renderLink: RenderNavLink;
   /**
    * The groups to draw. Defaults to `useSettingsNavGroups()`, the
-   * permission-aware navigation the settings sidebar draws; deterministic
+   * permission-aware navigation `SettingsNav` draws; deterministic
    * hosts pass `SETTINGS_NAV_GROUPS` or a fixture.
    */
   readonly groups?: readonly SettingsNavGroup[];
@@ -53,7 +53,7 @@ export function SettingsOverview({ renderLink, groups, className }: SettingsOver
 }
 
 /** The overview over the navigation the person may see. */
-function PermissionAwareOverview({ renderLink, className }: { readonly renderLink: RenderSidebarLink; readonly className?: string }) {
+function PermissionAwareOverview({ renderLink, className }: { readonly renderLink: RenderNavLink; readonly className?: string }) {
   const groups = useSettingsNavGroups();
   return <OverviewBody groups={groups} renderLink={renderLink} className={className} />;
 }
@@ -69,7 +69,7 @@ function OverviewBody({
   className,
 }: {
   readonly groups: readonly SettingsNavGroup[];
-  readonly renderLink: RenderSidebarLink;
+  readonly renderLink: RenderNavLink;
   readonly className?: string;
 }): ReactElement {
   // A server that holds one organization never names it.
@@ -86,7 +86,7 @@ function OverviewBody({
             <h3 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">{group.label}</h3>
             <List aria-label={group.label}>
               {group.items.map((item) => {
-                // The row's name is the link; the sidebar's link seam draws it,
+                // The row's name is the link; the frame's link seam draws it,
                 // with the route basename as its stable id.
                 const link: RenderLink = ({ href, className: linkClass, children }) =>
                   renderLink({

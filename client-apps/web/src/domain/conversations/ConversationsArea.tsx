@@ -6,29 +6,24 @@
 // and `/sessions/<id>` light Yours, `/conversations/<channel>/<key>` lights
 // From channels, and a plain `/conversations` takes `?list=` or chooses.
 
-import { type MouseEvent, useCallback } from "react";
+import { useCallback } from "react";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
-import { EmptyState, LinkButton, type RenderLink } from "@stigmer/react-sdk";
+import { EmptyState, LinkButton } from "@stigmer/react-sdk";
 import {
   ConversationsColumnHead,
   SessionList,
   conversationsListForAddress,
   useConversationsListChoice,
   type ConversationsList,
-  type SidebarLinkRenderProps,
 } from "@stigmer/react-sdk/console";
 import { useAppNavigation } from "@/domain/_shared/navigation/app-navigation";
+import { useRenderAppLink } from "@/domain/_shared/navigation/app-link";
 import { useWorkspaceActivity } from "@/domain/_shared/layout/workspace-activity";
 import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { SessionLauncher } from "@/domain/session/SessionLauncher";
 import { SessionPageInner } from "@/domain/session/SessionPage";
 import { ChannelConversations } from "./ChannelConversations";
-
-/** Allow modifier-clicks (Cmd/Ctrl, middle-click) to open in a new tab. */
-function isPlainClick(e: MouseEvent): boolean {
-  return !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
-}
 
 const YOURS = "/conversations?list=yours";
 
@@ -57,46 +52,10 @@ export function ConversationsArea() {
 
   const handleListChange = useCallback((next: ConversationsList) => navigate(`/conversations?list=${next}`), [navigate]);
 
-  // Every link the area draws (a session row, New session) carries its
-  // address: real hrefs so modifier-clicks open new tabs, plain clicks moved
-  // in place through app navigation (static export cannot soft-navigate to
-  // un-prerendered dynamic routes).
-  const renderLink = useCallback(
-    ({ href, className, children, "aria-current": ariaCurrent }: SidebarLinkRenderProps) => (
-      <a
-        href={href}
-        onClick={(e: MouseEvent) => {
-          if (!isPlainClick(e)) return;
-          e.preventDefault();
-          navigate(href);
-        }}
-        aria-current={ariaCurrent}
-        className={className}
-      >
-        {children}
-      </a>
-    ),
-    [navigate],
-  );
-
-  // The narrow back link: a real link whose plain click moves in place.
-  const renderBackLink = useCallback<RenderLink>(
-    ({ href, className, children }) => (
-      <a
-        href={href}
-        className={className}
-        onClick={(e: MouseEvent) => {
-          if (isPlainClick(e)) {
-            e.preventDefault();
-            navigate(href);
-          }
-        }}
-      >
-        {children}
-      </a>
-    ),
-    [navigate],
-  );
+  // Every link the area draws (a session row, New session, the narrow back
+  // link) carries its address and moves in place (static export cannot
+  // soft-navigate to un-prerendered dynamic routes).
+  const renderLink = useRenderAppLink();
 
   // With no session yet, the list says what a session is, and the right
   // side asks for no choice it cannot offer.
@@ -144,7 +103,7 @@ export function ConversationsArea() {
               variant="ghost"
               size="xs"
               icon={<ArrowLeft className="size-3.5" aria-hidden="true" />}
-              renderLink={renderBackLink}
+              renderLink={renderLink}
             >
               Conversations
             </LinkButton>

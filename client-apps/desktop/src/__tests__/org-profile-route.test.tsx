@@ -2,7 +2,7 @@
  * Pins the desktop router's organization profile address: /settings/org-profile
  * renders the React SDK's OrgProfileSection through a lazy page that lands on
  * the dashboard when a child organization is opened from the section, as an
- * organization switch from the sidebar does. The section itself is stubbed
+ * organization switch from the top bar does. The section itself is stubbed
  * and pinned by its own suites in sdk/react.
  */
 import { describe, it, expect, vi } from "vitest";

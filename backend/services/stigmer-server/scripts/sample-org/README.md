@@ -57,7 +57,9 @@ shifted in whole days, so "3 days ago" and the 30-day window read as drawn.
 Weekdays move with the shift.
 
 Every step finds what an earlier run made: a second `seed` adds nothing, and
-`redate` is a seed that only moves the dates.
+`redate` is a seed that only moves the dates. If the database connection drops
+during the store phase, the seeder stops with one line that says what it was
+writing and how far it got; run the same command again to finish.
 
 ## Running it
 

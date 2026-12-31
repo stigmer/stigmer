@@ -79,9 +79,9 @@ export interface UserMenuProps {
    */
   readonly extraItems?: ReactNode;
   /**
-   * The trigger's shape. `row`: the avatar, the name and the email, sized as
-   * a sidebar row (the sidebar's footer, the organization gates), the menu
-   * opening above it. `avatar`: the person's initial alone in a 28px circle,
+   * The trigger's shape. `row`: the avatar, the name and the email in one
+   * row, for the corner of the organization gates, the menu opening above
+   * it. `avatar`: the person's initial alone in a 28px circle,
    * on the page's tokens, for the console's top bar; the menu opens below it
    * and names the person first.
    * @default "row"
@@ -98,12 +98,11 @@ export interface UserMenuProps {
  * indicator when unauthenticated, with optional color scheme switching,
  * settings navigation, app-specific extra items, and sign out.
  *
- * The `row` trigger is drawn for a sidebar and uses `sidebar-*` design
- * tokens; the `avatar` trigger sits on the page and uses its tokens. The
- * portaled dropdown uses standard `popover-*` / main-area
- * tokens, because portaled content renders outside the sidebar's DOM tree
- * (the theme-token reference in the repository's sdk-console-architecture
- * skill).
+ * The `row` trigger, which the organization gates draw, keeps the
+ * `sidebar-*` design tokens it was drawn with for the console's former
+ * sidebar until those tokens leave the theme (stigmer#4387); the `avatar`
+ * trigger sits on the page and uses its tokens. The portaled dropdown uses standard `popover-*` /
+ * main-area tokens.
  *
  * Framework-agnostic: all actions are expressed as callback props.
  * The consumer bridges to their routing, auth, and theme

@@ -208,19 +208,23 @@ layout in a real browser, and
 `sdk/react/src/agent-chat/__tests__/agent-chat-fills-its-box.layout.browser.test.tsx`
 pins the exception.
 
-**Console chrome is SDK-owned.** `WorkspaceSidebar` and `SettingsSidebar` are
-public `@stigmer/react-sdk/console` surfaces rendered by the web console and the
-desktop app, so the hosts' chrome cannot drift apart (stigmer/stigmer#317).
-Per-host differences enter only through named seams: `renderLink` (the host's
-router link, or an inert row), the `footer` slot (each host's user menu),
+**Console chrome is SDK-owned.** The console's frame parts (`ConsoleTopBar`,
+`ConsoleStatusChip`, `ConsoleAreaTabs`, `LibraryBreadcrumb`, `SettingsArea`,
+`SettingsNav`, `ConversationsColumnHead`, `SessionList`, and the `CONSOLE_AREAS`
+model they read) are public `@stigmer/react-sdk/console` surfaces rendered by
+the web console and the desktop app, so the hosts' chrome cannot drift apart
+(stigmer/stigmer#317). Per-host differences enter only through named seams:
+`renderLink` (a `RenderNavLink`: the host's router link, or an inert element),
+the `account` and `status` slots (each host's user menu, the desktop's agents'
+status), `narrow` (the web console's sheet or the desktop's More),
 `renderEntryAccessory` (the desktop's background-run indicator), and data as
-props (`useRecentActivity` output or frozen fixtures, plus a `now` instant for
-deterministic hosts). The app-shell frame (column width, collapse state, zone
-switching, responsive wrapping) stays client-app-owned under Thin shells. Never
-re-transcribe sidebar markup into a client app or a demo scene; extend the
-component's seams. The same holds for every depicted surface: a demo scene
-renders the real SDK organism with fixture data and hand-draws only documented
-page framing.
+props (`useRecentActivity` output, the wants-a-person count, or frozen fixtures,
+plus a `now` instant for deterministic hosts). The app shell's composition
+(which parts stand where, the organization gate, who owns the scroll) stays
+client-app-owned under Thin shells. Never re-transcribe frame markup into a
+client app or a demo scene; extend the parts' seams. The same holds for every
+depicted surface: a demo scene renders the real SDK organism with fixture data
+and hand-draws only documented page framing.
 
 **Hosts customize through mechanisms.** A host shapes the session viewer through
 a few mechanisms that treat every host alike (slots, tool cards, message

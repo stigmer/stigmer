@@ -146,17 +146,17 @@ export function LibraryRow({ icon, name, tags = [], description, changedAt, made
   if (made !== undefined || act !== undefined || menu !== undefined) {
     const line = made === undefined ? "" : madeLine(made);
     return (
-      <div className="stg:grid stg:min-w-0 stg:grid-cols-[2rem_minmax(0,1fr)_auto] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:sm:flex stg:sm:items-center">
+      <div className="stg:grid stg:min-w-0 stg:grid-cols-[2rem_minmax(0,1fr)_auto] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:@min-[37rem]/workbench:flex stg:@min-[37rem]/workbench:items-center">
         <span aria-hidden="true" className={ROW_FACE}>
           {icon}
         </span>
         <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
           {nameLine}
-          {description && <span className="stg:line-clamp-2 stg:text-xs stg:text-muted-foreground stg:sm:line-clamp-1">{description}</span>}
+          {description && <span className="stg:line-clamp-2 stg:text-xs stg:text-muted-foreground stg:@min-[37rem]/workbench:line-clamp-1">{description}</span>}
         </div>
-        {act !== undefined && <span className="stg:col-span-2 stg:col-start-2 stg:row-start-3 stg:mt-1 stg:justify-self-start stg:sm:mt-0">{act}</span>}
+        {act !== undefined && <span className="stg:col-span-2 stg:col-start-2 stg:row-start-3 stg:mt-1 stg:justify-self-start stg:@min-[37rem]/workbench:mt-0">{act}</span>}
         {line !== "" && (
-          <span className="stg:col-span-2 stg:col-start-2 stg:row-start-2 stg:text-xs stg:text-muted-foreground stg:sm:shrink-0">{line}</span>
+          <span className="stg:col-span-2 stg:col-start-2 stg:row-start-2 stg:text-xs stg:text-muted-foreground stg:@min-[37rem]/workbench:shrink-0">{line}</span>
         )}
         {menu !== undefined && <span className="stg:col-start-3 stg:row-start-1">{menu}</span>}
       </div>

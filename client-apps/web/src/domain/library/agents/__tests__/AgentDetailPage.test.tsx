@@ -53,6 +53,12 @@ const page = vi.hoisted(() => ({
   details: [] as string[],
 }));
 
+// Start session's side panel is the shell's; this page only asks for it.
+vi.mock("@stigmer/react-sdk/console", async () => ({
+  ...(await vi.importActual<typeof import("@stigmer/react-sdk/console")>("@stigmer/react-sdk/console")),
+  useConsoleSidePanel: () => ({ tryAgent: () => undefined, close: () => undefined }),
+}));
+
 vi.mock("@stigmer/react-sdk", () => ({
   AgentDetailView: (props: ViewProps) => {
     page.view.push(props);

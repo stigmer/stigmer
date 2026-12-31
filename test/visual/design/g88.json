@@ -1,20 +1,83 @@
 {
   "screen": "G88",
   "title": "The agents' status",
-  "source": "Sign-in and failures, version 2",
+  "source": "the console's frame, round 1",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "The agents' status: Before anything runs",
+      "caption": "The agents' status in the desktop app's top bar: Agents start with a conversation",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-idle",
+          "scene": "desktop-status-idle",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Agents start with a conversation",
           "type": [
@@ -24,7 +87,31 @@
           ]
         },
         {
-          "text": "Settings",
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
           "type": [
             14,
             20,
@@ -32,42 +119,457 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Plugins",
           "type": [
-            11,
-            16,
-            500
+            14,
+            20,
+            400
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
             500
           ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
-      "buttons": [],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
       "ruled": {},
       "pending": {}
     },
     {
-      "caption": "The agents' status: Starting",
+      "caption": "The agents' status in the desktop app's top bar: Starting agents…",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-starting",
+          "scene": "desktop-status-starting",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Starting agents…",
           "type": [
@@ -77,7 +579,31 @@
           ]
         },
         {
-          "text": "Settings",
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
           "type": [
             14,
             20,
@@ -85,42 +611,457 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Plugins",
           "type": [
-            11,
-            16,
-            500
+            14,
+            20,
+            400
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
             500
           ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
-      "buttons": [],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
       "ruled": {},
       "pending": {}
     },
     {
-      "caption": "The agents' status: Ready",
+      "caption": "The agents' status in the desktop app's top bar: Agents ready",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-ready",
+          "scene": "desktop-status-ready",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Agents ready",
           "type": [
@@ -130,7 +1071,31 @@
           ]
         },
         {
-          "text": "Settings",
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
           "type": [
             14,
             20,
@@ -138,42 +1103,457 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Plugins",
           "type": [
-            11,
-            16,
-            500
+            14,
+            20,
+            400
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
             500
           ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
-      "buttons": [],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
       "ruled": {},
       "pending": {}
     },
     {
-      "caption": "The agents' status: Working",
+      "caption": "The agents' status in the desktop app's top bar: Agents working on 2 conversations",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-working",
+          "scene": "desktop-status-working",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Agents working on 2 conversations",
           "type": [
@@ -183,7 +1563,31 @@
           ]
         },
         {
-          "text": "Settings",
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
           "type": [
             14,
             20,
@@ -191,42 +1595,457 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Plugins",
           "type": [
-            11,
-            16,
-            500
+            14,
+            20,
+            400
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
             500
           ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
-      "buttons": [],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
       "ruled": {},
       "pending": {}
     },
     {
-      "caption": "The agents' status: Stopped",
+      "caption": "The agents' status in the desktop app's top bar: Agents stopped",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-stopped",
+          "scene": "desktop-status-stopped",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Agents stopped",
           "type": [
@@ -244,7 +2063,31 @@
           ]
         },
         {
-          "text": "Settings",
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
           "type": [
             14,
             20,
@@ -252,47 +2095,463 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Plugins",
           "type": [
-            11,
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
             16,
             500
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "Made by Ada Lovelace, Jul 15",
           "type": [
-            14,
-            20,
-            500
+            12,
+            16,
+            400
           ]
         }
       ],
       "buttons": [
         {
           "name": "Restart",
-          "height": 28
+          "height": 22
+        },
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
         }
       ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
-      "ruled": {},
+      "ruled": {
+        "button Restart": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
       "pending": {}
     },
     {
-      "caption": "The agents' status: Couldn't start",
+      "caption": "The agents' status in the desktop app's top bar: Agents couldn't start",
       "narrow": false,
       "built": [
         {
-          "scene": "sidebar-status-failed",
+          "scene": "desktop-status-failed",
           "width": "desktop"
         }
       ],
-      "unbuilt": "",
       "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Settings",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
         {
           "text": "Agents couldn't start",
           "type": [
@@ -310,10 +2569,484 @@
           ]
         },
         {
-          "text": "The agents' process exited: port 7466 is in use by another app.",
+          "text": "Beta",
           "type": [
             12,
             16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
+      "ruled": {
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "The desktop app at 1024: every area, and the agents' status in words",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "desktop-frame",
+          "width": "fold"
+        }
+      ],
+      "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Models",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Marketplace",
+          "type": [
+            14,
+            20,
             400
           ]
         },
@@ -326,32 +3059,891 @@
           ]
         },
         {
-          "text": "AL",
+          "text": "Agents ready",
           "type": [
-            11,
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
             16,
             500
           ]
         },
         {
-          "text": "Ada Lovelace",
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
           "type": [
             14,
             20,
             500
           ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
       "buttons": [
         {
-          "name": "Try again",
-          "height": 28
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
         }
       ],
       "sample": {
-        "word Settings": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word AL": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone",
-        "word Ada Lovelace": "The drawing crops the sidebar's foot (Settings and the account under the row); the scene draws the row alone"
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
+      },
+      "ruled": {
+        "word Models": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there.",
+        "word Marketplace": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there.",
+        "word Settings": "The owner's ruling, 2026-12-31: the desktop app keeps three areas and More below 1280px. At 1024 a long organization name beside the agents' longest status words needs about 195px more than the bar has, so Models, Marketplace and Settings sit under More there."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "The desktop app at 800: three areas and More, and the agents' status as its dot",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "desktop-frame",
+          "width": "small"
+        }
+      ],
+      "words": [
+        {
+          "text": "Stigmer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Acme",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Home",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Conversations",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Library",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "More",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Beta",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Routines",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Environments",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 6 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 20",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Runs the close checklist and hands each ledger question to the ledger reviewer.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes Private",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Dec 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Dec 8",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Nov 25",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Oct 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Help",
+          "height": 32
+        },
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "The row act, shown on hover",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Stigmer": "The window's title bar is macOS's, outside the page a scene draws; the desktop app's window sets no title (client-apps/desktop/src-tauri/tauri.conf.json).",
+        "word New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Search agents": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Newest first": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Refund checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks each refund against the policy and drafts the reply.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, 6 days ago": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Variance Reporter": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a customer's ledger into a variance report.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 20": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Support triage": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads each new support ticket, labels it, and drafts a first reply for a person to send.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Month-end close": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Runs the close checklist and hands each ledger question to the ledger reviewer.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Contract notes Private": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Keeps a private list of what each contract promised.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Dec 11": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Data analyst": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word You answer the data team's questions from its reports and its API.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Dec 8": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Receipt matcher": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Katherine Johnson, Nov 25": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Release notes": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Turns a week's merged pull requests into release notes in the team's voice.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 30": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Vendor checker": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Checks a new vendor against the approved list before the first payment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Grace Hopper, Oct 22": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Ledger reviewer": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Start session": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "word Made by Ada Lovelace, Jul 15": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button Help": "The help's words are the server's configuration, and the button is named by them: the scene's server says \"Ask IT on Slack\"",
+        "button New agent": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)",
+        "button The row act, shown on hover": "The scene draws the frame around the agents page's heading; the list's rows are the agents list's own drawing (g08)"
       },
       "ruled": {},
       "pending": {}

@@ -6,7 +6,7 @@ import {
   SETTINGS_NAV_GROUPS,
 } from "@stigmer/react-sdk/console";
 
-// Every settings sidebar item has a desktop route (stigmer#1227). The sidebar
+// Every settings list item has a desktop route (stigmer#1227). The list
 // is SDK-owned (settings-nav.ts), so an item can be added there without the
 // desktop router growing its page, and the desktop app shipped Provider
 // Standing exactly that way: a nav item leading to no route. The web
@@ -60,7 +60,7 @@ describe("settings nav routes", () => {
     const leaf = matches.at(-1)?.route;
     expect(
       leaf?.path,
-      `The settings sidebar links ${href} (sdk/react/src/settings/settings-nav.ts), ` +
+      `The settings list links ${href} (sdk/react/src/settings/settings-nav.ts), ` +
         `but no route in client-apps/desktop/src/routes.tsx matches it. Add a lazy ` +
         `settings page over its SDK console, as the sibling routes do.`,
     ).toBe(href.split("/").at(-1));

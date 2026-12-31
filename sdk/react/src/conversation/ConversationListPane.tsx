@@ -192,7 +192,7 @@ export function ConversationListPane({
         ) : (
           <>
             {/* One context-only provider arms every row's attention
-                tooltip (the WorkspaceSidebar recents-list precedent). */}
+                tooltip (as the composer's toolbar arms its buttons'). */}
             <TooltipProvider>
               <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")}>
                 {conversations.map((conversation) => (

@@ -27,6 +27,7 @@ import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, type Journey } from "../../fi
 import type { CliResult } from "../cli";
 import { BACKEND_PORT } from "../embed-tutorial";
 import { MockControl } from "../mock-llm-control";
+import { sidePanel } from "../side-panel";
 import { expectTextPlaced } from "../text-placement";
 import type { JourneyModel, JourneyToolServer } from "./target";
 
@@ -220,17 +221,26 @@ export function turnSummary(scope: Page | Locator): Locator {
   return timelineSummary(scope) as Locator;
 }
 
+/** A conversation's id in a console address (`/sessions/<id>`). */
+const SESSION_ADDRESS = /\/sessions\/(ses_[^/?#]+)/;
+
 /**
- * Waits for a send to start a conversation (the console's address moves to
- * it); a send the console refuses fails naming the notice it showed, never
- * a timeout on the address.
+ * Waits for a send in the side panel to start a conversation (the panel's
+ * Open as a page moves to the conversation's address) and returns its id;
+ * a send the console refuses fails naming what it said, a notice or the
+ * panel's own alert, never a timeout on the link.
  */
-export async function expectConversationStarted(page: Page): Promise<void> {
-  const notice = page.locator("[data-sonner-toast]").first();
-  const started = page.waitForURL(/\/sessions\/ses_/, { timeout: 60_000 }).then(() => null);
+export async function expectConversationStarted(page: Page): Promise<string> {
+  const panel = sidePanel(page);
+  const link = panel.getByRole("link", { name: "Open as a page" });
+  const notice = page.locator("[data-sonner-toast]").or(panel.getByRole("alert")).first();
+  const started = expect(link)
+    .toHaveAttribute("href", SESSION_ADDRESS, { timeout: 60_000 })
+    .then(async () => ({ sessionId: SESSION_ADDRESS.exec((await link.getAttribute("href")) ?? "")?.[1] ?? "" }));
   const refused = notice.waitFor({ state: "visible", timeout: 60_000 }).then(async () => (await notice.innerText()).trim());
   const outcome = await Promise.race([started, refused.catch(() => new Promise<never>(() => undefined))]);
-  if (outcome !== null) throw new Error(`the console did not start the conversation; it said: ${outcome}`);
+  if (typeof outcome === "string") throw new Error(`the console did not start the conversation; it said: ${outcome}`);
+  return outcome.sessionId;
 }
 
 /** One event of `stigmer run -o ndjson`, as far as a tool step reads it. */
@@ -316,11 +326,9 @@ function expectRunsAgent(session: Session, agent: JourneyAgent): void {
   expect(id, `${which} runs ${agent.slug}`).toBe(agent.id);
 }
 
-/** Fails unless the conversation the console's address names runs `agent`, read as the person. */
-export async function expectConversationOfAgent(journey: Journey, page: Page, agent: JourneyAgent): Promise<void> {
-  const sessionId = /\/sessions\/(ses_[^/?#]+)/.exec(page.url())?.[1];
-  expect(sessionId, `the console's address names the conversation (${page.url()})`).toBeDefined();
-  expectRunsAgent(await (await journey.asPerson()).session.get(sessionId!), agent);
+/** Fails unless the conversation `sessionId` runs `agent`, read as the person. */
+export async function expectConversationOfAgent(journey: Journey, sessionId: string, agent: JourneyAgent): Promise<void> {
+  expectRunsAgent(await (await journey.asPerson()).session.get(sessionId), agent);
 }
 
 /** The ids of the conversations `user` holds in `org`. */

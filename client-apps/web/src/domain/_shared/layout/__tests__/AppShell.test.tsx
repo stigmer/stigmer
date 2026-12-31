@@ -11,9 +11,11 @@
  * Conversations area, which the shell hands its one read of your sessions.
  * The Library draws its sections' tab row under the bar, and no other area
  * does. Conversations and Settings own their scroll (each keeps a column
- * beside its page); every other page scrolls in the shell's region.
- * The kit's run view and tab row, the top bar, the banner and the area are
- * stubbed; their wiring is pinned in their own suites.
+ * beside its page); every other page scrolls in the shell's region. The
+ * side panel docks after the page region, in one positioned row, with the
+ * conversation in the active organization and Open as a page's addresses.
+ * The kit's run view, tab row and side panel, the top bar, the banner and
+ * the area are stubbed; their wiring is pinned in their own suites.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -28,6 +30,12 @@ const shell = vi.hoisted(() => ({
   retries: 0,
   openedSessions: [] as string[],
   bannerMounts: 0,
+  panel: [] as Array<{
+    pathname: string;
+    org: string;
+    sessionHref: (id: string) => string;
+    newSessionHref: (agent: { org: string; slug: string }) => string;
+  }>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -48,7 +56,12 @@ vi.mock("@/domain/session/session-navigation", () => ({
 
 vi.mock("@stigmer/react-sdk", async () => {
   const kit = await vi.importActual<typeof import("@stigmer/react-sdk")>("@stigmer/react-sdk");
-  return { Button: kit.Button, IconButton: kit.IconButton, LinkButton: kit.LinkButton };
+  return {
+    Button: kit.Button,
+    IconButton: kit.IconButton,
+    LinkButton: kit.LinkButton,
+    useActiveOrgId: () => "org_acme",
+  };
 });
 
 // The run view is the kit's (its states pinned in @stigmer/react-sdk); this
@@ -61,6 +74,11 @@ vi.mock("@stigmer/react-sdk/console", async () => {
   return {
     CONSOLE_AREAS: kit.CONSOLE_AREAS,
     activeConsoleArea: kit.activeConsoleArea,
+    ConsoleSidePanelProvider: ({ children }: { children: ReactNode }) => <div data-testid="side-panel-state">{children}</div>,
+    ConsoleSidePanel: (props: (typeof shell.panel)[number]) => {
+      shell.panel.push(props);
+      return <aside>side panel</aside>;
+    },
     ConsoleAreaTabs: ({ ariaLabel, tabs }: { ariaLabel: string; tabs: readonly { label: string }[] }) => (
       <nav aria-label={ariaLabel}>{tabs.map((tab) => tab.label).join(" ")}</nav>
     ),
@@ -113,6 +131,7 @@ beforeEach(() => {
   shell.retries = 0;
   shell.openedSessions.length = 0;
   shell.bannerMounts = 0;
+  shell.panel.length = 0;
 });
 
 describe("web AppShell — the run zone", () => {
@@ -214,6 +233,26 @@ describe("web AppShell — the area's tab row", () => {
   it.each(["/dashboard", "/models", "/settings/members", "/conversations"])("draws no tab row at %s", (path) => {
     renderShell(path);
     expect(screen.queryByRole("navigation", { name: /sections$/ })).toBeNull();
+  });
+});
+
+describe("web AppShell — the side panel", () => {
+  it("docks it after the page region, in one positioned row inside its state, for the conversation in the active organization", () => {
+    renderShell("/library/agents/acme/ledger-reviewer");
+    const panel = screen.getByText("side panel");
+    const row = panel.parentElement!;
+    expect(row.className).toContain("relative");
+    expect(Array.from(row.children).map((child) => child.tagName)).toEqual(["MAIN", "ASIDE"]);
+    expect(screen.getByTestId("side-panel-state").contains(row)).toBe(true);
+    const props = shell.panel.at(-1)!;
+    expect(props).toMatchObject({ pathname: "/library/agents/acme/ledger-reviewer", org: "org_acme" });
+    expect(props.sessionHref("ses_7")).toBe("/sessions/ses_7");
+    expect(props.newSessionHref({ org: "acme", slug: "ledger-reviewer" })).toBe("/?agent=acme%2Fledger-reviewer");
+  });
+
+  it("draws none on a public route", () => {
+    renderShell("/login");
+    expect(screen.queryByText("side panel")).toBeNull();
   });
 });
 

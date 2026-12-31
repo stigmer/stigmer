@@ -12,7 +12,7 @@ interface SettingsErrorProps {
 /**
  * Settings-scoped error boundary.
  *
- * Renders **inside** the settings layout, preserving the ManagementSidebar
+ * Renders **inside** the settings layout, preserving the Settings area's list
  * and "Settings" page header. This prevents deep-linked users from losing
  * navigation context when a section component throws.
  */

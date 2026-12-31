@@ -108,7 +108,7 @@ describe("IdentityAccountGate", () => {
     renderGate();
     expect(screen.getByRole("heading", { level: 1, name: "Welcome, Ada" })).toBeTruthy();
     expect(screen.getByText("Setting up your account…")).toBeTruthy();
-    // The corner is the account menu, as the sidebar's foot draws it.
+    // The corner is the account menu, as one row.
     expect(screen.getByText("Ada")).toBeTruthy();
     expect(screen.queryByText("the app")).toBeNull();
   });

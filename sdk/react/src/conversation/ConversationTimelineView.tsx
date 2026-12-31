@@ -129,7 +129,7 @@ export function ConversationTimelineView({
 
   return (
     // The provider is context-only (no DOM node); one per view arms
-    // every status-glyph tooltip below (the WorkspaceSidebar precedent).
+    // every status-glyph tooltip below (as the composer's toolbar does).
     <TooltipProvider>
       <div className={cn("stg:relative stg:flex stg:min-h-0 stg:flex-1 stg:flex-col", className)}>
         <div

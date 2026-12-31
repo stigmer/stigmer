@@ -1,6 +1,5 @@
-// Stigmer's "Beta" mark, drawn in the console's own chrome (the top bar,
-// and until the desktop app leaves it, the sidebar's top row): the neutral
-// label as a link to the page that says what Beta means. Internal: the
+// Stigmer's "Beta" mark, drawn in the console's own chrome (the top bar):
+// the neutral label as a link to the page that says what Beta means. Internal: the
 // chrome is the console's, never a developer's product, so the mark is not
 // exported and never reaches one.
 
@@ -12,14 +11,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.js";
 /**
  * The word as a link opening beside the console, as the help link does.
  * Its accessible name and the house tooltip are the whole line, since the
- * chrome has room for the word alone. `surface` names the background it
- * sits on, so its hover and focus take that surface's tokens.
+ * chrome has room for the word alone.
  */
-export function BetaMark({
-  surface,
-}: {
-  readonly surface: "page" | "sidebar";
-}) {
+export function BetaMark() {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -31,10 +25,7 @@ export function BetaMark({
             aria-label={BETA_LINE}
             className={cn(
               tagClasses(),
-              "stg:no-underline stg:transition-colors stg:motion-reduce:transition-none stg:focus-visible:ring-2 stg:focus-visible:outline-none",
-              surface === "sidebar"
-                ? "stg:hover:bg-sidebar-accent stg:focus-visible:ring-sidebar-ring"
-                : "stg:hover:bg-accent-hover stg:focus-visible:ring-ring",
+              "stg:hover:bg-accent-hover stg:focus-visible:ring-ring stg:no-underline stg:transition-colors stg:motion-reduce:transition-none stg:focus-visible:ring-2 stg:focus-visible:outline-none",
             )}
           >
             {BETA_WORD}

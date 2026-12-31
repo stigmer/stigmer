@@ -94,7 +94,7 @@ function PlaceRow({
     <button
       type="button"
       onClick={() => onOpenRoom(ROOM_OF_PLACE[place.room], place.id)}
-      className="stg:grid stg:w-full stg:cursor-pointer stg:grid-cols-[1rem_minmax(0,1fr)_1rem] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:border-t stg:border-border stg:px-4 stg:py-2.5 stg:text-left stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:sm:grid-cols-[1rem_minmax(0,1fr)_auto_1rem]"
+      className="stg:grid stg:w-full stg:cursor-pointer stg:grid-cols-[1rem_minmax(0,1fr)_1rem] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:border-t stg:border-border stg:px-4 stg:py-2.5 stg:text-left stg:hover:bg-accent stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:@min-[37rem]/detail:grid-cols-[1rem_minmax(0,1fr)_auto_1rem]"
     >
       <PlaceIcon place={place} />
       <span className="stg:flex stg:min-w-0 stg:flex-col">
@@ -102,10 +102,10 @@ function PlaceRow({
         <span className="stg:truncate stg:text-xs stg:text-muted-foreground">{rowDetail(place)}</span>
       </span>
       {/* How it picks its version: under the name on a phone, to the right from sm up. */}
-      <span className="stg:col-start-2 stg:row-start-2 stg:text-sm stg:text-foreground stg:sm:col-start-3 stg:sm:row-start-1 stg:sm:max-w-xs stg:sm:text-right">
+      <span className="stg:col-start-2 stg:row-start-2 stg:text-sm stg:text-foreground stg:@min-[37rem]/detail:col-start-3 stg:@min-[37rem]/detail:row-start-1 stg:@min-[37rem]/detail:max-w-xs stg:@min-[37rem]/detail:text-right">
         <HowWords place={place} named={places.versions} short />
       </span>
-      <ChevronRight aria-hidden className="stg:col-start-3 stg:row-start-1 stg:mt-0.5 stg:size-4 stg:text-muted-foreground stg:sm:col-start-4" />
+      <ChevronRight aria-hidden className="stg:col-start-3 stg:row-start-1 stg:mt-0.5 stg:size-4 stg:text-muted-foreground stg:@min-[37rem]/detail:col-start-4" />
     </button>
   );
 }

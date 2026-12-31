@@ -3,7 +3,9 @@
 // organization not made for the sample; re-dating moves a row's list keys
 // and an archive's dates without changing its order or numbers; the
 // counted-only history writes the grades the record says and a second
-// write adds nothing; a judge's month lands on its scoring rule. Skipped
+// write adds nothing, its many-row writes leave what one save per row
+// leaves, and a connection lost partway stops it with one line and a second
+// run finishes it; a judge's month lands on its scoring rule. Skipped
 // without TEST_DATABASE_URL.
 // Domain: development tool (the sample organization).
 import { create } from "@bufbuild/protobuf";
@@ -29,9 +31,12 @@ import {
   testDatabaseAdminUrl,
   type TestDatabase,
 } from "../../../src/store/postgres/__tests__/support.js";
-import { runsOf } from "../record/quality.js";
+import { sampleClock } from "../clock.js";
+import { seedStore } from "../history.js";
+import { runsOf, world } from "../record/quality.js";
 import {
   JUDGE_LIMIT_REACHED_REASON,
+  SampleStoreInterrupted,
   SampleStoreRefusal,
   gradesOf,
   openSampleStore,
@@ -375,6 +380,122 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
         `SELECT count(*)::int AS n FROM resource_list_keys WHERE kind = 'run' AND key = 'ended_unanswered' AND value = 'agt_1'`,
       );
       expect(unanswered.rows[0]?.n).toBe(1);
+    });
+
+    it("writes many rows at once as one save per row would, over rows already there", async () => {
+      const target = {
+        org: "org_acme",
+        agentId: "agt_many",
+        prefix: "sample-many",
+      };
+      const counted = (versionHash: string) =>
+        runsOf(7, [["2026-07-17", 600]], { j: { 0: "pfnp", 599: "x" } }).map(
+          (run, i) => ({
+            run,
+            versionHash,
+            at: new Date(NOW - DAY + i * 1000),
+          }),
+        );
+      const rowsOf = async () => ({
+        rows: (
+          await sample.pool.query(
+            `SELECT id, data, list_org, list_created_at, list_index_revision, list_indexed_at = updated_at AS proven
+             FROM resources WHERE id LIKE 'sample-many-%' ORDER BY id`,
+          )
+        ).rows,
+        keys: (
+          await sample.pool.query(
+            `SELECT kind, id, key, value, created_at FROM resource_list_keys WHERE id LIKE 'sample-many-%' ORDER BY id, key`,
+          )
+        ).rows,
+      });
+
+      await writeCountedHistory(
+        sample.store,
+        { ...target, agentId: "agt_before" },
+        counted("h1"),
+        [],
+      );
+      const progress: number[] = [];
+      await writeCountedHistory(
+        sample.store,
+        target,
+        counted("h2"),
+        [],
+        undefined,
+        (written, total) => {
+          expect(total).toBe(602);
+          progress.push(written);
+        },
+      );
+      expect(progress).toEqual([0, expect.any(Number), 602]);
+      const many = await rowsOf();
+      expect(many.rows).toHaveLength(602);
+      expect(many.keys.some((k) => k.value === "agt_before")).toBe(false);
+
+      for (const [n, one] of counted("h2").entries())
+        for (const { id, score } of gradesOf(
+          target,
+          `sample-many-run-${n}`,
+          one,
+        ))
+          await sample.store.saveResource(
+            ApiResourceKind.score,
+            id,
+            ScoreSchema,
+            score,
+          );
+      expect(await rowsOf()).toEqual(many);
+    });
+
+    it("stops with one line when the connection is lost partway, and a second run finishes", async () => {
+      const seed = () =>
+        seedStore(
+          sample,
+          sampleClock(new Date(NOW)),
+          {
+            orgs: { acme: "org_acme" },
+            hashes: { "acme/lost": ["h1", "h2", "h3", "h4", "h5", "h6", "h7"] },
+            agents: { "acme/lost": "agt_lost" },
+            judges: {},
+            applied: [],
+            places: [],
+          } as unknown as Parameters<typeof seedStore>[2],
+          [
+            {
+              key: "acme/lost",
+              world: { ...world("none"), runs: [] },
+              liveLooks: false,
+              bulk: runsOf(6, [["2026-07-10", 6_000]]),
+            },
+          ],
+          [],
+          [],
+          () => {},
+        );
+      // Postgres ends the writer's own connection while it writes one row of the last batch.
+      await sample.pool.query(`
+        CREATE FUNCTION lose_connection() RETURNS trigger LANGUAGE plpgsql AS
+          $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); RETURN NEW; END $$`);
+      await sample.pool.query(`
+        CREATE TRIGGER lose_connection BEFORE INSERT ON resources FOR EACH ROW
+          WHEN (NEW.id = 'sample-acme-lost-bulk-run-5999-check') EXECUTE FUNCTION lose_connection()`);
+      const stopped = await seed().catch((error: unknown) => error);
+      await sample.pool.query("DROP TRIGGER lose_connection ON resources");
+
+      expect(stopped).toBeInstanceOf(SampleStoreInterrupted);
+      expect((stopped as Error).message).toMatch(
+        /^the database connection was lost while writing acme\/lost's counted history, \d+ of 6000 rows done \(.+\): run the same command again to finish/,
+      );
+      const written = async () =>
+        (
+          await sample.pool.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM resources WHERE id LIKE 'sample-acme-lost-bulk-%'`,
+          )
+        ).rows[0]?.n;
+      expect(await written()).toBeLessThan(6_000);
+      await seed();
+      expect(await written()).toBe(6_000);
     });
 
     it("sets a judge's stored month on its scoring rule", async () => {

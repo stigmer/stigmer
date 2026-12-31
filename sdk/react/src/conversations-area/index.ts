@@ -5,7 +5,7 @@
 //
 // Console-only (`@stigmer/react-sdk/console`): the web console and the
 // desktop app compose these around their own routing and their own open
-// item, and the sidebar's Recents draws the same list while it lasts.
+// item.
 
 export { SessionList } from "./SessionList.js";
 export type { SessionListProps, SessionListActivity } from "./SessionList.js";

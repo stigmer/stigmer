@@ -85,10 +85,14 @@ write each part.
 
 The frontmatter contains two required fields:
 
-| Field         | Purpose                                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | A kebab-case identifier for the Skill, optionally scoped with dot-separated namespaces (e.g. `platform.planton-architecture`); dots become hyphens in the slug        |
-| `description` | Tells the Agent _when_ to use this Skill. Write it like a trigger condition — "Use when a customer asks for a variance report" is better than "Contains report rules" |
+| Field         | Purpose                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | A kebab-case identifier for the Skill, optionally scoped with dot-separated namespaces (e.g. `platform.planton-architecture`); dots become hyphens in the slug, which must be 2–63 characters (start with a letter, end with a letter or digit) |
+| `description` | Tells the Agent _when_ to use this Skill. Write it like a trigger condition — "Use when a customer asks for a variance report" is better than "Contains report rules"                                                                           |
+
+Because Stigmer never truncates a derived slug, a `name` whose slug exceeds 63
+characters (or falls outside `^[a-z][a-z0-9-]*[a-z0-9]$`) is refused on push —
+even if it fits the Agent Skills spec's 1–64 character limit.
 
 The `description` is critical. It's always present in the Agent's context, so
 the Agent can decide whether to consult this Skill's content for a given
@@ -124,7 +128,8 @@ window efficient.
 
 A Skill's archive (the ZIP the CLI or SDK uploads) can be up to **100 MB
 compressed** (500 MB uncompressed) and contain up to **10,000 files**.
-`SKILL.md` itself is capped at 1 MB.
+`SKILL.md` itself is capped at 1 MB, and the slug derived from `name` is capped
+at **63 characters** (2–63 characters total; see [YAML header](#yaml-header)).
 
 You don't need to think about how the archive travels: pushes and downloads over
 ~10 MB automatically move through an HTTP transfer lane instead of the gRPC

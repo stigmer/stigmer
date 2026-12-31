@@ -1495,7 +1495,7 @@ function VariablesPart(props: PartProps) {
           {variables.map(({ key, declaration, from }) => (
             <li
               key={key}
-              className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
+              className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:@min-[37rem]/detail:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
             >
               <div className="stg:flex stg:items-start stg:gap-2">
                 <VariableIcon secret={declaration.isSecret} />

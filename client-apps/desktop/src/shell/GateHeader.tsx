@@ -1,5 +1,5 @@
-// The corner a pre-app gate screen shares: the account as the sidebar's
-// foot draws it (the kit's `UserMenu`), so a person stuck at a gate (an
+// The corner a pre-app gate screen shares: the account as one row (the
+// kit's `UserMenu`), so a person stuck at a gate (an
 // error, the first organization's form, account setup) sees who is signed
 // in and can always sign out. It renders above the router, so it holds only
 // what works there: the colour scheme and Sign out. The identity gate and

@@ -19,11 +19,11 @@ import {
   type ConversationsList,
   type ConversationsListChoiceCount,
 } from "../ConversationsColumnHead";
-import type { RenderSidebarLink } from "../../sidebar/types";
+import type { RenderNavLink } from "../../console-frame/types";
 
 afterEach(cleanup);
 
-const anchor: RenderSidebarLink = ({ id, href, className, children }) => (
+const anchor: RenderNavLink = ({ id, href, className, children }) => (
   <a href={href} data-row-id={id} className={className}>
     {children}
   </a>

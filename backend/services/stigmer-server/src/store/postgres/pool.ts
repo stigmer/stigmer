@@ -40,6 +40,12 @@
  * dropped the dead client by then and the next checkout opens a fresh one,
  * so the caller's listener only reports it.
  *
+ * Why every connection has a listener too: the pool stops listening to a
+ * client it hands out, so a connection lost while a transaction holds it
+ * would crash the process the same way. The holder loses nothing by the
+ * listener's silence: its query rejects, as does any it sends after, and
+ * the pool drops the client on release.
+ *
  * Why the first connection waits (`firstConnection`): at boot the database
  * can be up and still not answer this process for a few seconds. On
  * Kubernetes, a brand-new pod's address joins the database's
@@ -125,6 +131,7 @@ export class BoundedPool extends pg.Pool {
     });
     this.checkoutTimeoutMs = checkoutTimeoutMs;
     this.on("error", options.onIdleError);
+    this.on("connect", (client) => client.on("error", () => {}));
   }
 
   override connect(): Promise<PoolClient>;
