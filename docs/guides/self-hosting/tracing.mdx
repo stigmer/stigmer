@@ -77,11 +77,19 @@ everything off.
 export them before you run it.
 
 **On Kubernetes**, put them in your `Stigmer` resource's `spec.runner.extraEnv`,
-with the login read from a Secret so the resource still holds no key:
+with the login read from a Secret so the resource still holds no key. Read the
+header value (for example `Authorization=Basic%20<base64 of pk:sk>`) at a hidden
+prompt so it stays out of your shell's history:
+
+```bash
+read -rs OTEL_EXPORTER_OTLP_HEADERS && export OTEL_EXPORTER_OTLP_HEADERS
+```
+
+Then write the Secret from the same shell:
 
 ```bash
 kubectl -n stigmer create secret generic stigmer-tracing \
-  --from-literal=OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20<base64 of pk:sk>"
+  --from-literal=OTEL_EXPORTER_OTLP_HEADERS="$OTEL_EXPORTER_OTLP_HEADERS"
 ```
 
 ```yaml validate-as="Stigmer.runner"
@@ -120,11 +128,17 @@ environment: pass them to `docker run` with `-e`, the login included.
 
 **Sandboxed runners** (a per-Session runner the server provisions, see
 [the runner page](./runners)) get them through the server's two lists. Put the
-login on the secrets list and the rest on the plain list:
+login on the secrets list and the rest on the plain list. Read the login header
+at a hidden prompt first:
+
+```bash
+read -rs OTEL_EXPORTER_OTLP_HEADERS && export OTEL_EXPORTER_OTLP_HEADERS
+```
+
+Then export the remaining settings from the same shell:
 
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20<base64 of pk:sk>"
 export STIGMER_SANDBOX_RUNNER_SECRETS=ANTHROPIC_API_KEY,OTEL_EXPORTER_OTLP_HEADERS
 export STIGMER_SANDBOX_RUNNER_ENV=OTEL_EXPORTER_OTLP_ENDPOINT
 ```
