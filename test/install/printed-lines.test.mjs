@@ -68,7 +68,7 @@ const HOMEBREW_COMMAND = /\bbrew +(?:install|upgrade|reinstall|trust|tap)\b.*\bs
  */
 const KEY_ON_COMMAND_LINE = /\b[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
 /** A Secret a self-hosted install is given, written from a literal or a placeholder, not a variable. */
-const SECRET_ON_COMMAND_LINE = /--from-literal=(?:SECRET_ACCESS_KEY|STIGMER_LICENSE_KEY|password)=(?!["']?\$)\S/;
+const SECRET_ON_COMMAND_LINE = /--from-literal=(?:SECRET_ACCESS_KEY|STIGMER_LICENSE_KEY|password|OTEL_EXPORTER_OTLP_HEADERS)=(?!["']?\$)\S/;
 /**
  * A line that waits at a hidden prompt, in a page or a YAML file's comment:
  * anything pasted after it in the same block would arrive as the key.

@@ -77,11 +77,24 @@ everything off.
 export them before you run it.
 
 **On Kubernetes**, put them in your `Stigmer` resource's `spec.runner.extraEnv`,
-with the login read from a Secret so the resource still holds no key:
+with the login read from a Secret so the resource still holds no key. Read your
+Langfuse project's two keys at hidden prompts, so they stay out of your shell's
+history:
 
 ```bash
+read -rs LANGFUSE_PUBLIC_KEY && export LANGFUSE_PUBLIC_KEY
+```
+
+```bash
+read -rs LANGFUSE_SECRET_KEY && export LANGFUSE_SECRET_KEY
+```
+
+Build the header from them and write the Secret:
+
+```bash
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20$(printf '%s' "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" | base64)"
 kubectl -n stigmer create secret generic stigmer-tracing \
-  --from-literal=OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20<base64 of pk:sk>"
+  --from-literal=OTEL_EXPORTER_OTLP_HEADERS="$OTEL_EXPORTER_OTLP_HEADERS"
 ```
 
 ```yaml validate-as="Stigmer.runner"
