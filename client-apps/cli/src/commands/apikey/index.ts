@@ -89,7 +89,7 @@ export function registerApiKey(program: Command): void {
     )
     .option(
       "--save-to-env <path>",
-      `append ${ENV_FILE_VARIABLE}=<key> to this file instead of printing the key (0600 when new)`,
+      `append the key to this file as ${ENV_FILE_VARIABLE} instead of printing it (0600 when new)`,
     )
     .action(async (options: ApiKeyCreateFlags, command: Command) => {
       await runCreate(options, command);

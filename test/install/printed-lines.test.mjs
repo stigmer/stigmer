@@ -61,16 +61,15 @@ const KEY_SURFACES = [
 
 const HOMEBREW_COMMAND = /\bbrew +(?:install|upgrade|reinstall|trust|tap)\b.*\bstigmer\b/;
 /**
- * A model key assigned a literal or a placeholder, not a variable: any
- * provider's `*_API_KEY` (ANTHROPIC_FOUNDRY_API_KEY included), so the next
- * provider's name is held too. STIGMER_API_KEY, a Stigmer server key, is not
- * a model key and is not judged here.
+ * A key assigned a literal or a placeholder, not a variable: any provider's
+ * `*_API_KEY` (ANTHROPIC_FOUNDRY_API_KEY included), so the next provider's
+ * name is held too, and STIGMER_API_KEY, a Stigmer server key.
  */
-const KEY_ON_COMMAND_LINE = /\b(?!STIGMER_)[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
+const KEY_ON_COMMAND_LINE = /\b[A-Z][A-Z0-9_]*_API_KEY=(?!["']?\$)\S/;
 /** A line that waits at a hidden prompt: anything pasted after it in the same block would arrive as the key. */
 const HIDDEN_PROMPT = /^\s*read -rs\b/;
 const FENCE_LINE = /^\s*`{3,}/;
-const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?sk-/;
+const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?(?:sk-|stk_)/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0")
