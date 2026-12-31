@@ -84,8 +84,10 @@ address".
 ## Keep the key in a vault
 
 The Agent's header names the key as `${ORDER_DESK_TOKEN}`, never its text: an
-Agent's headers are returned to anyone who can read the Agent. The value goes in
-a [Vault](/docs/vaults) your app owns:
+Agent's headers are returned to anyone who can read the Agent. Only headers are
+filled: the server's `url` is dialed as written, so a key that has to sit in the
+address cannot be kept in a Vault this way. The value goes in a
+[Vault](/docs/vaults) your app owns:
 
 ```typescript
 declare const vaultId: string;
