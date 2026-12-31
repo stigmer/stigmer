@@ -32,6 +32,8 @@ import {
 import {
   JUDGE_LIMIT_REACHED_REASON,
   JUDGE_NO_KEY_REASON,
+  SampleStoreRefusal,
+  interruptedAt,
   redateArchive,
   redateResource,
   redateSessionEvents,
@@ -184,7 +186,9 @@ async function redateEvalRun(
     EvalRunSchema,
   );
   if (!orgs.has(row.metadata?.org ?? ""))
-    throw new Error(`eval run ${id} is not in a sample organization`);
+    throw new SampleStoreRefusal(
+      `eval run ${id} is not in a sample organization`,
+    );
   const started =
     row.status?.startedAt === undefined
       ? at.getTime()
@@ -218,7 +222,11 @@ async function redateEvalRun(
   );
 }
 
-/** The store phase: dates, history and judges, for everything the API phase made. */
+/**
+ * The store phase: dates, history and judges, for everything the API phase
+ * made. A database lost partway stops it with one line that says what it
+ * was doing and how far it got (store.ts, SampleStoreInterrupted).
+ */
 export async function seedStore(
   sample: SampleStore,
   clock: SampleClock,
@@ -228,13 +236,41 @@ export async function seedStore(
   evalRuns: readonly DatedEvalRun[],
   say: Say,
 ): Promise<void> {
+  let doing = "checking the sample organizations";
+  try {
+    await writeStorePhase(
+      sample,
+      clock,
+      structure,
+      scenes,
+      looks,
+      evalRuns,
+      say,
+      (now) => (doing = now),
+    );
+  } catch (error) {
+    throw interruptedAt(error, doing);
+  }
+}
+
+async function writeStorePhase(
+  sample: SampleStore,
+  clock: SampleClock,
+  structure: Structure,
+  scenes: readonly HistoryScene[],
+  looks: readonly DatedLook[],
+  evalRuns: readonly DatedEvalRun[],
+  say: Say,
+  doing: Say,
+): Promise<void> {
   const orgs = new Set<string>();
   for (const id of Object.values(structure.orgs)) {
     await requireSampleOrg(sample.store, id);
     orgs.add(id);
   }
 
-  for (const agent of structure.applied) {
+  for (const [i, agent] of structure.applied.entries()) {
+    doing(`dating agents' versions, ${i} of ${structure.applied.length} done`);
     const dates = versionDates(clock, agent.meta);
     const first = dates[0];
     const last = dates[dates.length - 1];
@@ -258,7 +294,8 @@ export async function seedStore(
   }
   say(`dated ${structure.applied.length} agents' versions`);
 
-  for (const place of structure.places) {
+  for (const [i, place] of structure.places.entries()) {
+    doing(`dating places, ${i} of ${structure.places.length} done`);
     const at = clock.at(place.d, "09:00");
     if (place.kind === ApiResourceKind.routine)
       await redateResource(
@@ -298,12 +335,17 @@ export async function seedStore(
       agentId,
       prefix: `sample-${scene.key.replace("/", "-")}`,
     };
+    const counting = (written: number, total: number): void =>
+      doing(
+        `writing ${scene.key}'s counted history, ${written} of ${total} rows done`,
+      );
     const wrote = await writeCountedHistory(
       sample.store,
       target,
       countedRuns(clock, w.runs, hashes, skip),
       failedRuns(clock, w, hashes),
       notGradedReason(w),
+      counting,
     );
     scores += wrote.scores;
     failed += wrote.failedRuns;
@@ -313,6 +355,8 @@ export async function seedStore(
         { ...target, prefix: `${target.prefix}-bulk` },
         countedRuns(clock, scene.bulk, hashes, new Set()),
         [],
+        undefined,
+        counting,
       );
       scores += bulk.scores;
     }
@@ -330,7 +374,8 @@ export async function seedStore(
   }
   say(`counted history: ${scores} grades, ${failed} runs with no answer`);
 
-  for (const look of looks) {
+  for (const [i, look] of looks.entries()) {
+    doing(`dating conversations, ${i} of ${looks.length} done`);
     const at = clock.at(look.d, "10:00");
     await redateResource(
       sample.store,
@@ -359,7 +404,9 @@ export async function seedStore(
       );
     await redateSessionEvents(sample.pool, look.sessionId, at);
   }
-  for (const run of evalRuns)
+  for (const [i, run] of evalRuns.entries()) {
+    doing(`dating eval runs, ${i} of ${evalRuns.length} done`);
     await redateEvalRun(sample, orgs, run.id, clock.instant(run.at));
+  }
   say(`dated ${looks.length} conversations and ${evalRuns.length} eval runs`);
 }
