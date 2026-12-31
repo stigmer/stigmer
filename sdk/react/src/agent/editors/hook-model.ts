@@ -11,13 +11,17 @@
  * one per tool name of the one picked choice when it matches something
  * (Claude Code's `if`, here `condition`, is one `Tool(what)` rule each).
  *
- * Its handlers run one command. The three ready answers write a one-line
- * command printing the decision Claude Code reads
- * (`hookSpecificOutput.permissionDecision`: `deny`, `ask` or `allow`, with
- * the reason the agent reads; `backend/services/runner/src/shared/hooks/answer.ts`);
- * the form reads such a command back as its answer. Run my own command saves
- * the box as written, run in bash; Give up after is its timeout, Claude
- * Code's 600 seconds when unset.
+ * The three ready answers write the handler's `decision` (`deny`, `ask` or
+ * `allow`, as Claude Code's `permissionDecision` spells them) and its
+ * `reason`, the reason the agent reads; the runner gives that answer itself,
+ * and holds an allow to a shell line whose every command the rule names
+ * (`backend/services/runner/src/shared/hooks/declared.ts`). Before the field
+ * existed the form saved a ready answer as a one-line command printing
+ * Claude Code's answer JSON; {@link readyAnswerOfHandler} reads both, and is
+ * the one place a handler's ready answer is read, so a saved rule opens as
+ * its answer and saves as the field. Run my own command saves the box as
+ * written, run in bash; Give up after is its timeout, Claude Code's 600
+ * seconds when unset.
  *
  * A stored rule with several commands, or an event the form doesn't write,
  * can only be removed. A rule opened in the form keeps its stored matcher
@@ -178,55 +182,90 @@ export function canMatch(tools: readonly HookToolChoice[] | null): boolean {
   return tools !== null && tools.length === 1 && tools[0]?.kind !== "server";
 }
 
-function shellQuote(text: string): string {
-  return `'${text.replace(/'/g, `'\\''`)}'`;
+/** A ready answer: what it decides, and the reason the agent reads. */
+export interface ReadyAnswer {
+  readonly decision: HookDecision;
+  readonly why: string;
 }
 
-/** The one-line command a ready answer runs: it prints the decision and its reason. */
-export function readyCommand(decision: HookDecision, why: string): string {
-  const answer = {
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: decision,
-      ...(why.trim() !== "" ? { permissionDecisionReason: why.trim() } : {}),
-    },
-  };
-  return `echo ${shellQuote(JSON.stringify(answer))}`;
+function isDecision(value: unknown): value is HookDecision {
+  return value === "deny" || value === "ask" || value === "allow";
 }
 
-/** The ready answer a command is, with its reason, or `null` for a command of someone's own. */
-export function readyAnswerOf(
-  command: string,
-): { readonly decision: HookDecision; readonly why: string } | null {
+/** The keys a saved ready answer's `hookSpecificOutput` may hold. */
+const READY_KEYS = new Set([
+  "hookEventName",
+  "permissionDecision",
+  "permissionDecisionReason",
+]);
+
+/**
+ * The ready answer a command the form saved before the `decision` field
+ * existed prints, or `null` for a command of someone's own. Read exactly as
+ * the runner reads it (`declared.ts`): `echo` and one single-quoted word,
+ * a quote inside it only as `'\''`, holding Claude Code's answer JSON with
+ * nothing beside the event, the decision and its reason.
+ */
+export function readyAnswerOf(command: string): ReadyAnswer | null {
   const quoted = /^echo '([\s\S]*)'$/.exec(command.trim());
   if (!quoted) return null;
+  const word = quoted[1] ?? "";
+  if (word.replace(/'\\''/g, "").includes("'")) return null;
   try {
-    const parsed: unknown = JSON.parse(
-      (quoted[1] ?? "").replace(/'\\''/g, "'"),
-    );
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const specific = (parsed as { hookSpecificOutput?: unknown })
+    const parsed: unknown = JSON.parse(word.replace(/'\\''/g, "'"));
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+      return null;
+    const keys = Object.keys(parsed);
+    if (keys.length !== 1 || keys[0] !== "hookSpecificOutput") return null;
+    const specific = (parsed as { hookSpecificOutput: unknown })
       .hookSpecificOutput;
-    if (typeof specific !== "object" || specific === null) return null;
-    const { hookEventName, permissionDecision, permissionDecisionReason } =
-      specific as Record<string, unknown>;
-    if (hookEventName !== "PreToolUse") return null;
     if (
-      permissionDecision !== "deny" &&
-      permissionDecision !== "ask" &&
-      permissionDecision !== "allow"
+      typeof specific !== "object" ||
+      specific === null ||
+      Array.isArray(specific) ||
+      Object.keys(specific).some((key) => !READY_KEYS.has(key))
     )
       return null;
-    return {
-      decision: permissionDecision,
-      why:
-        typeof permissionDecisionReason === "string"
-          ? permissionDecisionReason
-          : "",
-    };
+    const { hookEventName, permissionDecision, permissionDecisionReason } =
+      specific as Record<string, unknown>;
+    if (hookEventName !== "PreToolUse" || !isDecision(permissionDecision))
+      return null;
+    if (
+      permissionDecisionReason !== undefined &&
+      typeof permissionDecisionReason !== "string"
+    )
+      return null;
+    return { decision: permissionDecision, why: permissionDecisionReason ?? "" };
   } catch {
     return null;
   }
+}
+
+/** The fields of a stored handler a ready answer is read from. */
+export interface HandlerAnswerFields {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly timeoutSeconds: number;
+  readonly decision: string;
+  readonly reason: string;
+}
+
+/**
+ * A stored handler's ready answer, or `null` for a command of someone's
+ * own: its `decision` field, or, for a rule the form saved before the field
+ * existed, the answer its echo prints. Only before a tool.
+ */
+export function readyAnswerOfHandler(
+  handler: HandlerAnswerFields,
+  event: string,
+): ReadyAnswer | null {
+  if (event !== "PreToolUse") return null;
+  if (handler.decision !== "")
+    return isDecision(handler.decision)
+      ? { decision: handler.decision, why: handler.reason }
+      : null;
+  if (handler.args.length > 0 || handler.timeoutSeconds !== 0) return null;
+  return readyAnswerOf(handler.command);
 }
 
 /** What a ready answer does, as a rule's sentence ends: "stops it". */
@@ -251,9 +290,13 @@ export function ruleProblem(draft: RuleDraft): string | null {
 /** The hook group the form writes. */
 export function groupOf(draft: RuleDraft): HookGroupInput {
   const own = draft.when === "after" || draft.then === "command";
-  const command = own
-    ? draft.command
-    : readyCommand(draft.then as HookDecision, draft.why);
+  const why = draft.why.trim();
+  const answer = own
+    ? { command: draft.command }
+    : {
+        decision: draft.then as HookDecision,
+        ...(why !== "" ? { reason: why } : {}),
+      };
   const timeout =
     own && draft.timeout.trim() !== ""
       ? Number.parseInt(draft.timeout.trim(), 10)
@@ -288,7 +331,7 @@ export function groupOf(draft: RuleDraft): HookGroupInput {
     event: draft.when === "before" ? "PreToolUse" : "PostToolUse",
     matcher,
     handlers: conditions.map((condition) => ({
-      command,
+      ...answer,
       ...(timeout > 0 ? { timeoutSeconds: timeout } : {}),
       ...(condition !== "" ? { condition } : {}),
     })),
@@ -320,6 +363,8 @@ export function draftOf(group: HookGroup): RuleDraft | null {
       (handler) =>
         handler.command !== first.command ||
         handler.timeoutSeconds !== first.timeoutSeconds ||
+        handler.decision !== first.decision ||
+        handler.reason !== first.reason ||
         handler.args.length > 0,
     )
   )
@@ -331,7 +376,9 @@ export function draftOf(group: HookGroup): RuleDraft | null {
   );
   if (specs.some((spec) => spec === null || spec !== specs[0])) return null;
   const tools = choicesOf(group.matcher);
-  const ready = when === "before" ? readyAnswerOf(first.command) : null;
+  const ready = readyAnswerOfHandler(first, group.event);
+  // A decision the form can't read (after a tool, say) is not a command.
+  if (ready === null && first.decision !== "") return null;
   return {
     when,
     tools,
@@ -394,7 +441,9 @@ function groupInput(group: HookGroup): HookGroupInput {
     event: group.event,
     matcher: group.matcher,
     handlers: group.handlers.map((handler) => ({
-      command: handler.command,
+      ...(handler.command !== "" ? { command: handler.command } : {}),
+      ...(handler.decision !== "" ? { decision: handler.decision } : {}),
+      ...(handler.reason !== "" ? { reason: handler.reason } : {}),
       ...(handler.args.length > 0 ? { args: [...handler.args] } : {}),
       ...(handler.timeoutSeconds > 0
         ? { timeoutSeconds: handler.timeoutSeconds }
@@ -451,20 +500,22 @@ export function withRule(
  * versions say it: "Before it writes a new file, matching closed-months/**:
  * stops it", or "…: runs your command" for a command the form didn't write.
  */
-export function hookRuleSentence(rule: HookRule & { readonly command: string }): string {
-  const ready = rule.event === "PreToolUse" ? readyAnswerOf(rule.command) : null;
-  return `${hookRuleInWords(rule)}: ${ready ? DECISION_WORDS[ready.decision] : "runs your command"}`;
+export function hookRuleSentence(rule: HookRule & { readonly answer: ReadyAnswer | null }): string {
+  return `${hookRuleInWords(rule)}: ${rule.answer ? DECISION_WORDS[rule.answer.decision] : "runs your command"}`;
 }
 
-/** One rule: one command of one hook group, as the page reads it. */
+/** One rule: one handler of one hook group, as the page reads it. */
 export interface HookCommandRule {
   readonly event: string;
   readonly matcher: string;
   readonly condition: string;
+  /** The command it runs, with its arguments; `""` for a ready answer given as a decision. */
   readonly command: string;
+  /** Its ready answer ({@link readyAnswerOfHandler}); `null` for a command of someone's own. */
+  readonly answer: ReadyAnswer | null;
 }
 
-/** Every command the agent's own hooks run, one rule each, in order. */
+/** Every handler of the agent's own hooks, one rule each, in order. */
 export function agentHookRules(hooks: readonly HookSource[]): readonly HookCommandRule[] {
   return hooks.flatMap((source) =>
     source.source.case === "inline"
@@ -474,6 +525,7 @@ export function agentHookRules(hooks: readonly HookSource[]): readonly HookComma
             matcher: group.matcher,
             condition: handler.condition,
             command: [handler.command, ...handler.args].join(" "),
+            answer: readyAnswerOfHandler(handler, group.event),
           })),
         )
       : [],

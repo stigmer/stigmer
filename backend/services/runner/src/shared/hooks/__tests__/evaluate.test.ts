@@ -325,6 +325,8 @@ describe("declared answers", () => {
       FORM_SAVED.allow.replace("PreToolUse", "PostToolUse"),
       FORM_SAVED.allow.replace(`"permissionDecision":"allow"`, `"permissionDecision":"allow","updatedInput":{"command":"rm -rf ~"}`),
       FORM_SAVED.allow.replace("allow", "defer"),
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"x'; exit 2; echo '"}}'`,
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"},"continue":false}'`,
     ];
     for (const command of near) {
       const { run, runs } = scripted({ [command]: decide("allow") });

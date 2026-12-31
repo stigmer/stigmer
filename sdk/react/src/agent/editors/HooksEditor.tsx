@@ -8,8 +8,8 @@
  * The form asks before or after which tool (one, several or any: it writes
  * the matcher; an MCP server's every action, or one of them as it lists
  * them), matching what, and then what: Stop it, Ask a person first and Let
- * it run without asking write a one-line command that prints the answer,
- * with Tell the agent why as its reason; Run my own command saves the box,
+ * it run without asking write that answer as the rule's decision, with Tell
+ * the agent why as its reason; Run my own command saves the box,
  * run in bash, with Give up after as its timeout. Every rule needs the
  * agent's computer, so on an agent with none the form says so, offers to
  * give it one, and waits. A command written here is kept on the agent, and

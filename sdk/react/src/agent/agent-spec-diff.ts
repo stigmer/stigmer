@@ -588,9 +588,13 @@ function hooksChange(
   before: AgentSpec | undefined,
   after: AgentSpec | undefined,
 ): PartChange | null {
+  // A rule is the same between versions when it says the same and does
+  // the same: a ready answer by its answer, saved as a decision or as the
+  // older echo alike, so re-saving a rule unchanged shows no change.
   const sentences = (spec: AgentSpec | undefined) =>
     agentHookRules(spec?.hooks ?? []).map(
-      (rule) => `${hookRuleSentence(rule)}\u0000${rule.command}`,
+      (rule) =>
+        `${hookRuleSentence(rule)}\u0000${rule.answer ? `${rule.answer.decision}\u0000${rule.answer.why}` : rule.command}`,
     );
   const was = sentences(before);
   const now = sentences(after);
