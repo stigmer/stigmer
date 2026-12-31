@@ -720,6 +720,7 @@ export function NewSessionViewer({
       modelNotReadyLabel: asksForKey ? undefined : NOT_AVAILABLE_HERE,
       onSubmit: submitKeepingMessage,
       onBeforeSend,
+      onError,
       isSubmitting: flow.isSubmitting,
       org,
       // An agent without a computer takes no repositories or folders.

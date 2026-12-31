@@ -9,7 +9,7 @@
  * other.
  */
 
-/** Minimal attachment metadata passed to a {@link BeforeSendHandler}. */
+/** Attachment metadata and file handle passed to a {@link BeforeSendHandler}. */
 export interface BeforeSendAttachment {
   /** The attached file's name. */
   readonly name: string;
@@ -17,6 +17,8 @@ export interface BeforeSendAttachment {
   readonly size: number;
   /** The attached file's MIME type, when known. */
   readonly contentType?: string;
+  /** The underlying {@link File} handle so callers can inspect file contents. */
+  readonly file: File;
 }
 
 /** What a pre-send check inspects before a message is sent. */

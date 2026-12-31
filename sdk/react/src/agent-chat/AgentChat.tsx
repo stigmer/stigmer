@@ -489,6 +489,7 @@ export function AgentChat({
           messageActions={messageActions}
           onCustomToolUse={onCustomToolUse}
           onBeforeSend={onBeforeSend}
+          onError={handleError}
           enableGitHub={enableGitHub}
           showModelSelector={showModelSelector}
           showInteractionModePicker={showInteractionModePicker}

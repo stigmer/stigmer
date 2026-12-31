@@ -278,6 +278,11 @@ export interface SessionComposerProps {
    * Rejections fail closed (the message is not sent).
    */
   readonly onBeforeSend?: BeforeSendHandler;
+  /**
+   * Called when an internal composer hook (such as `onBeforeSend`) throws or
+   * rejects. Receives a user-facing message and the underlying {@link Error}.
+   */
+  readonly onError?: (message: string, error: Error) => void;
   /** Shows loading indicator on the send button. */
   readonly isSubmitting?: boolean;
   /**
@@ -814,6 +819,7 @@ export interface SessionComposerProps {
 const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerProps>(function SessionComposer({
   onSubmit,
   onBeforeSend,
+  onError,
   isSubmitting = false,
   disabled = false,
   sendBlockedReason,
@@ -1516,6 +1522,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
             name: entry.file.name,
             size: entry.file.size,
             contentType: entry.contentType || undefined,
+            file: entry.file,
           }))
         : [];
 
@@ -1540,8 +1547,10 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
       let outcome: BeforeSendResult | void | Promise<BeforeSendResult | void>;
       try {
         outcome = onBeforeSend({ message, files });
-      } catch {
-        setBeforeSendReason("Message could not be checked before sending.");
+      } catch (err) {
+        const reason = "Message could not be checked before sending.";
+        setBeforeSendReason(reason);
+        onError?.(reason, err instanceof Error ? err : new Error(String(err)));
         return false;
       }
 
@@ -1556,9 +1565,11 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
                 clearComposerRef.current();
               }
             },
-            () => {
+            (err: unknown) => {
               if (!mountedRef.current) return;
-              setBeforeSendReason("Message could not be checked before sending.");
+              const reason = "Message could not be checked before sending.";
+              setBeforeSendReason(reason);
+              onError?.(reason, err instanceof Error ? err : new Error(String(err)));
             },
           )
           .finally(() => {
@@ -1570,7 +1581,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
       return applyResult(outcome);
     },
-    [onBeforeSend, dispatchSubmit, enableFiles, uploads.entries],
+    [onBeforeSend, onError, dispatchSubmit, enableFiles, uploads.entries],
   );
 
   const composer = useComposer({

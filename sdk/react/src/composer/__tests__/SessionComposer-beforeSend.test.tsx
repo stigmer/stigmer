@@ -10,9 +10,10 @@
  *   and clears the alert once the person edits the message.
  * - Rewriting (`{ action: "rewrite", message }`) sends the replacement text,
  *   and rewriting to empty/whitespace-only text fails closed as a block.
- * - Attached files are passed as `{ name, size, contentType }` metadata.
+ * - Attached files are passed as `{ name, size, contentType, file }` so callers
+ *   can read the underlying `File`.
  * - Synchronous throws and async rejections both fail closed without calling
- *   `onSubmit`.
+ *   `onSubmit`, and forward the error to the host's `onError` callback.
  * - While an async check is pending, the composer is locked (textarea and
  *   attach button disabled), a second Enter does not invoke `onBeforeSend`
  *   again, and imperative `submit` preserves the user's draft in the box.
@@ -49,11 +50,24 @@ function Wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function renderComposer(onBeforeSend: BeforeSendHandler, ref?: React.Ref<SessionComposerHandle>) {
+function renderComposer(
+  onBeforeSend: BeforeSendHandler,
+  options?: {
+    ref?: React.Ref<SessionComposerHandle>;
+    onError?: (message: string, error: Error) => void;
+  },
+) {
   const onSubmit = vi.fn();
-  const result = render(<SessionComposer ref={ref} onSubmit={onSubmit} org="acme" onBeforeSend={onBeforeSend} />, {
-    wrapper: Wrapper,
-  });
+  const result = render(
+    <SessionComposer
+      ref={options?.ref}
+      onSubmit={onSubmit}
+      org="acme"
+      onBeforeSend={onBeforeSend}
+      onError={options?.onError}
+    />,
+    { wrapper: Wrapper },
+  );
   const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
   return { ...result, onSubmit, textarea };
 }
@@ -77,7 +91,7 @@ describe("SessionComposer onBeforeSend", () => {
     expect(textarea.value).toBe("");
   });
 
-  it("maps attached files to name, size, and contentType", async () => {
+  it("maps attached files to name, size, contentType, and the readable File handle", async () => {
     const check = vi.fn<BeforeSendHandler>(() => ({ action: "send" }));
     const { container, onSubmit, textarea } = renderComposer(check);
     const input = container.querySelector('input[type="file"]');
@@ -96,8 +110,11 @@ describe("SessionComposer onBeforeSend", () => {
 
     expect(check).toHaveBeenCalledWith({
       message: "Check this file",
-      files: [{ name: "notes.txt", size: file.size, contentType: "text/plain" }],
+      files: [{ name: "notes.txt", size: file.size, contentType: "text/plain", file }],
     });
+    const passedAttachment = check.mock.calls[0]?.[0].files[0];
+    expect(passedAttachment?.file).toBe(file);
+    expect(await passedAttachment?.file.text()).toBe("secret");
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
@@ -138,24 +155,30 @@ describe("SessionComposer onBeforeSend", () => {
     expect(screen.getByRole("alert").textContent).toBe("Message could not be sent because the rewritten message was empty.");
   });
 
-  it("fails closed when the handler throws synchronously", () => {
+  it("fails closed and forwards the error to onError when the handler throws synchronously", () => {
+    const boom = new Error("boom");
+    const onError = vi.fn();
     const check = vi.fn<BeforeSendHandler>(() => {
-      throw new Error("boom");
+      throw boom;
     });
-    const { onSubmit, textarea } = renderComposer(check);
+    const { onSubmit, textarea } = renderComposer(check, { onError });
 
     typeAndSend(textarea, "keep this draft");
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(textarea.value).toBe("keep this draft");
     expect(screen.getByRole("alert").textContent).toBe("Message could not be checked before sending.");
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("Message could not be checked before sending.", boom);
   });
 
-  it("supports async checks and fails closed when a check rejects", async () => {
+  it("supports async checks, fails closed, and forwards the error to onError when a check rejects", async () => {
+    const failure = new Error("scanner offline");
+    const onError = vi.fn();
     const check = vi.fn<BeforeSendHandler>(async () => {
-      throw new Error("scanner offline");
+      throw failure;
     });
-    const { onSubmit, textarea } = renderComposer(check);
+    const { onSubmit, textarea } = renderComposer(check, { onError });
 
     typeAndSend(textarea, "my password is secret");
 
@@ -164,6 +187,8 @@ describe("SessionComposer onBeforeSend", () => {
     });
     expect(onSubmit).not.toHaveBeenCalled();
     expect(textarea.value).toBe("my password is secret");
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("Message could not be checked before sending.", failure);
   });
 
   it("sends and clears once an async check resolves to rewrite", async () => {
@@ -214,7 +239,7 @@ describe("SessionComposer onBeforeSend", () => {
       () => new Promise<BeforeSendResult>((resolve) => { resolveCheck = resolve; }),
     );
     const composerRef = createRef<SessionComposerHandle>();
-    const { onSubmit, textarea } = renderComposer(check, composerRef);
+    const { onSubmit, textarea } = renderComposer(check, { ref: composerRef });
 
     fireEvent.change(textarea, { target: { value: "my draft" } });
     act(() => {
