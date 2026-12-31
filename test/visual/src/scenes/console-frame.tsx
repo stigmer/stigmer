@@ -509,7 +509,7 @@ function PanelFrame({ children }: { readonly children: ReactNode }) {
   return (
     <ConsoleSidePanelProvider>
       <Frame pathname={TRY_PATH} screen>
-        {/* Positioned, so the panel covers the page below 640px, as in the shell. */}
+        {/* Positioned, so the panel covers the page below 1024px, as in the shell. */}
         <div className="stg:relative stg:flex stg:min-h-0 stg:flex-1">
           <main className="stg:min-h-0 stg:min-w-0 stg:flex-1 stg:overflow-y-auto">{children}</main>
           <ConsoleSidePanel

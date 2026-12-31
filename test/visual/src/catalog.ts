@@ -3412,8 +3412,8 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "frame-side-panel",
-    title: "Start session pressed on the ledger reviewer's page: the agent docked beside the page, Open as a page in its header and the line saying how your app's users meet it; on a phone the panel is the screen",
-    widths: ["desktop", "fold", "narrow"],
+    title: "Start session pressed on the ledger reviewer's page: the agent docked beside the page, Open as a page in its header and the line saying how your app's users meet it; in a window under 1024px it covers the page, which keeps its place underneath",
+    widths: ["desktop", "fold", "small", "narrow"],
     opens: [{ press: "Start session", role: "button" }],
   },
   {

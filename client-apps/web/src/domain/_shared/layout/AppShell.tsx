@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               renderLink={renderNextLink}
             />
           )}
-          {/* Positioned, so the side panel covers the page below 640px. */}
+          {/* Positioned, so the side panel covers the page below 1024px. */}
           <div className="relative flex min-h-0 flex-1">
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* Positioned, so a positioned descendant (every screen-reader-only

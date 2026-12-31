@@ -3,7 +3,9 @@
 // The console's side panel: an agent tried beside the page that offered it.
 // Start session on an agent's page or its list row opens the agent's chat
 // here, 384px docked at the page region's right edge (the page keeps its
-// place, narrower), and the whole region below 640px. The chat is the kit's
+// place, narrower), and over the whole region below 1024px, where docking
+// would leave the page under 592px (its detail rows' wide step answers to the
+// window, so a docked page that narrow misdraws). The chat is the kit's
 // own AgentChat as an app's users meet it (`audience="endUser"`); the panel
 // adds what the console says about it: Open as a page in the chat's header,
 // and one line under it saying whose conversation this is. A page opens the
@@ -155,7 +157,7 @@ export interface ConsoleSidePanelProps {
 
 /**
  * The side panel's region, drawn by the shell after its main region in one
- * row (`relative`, so the panel covers the row below 640px). Draws nothing
+ * row (`relative`, so the panel covers the row below 1024px). Draws nothing
  * while closed.
  *
  * @example
@@ -282,8 +284,8 @@ function OpenedPanel({ opened, org, sessionHref, newSessionHref, renderLink, onC
       data-stgm-side-panel=""
       className={cn(
         "stg:flex stg:h-full stg:w-96 stg:shrink-0 stg:flex-col stg:border-l stg:border-border stg:bg-background stg:outline-none",
-        // A phone's screen is the panel.
-        "stg:max-sm:absolute stg:max-sm:inset-0 stg:max-sm:z-10 stg:max-sm:w-full stg:max-sm:border-l-0",
+        // Below 1024px the panel covers the page: docked, it would leave the page under 592px.
+        "stg:max-lg:absolute stg:max-lg:inset-0 stg:max-lg:z-10 stg:max-lg:w-full stg:max-lg:border-l-0",
         className,
       )}
     >
