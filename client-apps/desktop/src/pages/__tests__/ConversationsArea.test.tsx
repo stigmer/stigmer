@@ -4,8 +4,8 @@
 // marked), a channel conversation lights From channels and hands the column
 // head to the child route, a plain address waits for the wants-a-person
 // count and chooses once, a switch writes `?list=` into the address, rows
-// and New session navigate the hash router, and an open item carries a way
-// back to Yours. The kit's parts are real; the child routes are stand-ins.
+// and New session navigate the hash router drawn with the kit's own classes,
+// and an open item carries a way back to Yours. The kit's parts are real; the child routes are stand-ins.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -143,6 +143,13 @@ describe("desktop ConversationsArea — Yours", () => {
     expect(location()).toBe("/sessions/ses_2");
     fireEvent.click(screen.getByRole("button", { name: "New session" }));
     expect(location()).toBe("/");
+  });
+
+  it("draws each link with the kit's own classes: New session keeps its button's width, a row spans the column", () => {
+    renderAt("/conversations?list=yours");
+    const width = /(^|\s)(stg:)?w-full(\s|$)/;
+    expect(screen.getByRole("button", { name: "New session" }).className).not.toMatch(width);
+    expect(screen.getByRole("button", { name: /Vendor credits/ }).className).toMatch(width);
   });
 
   it("gives an open session a way back to Yours by name", () => {
