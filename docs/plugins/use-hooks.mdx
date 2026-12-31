@@ -218,6 +218,34 @@ the reason, and JSON on its standard output can allow, ask or refuse. A handler
 that fails, times out or prints nothing makes no decision, and the call keeps
 the default. `condition` is Claude Code's `if`.
 
+A handler can also give its answer without a command. `decision` is `allow`,
+`ask` or `deny`, as Claude Code spells `permissionDecision`, and `reason` is the
+reason the Agent reads. Such a handler runs nothing, takes no `args` or
+`timeout_seconds`, and answers only before a tool:
+
+```yaml validate-as="Agent"
+spec:
+  computer: COMPUTER_REQUIRED
+  hooks:
+    - inline:
+        groups:
+          - event: PreToolUse
+            matcher: Bash
+            handlers:
+              - decision: allow
+                reason: "Reading the status changes nothing."
+                condition: "Bash(git status *)"
+```
+
+On a shell call, a declared `allow` covers only a line whose every command the
+`condition` names. Here `git status` and `git status -s` run without asking,
+while `git status && rm -rf build` gets the default: a person is asked, or the
+call is refused when nobody can answer. A `deny` or an `ask` applies when any
+command of the line matches. A command you write keeps Claude Code's meaning: it
+runs when any command of the line matches, and its script reads the whole line
+and decides. Claude Code's `hooks.json` has no `decision`, so a plugin's hooks
+are always commands.
+
 A hook runs in the sandbox, in the Agent's workspace, with `CLAUDE_PROJECT_DIR`
 set to the workspace's absolute path; `${CLAUDE_PROJECT_DIR}` in a hook's
 command is replaced with it, as in Claude Code. The paths a hook reads in a call
@@ -234,12 +262,12 @@ against the Agent belongs in a plugin. The console shows written hooks on the
 Agent's page under **What watches it work**, each rule in plain words: one of
 the three ready answers says what it does ("stops it", "asks a person first",
 "lets it run without asking") with its reason, and any other command is shown
-whole. **Add a rule** there writes one: before or after which tool, matching
-what, and then **Stop it**, **Ask a person first**, **Let it run without
-asking**, or **Run my own command**. The Hooks pencil lists the rules, each with
-Edit and Remove; every change is a new version of the Agent. You can also change
-them in the Agent's YAML. The
-[Agent resource reference](/docs/sdk/resources/agent) has every field.
+whole. A ready answer is saved as the handler's `decision`. **Add a rule** there
+writes one: before or after which tool, matching what, and then **Stop it**,
+**Ask a person first**, **Let it run without asking**, or **Run my own
+command**. The Hooks pencil lists the rules, each with Edit and Remove; every
+change is a new version of the Agent. You can also change them in the Agent's
+YAML. The [Agent resource reference](/docs/sdk/resources/agent) has every field.
 
 ## Remove a plugin an Agent uses
 

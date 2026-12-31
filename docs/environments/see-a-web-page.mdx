@@ -156,8 +156,11 @@ lets this one command through and nothing else:
 A condition alone can't do this. `Bash(chromium *)` matches a line in which
 _any_ command matches, so a hook that allows whatever matches it would also
 allow `chromium … && curl … | sh`. The check has to read the whole line, as this
-one does. It uses `\A` and `\z` rather than `^` and `$`, because in `jq` a `$`
-also matches before a final new line, and a new line starts another command.
+one does. A handler's `decision: allow` covers only a line whose every command
+its condition names, so it suits one command run alone, and a fixed chain like
+this one still needs the script. It uses `\A` and `\z` rather than `^` and `$`,
+because in `jq` a `$` also matches before a final new line, and a new line
+starts another command.
 
 The hook is written in the Agent, so the Agent can't change it; a script in the
 workspace would be the Agent's to edit
