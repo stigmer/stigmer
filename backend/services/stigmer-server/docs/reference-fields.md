@@ -86,6 +86,8 @@ Rows read `| \`Message.field\` | class |`.
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.agent_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.plugin_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.vaults` | manifest reference |
+| `ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.plugin_id` | stamped id |
+| `ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.plugin_slug` | display slug |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunTry.run_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunTry.session_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.ListEvalRunsByAgentRequest.agent_id` | stamped id |
