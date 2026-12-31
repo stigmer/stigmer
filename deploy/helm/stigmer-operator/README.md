@@ -15,12 +15,19 @@ helm install stigmer-operator oci://ghcr.io/stigmer/charts/stigmer-operator \
   --namespace stigmer-system --create-namespace
 ```
 
-Then declare Stigmer in a namespace of its own, with the Secret that holds your
-model provider's key:
+Then paste your model provider's key at this prompt, which shows nothing and
+keeps the key out of your shell's history:
+
+```sh
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+From the same shell, declare Stigmer in a namespace of its own, with the Secret
+that holds the key:
 
 ```sh
 kubectl create namespace stigmer
-kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY=<your key>
+kubectl -n stigmer create secret generic anthropic --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 kubectl apply -f - <<'EOF'
 apiVersion: stigmer.ai/v1
 kind: Stigmer

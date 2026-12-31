@@ -8,9 +8,17 @@ The user-facing page is [Try Stigmer in one container](https://stigmer.ai/docs/g
 
 ## Run
 
+Paste your model key at this prompt, which shows nothing and keeps the key out of your shell's history:
+
+```bash
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+Then, from the same shell:
+
 ```bash
 docker run -d --name stigmer -p 7234:7234 -p 7235:7235 -v stigmer-data:/data \
-  -e ANTHROPIC_API_KEY=sk-ant-... ghcr.io/stigmer/stigmer:latest
+  -e ANTHROPIC_API_KEY ghcr.io/stigmer/stigmer:latest
 ```
 
 No sign-in: like `stigmer up`, the container trusts every caller. Keep the ports on localhost or a private network.

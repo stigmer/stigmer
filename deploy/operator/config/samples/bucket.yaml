@@ -4,8 +4,14 @@
 # upgrade. Backups need cert-manager on the cluster; the operator installs
 # CloudNativePG's Barman Cloud plugin itself.
 #
+# Paste the bucket's secret key at this prompt, which shows nothing:
+#
+#   read -rs SECRET_ACCESS_KEY && export SECRET_ACCESS_KEY
+#
+# Then, from the same shell:
+#
 #   kubectl -n stigmer create secret generic bucket \
-#     --from-literal=ACCESS_KEY_ID=<key id> --from-literal=SECRET_ACCESS_KEY=<secret>
+#     --from-literal=ACCESS_KEY_ID=<key id> --from-literal=SECRET_ACCESS_KEY="$SECRET_ACCESS_KEY"
 #   kubectl apply -f bucket.yaml
 #   kubectl -n stigmer get stigmer        # the Backup column: the last full backup
 #

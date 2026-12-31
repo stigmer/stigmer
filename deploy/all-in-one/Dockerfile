@@ -26,9 +26,9 @@
 #   docker build --build-arg STIGMER_VERSION=$(cat deploy/all-in-one/stage/VERSION) \
 #     -t stigmer-all-in-one:local deploy/all-in-one
 #
-# Run:
+# Run, from a shell that holds the key:
 #   docker run -d -p 7234:7234 -p 7235:7235 -v stigmer-data:/data \
-#     -e ANTHROPIC_API_KEY=sk-ant-... ghcr.io/stigmer/stigmer:latest
+#     -e ANTHROPIC_API_KEY ghcr.io/stigmer/stigmer:latest
 #
 # node:22-slim, not alpine/distroless: the Temporal core-bridge prebuilds are
 # gnu-triple (glibc) binaries and 22 is the engines floor. Built
