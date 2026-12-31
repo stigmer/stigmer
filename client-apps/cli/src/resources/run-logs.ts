@@ -77,14 +77,20 @@ export async function streamRunLogs(
     end(listed);
     return;
   }
-  for await (const frame of followSession(client, sessionId, { signal, afterSeq: log.snapshot().lastSeq })) {
-    if (frame.frame.case === "event" && frame.frame.value.runId === opts.runId) render(frame.frame.value);
-    log.applyFrame(frame);
-    const turn = turnOf(log.snapshot(), opts.runId);
-    if (turn?.ended === true) {
-      end(turn);
-      return;
+  const own = new AbortController();
+  const followSignal = AbortSignal.any([signal, own.signal]);
+  try {
+    for await (const frame of followSession(client, sessionId, { signal: followSignal, afterSeq: log.snapshot().lastSeq })) {
+      if (frame.frame.case === "event" && frame.frame.value.runId === opts.runId) render(frame.frame.value);
+      log.applyFrame(frame);
+      const turn = turnOf(log.snapshot(), opts.runId);
+      if (turn?.ended === true) {
+        end(turn);
+        return;
+      }
     }
+  } finally {
+    own.abort();
   }
 }
 
