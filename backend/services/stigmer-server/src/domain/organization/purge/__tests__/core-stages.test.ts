@@ -305,6 +305,31 @@ describe("the children stage", () => {
     expect((await store.organizationDeletions.get(OTHER))?.phase).toBe("accepted");
     expect((await store.organizationDeletions.get(PENDING))?.phase).toBe("pending");
   });
+
+  it("leaves a child to its own delete when that delete marks it between the check and the mark", async () => {
+    await store.saveResource(
+      ApiResourceKind.organization,
+      OTHER,
+      OrganizationSchema,
+      create(OrganizationSchema, { metadata: { id: OTHER, name: "child" }, spec: { parentOrg: ORG } }),
+    );
+    const deletions = store.organizationDeletions;
+    const isDeleting = deletions.isDeleting.bind(deletions);
+    const check = vi.spyOn(deletions, "isDeleting").mockImplementationOnce(async (org) => {
+      const answer = await isDeleting(org);
+      await deletions.mark(org, new Date().toISOString());
+      return answer;
+    });
+    try {
+      expect(await newChildrenStage(store).run(context)).toEqual({ more: true, wait: true });
+      expect(check).toHaveBeenCalledWith(OTHER);
+      expect((await deletions.get(OTHER))?.phase).toBe("pending");
+      // The child's own request can still accept the mark it wrote.
+      expect(await deletions.accept(OTHER, new Date().toISOString())).toBe(true);
+    } finally {
+      check.mockRestore();
+    }
+  });
 });
 
 describe("the final stage", () => {
