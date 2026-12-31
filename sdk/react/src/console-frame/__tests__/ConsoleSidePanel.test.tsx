@@ -123,7 +123,7 @@ describe("ConsoleSidePanel", () => {
     expect(chatProps.at(-1)).toMatchObject({ agent: LEDGER, org: "org_acme", variant: "panel", audience: "endUser" });
     expect(document.activeElement).toBe(panel());
     expect(panel()!.className).toContain("stg:w-96");
-    expect(panel()!.className).toContain("stg:max-sm:inset-0");
+    expect(panel()!.className).toContain("stg:max-lg:inset-0");
   });
 
   it("says how the agent is met before the first message, and whose conversation it is after", () => {
