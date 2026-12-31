@@ -114,7 +114,9 @@ export interface ConversationsWorkbenchProps {
 /**
  * The Conversations console surface, fully
  * composed: the org-wide inbox on the left; the open conversation's
- * timeline, participation banners, and staff composer on the right.
+ * timeline, participation banners, and staff composer on the right. With
+ * none open, the right side asks for a choice only while the list holds one
+ * to make; an empty list's own empty state does the explaining.
  *
  * Everything under it is independently importable — hosts that need a
  * different layout compose `ConversationListPane`,
@@ -152,6 +154,9 @@ export function ConversationsWorkbench({
     channelId: channelFilter,
     filter: listFilter,
   });
+  // A read list with no rows: its own empty state explains, and the detail
+  // side asks for no choice there is nothing to make.
+  const nothingToChoose = !list.isLoading && list.error === null && list.conversations.length === 0;
 
   const detail = useConversation(
     selected?.channelId ?? "",
@@ -366,7 +371,7 @@ export function ConversationsWorkbench({
       )}
 
       {selected === null ? (
-        narrow ? null : (
+        narrow || nothingToChoose ? null : (
         <div className="stg:flex stg:min-w-0 stg:flex-1 stg:items-center stg:justify-center stg:p-6">
           <EmptyState
             variant="first-use"
