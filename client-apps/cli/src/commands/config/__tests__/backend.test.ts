@@ -81,6 +81,17 @@ describe("config backend add/use/list/remove", () => {
     expect(entry?.api_key).toBe("stk_x");
   });
 
+  it("add ignores an empty --api-key instead of overwriting or storing empty string", async () => {
+    await run("add", "empty-new", "--endpoint", "host:7234", "--api-key", "");
+    expect(load().backends?.["empty-new"]?.api_key).toBeUndefined();
+
+    await run("add", "staging", "--endpoint", "old:7234", "--api-key", "stk_x");
+    await run("add", "staging", "--endpoint", "new:7234", "--api-key", "");
+    const entry = load().backends?.["staging"];
+    expect(entry?.endpoint).toBe("new:7234");
+    expect(entry?.api_key).toBe("stk_x");
+  });
+
   it("add re-pointing an entry drops its sign-in, so the token never reaches the new server", async () => {
     const { save } = await import("../../../config/index.js");
     save({
