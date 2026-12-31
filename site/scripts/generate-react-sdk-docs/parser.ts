@@ -240,6 +240,157 @@ const DOMAIN_META: Record<string, { title: string; description: string }> = {
     description:
       "Hooks for recent activity feeds and session history.",
   },
+  "app-handover": {
+    title: "App Handover",
+    description:
+      "The In your app tab, which puts an agent's chat in the builder's own app.",
+  },
+  button: {
+    title: "Button",
+    description: "The SDK's shared button, icon button and link button.",
+  },
+  channel: {
+    title: "Channel",
+    description:
+      "Hooks and components for an agent's channels, such as Slack and WhatsApp, with their conversations, message templates and credentials.",
+  },
+  "channel-app": {
+    title: "Channel App",
+    description:
+      "Hooks and components for registering and managing the provider apps an organization connects its channels through.",
+  },
+  "console-frame": {
+    title: "Console Frame",
+    description:
+      "The console's top bar, area tabs, Library breadcrumb and side panel, with the areas they draw.",
+  },
+  conversation: {
+    title: "Conversation",
+    description:
+      "Hooks and components for customers' conversations, with the list, the timeline and a person's replies.",
+  },
+  "conversations-area": {
+    title: "Conversations Area",
+    description:
+      "The left column of Conversations, which switches between your own sessions and your customers' conversations.",
+  },
+  eval: {
+    title: "Eval",
+    description:
+      "Hooks for an agent's evals, to read, upload, download and edit their cases and page their versions.",
+  },
+  "eval-run": {
+    title: "Eval Run",
+    description:
+      "Hooks and components for starting, following, cancelling and comparing eval runs.",
+  },
+  "file-reference": {
+    title: "File Reference",
+    description:
+      "The workspace files a message refers to, as a composer hook and a list of chips.",
+  },
+  gate: {
+    title: "Gate",
+    description:
+      "The screens shown while a person's account and organization are made ready, before the app.",
+  },
+  help: {
+    title: "Help",
+    description:
+      "The link to the help page the connected server's operator set.",
+  },
+  journey: {
+    title: "Journey",
+    description:
+      "Hooks and components for the steps from a first agent to its users.",
+  },
+  "library-pages": {
+    title: "Library Pages",
+    description:
+      "The Library's landing page and its pages for agents, skills, plugins, routines, environments and Files.",
+  },
+  manifest: {
+    title: "Manifest",
+    description:
+      "Hooks and components for applying a YAML manifest and editing a resource as YAML.",
+  },
+  memory: {
+    title: "Memory",
+    description:
+      "Hooks and components for listing, confirming, editing and deleting what Stigmer remembers about a person.",
+  },
+  page: {
+    title: "Page",
+    description:
+      "The heading of a page, with its title, what it is for and its main acts.",
+  },
+  "page-frame": {
+    title: "Page Frame",
+    description:
+      "The centred column a console page sits in, at one of two widths.",
+  },
+  "page-state": {
+    title: "Page State",
+    description:
+      "The pages for an address that leads nowhere, a page that broke and a run that can't be opened.",
+  },
+  plugin: {
+    title: "Plugin",
+    description:
+      "Hooks and components for browsing marketplaces, installing plugins, adding MCP servers and managing their tools and sign-ins.",
+  },
+  routine: {
+    title: "Routine",
+    description:
+      "Hooks and components for creating, scheduling, running and managing routines.",
+  },
+  score: {
+    title: "Score",
+    description:
+      "Hooks and components for rating runs and reading how an agent's conversations were graded.",
+  },
+  "scoring-rule": {
+    title: "Scoring Rule",
+    description:
+      "Hooks for reading and saving the setting that grades a share of an agent's runs.",
+  },
+  "server-screen": {
+    title: "Server Screen",
+    description:
+      "The screens for choosing a Stigmer server and connecting to it.",
+  },
+  "service-account": {
+    title: "Service Account",
+    description:
+      "Hooks and components for service accounts and their API keys.",
+  },
+  "sign-in": {
+    title: "Sign In",
+    description:
+      "The sign-in screen, the return from the sign-in page and the way back to an app.",
+  },
+  "standalone-screen": {
+    title: "Standalone Screen",
+    description: "The frame for a screen outside the console, such as sign-in.",
+  },
+  status: {
+    title: "Status",
+    description: "The badge that shows a status as a colored dot and a label.",
+  },
+  switch: {
+    title: "Switch",
+    description: "The accessible on/off toggle.",
+  },
+  team: {
+    title: "Team",
+    description:
+      "Hooks and components for an organization's teams and their members.",
+  },
+  "tool-tokens": {
+    title: "Tool Tokens",
+    description:
+      "The provider that hands a signed-in user's own token to each of your tool servers.",
+  },
   // Excluded domains — metadata kept for completeness
   test: {
     title: "Test",
@@ -603,7 +754,13 @@ function parseDomain(
   resolveTypeImport: TypeImportResolver,
   warnings: string[],
 ): Domain {
-  const meta = DOMAIN_META[slug] ?? { title: slug, description: "" };
+  const meta = DOMAIN_META[slug];
+  if (!meta) {
+    throw new Error(
+      `The ${slug} domain has no title or description. Add it to DOMAIN_META ` +
+        `in site/scripts/generate-react-sdk-docs/parser.ts, so its page is not titled by its slug.`,
+    );
+  }
   if (items.importPaths.size !== 1) {
     throw new Error(
       `The ${slug} domain's exports import from ${[...items.importPaths].join(" and ")}: ` +
