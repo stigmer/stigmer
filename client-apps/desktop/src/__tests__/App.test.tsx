@@ -9,8 +9,10 @@
 //     through the provider it announced;
 //   - nothing of the app renders until the session is resolved, and a signed-
 //     out person sees only the sign-in screen;
-//   - the signed-in chain keeps the web console's order (updater, identity
-//     gate, fetch cache, organizations, then the routes);
+//   - the signed-in chain keeps the web console's order (identity gate,
+//     fetch cache, organizations, then the routes);
+//   - update checks run once a person is signed in, and not before, whatever
+//     the identity gate shows;
 //   - the one SDK client talks to the chosen server through Tauri's HTTP
 //     plugin, with the session's own token getter, in the edition the server
 //     said;
@@ -97,12 +99,16 @@ function marker(name: string) {
 vi.mock("../auth/LoginScreen", () => ({
   LoginScreen: () => <p>sign-in screen</p>,
 }));
-vi.mock("../identity/IdentityAccountGate", () => ({
-  IdentityAccountGate: marker("identity"),
-}));
-vi.mock("../hooks/AppUpdaterContext", () => ({
-  AppUpdaterProvider: marker("updater"),
-}));
+const identityGate = vi.hoisted(() => ({ holds: false }));
+vi.mock("../identity/IdentityAccountGate", () => {
+  const Identity = marker("identity");
+  return {
+    IdentityAccountGate: ({ children }: { children: React.ReactNode }) =>
+      identityGate.holds ? null : <Identity>{children}</Identity>,
+  };
+});
+const updater = vi.hoisted(() => ({ useAppUpdater: vi.fn() }));
+vi.mock("../hooks/useAppUpdater", () => updater);
 vi.mock("../routes", () => ({ router: {}, startOnAnotherServer: vi.fn() }));
 vi.mock("react-router-dom", () => ({
   RouterProvider: () => <p>the routes</p>,
@@ -177,6 +183,8 @@ describe("App", () => {
     auth.isAuthenticated = true;
     auth.token = "token-1";
     runner.isRunning = false;
+    identityGate.holds = false;
+    updater.useAppUpdater.mockReset();
     runner.updateRunnerToken.mockReset();
     runner.updateRunnerToken.mockResolvedValue(undefined);
     providerProps.calls = [];
@@ -247,6 +255,15 @@ describe("App", () => {
 
     expect(screen.getByText("sign-in screen")).toBeTruthy();
     expect(screen.queryByText("the routes")).toBeNull();
+    expect(updater.useAppUpdater).not.toHaveBeenCalled();
+  });
+
+  it("checks for updates once a person is signed in, even while the identity gate holds the app", () => {
+    identityGate.holds = true;
+    render(<App />);
+
+    expect(screen.queryByText("the routes")).toBeNull();
+    expect(updater.useAppUpdater).toHaveBeenCalled();
   });
 
   it("wraps the routes in the signed-in chain, in the web console's order", () => {
@@ -254,7 +271,6 @@ describe("App", () => {
 
     expect(chainAround("the routes")).toEqual([
       "stigmer",
-      "updater",
       "identity",
       "fetch-cache",
       "org",
