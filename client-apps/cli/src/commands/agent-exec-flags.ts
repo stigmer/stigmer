@@ -57,7 +57,7 @@ export function addAgentExecFlags(command: Command): Command {
     .option("--service-tier <tier>", 'model service tier: "standard" or "fast" (the model, from --model or the agent\'s defaults, must have a fast tier; billed at fast rates); unset keeps the agent\'s default')
     .option("--thinking <mode>", 'extended reasoning: "disabled" or "enabled" (the model, from --model or the agent\'s defaults, must be thinking-capable; billed at base rates, uses more output tokens); unset keeps the agent\'s default')
     .option("--harness <harness>", `the harness for the new session: ${ENGINE_WORD_LIST}; unset, the agent's harness, else your account default, else ${engineChoice("stigmer")}`)
-    .option("--json-schema <path>", "a JSON Schema file the agent's answer must match, or - to read the schema from stdin; the validated structured output is printed to stdout when the turn ends (with -o json it is the stigmer.agent.structured_output event)");
+    .option("--json-schema <path>", "a JSON Schema file the agent's answer must match, or - to read the schema from stdin; the validated structured output is printed to stdout when the turn ends, the agent's messages going to stderr so stdout can be redirected (with -o json it is the stigmer.agent.structured_output event)");
 }
 
 /** Map parsed commander options onto the shared {@link AgentExecFlags} shape. */

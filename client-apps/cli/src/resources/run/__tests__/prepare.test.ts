@@ -17,7 +17,7 @@ import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { Stigmer } from "@stigmer/client";
-import { type AgentExecFlags, prepareAgentExec, readJsonSchema, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
+import { type AgentExecFlags, JSON_SCHEMA_MAX_BYTES, prepareAgentExec, readJsonSchema, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
 
 describe("validateMode", () => {
   it("accepts empty, agent, and plan", () => {
@@ -661,10 +661,32 @@ describe("readJsonSchema (--json-schema)", () => {
     await expect(readJsonSchema(tmpdir())).rejects.toThrow(/cannot read the schema file/);
   });
 
+  it("refuses - on a terminal stdin instead of reading the keyboard away", async () => {
+    let read = false;
+    const tty = Object.assign(
+      (async function* (): AsyncGenerator<string> {
+        read = true;
+        yield "{}";
+      })(),
+      { isTTY: true },
+    );
+    await expect(readJsonSchema("-", tty)).rejects.toThrow(
+      "--json-schema -: stdin is a terminal; pipe the schema in, or name a file",
+    );
+    expect(read).toBe(false);
+    await expect(prepareAgentExec({ ...BASE_FLAGS, jsonSchema: "-" }, STUB_CLIENT, undefined, { stdin: tty })).rejects.toThrow(
+      /pipe the schema in, or name a file/,
+    );
+  });
+
   it("rejects empty stdin and an oversized schema", async () => {
     async function* empty(): AsyncGenerator<string> {}
     await expect(readJsonSchema("-", empty())).rejects.toThrow(/--json-schema stdin: not valid JSON/);
     const big = schemaFile(`{"type":"object","description":"${"x".repeat(10 * 1024 * 1024)}"}`);
     await expect(readJsonSchema(big)).rejects.toThrow(/larger than/);
+    async function* oversized(): AsyncGenerator<string> {
+      yield "x".repeat(JSON_SCHEMA_MAX_BYTES + 1);
+    }
+    await expect(readJsonSchema("-", oversized())).rejects.toThrow(/--json-schema stdin: schema is larger than/);
   });
 });

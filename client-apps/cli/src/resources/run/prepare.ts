@@ -158,8 +158,8 @@ export interface PrepareAgentExecOptions {
   readonly org?: string;
   /** Where `--git-token-from-env`'s variable is read; `process.env` when omitted. */
   readonly env?: NodeJS.ProcessEnv;
-  /** Where `--json-schema -` reads; `process.stdin` when omitted. */
-  readonly stdin?: AsyncIterable<string | Uint8Array>;
+  /** Where `--json-schema -` reads; `process.stdin` when omitted. A terminal stdin is refused. */
+  readonly stdin?: AsyncIterable<string | Uint8Array> & { readonly isTTY?: boolean };
   /** A `--json-schema` object already read and checked by the caller, before it connected anywhere. */
   readonly structuredOutputSchema?: JsonObject;
 }
@@ -374,15 +374,21 @@ export const JSON_SCHEMA_MAX_BYTES = 10 * 1024 * 1024;
 /**
  * Read and check the `--json-schema` value: a file path, or `-` for stdin.
  * Returns the parsed schema object, or undefined when the flag was not
- * given. Anything unreadable, unparseable, or not a JSON object is a
+ * given; `-` on a terminal stdin is refused rather than read. Anything
+ * unreadable, unparseable, or not a JSON object is a
  * {@link UsageError} naming the source, thrown before the run is created
  * so nothing reaches the server.
  */
 export async function readJsonSchema(
   path: string,
-  stdin: AsyncIterable<string | Uint8Array> = process.stdin,
+  stdin: AsyncIterable<string | Uint8Array> & { readonly isTTY?: boolean } = process.stdin,
 ): Promise<JsonObject | undefined> {
   if (path === "") return undefined;
+  // A terminal has no schema piped into it, and reading it to EOF would
+  // take the keyboard away from the run that follows (approvals, Ctrl-C).
+  if (path === "-" && stdin.isTTY === true) {
+    throw new UsageError("--json-schema -: stdin is a terminal; pipe the schema in, or name a file");
+  }
   const source = path === "-" ? "stdin" : path;
   let text: string;
   if (path === "-") {

@@ -4,7 +4,13 @@
 //   --json            → headless NDJSON (stdout): each session event as Managed Agents JSON
 //   inline + TTY      → in-process Ink (SessionView), lazily imported
 //   inline + non-TTY  → headless plaintext (piped stdout, or a terminal the
-//                       view cannot draw on: TERM=dumb), drawn from the fold
+//                       view cannot draw on: TERM=dumb), drawn from the fold.
+//                       Under `--json-schema` the agent's messages join the
+//                       status lines on stderr, so stdout carries only the
+//                       structured output the epilogue prints and a redirect
+//                       (`> result.json`) captures data alone. In json mode
+//                       nothing moves: every event, the structured output
+//                       included, is already an NDJSON line on stdout.
 //
 // All three converge on the same epilogue (final Get + usage summary). The
 // headless paths share one driver (runHeadlessStream) over the SDK's
@@ -77,7 +83,7 @@ export interface StreamDeps {
   readonly downloadDir?: string;
   /** Where headless download lines go (stderr on a terminal); none by default. */
   readonly progress?: ProgressSink;
-  /** The run asked for structured output (`--json-schema`): print it to stdout at the end, except in json mode. */
+  /** The run asked for structured output (`--json-schema`): off a terminal the agent's messages go to stderr and the epilogue prints the output alone to stdout; in json mode it rides the NDJSON stream as its own event. */
   readonly structuredOutput?: boolean;
 }
 
@@ -106,7 +112,12 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
   }
 
   renderSessionHeader(process.stderr, deps.header);
-  const result = await runHeadless(deps, new PlaintextRenderer({ data: process.stdout, status: process.stderr }), true);
+  // Under --json-schema stdout is reserved for the structured output (the
+  // epilogue prints it there), so the agent's messages go to stderr with
+  // the status lines; without the flag they are the answer and stay on
+  // stdout.
+  const messages = deps.structuredOutput === true ? process.stderr : process.stdout;
+  const result = await runHeadless(deps, new PlaintextRenderer({ data: messages, status: process.stderr }), true);
   return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result, epilogueOptions(deps)));
 }
 
