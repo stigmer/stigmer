@@ -11,7 +11,8 @@
 //     out person sees only the sign-in screen;
 //   - the signed-in chain keeps the web console's order (identity gate,
 //     fetch cache, organizations, then the routes);
-//   - update checks run once a person is signed in, and not before;
+//   - update checks run once a person is signed in, and not before, whatever
+//     the identity gate shows;
 //   - the one SDK client talks to the chosen server through Tauri's HTTP
 //     plugin, with the session's own token getter, in the edition the server
 //     said;
@@ -98,9 +99,14 @@ function marker(name: string) {
 vi.mock("../auth/LoginScreen", () => ({
   LoginScreen: () => <p>sign-in screen</p>,
 }));
-vi.mock("../identity/IdentityAccountGate", () => ({
-  IdentityAccountGate: marker("identity"),
-}));
+const identityGate = vi.hoisted(() => ({ holds: false }));
+vi.mock("../identity/IdentityAccountGate", () => {
+  const Identity = marker("identity");
+  return {
+    IdentityAccountGate: ({ children }: { children: React.ReactNode }) =>
+      identityGate.holds ? null : <Identity>{children}</Identity>,
+  };
+});
 const updater = vi.hoisted(() => ({ useAppUpdater: vi.fn() }));
 vi.mock("../hooks/useAppUpdater", () => updater);
 vi.mock("../routes", () => ({ router: {}, startOnAnotherServer: vi.fn() }));
@@ -177,6 +183,7 @@ describe("App", () => {
     auth.isAuthenticated = true;
     auth.token = "token-1";
     runner.isRunning = false;
+    identityGate.holds = false;
     updater.useAppUpdater.mockReset();
     runner.updateRunnerToken.mockReset();
     runner.updateRunnerToken.mockResolvedValue(undefined);
@@ -251,9 +258,11 @@ describe("App", () => {
     expect(updater.useAppUpdater).not.toHaveBeenCalled();
   });
 
-  it("checks for updates once a person is signed in", () => {
+  it("checks for updates once a person is signed in, even while the identity gate holds the app", () => {
+    identityGate.holds = true;
     render(<App />);
 
+    expect(screen.queryByText("the routes")).toBeNull();
     expect(updater.useAppUpdater).toHaveBeenCalled();
   });
 
