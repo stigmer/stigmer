@@ -45,7 +45,7 @@ import { keptImage, keptImageText, type KeptImage } from "../../../middleware/to
 import * as fileMount from "../../../shared/file-mount.js";
 import { imageRefText, MAX_VISION_IMAGE_BYTES, toLangChainImageBlock } from "../../../shared/attachment-vision.js";
 import type { TurnInputFiles } from "../../../shared/inputs-reader.js";
-import type { LlmProvider } from "../../../shared/llm-proxy.js";
+import { LLM_PROVIDERS, type LlmProvider } from "../../../shared/llm-proxy.js";
 import { recordChatModelFacts } from "../../../shared/model-facts.js";
 import * as modelRegistry from "../../../shared/model-registry.js";
 import { IMAGE_REMOVED_TEXT, TOOL_IMAGE_LINE, createImageRefMiddleware, imageTooLongText, olderImageText } from "../image-ref-middleware.js";
@@ -188,17 +188,20 @@ describe("createImageRefMiddleware", () => {
       return sent.map((message) => (message.content as unknown[])[1]);
     };
 
+    const { imageTypes } = LLM_PROVIDERS.anthropic;
     expect(await sentTo(builtModel("anthropic"))).toEqual([
-      text(imageTooLongText({ width: 1280, height: 8001 })),
-      text(imageTooLongText({ width: 8001, height: 720 })),
+      text(imageTooLongText({ width: 1280, height: 8001 }, imageTypes)),
+      text(imageTooLongText({ width: 8001, height: 720 }, imageTypes)),
       inline(files.fits),
-      text(imageTooLongText(undefined)),
+      text(imageTooLongText(undefined, imageTypes)),
     ]);
     for (const model of [builtModel("openai"), undefined]) {
       expect(await sentTo(model)).toEqual(Object.values(files).map(inline));
     }
-    expect(imageTooLongText({ width: 1280, height: 8001 })).toContain("it is 1280 by 8001 pixels, over the limit of 8000 a side");
-    expect(imageTooLongText(undefined)).toContain("its size in pixels could not be read");
+    expect(imageTooLongText({ width: 1280, height: 8001 }, imageTypes)).toContain("it is 1280 by 8001 pixels, over the limit of 8000 a side");
+    expect(imageTooLongText(undefined, imageTypes)).toContain("its size in pixels could not be read");
+    expect(imageTooLongText(undefined, imageTypes)).toContain("ask the user for a smaller PNG, JPEG, WebP or GIF of it");
+    expect(imageTooLongText(undefined, LLM_PROVIDERS.google.imageTypes)).toContain("ask the user for a smaller PNG, JPEG or WebP of it");
   });
 
   it("says why in place of a GIF where the request's provider reads none, inline or not, and sends it to any other", async () => {

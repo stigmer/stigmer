@@ -95,7 +95,7 @@ import type { HookFormatName } from "../shared/hooks/hook-set.js";
 import type { HookServerName } from "../shared/hooks/tool-view.js";
 import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import type { ListedFile, MessageFile, MountedFile } from "../shared/file-mount.js";
-import type { NotViewableEntry, VisionImage } from "../shared/attachment-vision.js";
+import type { NotViewableEntry, VisionImage, VisionMimeType } from "../shared/attachment-vision.js";
 import type { EffectiveServiceTier } from "../shared/service-tier.js";
 import type { EffectiveThinkingMode } from "../shared/thinking-mode.js";
 import type { SenderIdentity } from "../shared/sender-identity.js";
@@ -416,6 +416,8 @@ export interface TurnFiles {
   readonly visionImages: readonly VisionImage[];
   /** The message's images that degraded to path-only, disclosed in the prompt. */
   readonly visionNotViewable: readonly NotViewableEntry[];
+  /** The image types the turn's model reads, which the prompt asks for in place of one it cannot see; absent when the message has no image. */
+  readonly visionTypes?: readonly VisionMimeType[];
 }
 
 /** The model the turn runs with (phase 6, the harness-agnostic half): the resolved model name and the effective tier and thinking mode. */

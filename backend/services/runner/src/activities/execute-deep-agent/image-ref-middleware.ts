@@ -101,6 +101,7 @@ import { keptImage, keptImageOf, keptImageText, withContent, type KeptImage } fr
 import {
   imageRefOf,
   imageSize,
+  imageTypeNames,
   isTooLong,
   MANY_IMAGES,
   MAX_IMAGE_SIDE_PIXELS,
@@ -119,7 +120,7 @@ import {
 } from "../../shared/attachment-vision.js";
 import { mountedFilePaths, readMountedFile } from "../../shared/file-mount.js";
 import { readStoredFile, storedFilePaths, type TurnInputFiles } from "../../shared/inputs-reader.js";
-import { LLM_PROVIDERS } from "../../shared/llm-proxy.js";
+import { LLM_PROVIDERS, type LlmProviderRow } from "../../shared/llm-proxy.js";
 import { chatModelFacts, type ChatModelFacts } from "../../shared/model-facts.js";
 import { getModelVisionCapability } from "../../shared/model-registry.js";
 import { imageFromBlock } from "../../shared/status-offload.js";
@@ -129,10 +130,10 @@ import { mimeTypeOf } from "./store-content-backend.js";
 /** What the model reads where an image whose File the conversation dropped was. */
 export const IMAGE_REMOVED_TEXT = "(This image was removed from the conversation.)";
 
-/** What the model reads in place of an image a person sent that is too long for its provider; `undefined` where its size could not be read. */
-export function imageTooLongText(size: ImageSize | undefined): string {
+/** What the model reads in place of an image a person sent that is too long for its provider, which reads `types`; `size` is `undefined` where it could not be read. */
+export function imageTooLongText(size: ImageSize | undefined, types: Iterable<VisionMimeType>): string {
   const why = size === undefined ? "its size in pixels could not be read" : `it is ${size.width} by ${size.height} pixels, over the limit of ${MAX_IMAGE_SIDE_PIXELS} a side`;
-  return `(This image is not shown: ${why}. If you need it, ask the user for a smaller PNG or JPEG of it, or for one part at a time.)`;
+  return `(This image is not shown: ${why}. If you need it, ask the user for a smaller ${imageTypeNames(types)} of it, or for one part at a time.)`;
 }
 
 /** Why an image of a type the model's provider does not read is not shown. */
@@ -266,17 +267,17 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
   }
 
   /** What a request sends in a pointer's place: the image, or the line that says why not. */
-  async function shownFor(sessionId: string, fileId: string, refusesLongImages: boolean): Promise<LangChainContentBlock> {
+  async function shownFor(sessionId: string, fileId: string, provider: LlmProviderRow | undefined): Promise<LangChainContentBlock> {
     const image = await imageOf(sessionId, fileId);
     if (image === undefined) return textBlock(IMAGE_REMOVED_TEXT);
-    return refusesLongImages && isTooLong(image.size) ? textBlock(imageTooLongText(image.size)) : image.block;
+    return provider?.refusesLongImages && isTooLong(image.size) ? textBlock(imageTooLongText(image.size, provider.imageTypes)) : image.block;
   }
 
-  async function inlined(message: BaseMessage, refusesLongImages: boolean): Promise<BaseMessage> {
+  async function inlined(message: BaseMessage, provider: LlmProviderRow | undefined): Promise<BaseMessage> {
     if (sessionId === undefined || !HumanMessage.isInstance(message)) return message;
     return withBlocks(message, await Promise.all(blocksOf(message).map(async (block) => {
       const fileId = imageRefOf(block);
-      return fileId === undefined ? block : shownFor(sessionId, fileId, refusesLongImages);
+      return fileId === undefined ? block : shownFor(sessionId, fileId, provider);
     })));
   }
 
@@ -307,10 +308,10 @@ export function createImageRefMiddleware(options: ImageRefOptions) {
     name: "StigmerImageRefs",
     wrapModelCall: async (request, handler) => {
       const facts = chatModelFacts(request.model);
-      const refusesLongImages = facts !== undefined && LLM_PROVIDERS[facts.provider].refusesLongImages;
-      const thread = refusesLongImages ? await newestOnly(request.messages) : request.messages;
-      const messages = await Promise.all(thread.map((message) => inlined(message, refusesLongImages)));
-      const types = facts && LLM_PROVIDERS[facts.provider].imageTypes;
+      const provider = facts && LLM_PROVIDERS[facts.provider];
+      const thread = provider?.refusesLongImages ? await newestOnly(request.messages) : request.messages;
+      const messages = await Promise.all(thread.map((message) => inlined(message, provider)));
+      const types = provider?.imageTypes;
       const readable = types === undefined ? messages : messages.map((message) => onlyOfTypes(message, types));
       return handler({ ...request, messages: await withToolImages(readable, request.model) });
     },
