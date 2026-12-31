@@ -113,7 +113,8 @@ export class HookSet {
       for (const group of groups) {
         if (!isRunEvent(group.event, format) || group.handlers.length === 0) continue;
         const compiled = compileMatcher(group.matcher, format);
-        const declared = group.handlers.map((handler) => declaredAnswerOf(handler, format, group.event));
+        const place = { format, event: group.event, ownBlock: source.plugin === "" };
+        const declared = group.handlers.map((handler) => declaredAnswerOf(handler, place));
         entries.push({ source, format, order, event: group.event, matcher: group.matcher, compiled, handlers: group.handlers, declared });
       }
     });

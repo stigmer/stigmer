@@ -11,11 +11,13 @@
  * run and leaves `git status && rm -rf build` to the default.
  *
  * Before the field existed the form saved a ready answer as a one-line
- * command that prints it, `echo '<Claude Code's answer JSON>'`. A handler
- * whose command is exactly that shape is read here as the same declared
- * answer, so every rule the form saved is held to the whole line without a
- * migration. The shape is read strictly, and anything else stays a command
- * with Claude Code's meaning:
+ * command that prints it, `echo '<Claude Code's answer JSON>'`, always in
+ * the agent's own hooks block. A handler there whose command is exactly that
+ * shape is read here as the same declared answer, so every rule the form
+ * saved is held to the whole line without a migration. A plugin's hooks are
+ * never read so: a plugin is written for Claude Code and keeps its meaning,
+ * whatever its command prints. The shape is read strictly, and anything else
+ * stays a command with Claude Code's meaning:
  *  - `echo` and one single-quoted word, the quote inside it written only as
  *    `'\''` (as the form wrote it), so bash would print exactly the text read
  *    here and run nothing else;
@@ -61,14 +63,22 @@ function isDecision(value: unknown): value is DeclaredDecision {
   return typeof value === "string" && DECISIONS.has(value);
 }
 
+/** Where a handler is written. */
+export interface HandlerPlace {
+  readonly format: "claude-code" | "cursor";
+  readonly event: string;
+  /** In the agent's (or a subagent's) own hooks block, where the form writes; false for a plugin's. */
+  readonly ownBlock: boolean;
+}
+
 /**
  * The answer a handler gives without running, or `null` for a handler that
  * runs a command. Only a Claude Code `PreToolUse` handler declares one.
  */
-export function declaredAnswerOf(handler: HookHandler, format: "claude-code" | "cursor", event: string): DeclaredAnswer | null {
-  if (format !== "claude-code" || event !== DECLARED_EVENT) return null;
+export function declaredAnswerOf(handler: HookHandler, place: HandlerPlace): DeclaredAnswer | null {
+  if (place.format !== "claude-code" || place.event !== DECLARED_EVENT) return null;
   if (handler.decision !== "") return isDecision(handler.decision) ? { decision: handler.decision, reason: handler.reason } : null;
-  return formSavedAnswer(handler);
+  return place.ownBlock ? formSavedAnswer(handler) : null;
 }
 
 /** The ready answer a command the form saved before the field existed prints, or `null`. */

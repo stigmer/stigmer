@@ -141,6 +141,11 @@ describe("ready answers", () => {
       ),
       `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"x'; exit 2; echo '"}}'`,
       `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"},"continue":false}'`,
+      `echo 'not json'`,
+      `echo 'null'`,
+      `echo '[{"hookSpecificOutput":{}}]'`,
+      `echo '{"hookSpecificOutput":"allow"}'`,
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":42}}'`,
     ])
       expect(readyAnswerOf(command), command).toBeNull();
   });
@@ -314,6 +319,18 @@ describe("stored rules", () => {
             { command: "./check.sh", condition: "Bash(git push *)" },
             { command: "./check.sh", condition: "Bash(rm *)" },
           ],
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("reads a decision it can't say as removable only, never as a command", () => {
+    expect(
+      draftOf(
+        create(HookGroupSchema, {
+          event: "PostToolUse",
+          matcher: "Bash",
+          handlers: [{ decision: "deny" }],
         }),
       ),
     ).toBeNull();

@@ -262,12 +262,14 @@ against the Agent belongs in a plugin. The console shows written hooks on the
 Agent's page under **What watches it work**, each rule in plain words: one of
 the three ready answers says what it does ("stops it", "asks a person first",
 "lets it run without asking") with its reason, and any other command is shown
-whole. A ready answer is saved as the handler's `decision`. **Add a rule** there
-writes one: before or after which tool, matching what, and then **Stop it**,
-**Ask a person first**, **Let it run without asking**, or **Run my own
-command**. The Hooks pencil lists the rules, each with Edit and Remove; every
-change is a new version of the Agent. You can also change them in the Agent's
-YAML. The [Agent resource reference](/docs/sdk/resources/agent) has every field.
+whole. A ready answer is saved as the handler's `decision`; one saved before
+that field, as a command that only prints the answer, is read the same way.
+**Add a rule** there writes one: before or after which tool, matching what, and
+then **Stop it**, **Ask a person first**, **Let it run without asking**, or
+**Run my own command**. The Hooks pencil lists the rules, each with Edit and
+Remove; every change is a new version of the Agent. You can also change them in
+the Agent's YAML. The [Agent resource reference](/docs/sdk/resources/agent) has
+every field.
 
 ## Remove a plugin an Agent uses
 

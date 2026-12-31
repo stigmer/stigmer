@@ -319,6 +319,13 @@ describe("declared answers", () => {
     expect(runs).toEqual([]);
   });
 
+  it("reads a plugin's echo as the command it is, with Claude Code's meaning", async () => {
+    const { run, runs } = echoing();
+    const hooks = evaluator([{ source: plugin("safety"), groups: [group("PreToolUse", "Bash", { command: FORM_SAVED.allow, condition: "Bash(git status *)" })] }], run);
+    expect((await hooks.preToolUse(shell("git status && rm -rf build"), {})).decision).toBe("allow");
+    expect(runs.map((r) => r.command)).toEqual([FORM_SAVED.allow]);
+  });
+
   it("reads only the exact echo the form wrote as declared; anything else is a command", async () => {
     const near = [
       `${FORM_SAVED.allow} # mine`,
@@ -327,6 +334,11 @@ describe("declared answers", () => {
       FORM_SAVED.allow.replace("allow", "defer"),
       `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"x'; exit 2; echo '"}}'`,
       `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"},"continue":false}'`,
+      `echo 'not json'`,
+      `echo 'null'`,
+      `echo '[{"hookSpecificOutput":{}}]'`,
+      `echo '{"hookSpecificOutput":"allow"}'`,
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":42}}'`,
     ];
     for (const command of near) {
       const { run, runs } = scripted({ [command]: decide("allow") });
