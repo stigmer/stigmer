@@ -53,8 +53,8 @@ export interface OrgSwitcherProps {
  * A crowded bar shortens the name further, never below four characters'
  * width, so a few letters of it always show; a name that short keeps its
  * own width. Its menu lists every organization the
- * caller belongs to in the order the server returns them, and provides a
- * "Create organization" action that opens an inline dialog with
+ * caller belongs to in the order the server returns them, closes once one is
+ * chosen, and provides a "Create organization" action that opens an inline dialog with
  * {@link CreateOrganizationForm}.
  *
  * When the active organization is one the caller opened without belonging
@@ -158,10 +158,13 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
               value={activeOrg.metadata?.id ?? ""}
               onValueChange={handleOrgSwitch}
             >
+              {/* A choice ends the task, so each row closes the menu; a radio
+                  row stays open by default, for menus where one compares. */}
               {opened && (
                 <>
                   <MenuRadioItem
                     value={opened.metadata?.id ?? ""}
+                    closeOnClick
                     className="stg:items-start"
                   >
                     <Building2 className="stg:mt-0.5 stg:size-3.5 stg:shrink-0" />
@@ -174,6 +177,7 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
                 <MenuRadioItem
                   key={org.metadata?.id}
                   value={org.metadata?.id ?? ""}
+                  closeOnClick
                   className="stg:items-start"
                 >
                   <Building2 className="stg:mt-0.5 stg:size-3.5 stg:shrink-0" />
