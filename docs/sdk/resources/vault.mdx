@@ -14,6 +14,10 @@ every tool at that address. A run reads My vault only when its conversation
 includes it (`include_my_vault`), or when a Routine its owner created names it
 and the Routine's Agent is of the owner's own Organization.
 
+A new shared vault must start empty: `create` refuses a request that sets
+`secrets`, `connections`, or `person` (`INVALID_ARGUMENT`). Create the vault
+first, then save secrets with `setSecrets` and logins with `setConnection`.
+
 ```yaml
 apiVersion: agentic.stigmer.ai/v1
 kind: Vault
@@ -383,11 +387,8 @@ const vault = await stigmer.vault.create({
   org: "acme",
   slug: "...",
   labels: {},
-  person: "...",
   description: "...",
   externalId: "...",
-  secrets: {},
-  connections: {},
 });
 ```
 </Tab>
@@ -398,11 +399,8 @@ vault, err := client.Vault.Create(ctx, &stigmer.VaultInput{
   Org:         "acme",
   Slug:        "...",
   Labels:      map[string]string{},
-  Person:      "...",
   Description: "...",
   ExternalId:  "...",
-  Secrets:     map[string]*stigmer.VaultSecretInput{},
-  Connections: map[string]*stigmer.VaultConnectionInput{},
 })
 ```
 </Tab>
@@ -413,11 +411,8 @@ vault = client.vaults.create(VaultInput(
     org="acme",
     slug="...",
     labels={},
-    person="...",
     description="...",
     external_id="...",
-    secrets={},
-    connections={},
 ))
 ```
 </Tab>
@@ -428,11 +423,8 @@ Vault vault = client.vault.create(VaultInput.builder()
     .org("acme")
     .slug("...")
     .labels(Map.of())
-    .person("...")
     .description("...")
     .externalId("...")
-    .secrets(Map.of())
-    .connections(Map.of())
     .build());
 ```
 </Tab>
