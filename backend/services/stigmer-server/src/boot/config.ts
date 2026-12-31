@@ -404,7 +404,8 @@ export interface ServerConfig {
    * The runner image container-based provisioners launch, as the operator
    * named it (STIGMER_SANDBOX_RUNNER_IMAGE). Empty means the composition's
    * release default: composeServer hands the drivers
-   * defaultSandboxRunnerImage of the version it states.
+   * resolveSandboxRunnerImage of the version it states, the driver it runs
+   * and the machine's architecture.
    */
   readonly sandboxRunnerImage: string;
   /**
@@ -544,6 +545,34 @@ export function defaultSandboxRunnerImage(serverVersion: string): string {
   return isReleaseVersion(serverVersion)
     ? `ghcr.io/stigmer/runner:v${serverVersion}`
     : "ghcr.io/stigmer/runner:latest";
+}
+
+/**
+ * The runner image a container-based sandbox driver launches, or a throw when
+ * the image would not run on this machine: a server that isn't a release
+ * takes `latest`, which Stigmer publishes for linux/amd64 only, so the docker
+ * driver on any other machine (an Apple-silicon Mac, an arm64 Linux host)
+ * refuses at boot with the setting that fixes it, instead of failing the
+ * first conversation on a Docker manifest error. A named image is always used
+ * as it is, a release keeps its version's image (published for amd64 and
+ * arm64), an amd64 machine starts as before, and every other driver
+ * (local-process, agent-sandbox, substrate) leaves the image to its nodes'
+ * architecture.
+ */
+export function resolveSandboxRunnerImage(
+  namedImage: string,
+  driver: string,
+  serverVersion: string,
+  architecture: string,
+): string {
+  if (namedImage !== "") return namedImage;
+  const image = defaultSandboxRunnerImage(serverVersion);
+  if (driver !== "docker" || isReleaseVersion(serverVersion) || architecture === "x64") {
+    return image;
+  }
+  throw new Error(
+    `sandbox provisioner 'docker' would launch ${image}, which Stigmer publishes for linux/amd64 only, and this machine is ${architecture} — set STIGMER_SANDBOX_RUNNER_IMAGE to an image built for this machine, or to run the amd64 image under emulation pull it first with \`docker pull --platform linux/amd64 ${image}\` and name it in STIGMER_SANDBOX_RUNNER_IMAGE`,
+  );
 }
 
 /** The one value STIGMER_SHARED_RUNNER_ACROSS_ORGANIZATIONS accepts. */

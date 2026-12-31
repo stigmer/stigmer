@@ -26,6 +26,7 @@ import {
   defaultSandboxRunnerImage,
   loadConfig,
   MIN_SHARED_RUNNER_KEY_LENGTH,
+  resolveSandboxRunnerImage,
 } from "../config.js";
 
 describe("STIGMER_SANDBOX_WAIT_SECONDS", () => {
@@ -464,6 +465,38 @@ describe("loadConfig", () => {
         loadConfig({ STIGMER_SANDBOX_RUNNER_IMAGE: "registry.example/runner@sha256:abc" })
           .sandboxRunnerImage,
       ).toBe("registry.example/runner@sha256:abc");
+    });
+
+    it("refuses latest on an arm64 machine for the docker driver, naming the setting", () => {
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "arm64"),
+      ).toThrow(/STIGMER_SANDBOX_RUNNER_IMAGE/);
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "dev", "arm64"),
+      ).toThrow(
+        /ghcr\.io\/stigmer\/runner:latest.*linux\/amd64 only.*arm64.*docker pull --platform linux\/amd64 ghcr\.io\/stigmer\/runner:latest/,
+      );
+    });
+
+    it("keeps a named image, a release, an amd64 machine and every other driver as they were", () => {
+      expect(
+        resolveSandboxRunnerImage("registry.example/runner@sha256:abc", "docker", "dev", "arm64"),
+      ).toBe("registry.example/runner@sha256:abc");
+      expect(resolveSandboxRunnerImage("", "docker", "3.41.0", "arm64")).toBe(
+        "ghcr.io/stigmer/runner:v3.41.0",
+      );
+      expect(resolveSandboxRunnerImage("", "docker", "dev", "x64")).toBe(
+        "ghcr.io/stigmer/runner:latest",
+      );
+      expect(resolveSandboxRunnerImage("", "local-process", "dev", "arm64")).toBe(
+        "ghcr.io/stigmer/runner:latest",
+      );
+      expect(resolveSandboxRunnerImage("", "agent-sandbox", "dev", "arm64")).toBe(
+        "ghcr.io/stigmer/runner:latest",
+      );
+      expect(resolveSandboxRunnerImage("", "", "dev", "arm64")).toBe(
+        "ghcr.io/stigmer/runner:latest",
+      );
     });
   });
 
