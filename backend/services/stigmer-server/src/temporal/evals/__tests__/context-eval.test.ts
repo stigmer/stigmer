@@ -83,6 +83,11 @@ const thermos = create(PluginSchema, {
   status: { digest: PLUGIN_DIGEST, mcpServers: [{ name: "tracker" }] },
 });
 
+const notes = create(PluginSchema, {
+  metadata: { id: "plg_notes", org: "org_acme", slug: "notes", name: "notes" },
+  status: { digest: PLUGIN_DIGEST, mcpServers: [{ name: "notion" }] },
+});
+
 const suite = (cases: EvalCase[]): EvalSuite => ({ dir: "", cases, findings: [], servers: ["billing", "crm", "plugin_thermos_tracker"] });
 
 /** An eval run on agent agt_1 that loads thermos, comparing it when `compared`, running one Eval case. */
@@ -103,7 +108,7 @@ function contextOf(compared: boolean): EvalContext {
     loaded: [attachedPluginOf(thermos, PLUGIN_DIGEST)],
     comparedPluginId: compared ? "plg_thermos" : undefined,
     ownServers: [{ slug: "billing", key: "billing", home: { kind: "agent", agentId: "agt_1", server: "billing" } }],
-    subagentPluginServers: [],
+    subagentPlugins: [],
     sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0, caseToolsGranted: true }],
     caseSources: [0],
     matrix: {
@@ -133,11 +138,10 @@ describe("an Eval's case on its agent", () => {
   });
 
   it("keeps a subagent-only plugin off and outside the Eval's mocks in both arms", () => {
-    const server = { slug: "plugin_notes_notion", key: "notion" };
-    const context = { ...contextOf(true), subagentPluginServers: [server] };
-    expect(otherServersOf(context, 0)).toEqual([server]);
+    const context = { ...contextOf(true), subagentPlugins: [attachedPluginOf(notes, PLUGIN_DIGEST)] };
+    expect(otherServersOf(context, 0)).toEqual([{ slug: "plugin_notes_notion", key: "notion" }]);
     for (const arm of ["with", "without"] as const) {
-      expect(caseServersOf(context, 0, arm)?.map((entry) => entry.slug)).not.toContain(server.slug);
+      expect(caseServersOf(context, 0, arm)?.map((entry) => entry.slug)).not.toContain("plugin_notes_notion");
     }
   });
 

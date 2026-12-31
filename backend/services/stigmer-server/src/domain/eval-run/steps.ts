@@ -17,10 +17,14 @@
  *     loadPluginByReference: the reference's version when it names one,
  *     else the version installed now); a compared plugin the agent does not
  *     attach is read at its current version, after can_view on it, since
- *     every try reads it; every one of them is stamped on the status, in
+ *     every one of them is stamped on the status, in
  *     the agent's order, the compared one last when unattached, whether its
  *     cases run or not: every try lists every one of them, pinned, so the
  *     agent runs as it would in a conversation, at fixed versions (arm.ts);
+ *     each plugin only the version's subagents list that none of them is
+ *     (seen by loaded id) is resolved the same way and stamped apart on the
+ *     status (subagent_plugins), so every try's session lists it at that
+ *     digest and its servers stay out of every case's mocks;
  *   - on a plugin, the version (a digest or a tag; empty and "latest" are
  *     the current version) is resolved through the plugin's version ladder
  *     and stamped as its digest, the status's one plugin, compared: its
@@ -70,6 +74,7 @@ import {
   EvalRunPhase,
   EvalRunPluginSchema,
   EvalRunStatusSchema,
+  EvalRunSubagentPluginSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { EvalRunStatus } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -184,16 +189,28 @@ export interface SelectedEval {
   readonly caseToolsGranted: boolean;
 }
 
-/** What a create's tries load, and whose cases run (the module header). */
-export interface EvaluatedLoad {
+/** One plugin only the agent version's subagents list, at the digest create stamps on the status. */
+export interface LoadedSubagentPlugin {
+  readonly plugin: Plugin;
+  readonly digest: string;
+}
+
+/** What a create reads of its subject, before the subagent-only plugins are stamped. */
+export interface ResolvedSubject {
   /** The agent version's spec; undefined on an eval run of a plugin. */
   readonly agentSpec: AgentSpec | undefined;
-  /** Every plugin a try loads, in status order. */
+  /** Every plugin a try lists that brings cases or is compared, in status order. */
   readonly plugins: ReadonlyArray<LoadedPlugin>;
   /** The ids of the plugins whose cases run. */
   readonly selected: ReadonlySet<string>;
   /** The agent's evals when their cases run; at most one. */
   readonly evals: ReadonlyArray<SelectedEval>;
+}
+
+/** What a create's tries load, and whose cases run (the module header). */
+export interface EvaluatedLoad extends ResolvedSubject {
+  /** The plugins only the agent version's subagents list, each once (status.subagent_plugins). */
+  readonly subagentPlugins: ReadonlyArray<LoadedSubagentPlugin>;
 }
 
 /** An eval run row as the phase rules read it. */
@@ -393,12 +410,16 @@ export function newResolveEvalRunDefaultsStep(
       if (spec.allowRealServers && spec.realMcpServers) {
         throw invalidArgumentError(EVAL_RUN_REAL_SERVERS_CONFLICT_MESSAGE);
       }
-      const load =
+      const resolved =
         subject.kind === "plugin"
           ? await resolvePluginSubject(store, subject.row, spec)
           : await resolveAgentSubject(store, authorizer, logger, ctx, subject.row, spec);
-      const listed = load.plugins.map(({ plugin }) => plugin);
-      const servers = await evalAgentServers(store, load.agentSpec, subject.org, listed);
+      const listed = resolved.plugins.map(({ plugin }) => plugin);
+      const servers = await evalAgentServers(store, resolved.agentSpec, subject.org, listed);
+      const load: EvaluatedLoad = {
+        ...resolved,
+        subagentPlugins: servers.subagentPlugins.map((plugin) => ({ plugin, digest: plugin.status?.digest ?? "" })),
+      };
       const allowed = checkAllowTools(
         spec.allowTools,
         [...listed, ...servers.subagentPlugins].map((plugin) => ({
@@ -430,7 +451,7 @@ export function newResolveEvalRunDefaultsStep(
  * that version (its servers are the ones allow_tools is held to), compared
  * and selected.
  */
-async function resolvePluginSubject(store: Store, plugin: Plugin, spec: EvalRunSpec): Promise<EvaluatedLoad> {
+async function resolvePluginSubject(store: Store, plugin: Plugin, spec: EvalRunSpec): Promise<ResolvedSubject> {
   const current = pluginVersionedBinding.headHashOf(plugin);
   if (current === "") {
     throw failedPreconditionError(evalRunNoCasesMessage("evals"));
@@ -465,7 +486,7 @@ async function resolveAgentSubject(
   ctx: RequestContext<typeof EvalRunSchema>,
   agent: Agent,
   spec: EvalRunSpec,
-): Promise<EvaluatedLoad> {
+): Promise<ResolvedSubject> {
   const agentId = agent.metadata?.id ?? "";
   const agentOrg = agent.metadata?.org ?? "";
   const hash = await resolveVersionHash(store, agentVersionBinding, agent, spec.agentVersion);
@@ -776,7 +797,9 @@ export function newRefuseTargetsWithoutComputerStep(store: Store): PipelineStep<
  * plugin's suite at its stamped digest, then each Eval's; stamps every
  * Eval whose cases run (its id, slug and digest) and every plugin a try loads on
  * the status (its id, slug, digest, whether attached and compared, and why
- * its cases do not run: not selected, or none at this version); refuses an
+ * its cases do not run: not selected, or none at this version), and each
+ * plugin only the agent's subagents list apart (subagent_plugins: its id,
+ * slug and digest); refuses an
  * eval run with no cases at all, one whose filters keep none, and one
  * larger than an eval run may run across every plugin (counted, not
  * planned: the workflow plans the cells of an eval run that fits); and
@@ -885,6 +908,13 @@ export function newPlanEvalRunStep(
       status.agentVersionHash = onPlugin ? "" : spec.agentVersion;
       status.plugins = stamped;
       status.evals = stampedEvals;
+      status.subagentPlugins = load.subagentPlugins.map(({ plugin, digest }) =>
+        create(EvalRunSubagentPluginSchema, {
+          pluginId: plugin.metadata?.id ?? "",
+          pluginSlug: plugin.metadata?.slug ?? "",
+          pluginDigest: digest,
+        }),
+      );
       status.triesTotal = tries;
     },
   };

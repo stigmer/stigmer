@@ -5,8 +5,9 @@
  * Both arms' sessions are the same. A try's session runs the eval run's
  * agent pinned to the version it stamped, through the session's
  * `agent_ref` (none on an eval run of a plugin: the built-in assistant),
- * and lists every plugin a try loads (the eval run's `status.plugins`) at
- * the archive it stamped, the compared plugin included. An arm is its
+ * and lists every plugin a try loads at the archive the eval run stamped,
+ * the compared plugin included: the eval run's `status.plugins`, then the
+ * plugins only a subagent lists (`status.subagent_plugins`). An arm is its
  * exclusion: the with arm's run excludes nothing; the without arm's run
  * excludes the compared plugin (`RunSpec.excluded_plugin_ids`), which run
  * planning and the runner leave out of the whole turn, from the agent's
@@ -20,9 +21,12 @@
  * version, so a plugin pushed or the agent saved during the eval run moves
  * none of its tries. A subagent's own plugin references are its own: one
  * that names no version resolves to the version installed when its turn
- * starts, as in any conversation of the agent; one naming the compared
- * plugin is left out of the without arm all the same, since the exclusion
- * matches resolved ids.
+ * starts, as in any conversation of the agent, save that on an eval run
+ * the plugin a subagent alone lists is pinned at the digest its status
+ * holds and each try's session lists it at, so the conversation's reference
+ * wins for that one too (temporal/evals/context.ts). One naming the
+ * compared plugin is left out of the without arm all the same, since the
+ * exclusion matches resolved ids.
  *
  * Proven by __tests__/arm.test.ts.
  */

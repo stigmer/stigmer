@@ -293,6 +293,35 @@ describe("eval run about an agent: create", () => {
     expect((await evalQuery.get({ value: created.metadata!.id })).metadata?.id).toBe(created.metadata!.id);
   });
 
+  it("stamps each plugin only a subagent lists apart, at the version installed", async () => {
+    const attached = await install();
+    const notes = await install({ "README.md": "notes only\n" });
+    const researcher = await agents.create({
+      apiVersion: API_VERSION,
+      kind: "Agent",
+      metadata: { name: "Researcher", org: ORG },
+      spec: {
+        instructions: "You research accounts.",
+        plugins: [{ kind: ApiResourceKind.plugin, slug: notes.metadata!.slug }],
+      },
+    });
+    const desk = await agents.create({
+      apiVersion: API_VERSION,
+      kind: "Agent",
+      metadata: { name: "Delegating Desk", org: ORG },
+      spec: {
+        instructions: "You hand research to the researcher.",
+        plugins: [{ kind: ApiResourceKind.plugin, slug: attached.metadata!.slug }],
+        subagents: [{ kind: ApiResourceKind.agent, slug: researcher.metadata!.slug }],
+      },
+    });
+    const created = await evals.create(evalOf(desk, { runs: 1 }));
+    expect(created.status?.plugins.map((plugin) => plugin.pluginSlug)).toEqual([attached.metadata!.slug]);
+    expect(
+      created.status?.subagentPlugins.map((plugin) => [plugin.pluginId, plugin.pluginSlug, plugin.pluginDigest]),
+    ).toEqual([[notes.metadata!.id, notes.metadata!.slug, notes.status!.digest]]);
+  });
+
   it("refuses an eval none of whose plugins has cases", async () => {
     const agent = await agentWith([await install({ "README.md": "nothing\n" })]);
     const error = await refusal(evals.create(evalOf(agent)));

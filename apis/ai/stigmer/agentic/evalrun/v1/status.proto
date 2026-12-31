@@ -32,10 +32,12 @@ message EvalRunStatus {
   // run of a plugin, whose tries run the built-in assistant.
   string agent_version_hash = 4;
 
-  // Every plugin a try loads: the plugins the agent version attaches, in
-  // the agent's order, then the compared plugin when the agent does not
-  // attach it; on an eval run of a plugin, that plugin alone. Each holds
-  // the version every try runs and its cases' results.
+  // Every plugin a try lists that brings cases or is compared: the plugins
+  // the agent version attaches, in the agent's order, then the compared
+  // plugin when the agent does not attach it; on an eval run of a plugin,
+  // that plugin alone. Each holds the version every try runs and its
+  // cases' results. A plugin only a subagent lists is stamped apart
+  // (subagent_plugins): it brings no cases.
   repeated EvalRunPlugin plugins = 5;
 
   // The totals over every case that ran, a plugin's or an Eval's.
@@ -65,6 +67,16 @@ message EvalRunStatus {
   // version every try runs and its cases' results. A try loads no Eval;
   // it runs the Eval's cases on the agent.
   repeated EvalRunEval evals = 13;
+
+  // Each plugin only the agent version's subagents list, which no entry in
+  // plugins names, as the eval run pinned it: every try's session lists it
+  // at this digest, so the turn resolves the subagent's reference to this
+  // version and a push during the eval run changes nothing. It brings no
+  // cases of its own.
+  //
+  // @internal
+  // Server-owned, written at create.
+  repeated EvalRunSubagentPlugin subagent_plugins = 14;
 
   // Standard audit information (created_at, updated_at, created_by, etc.)
   ai.stigmer.commons.apiresource.ApiResourceAudit audit = 99;
@@ -98,6 +110,20 @@ message EvalRunPlugin {
 
   // This plugin's totals.
   EvalRunAggregates aggregates = 8;
+}
+
+// EvalRunSubagentPlugin is one plugin only the evaluated agent's subagents
+// list, as the eval run pinned it: the version every try's turn resolves
+// the subagent's reference to.
+message EvalRunSubagentPlugin {
+  // The plugin's ID and slug.
+  string plugin_id = 1;
+  string plugin_slug = 2;
+
+  // The plugin version (archive digest) every try runs: the version the
+  // subagent's reference names, or the one installed when the eval run was
+  // created.
+  string plugin_digest = 3;
 }
 
 // EvalRunEval is the agent's own evals as an eval run ran them.
