@@ -26,6 +26,7 @@ import {
   defaultSandboxRunnerImage,
   loadConfig,
   MIN_SHARED_RUNNER_KEY_LENGTH,
+  resolveSandboxRunnerImage,
 } from "../config.js";
 
 describe("STIGMER_SANDBOX_WAIT_SECONDS", () => {
@@ -464,6 +465,49 @@ describe("loadConfig", () => {
         loadConfig({ STIGMER_SANDBOX_RUNNER_IMAGE: "registry.example/runner@sha256:abc" })
           .sandboxRunnerImage,
       ).toBe("registry.example/runner@sha256:abc");
+    });
+
+    it("refuses the Docker driver's latest default on an arm64 machine, naming the setting that fixes it", () => {
+      // `latest` is published for linux/amd64 alone, so a non-release server
+      // on arm64 would otherwise boot and fail its first conversation inside
+      // Docker. The three points the operator needs ride in the one message.
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "arm64"),
+      ).toThrow(/linux\/amd64 only/);
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "arm64"),
+      ).toThrow(/this machine|on arm64/);
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "arm64"),
+      ).toThrow(/STIGMER_SANDBOX_RUNNER_IMAGE/);
+      expect(() =>
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "arm64"),
+      ).toThrow(/docker pull --platform linux\/amd64 ghcr\.io\/stigmer\/runner:latest/);
+    });
+
+    it("uses an image the operator names as it is, on any machine", () => {
+      expect(
+        resolveSandboxRunnerImage(
+          "registry.example/runner@sha256:abc",
+          "docker",
+          "0.0.0-local.20261004150608",
+          "arm64",
+        ),
+      ).toBe("registry.example/runner@sha256:abc");
+    });
+
+    it("leaves a release tag, an amd64 machine and every other driver as they were", () => {
+      expect(resolveSandboxRunnerImage("", "docker", "3.41.0", "arm64")).toBe(
+        "ghcr.io/stigmer/runner:v3.41.0",
+      );
+      expect(
+        resolveSandboxRunnerImage("", "docker", "0.0.0-local.20261004150608", "x64"),
+      ).toBe("ghcr.io/stigmer/runner:latest");
+      for (const driver of ["", "local-process", "agent-sandbox", "substrate"]) {
+        expect(
+          resolveSandboxRunnerImage("", driver, "0.0.0-local.20261004150608", "arm64"),
+        ).toBe("ghcr.io/stigmer/runner:latest");
+      }
     });
   });
 

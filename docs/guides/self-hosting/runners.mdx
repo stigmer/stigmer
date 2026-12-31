@@ -231,10 +231,12 @@ Session, below) and `substrate` (an Agent Substrate actor per Session that
 sleeps while the Session is idle, below). The container drivers need the address
 a sandbox reaches the server on, `STIGMER_SANDBOX_BACKEND_ENDPOINT`, and take
 the image from `STIGMER_SANDBOX_RUNNER_IMAGE`; `local-process` runs the
-executable `STIGMER_SANDBOX_RUNNER_COMMAND` names. Every driver hands its
-runners the server's public address when `STIGMER_SANDBOX_MCP_PUBLIC_ENDPOINT`
-names it; without it, remote tool servers that declare `STIGMER_SERVER_ADDRESS`
-get no address.
+executable `STIGMER_SANDBOX_RUNNER_COMMAND` names. A server that isn't a release
+falls back to `latest`, which is published for linux/amd64 only, so on an arm64
+machine `STIGMER_SANDBOX_RUNNER_IMAGE` must be set to an image built for it.
+Every driver hands its runners the server's public address when
+`STIGMER_SANDBOX_MCP_PUBLIC_ENDPOINT` names it; without it, remote tool servers
+that declare `STIGMER_SERVER_ADDRESS` get no address.
 
 A sandboxed runner reaches Temporal only through the Stigmer server. It is
 handed no Temporal address and no Temporal credential: its Temporal address is

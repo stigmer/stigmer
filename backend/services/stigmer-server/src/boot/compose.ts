@@ -338,7 +338,7 @@ import { initRunWorkflowGoneMetrics } from "../observability/run-workflow-gone-m
 import { observeStorePool } from "../observability/store-pool-metrics.js";
 import { chooseListenHost } from "./listen-host.js";
 import { registerExtensionServicesUnshadowed } from "./route-shadowing.js";
-import { defaultSandboxRunnerImage, type ServerConfig } from "./config.js";
+import { resolveSandboxRunnerImage, type ServerConfig } from "./config.js";
 import { createInProcessClients } from "./inprocess.js";
 import type { InProcessClients } from "./inprocess.js";
 import { LIST_INDEXES } from "./list-indexes.js";
@@ -1174,10 +1174,12 @@ export async function composeServer(
         backendEndpoint: config.sandboxBackendEndpoint,
         mcpPublicEndpoint: config.sandboxMcpPublicEndpoint,
         temporalNamespace: config.temporalNamespace,
-        runnerImage:
-          config.sandboxRunnerImage !== ""
-            ? config.sandboxRunnerImage
-            : defaultSandboxRunnerImage(version),
+        runnerImage: resolveSandboxRunnerImage(
+          config.sandboxRunnerImage,
+          config.sandboxProvisionerType,
+          version,
+          process.arch,
+        ),
         runnerCommand: config.sandboxRunnerCommand,
         kubernetesNamespace: config.sandboxKubernetesNamespace,
         runnerEnv: config.sandboxRunnerEnv,

@@ -546,6 +546,39 @@ export function defaultSandboxRunnerImage(serverVersion: string): string {
     : "ghcr.io/stigmer/runner:latest";
 }
 
+/**
+ * The runner image a sandbox driver launches: the one the operator names, or
+ * the composition's default ({@link defaultSandboxRunnerImage}), refused at
+ * boot when the Docker driver's default cannot run on this machine.
+ *
+ * `ghcr.io/stigmer/runner:latest` is published for linux/amd64 alone, so a
+ * server that is not a release on an arm64 machine would otherwise start and
+ * fail every conversation inside Docker with "no matching manifest for
+ * linux/arm64/v8". Failing here names the setting that fixes it, before any
+ * work is lost. Two images are never second-guessed: a release's tag is
+ * published for both architectures, and an image the operator names is used as
+ * it is — an amd64 image under emulation is a legitimate choice once it is
+ * pulled, and only the operator knows whether it was. The architecture is an
+ * argument rather than `process.arch` so a test can pin `arm64` on any machine.
+ */
+export function resolveSandboxRunnerImage(
+  namedImage: string,
+  driver: string,
+  serverVersion: string,
+  arch: string,
+): string {
+  if (namedImage !== "") {
+    return namedImage;
+  }
+  const image = defaultSandboxRunnerImage(serverVersion);
+  if (driver !== "docker" || arch === "x64" || isReleaseVersion(serverVersion)) {
+    return image;
+  }
+  throw new Error(
+    `sandbox provisioner 'docker' cannot launch its default runner image: ${image} is published for linux/amd64 only, and this machine is ${arch} — set STIGMER_SANDBOX_RUNNER_IMAGE to an image built for ${arch}, or pull the amd64 image with \`docker pull --platform linux/amd64 ${image}\` and name it in STIGMER_SANDBOX_RUNNER_IMAGE`,
+  );
+}
+
 /** The one value STIGMER_SHARED_RUNNER_ACROSS_ORGANIZATIONS accepts. */
 export const SHARED_RUNNER_ACKNOWLEDGED = "accepted";
 
