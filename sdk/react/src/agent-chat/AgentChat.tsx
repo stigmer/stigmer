@@ -152,6 +152,8 @@ export interface AgentChatProps {
   readonly onOpenChange?: (open: boolean) => void;
   /** The agent's name in the frame's header and the popup's button. Defaults to the agent's own name. */
   readonly title?: string;
+  /** The picture beside the agent's name in the frame's header. Defaults to the Agent's own icon. */
+  readonly iconUrl?: string;
   /**
    * Your own buttons in the panel's and the popup's header, after New
    * conversation and before Close: an icon button each (for example one
@@ -353,6 +355,7 @@ export function AgentChat({
   defaultOpen,
   onOpenChange,
   title,
+  iconUrl: iconUrlProp,
   headerActions,
   inspector,
   runConfig,
@@ -403,6 +406,7 @@ export function AgentChat({
     title === undefined ? agentRef.slug : null,
   );
   const name = title ?? (agentResource?.metadata?.name || agentRef.slug);
+  const iconUrl = iconUrlProp ?? agentResource?.spec?.iconUrl;
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -566,6 +570,7 @@ export function AgentChat({
     return (
       <AgentChatPanel
         name={name}
+        iconUrl={iconUrl}
         open={open}
         showNewConversation={showNewConversation}
         onNewConversation={newConversation}
@@ -581,6 +586,7 @@ export function AgentChat({
   return (
     <AgentChatPopup
       name={name}
+      iconUrl={iconUrl}
       open={open}
       onOpenChange={setOpen}
       state={state}
@@ -600,6 +606,7 @@ export function AgentChat({
 
 interface FrameHeaderProps {
   readonly name: string;
+  readonly iconUrl?: string;
   readonly headingId: string;
   readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
@@ -609,15 +616,19 @@ interface FrameHeaderProps {
 }
 
 /** The panel's and popup's header: the agent, a new conversation, the host's own buttons, close. */
-function FrameHeader({ name, headingId, showNewConversation, onNewConversation, headerActions, onClose, closeIcon }: FrameHeaderProps) {
+function FrameHeader({ name, iconUrl, headingId, showNewConversation, onNewConversation, headerActions, onClose, closeIcon }: FrameHeaderProps) {
   return (
     <header className="stg:flex stg:h-13 stg:shrink-0 stg:items-center stg:gap-2.5 stg:border-b stg:border-border stg:pr-2 stg:pl-4">
-      <span
-        aria-hidden="true"
-        className="stg:flex stg:size-7 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:bg-foreground stg:text-xs stg:font-semibold stg:text-background"
-      >
-        {name.charAt(0).toUpperCase()}
-      </span>
+      {iconUrl ? (
+        <img src={iconUrl} alt="" className="stg:size-7 stg:shrink-0 stg:rounded-full stg:object-cover" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="stg:flex stg:size-7 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:bg-foreground stg:text-xs stg:font-semibold stg:text-background"
+        >
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
       <h2 id={headingId} className="stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:font-semibold stg:text-foreground">
         {name}
       </h2>
@@ -641,6 +652,7 @@ function FrameHeader({ name, headingId, showNewConversation, onNewConversation, 
 
 interface AgentChatPanelProps {
   readonly name: string;
+  readonly iconUrl?: string;
   readonly open: boolean;
   readonly showNewConversation: boolean;
   readonly onNewConversation: (() => void) | undefined;
@@ -651,7 +663,7 @@ interface AgentChatPanelProps {
 }
 
 /** The docked frame: hidden, not unmounted, while closed, so a working turn keeps streaming. */
-function AgentChatPanel({ name, open, showNewConversation, onNewConversation, headerActions, onClose, className, children }: AgentChatPanelProps) {
+function AgentChatPanel({ name, iconUrl, open, showNewConversation, onNewConversation, headerActions, onClose, className, children }: AgentChatPanelProps) {
   const headingId = useId();
   return (
     <section
@@ -661,6 +673,7 @@ function AgentChatPanel({ name, open, showNewConversation, onNewConversation, he
     >
       <FrameHeader
         name={name}
+        iconUrl={iconUrl}
         headingId={headingId}
         showNewConversation={showNewConversation}
         onNewConversation={onNewConversation}
@@ -675,6 +688,7 @@ function AgentChatPanel({ name, open, showNewConversation, onNewConversation, he
 
 interface AgentChatPopupProps {
   readonly name: string;
+  readonly iconUrl?: string;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   /** The chat's state, which the closed button reads its words from. */
@@ -697,7 +711,7 @@ function useTick(active: boolean): void {
 }
 
 /** The corner frame: the button, and the non-modal dialog it opens. */
-function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, onNewConversation, headerActions, className, children }: AgentChatPopupProps) {
+function AgentChatPopup({ name, iconUrl, open, onOpenChange, state, showNewConversation, onNewConversation, headerActions, className, children }: AgentChatPopupProps) {
   // The closed button's time ticks on: its words are worked out here, on
   // every redraw the tick makes.
   useTick(!open && state.activity.kind === "working");
@@ -765,6 +779,7 @@ function AgentChatPopup({ name, open, onOpenChange, state, showNewConversation, 
         <div ref={panelRef} tabIndex={-1} className="stg:flex stg:h-full stg:w-full stg:flex-col stg:outline-none">
           <FrameHeader
             name={name}
+            iconUrl={iconUrl}
             headingId={headingId}
             showNewConversation={showNewConversation}
             onNewConversation={onNewConversation}
