@@ -170,7 +170,10 @@ export class RoutineReconciler {
         this.logger.info("Reconciliation armed a routine without an artifact", {
           routine_id: resourceId,
         });
-      } else if (actual.note !== note(row) || actual.paused !== desiredPaused(row)) {
+      } else if (
+        actual.note !== note(row, this.config.stigmerQueue) ||
+        actual.paused !== desiredPaused(row)
+      ) {
         try {
           await this.syncer.ensureAndRecord(row);
         } catch (error) {

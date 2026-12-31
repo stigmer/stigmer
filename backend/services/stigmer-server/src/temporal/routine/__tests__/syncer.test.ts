@@ -102,6 +102,7 @@ function syncer(client: Client | undefined, store_: Store = store): RoutineSynce
     () => client,
     store_,
     new RoutineArtifact(config),
+    config,
     silentLogger,
   );
 }
@@ -160,7 +161,7 @@ describe("ensureAndRecord — create-or-update convergence", () => {
     expect(next).toEqual(new Date("2026-08-26T09:00:00Z"));
     expect(fake.updated).toMatchObject({
       spec: { cronExpressions: ["0 9 * * *"], timezone: "UTC" },
-      state: { note: "cron=0 9 * * * tz=UTC", paused: false, remainingActions: 0 },
+      state: { note: "cron=0 9 * * * tz=UTC queue=schedule_stigmer", paused: false, remainingActions: 0 },
     });
   });
 

@@ -57,8 +57,8 @@ describe("artifact identity", () => {
 });
 
 describe("note — the drift fingerprint", () => {
-  it("renders cron=<cron> tz=<tz> byte-for-byte", () => {
-    expect(note(schedule())).toBe("cron=0 9 * * * tz=Asia/Kolkata");
+  it("renders cron=<cron> tz=<tz> queue=<stigmerQueue> byte-for-byte", () => {
+    expect(note(schedule(), "schedule_stigmer")).toBe("cron=0 9 * * * tz=Asia/Kolkata queue=schedule_stigmer");
   });
 });
 
@@ -103,7 +103,7 @@ describe("createOptions — the baked policy", () => {
 
   it("derives the initial paused state and the note", () => {
     expect(options.state?.paused).toBe(false);
-    expect(options.state?.note).toBe("cron=0 9 * * * tz=Asia/Kolkata");
+    expect(options.state?.note).toBe("cron=0 9 * * * tz=Asia/Kolkata queue=schedule_stigmer");
     expect(artifact.createOptions(schedule({ enabled: false })).state?.paused).toBe(true);
   });
 });
@@ -130,7 +130,7 @@ describe("applyDesiredState — the update half of ensure", () => {
     // optional union; narrow for the assertions.
     const state = update.state as { paused: boolean; note: string };
     expect(state.paused).toBe(false);
-    expect(state.note).toBe("cron=30 8 * * * tz=UTC");
+    expect(state.note).toBe("cron=30 8 * * * tz=UTC queue=schedule_stigmer");
   });
 
   it("preserves unrelated previous state fields", () => {
