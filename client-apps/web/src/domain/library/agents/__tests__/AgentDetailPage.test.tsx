@@ -13,7 +13,9 @@
  * URL builder, the channel-apps settings route and the session route, and
  * no external connect hand-off (the browser runs the Slack popup itself);
  * the journey's routes for the view's "Make it yours" tab; and the tab a
- * `?tab=` link names, read again once the address holds it; and the eval
+ * `?tab=` link names, read again once the address holds it and moved by a
+ * same-page, query-only navigation (the journey's "Put it in your app",
+ * which changes only `?tab=` on the page already open); and the eval
  * run a `?tab=quality&evalRun=` link names, which the Quality tab opens at
  * Runs; the Evals tab's old `?tab=evals&evalRun=` is handed on as it is,
  * and the view lands it on Quality.
@@ -68,9 +70,34 @@ vi.mock("@stigmer/react-sdk", () => ({
   useBreadcrumbOverride: () => ({ setLabel: () => {} }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (href: string) => page.pushed.push(href) }),
-}));
+/** The router's query: the address the tests set, and the listeners a query-only navigation wakes. */
+const search = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    /** A same-page navigation that changes only the query: the address moves, and the page re-renders. */
+    move: (url: string) => {
+      window.history.pushState(null, "", url);
+      for (const listener of [...listeners]) listener();
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useRouter: () => ({ push: (href: string) => page.pushed.push(href) }),
+    // `useSearchParams` subscribes to the router's query, so a query-only
+    // navigation re-renders the page, as Next's router does.
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(search.subscribe, () => window.location.search),
+      ),
+  };
+});
 
 vi.mock("@/domain/library/library-navigation", () => ({
   useLibraryNavigation: () => ({
@@ -198,6 +225,17 @@ describe("web AgentDetailPageInner", () => {
     act(() => (page.view.at(-1) as { onTabChange: (tab: string) => void }).onTabChange("versions"));
     rerender(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
     expect(page.view.at(-1)?.activeTab).toBe("versions");
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("moves to the tab a same-page ?tab= navigation names, as the journey's Put it in your app link does", () => {
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter");
+    render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+    expect(page.view.at(-1)?.activeTab).toBe("overview");
+
+    act(() => search.move("/library/agents/acme/variance-reporter?tab=in-app"));
+
+    expect(page.view.at(-1)?.activeTab).toBe("in-app");
     window.history.replaceState({}, "", "/");
   });
 

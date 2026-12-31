@@ -84,6 +84,7 @@ vi.mock("next/navigation", () => ({
       page.pushed.push(url);
     },
   }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/domain/library/library-navigation", () => ({

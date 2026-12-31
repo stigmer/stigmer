@@ -2,8 +2,10 @@
  * Pins the web routine page's seams around the SDK's RoutineDetailView: a
  * run picked on the routine opens through run navigation, the agent it
  * targets opens as a library detail, a deleted routine lands on the
- * routines list, the loaded routine names the breadcrumb, and a `?tab=`
- * deep link picks the first tab. The detail view itself is pinned in
+ * routines list, the loaded routine names the breadcrumb, a `?tab=` deep
+ * link picks the first tab and a same-page `?tab=` navigation moves it,
+ * and the routine is read from the address the static export serves. The
+ * detail view itself is pinned in
  * @stigmer/react-sdk; here it is stubbed to capture its props.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -38,13 +40,38 @@ vi.mock("@stigmer/react-sdk", () => ({
   useBreadcrumbOverride: () => ({ setLabel: (label: string | null) => page.labels.push(label) }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
-  // The static export prerenders one placeholder page; the address names the routine.
-  useParams: () => ({ org: "__placeholder__", slug: "__placeholder__" }),
-  // The router's path, as the address the test sets.
-  usePathname: () => window.location.pathname,
-}));
+/** The router's query: the address the tests set, and the listeners a query-only navigation wakes. */
+const search = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    /** A same-page navigation that changes only the query: the address moves, and the page re-renders. */
+    move: (url: string) => {
+      window.history.pushState(null, "", url);
+      for (const listener of [...listeners]) listener();
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
+    // The static export prerenders one placeholder page; the address names the routine.
+    useParams: () => ({ org: "__placeholder__", slug: "__placeholder__" }),
+    // The router's path, as the address the test sets.
+    usePathname: () => window.location.pathname,
+    // `useSearchParams` subscribes to the router's query, so a query-only
+    // navigation re-renders the page, as Next's router does.
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(search.subscribe, () => window.location.search),
+      ),
+  };
+});
 
 vi.mock("@/domain/library/library-navigation", () => ({
   useLibraryNavigation: () => ({
@@ -88,6 +115,16 @@ describe("web RoutineDetailPageInner", () => {
   it("lands on the tab a ?tab= deep link names", () => {
     window.history.replaceState(null, "", "/library/routines/acme/nightly?tab=history");
     render(<RoutineDetailPageInner org="acme" slug="nightly" />);
+
+    expect(view()?.activeTab).toBe("history");
+  });
+
+  it("moves to the tab a same-page ?tab= navigation names", () => {
+    window.history.replaceState(null, "", "/library/routines/acme/nightly");
+    render(<RoutineDetailPageInner org="acme" slug="nightly" />);
+    expect(view()?.activeTab).toBe("overview");
+
+    act(() => search.move("/library/routines/acme/nightly?tab=history"));
 
     expect(view()?.activeTab).toBe("history");
   });
