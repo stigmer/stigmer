@@ -151,6 +151,21 @@ describe("the SDK resource pages' examples", () => {
       }
     }
   });
+
+  it("omits fields that vault create refuses from its four-language examples", () => {
+    const vault = read("vault");
+    const start = vault.indexOf("### create\n");
+    const end = vault.indexOf("### update\n", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const createFences = fences(vault.slice(start, end));
+    expect(createFences).toHaveLength(4);
+    for (const fence of createFences) {
+      expect(fence.body).not.toMatch(/\b(person|Person|secrets|Secrets|connections|Connections)\b/);
+    }
+    expect(vault).toContain("secrets: { type: \"Record<string, VaultSecretInput>\"");
+    expect(vault).toContain("connections: { type: \"Record<string, VaultConnectionInput>\"");
+  });
 });
 
 describe("DocImports", () => {

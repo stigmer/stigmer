@@ -702,6 +702,15 @@ function docSameArgs(text: string): DocArgs {
   return { args: { typescript: text, go: text, python: text, java: text } };
 }
 
+/**
+ * Spec fields omitted from a resource's `create` example because the server
+ * refuses them on create (with `INVALID_ARGUMENT`). They stay on the
+ * resource's `*Input` type table, which is shared with read/update shapes.
+ */
+const CREATE_REFUSED_SPEC_FIELDS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["Vault", new Set(["Person", "Secrets", "Connections"])],
+]);
+
 /** What a method other than an update takes, in each language. */
 function docMethodArgs(
   tsClient: string,
@@ -715,7 +724,8 @@ function docMethodArgs(
   if (isEmptyType(m.inputFullType)) return docSameArgs("");
   if (isIDType(m.inputType)) return docSameArgs(`"${exampleID}"`);
   if (sdkResourceInput) {
-    const fields = docInputFields(specSchema, docExampleResourceName(cfg.protoResType), cfg.isOrgless);
+    const omitted = m.name === "Create" ? CREATE_REFUSED_SPEC_FIELDS.get(cfg.protoResType) : undefined;
+    const fields = docInputFields(specSchema, docExampleResourceName(cfg.protoResType), cfg.isOrgless, omitted);
     return { args: perLang((lang) => docSdkInput(env, lang, fields)) };
   }
   if (m.inputType === "ApiResourceDeleteInput") return { args: perLang((lang) => sdkDeleteInput(env, lang, exampleID)) };
@@ -822,7 +832,12 @@ function docHeaderField(name: string, protoField: string): FieldSchema {
  * labels), then the spec's own. An org-less kind's example shows no org:
  * its metadata.org is always empty, and the server refuses one.
  */
-function docInputFields(specSchema: SpecSchema | null, exampleName: string, isOrgless: boolean): DocInputField[] {
+function docInputFields(
+  specSchema: SpecSchema | null,
+  exampleName: string,
+  isOrgless: boolean,
+  omittedFields?: ReadonlySet<string>,
+): DocInputField[] {
   const fields: DocInputField[] = [
     { field: docHeaderField("Name", "name"), value: `"${exampleName}"` },
     ...(isOrgless ? [] : [{ field: docHeaderField("Org", "org"), value: `"${DOC_EXAMPLE_ORG}"` }]),
@@ -837,6 +852,7 @@ function docInputFields(specSchema: SpecSchema | null, exampleName: string, isOr
   if (specSchema === null) return fields;
   for (const f of specSchema.fields) {
     if (META_FIELD_NAMES.has(f.name)) continue;
+    if (omittedFields?.has(f.name)) continue;
     fields.push({ field: f });
   }
   return fields;
