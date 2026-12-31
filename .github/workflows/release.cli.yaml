@@ -118,6 +118,7 @@ jobs:
         id: changelog
         env:
           VERSION: ${{ needs.determine-version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # actions/checkout with protocol v2 may fetch tag refs without the
           # underlying annotated tag objects.  Re-fetch the specific tag to
@@ -131,8 +132,10 @@ jobs:
           echo "Tag $VERSION object type: $OBJ_TYPE"
           if [ "$OBJ_TYPE" = "tag" ]; then
             # Blank lines are Markdown paragraph breaks and must reach the
-            # release page as written (#1156); nothing is trimmed here.
-            TAG_BODY=$(git tag -l --format='%(contents:body)' "$VERSION" | head -c 10000)
+            # release page as written (#1156); nothing is trimmed or cut here.
+            # A cap of 10,000 bytes once cut v0.3.0's and v0.5.0's notes
+            # mid-line (#4432); GitHub takes a body of 125,000 characters.
+            TAG_BODY=$(git tag -l --format='%(contents:body)' "$VERSION")
             echo "Extracted TAG_BODY length: ${#TAG_BODY}"
           fi
 
@@ -164,12 +167,48 @@ jobs:
           INST
           )
 
+          # Everyone behind a commit since the previous tag, as @mentions,
+          # from which GitHub draws the release's contributors (#4432). The
+          # tag's notes never carry this section; it is written here so a
+          # re-run writes the same one. Bots are left out, and so is a
+          # deleted account, which still names its commits but whose mention
+          # links nowhere.
+          CONTRIBUTORS_SECTION=""
+          if [ -n "$PREVIOUS_TAG" ]; then
+            LOGINS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$PREVIOUS_TAG...$VERSION?per_page=100" --paginate \
+              --jq '.commits[] | select(.author.type == "User") | .author.login' | sort -fu)
+            MENTIONS=""
+            for login in $LOGINS; do
+              # Only a 404 leaves someone out: any other failure of the read
+              # keeps them, so a passing hiccup never drops a person.
+              if ! err=$(gh api "users/$login" --silent 2>&1); then
+                case "$err" in *"HTTP 404"*) continue ;; esac
+              fi
+              MENTIONS="$MENTIONS @$login"
+            done
+            if [ -n "$MENTIONS" ]; then
+              CONTRIBUTORS_SECTION=$(printf '## Contributors\n\nThank you to everyone whose pull request is in this release:\n\n%s' "${MENTIONS# }")
+            fi
+          fi
+          echo "Contributors: $(printf '%s' "$CONTRIBUTORS_SECTION" | grep -o '@' | wc -l)"
+
           if [ -n "$TAG_BODY" ]; then
-            # Use the curated release notes from the annotated tag
+            # Use the curated release notes from the annotated tag, with the
+            # contributors before its closing Full Changelog line.
+            FULL_CHANGELOG=$(printf '%s\n' "$TAG_BODY" | grep '^\*\*Full Changelog\*\*' | tail -n 1 || true)
+            NOTES=$(printf '%s\n' "$TAG_BODY" | grep -v '^\*\*Full Changelog\*\*' || true)
             {
               echo "$INSTALL_SECTION"
               echo ""
-              echo "$TAG_BODY"
+              echo "$NOTES"
+              if [ -n "$CONTRIBUTORS_SECTION" ]; then
+                echo ""
+                echo "$CONTRIBUTORS_SECTION"
+              fi
+              if [ -n "$FULL_CHANGELOG" ]; then
+                echo ""
+                echo "$FULL_CHANGELOG"
+              fi
             } > /tmp/changelog.txt
           else
             # Fallback: generate changelog from git log. With no previous
@@ -185,6 +224,10 @@ jobs:
               echo "## Changes"
               echo ""
               echo "$CHANGES"
+              if [ -n "$CONTRIBUTORS_SECTION" ]; then
+                echo ""
+                echo "$CONTRIBUTORS_SECTION"
+              fi
             } > /tmp/changelog.txt
           fi
 
