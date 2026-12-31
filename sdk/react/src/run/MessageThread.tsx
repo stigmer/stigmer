@@ -602,6 +602,8 @@ export type ThreadItem =
       readonly runId?: string;
       /** The turn's final answer ({@link finalAnswerId}): it carries the scores. */
       readonly isFinalAnswer?: boolean;
+      /** Validated data from the turn, not inferred from the message text. */
+      readonly structuredOutput?: Turn["structuredOutput"];
       /** A message in the session's log a host may act on (`messageActions`). */
       readonly takesActions?: boolean;
     }
@@ -985,7 +987,11 @@ export function buildThreadItems(
     // A finished turn's final answer leads it and carries its scores (thumbs
     // and the run-health flags). A turn that ended on a step, or that
     // Stigmer stopped, has no answer to score, and leads with nothing.
-    const finalAnswer = finalAnswerId(turn, run);
+    const structuredOutput = finishedTurn(turn) && !isCompletedPlan ? turn.structuredOutput : undefined;
+    const finalMessage = finalAnswerId(turn, run);
+    // Some harnesses return structured data without writing an agent message.
+    // Give that answer its own stable row rather than borrowing narration.
+    const finalAnswer = finalMessage ?? (structuredOutput !== undefined ? `${runId}-structured-output` : undefined);
 
     // The plan the live Plan-mode turn is writing RIGHT NOW (the H1
     // convention — see findStreamingPlan). Two gates: the host wired a plan
@@ -1160,7 +1166,7 @@ export function buildThreadItems(
               key: item.id,
               isPlanDocument: !collapsePlanMessage && item.id === planMessageId,
               runId,
-              ...(item.id === finalAnswer ? { isFinalAnswer: true } : {}),
+              ...(item.id === finalAnswer ? { isFinalAnswer: true, structuredOutput } : {}),
               // A plan document has its own acts and no quiet row.
               takesActions: collapsePlanMessage || item.id !== planMessageId,
             });
@@ -1191,6 +1197,17 @@ export function buildThreadItems(
       }
     }
     flushGroup();
+
+    if (structuredOutput !== undefined && finalMessage === undefined && finalAnswer !== undefined) {
+      items.push({
+        kind: "message",
+        key: finalAnswer,
+        message: { kind: "message", id: finalAnswer, text: JSON.stringify(structuredOutput), live: false, processedAt: "" },
+        runId,
+        isFinalAnswer: true,
+        structuredOutput,
+      });
+    }
 
     // A completed Plan turn closes its segment with the plan card. Every
     // plan stays reviewable; only the latest carries the build authority. A
@@ -1948,6 +1965,7 @@ export function ThreadItemRenderer({
           onEditMessage={item.isEditable ? onEditMessage : undefined}
           runId={item.runId ?? ""}
           isFinalAnswer={item.isFinalAnswer === true}
+          structuredOutput={item.structuredOutput}
           scores={runScoresEnabled && item.isFinalAnswer === true}
           takesActions={item.takesActions === true}
         />
@@ -2151,6 +2169,7 @@ interface MessageRowProps {
   readonly onEditMessage?: (text: string) => void;
   readonly runId: string;
   readonly isFinalAnswer: boolean;
+  readonly structuredOutput?: Turn["structuredOutput"];
   /** Draw the turn's scores in the quiet row. */
   readonly scores: boolean;
   readonly takesActions: boolean;
@@ -2175,6 +2194,7 @@ const MessageRow = memo(function MessageRow({
   onEditMessage,
   runId,
   isFinalAnswer,
+  structuredOutput,
   scores,
   takesActions,
 }: MessageRowProps) {
@@ -2200,6 +2220,7 @@ const MessageRow = memo(function MessageRow({
       message={message}
       className={isPending ? "stg:opacity-70" : undefined}
       isPlanDocument={isPlanDocument}
+      structuredOutput={structuredOutput}
       interactionMode={interactionMode}
       files={files}
       runId={executionId}
