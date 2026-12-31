@@ -5,8 +5,9 @@
  * name, the primary key included; then the indexes no constraint owns, a
  * partial one with its predicate; tables in name order, the chain's ledger
  * left out, quoted names kept quoted, and another schema's tables never
- * read. A table's storage parameters print sorted by name, and none once
- * they are reset.
+ * read. A table's storage parameters print sorted by name (its TOAST
+ * relation's `toast.`-prefixed ones beside them), and none once they are
+ * reset.
  *
  * Gated on TEST_DATABASE_URL (support.ts).
  */
@@ -86,11 +87,17 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
       }
     });
 
-    it("prints a table's storage parameters by name, and none once reset", async () => {
+    it("prints a table's storage parameters by name, its TOAST relation's beside them, and none once reset", async () => {
       await pool.query(`
         CREATE SCHEMA printed;
         CREATE TABLE printed.tuned (a INTEGER)
           WITH (fillfactor = 90, autovacuum_vacuum_scale_factor = 0.05);
+        CREATE TABLE printed.toasted (a INTEGER, b TEXT)
+          WITH (fillfactor = 90, autovacuum_vacuum_scale_factor = 0.05);
+        ALTER TABLE printed.toasted SET (
+          toast.autovacuum_vacuum_scale_factor = 0.01,
+          toast.autovacuum_enabled = false
+        );
         CREATE TABLE printed.untuned (a INTEGER) WITH (fillfactor = 90);
         ALTER TABLE printed.untuned RESET (fillfactor);
       `);
@@ -99,6 +106,11 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
         const printed = await snapshotPostgresSchema(client, "printed");
         expect(printed.split("\n").slice(3).join("\n")).toBe(
           [
+            "CREATE TABLE printed.toasted (",
+            "  a integer,",
+            "  b text",
+            ") WITH (autovacuum_vacuum_scale_factor=0.05, fillfactor=90, toast.autovacuum_enabled=false, toast.autovacuum_vacuum_scale_factor=0.01);",
+            "",
             "CREATE TABLE printed.tuned (",
             "  a integer",
             ") WITH (autovacuum_vacuum_scale_factor=0.05, fillfactor=90);",
