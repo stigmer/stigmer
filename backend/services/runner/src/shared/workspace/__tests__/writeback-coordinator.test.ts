@@ -1,7 +1,8 @@
 /**
  * Pins the write-back coordinator against a mocked clone and a stand-in for
  * the runner's own repository: eligibility, the session-scoped branch and
- * pull request across turns, the agent identity on commits, failure phases
+ * pull request across turns, the one base every turn's pull request merges
+ * into (#4289), the agent identity on commits, failure phases
  * split by what succeeded, and where the repository's token goes — to the
  * runner's repository and the pull-request API alone, never to a clone
  * command (#2095). Real git is pinned in writeback-coordinator-git.test.ts
@@ -74,10 +75,10 @@ function makeProvisionResult(overrides: Partial<ProvisionResult> = {}): Provisio
   };
 }
 
-function makeWorkspaceEntry(name: string, writeBackMode: GitWriteBackMode = GitWriteBackMode.GIT_WRITE_BACK_BRANCH_AND_PR): SessionResource {
+function makeWorkspaceEntry(name: string, writeBackMode: GitWriteBackMode = GitWriteBackMode.GIT_WRITE_BACK_BRANCH_AND_PR, branch = ""): SessionResource {
   return create(SessionResourceSchema, {
     name,
-    resource: { case: "gitRepository", value: create(GitRepositoryResourceSchema, { writeBackMode, url: `https://github.com/acme/${name}.git` }) },
+    resource: { case: "gitRepository", value: create(GitRepositoryResourceSchema, { writeBackMode, url: `https://github.com/acme/${name}.git`, branch }) },
   });
 }
 
@@ -95,6 +96,8 @@ function mockWorkspaceBackend(responses: Record<string, string> = {}): Workspace
     "git ls-files --others --exclude-standard": "",
     // Fresh clone on the base branch: the session branch exists nowhere yet.
     "git branch --show-current": "main",
+    // The repository's default branch, as the clone records it.
+    "git symbolic-ref --short refs/remotes/origin/HEAD": "origin/main\n",
     "git rev-parse --verify --quiet": "",
     "git ls-remote --heads origin": "",
     "git checkout": "",
@@ -396,6 +399,55 @@ describe("WriteBackCoordinator", () => {
     expect(commands.some((c: string) => c.includes("git checkout"))).toBe(false);
     expect(repository.hasRemoteBranch).not.toHaveBeenCalled();
     expect(repository.pushBundle).toHaveBeenCalledWith(expect.any(String), SESSION_BRANCH);
+  });
+
+  // ── The base branch ─────────────────────────────────────────────────
+
+  /** A later turn's copy: provisioned on the session branch the previous turn left it on. */
+  const laterTurnProvision = (): ProvisionResult => makeProvisionResult({
+    gitMetadata: { repoUrl: "https://github.com/acme/my-app.git", branch: SESSION_BRANCH, baseCommit: "abc123", writeBackReady: true },
+  });
+
+  it("a later turn takes the base from the branch its workspace entry names, not the session branch the copy sits on", async () => {
+    const backend = mockWorkspaceBackend({ "git branch --show-current": SESSION_BRANCH });
+    await makeCoordinator({
+      sb,
+      backend,
+      executionId: "exec-turn2",
+      provisionResults: [laterTurnProvision()],
+      resources: [makeWorkspaceEntry("my-app", GitWriteBackMode.GIT_WRITE_BACK_BRANCH_AND_PR, "develop")],
+    }).finalize();
+
+    expect(status.workspaceWriteBacks[0]?.baseBranch).toBe("develop");
+    const commands = (backend.execute as ReturnType<typeof vi.fn>).mock.calls.map((c: any) => c[0] as string);
+    expect(commands.some((c: string) => c.includes("git symbolic-ref")), "a named branch needs no default").toBe(false);
+    expect(commands.some((c: string) => c.endsWith("git diff --stat 'develop...HEAD'")), "the named base reaches the shell quoted").toBe(true);
+  });
+
+  it("a later turn whose workspace entry names no branch takes the repository's default branch from origin/HEAD", async () => {
+    const backend = mockWorkspaceBackend({ "git branch --show-current": SESSION_BRANCH });
+    await makeCoordinator({ sb, backend, executionId: "exec-turn2", provisionResults: [laterTurnProvision()] }).finalize();
+
+    expect(status.workspaceWriteBacks[0]?.baseBranch).toBe("main");
+  });
+
+  it("falls back to the branch the copy was on when origin/HEAD cannot be read", async () => {
+    const backend = mockWorkspaceBackend();
+    const answer = backend.execute as ReturnType<typeof vi.fn>;
+    const answerFromTable = answer.getMockImplementation()!;
+    answer.mockImplementation(async (cmd: string) => {
+      if (cmd.includes("git symbolic-ref")) throw new Error("fatal: ref refs/remotes/origin/HEAD is not a symbolic ref");
+      return answerFromTable(cmd);
+    });
+    await makeCoordinator({
+      sb,
+      backend,
+      provisionResults: [makeProvisionResult({
+        gitMetadata: { repoUrl: "https://github.com/acme/my-app.git", branch: "trunk", baseCommit: "abc123", writeBackReady: true },
+      })],
+    }).finalize();
+
+    expect(status.workspaceWriteBacks[0]?.baseBranch).toBe("trunk");
   });
 
   it("checks out the existing local session branch instead of creating it", async () => {
