@@ -169,23 +169,28 @@ Stigmer API key with every call instead.
 
 ## Add the connector
 
-Replace `stk_your_api_key` with the key you just created.
-
 <Tabs items={["Claude Code", "Cursor"]}>
 <Tab value="Claude Code">
+
+Read the key you just created at a hidden prompt, so it stays out of your
+shell's history:
+
+```bash
+read -rs STIGMER_API_KEY && export STIGMER_API_KEY
+```
 
 Run this in your terminal (not inside the Claude Code prompt):
 
 ```bash
 claude mcp add --transport http stigmer https://mcp.stigmer.ai \
-  --header "Authorization: Bearer stk_your_api_key"
+  --header "Authorization: Bearer $STIGMER_API_KEY"
 ```
 
 <Callout type="info">
   On Claude Code 2.1.1+ you can also use the JSON form:
 
 ```bash
-claude mcp add-json stigmer '{"type":"http","url":"https://mcp.stigmer.ai","headers":{"Authorization":"Bearer stk_your_api_key"}}'
+claude mcp add-json stigmer "{\"type\":\"http\",\"url\":\"https://mcp.stigmer.ai\",\"headers\":{\"Authorization\":\"Bearer $STIGMER_API_KEY\"}}"
 ```
 
 </Callout>
@@ -194,7 +199,8 @@ claude mcp add-json stigmer '{"type":"http","url":"https://mcp.stigmer.ai","head
 <Tab value="Cursor">
 
 Create or edit `.cursor/mcp.json` in your repository (or `~/.cursor/mcp.json`
-for all repositories):
+for all repositories), replacing `stk_your_api_key` with the key you just
+created:
 
 ```json
 {

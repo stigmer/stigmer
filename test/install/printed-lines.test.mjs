@@ -14,13 +14,15 @@
 //    posts, rendered films), which record what was true on their date; and
 //    the module itself.
 // 2. No page, the installer, the formula, the CLI's help or anything under
-//    deploy/ puts a model key, or a Secret the self-hosting pages have the
-//    reader write, on a command line, where it stays in the shell's
-//    history and in a coding agent's transcript: `stigmer up` asks for the
-//    Anthropic key at a hidden prompt, and a key that must be in the shell is
-//    read with `read -rs`, which ends its block, so lines pasted after it
-//    cannot arrive as the key. A key given from a variable
-//    (`"$ANTHROPIC_API_KEY"`) is fine.
+//    deploy/ puts a model key, a Stigmer API key or a Secret the self-hosting
+//    pages have the reader write, on a command line, where it stays in the
+//    shell's history and in a coding agent's transcript: `stigmer up` asks
+//    for the Anthropic key at a hidden prompt, and a key that must be in the
+//    shell is read with `read -rs`, which ends its block, so lines pasted
+//    after it cannot arrive as the key. A key given from a variable
+//    (`"$ANTHROPIC_API_KEY"`) is fine; so is a placeholder the system
+//    resolves at run time (`Bearer ${ACME_TOKEN}`) or the usage syntax
+//    (`<raw-key>`).
 //
 // Each failure names the file and line.
 
@@ -78,6 +80,19 @@ const FENCE_LINE = /^\s*`{3,}/;
 /** What ends a block outside Markdown, where there are no fences: a blank line, or a comment with no text. */
 const BLANK_LINE = /^\s*#?\s*$/;
 const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?(?:sk-|stk_)/;
+/**
+ * A key inside a header on a command line: a `--header` argument spelling out
+ * the Bearer token (`--header "Authorization: Bearer <key>"`), or the JSON
+ * form on an `add-json` line. A variable (`"$STIGMER_API_KEY"`) or a
+ * placeholder resolved at run time (`Bearer ${ACME_TOKEN}`) is fine.
+ */
+const HEADER_KEY_ON_COMMAND_LINE = /(?:--header\b.*\bBearer\b|\badd-json\b.*\bBearer\b)\s+(?!["']?\$)\S/;
+/**
+ * A key given as a plain argument: the token `stigmer apikey fingerprint`
+ * takes. A variable (`"$STIGMER_API_KEY"`, or `\"$STIGMER_API_KEY\"` in a
+ * TypeScript string) or the usage placeholder (`<raw-key>`) is fine.
+ */
+const API_KEY_ARGUMENT = /\bapikey\s+fingerprint\s+(?!\\?["']?\$|<)\S/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0")
@@ -162,7 +177,15 @@ test("no page, the installer, the formula, the CLI's help or deploy/ puts a key 
   for (const { path, lines } of scanned) {
     if (!KEY_SURFACES.some((pattern) => pattern.test(path))) continue;
     lines.forEach((text, index) => {
-      if ([KEY_ON_COMMAND_LINE, SECRET_ON_COMMAND_LINE, API_KEY_FLAG_LITERAL].some((pattern) => pattern.test(text))) {
+      if (
+        [
+          KEY_ON_COMMAND_LINE,
+          SECRET_ON_COMMAND_LINE,
+          API_KEY_FLAG_LITERAL,
+          HEADER_KEY_ON_COMMAND_LINE,
+          API_KEY_ARGUMENT,
+        ].some((pattern) => pattern.test(text))
+      ) {
         leaks.push(`${path}:${index + 1}: ${text.trim()}`);
       }
       if (HIDDEN_PROMPT.test(text) && !endsItsBlock(path, lines, index)) {
