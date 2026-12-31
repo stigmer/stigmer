@@ -12,7 +12,9 @@
 // its turn.
 //
 // --json-schema is read before connecting: a schema file's object reaches
-// the prepared run, and a file that is not a JSON object (or `-` on a
+// the prepared run, a piped `-` is read exactly once (the object read
+// before connecting is the one handed to the prelude, never re-read from
+// the drained stdin), and a file that is not a JSON object (or `-` on a
 // terminal stdin) refuses the command with exit 2 before connectBackend is
 // ever called, so nothing is sent anywhere.
 //
@@ -189,6 +191,32 @@ describe("stigmer run --json-schema is read before connecting", () => {
   it("puts the schema file's object on the prepared run", async () => {
     const started = await run("reviewer", "-m", "review this", "--json-schema", schemaFile(JSON.stringify(SCHEMA)));
     expect(started?.structuredOutputSchema).toEqual(SCHEMA);
+    expect(connections).toEqual(["connect"]);
+  });
+
+  it("reads a piped --json-schema - exactly once and hands that object to the prepared run", async () => {
+    // A pipe yields its schema once: a second read of stdin (the prelude
+    // re-reading flags.jsonSchema instead of taking the object the command
+    // already read) would see an empty, drained stdin and refuse the run.
+    let yields = 0;
+    const stdin = {
+      isTTY: false,
+      async *[Symbol.asyncIterator]() {
+        if (yields > 0) return;
+        yields += 1;
+        yield JSON.stringify(SCHEMA);
+      },
+    };
+    const saved = Object.getOwnPropertyDescriptor(process, "stdin");
+    Object.defineProperty(process, "stdin", { value: stdin, configurable: true });
+    try {
+      const started = await run("reviewer", "-m", "review this", "--json-schema", "-");
+      expect(started?.structuredOutputSchema).toEqual(SCHEMA);
+    } finally {
+      if (saved === undefined) delete (process as { stdin?: unknown }).stdin;
+      else Object.defineProperty(process, "stdin", saved);
+    }
+    expect(yields).toBe(1);
     expect(connections).toEqual(["connect"]);
   });
 
