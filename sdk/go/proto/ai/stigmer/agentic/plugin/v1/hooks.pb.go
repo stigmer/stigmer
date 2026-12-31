@@ -215,17 +215,20 @@ func (x *HookGroup) GetHandlers() []*HookHandler {
 	return nil
 }
 
-// HookHandler is one command a hook runs.
+// HookHandler is one command a hook runs, or one answer it gives without
+// running anything.
 //
 // The command reads the call as JSON on stdin and answers as its format's
 // hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or
 // deny with a reason. A Cursor-format "ask" waits for a person on every
-// harness, where Cursor itself lets the call run.
+// harness, where Cursor itself lets the call run. A handler with a decision
+// in place of a command gives that answer itself.
 type HookHandler struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-	// names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-	// Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+	// The command to run; empty when the handler gives a decision instead.
+	// Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+	// files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+	// ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
 	Command string `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
 	// Arguments for the command's exec form; when set, the command runs without
 	// a shell. Claude Code's format only.
@@ -240,7 +243,16 @@ type HookHandler struct {
 	Condition string `protobuf:"bytes,4,opt,name=condition,proto3" json:"condition,omitempty"`
 	// Whether a crash, timeout or missing answer blocks the call instead of
 	// letting it through. Cursor's format only.
-	FailClosed    bool `protobuf:"varint,5,opt,name=fail_closed,json=failClosed,proto3" json:"fail_closed,omitempty"`
+	FailClosed bool `protobuf:"varint,5,opt,name=fail_closed,json=failClosed,proto3" json:"fail_closed,omitempty"`
+	// The answer the handler gives without running a command: "allow", "ask"
+	// or "deny", as Claude Code's permissionDecision spells them. On a shell
+	// call its allow holds only when the condition names every command of the
+	// line: with "Bash(git status *)", "git status" runs without asking, and
+	// "git status && rm -rf build" is treated as if no hook had answered.
+	// Claude Code's format, before a tool (PreToolUse), only.
+	Decision string `protobuf:"bytes,6,opt,name=decision,proto3" json:"decision,omitempty"`
+	// The reason the agent reads with the decision; only with a decision.
+	Reason        string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -310,6 +322,20 @@ func (x *HookHandler) GetFailClosed() bool {
 	return false
 }
 
+func (x *HookHandler) GetDecision() string {
+	if x != nil {
+		return x.Decision
+	}
+	return ""
+}
+
+func (x *HookHandler) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 var File_ai_stigmer_agentic_plugin_v1_hooks_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_plugin_v1_hooks_proto_rawDesc = "" +
@@ -322,14 +348,19 @@ const file_ai_stigmer_agentic_plugin_v1_hooks_proto_rawDesc = "" +
 	"\tHookGroup\x12\x1d\n" +
 	"\x05event\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05event\x12\x18\n" +
 	"\amatcher\x18\x02 \x01(\tR\amatcher\x12E\n" +
-	"\bhandlers\x18\x03 \x03(\v2).ai.stigmer.agentic.plugin.v1.HookHandlerR\bhandlers\"\xb5\x01\n" +
-	"\vHookHandler\x12!\n" +
-	"\acommand\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\acommand\x12\x12\n" +
+	"\bhandlers\x18\x03 \x03(\v2).ai.stigmer.agentic.plugin.v1.HookHandlerR\bhandlers\"\xf5\x05\n" +
+	"\vHookHandler\x12\x18\n" +
+	"\acommand\x18\x01 \x01(\tR\acommand\x12\x12\n" +
 	"\x04args\x18\x02 \x03(\tR\x04args\x120\n" +
 	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x0etimeoutSeconds\x12\x1c\n" +
 	"\tcondition\x18\x04 \x01(\tR\tcondition\x12\x1f\n" +
 	"\vfail_closed\x18\x05 \x01(\bR\n" +
-	"failClosed*^\n" +
+	"failClosed\x126\n" +
+	"\bdecision\x18\x06 \x01(\tB\x1a\xbaH\x17\xd8\x01\x01r\x12R\x05allowR\x03askR\x04denyR\bdecision\x12\x16\n" +
+	"\x06reason\x18\a \x01(\tR\x06reason:\xf6\x03\xbaH\xf2\x03\x1a\x8a\x01\n" +
+	" hook_handler.command_or_decision\x127a hook handler sets exactly one of command and decision\x1a-(this.command != '') != (this.decision != '')\x1a\xcd\x01\n" +
+	"\"hook_handler.decision_runs_nothing\x12Za hook handler with a decision runs no command, so it takes no args and no timeout_seconds\x1aKthis.decision == '' || (this.args.size() == 0 && this.timeout_seconds == 0)\x1a\x92\x01\n" +
+	"\"hook_handler.reason_needs_decision\x12Breason is the reason a decision gives: set it only with a decision\x1a(this.reason == '' || this.decision != ''*^\n" +
 	"\n" +
 	"HookFormat\x12\x1b\n" +
 	"\x17HOOK_FORMAT_UNSPECIFIED\x10\x00\x12\x1b\n" +

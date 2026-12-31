@@ -233,7 +233,7 @@
                               "type": "object",
                               "properties": {
                                 "command": {
-                                  "description": "The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.",
+                                  "description": "The command to run; empty when the handler gives a decision instead. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.",
                                   "type": "string"
                                 },
                                 "args": {
@@ -254,6 +254,14 @@
                                 "fail_closed": {
                                   "description": "Whether a crash, timeout or missing answer blocks the call instead of letting it through. Cursor's format only.",
                                   "type": "boolean"
+                                },
+                                "decision": {
+                                  "description": "The answer the handler gives without running a command: 'allow', 'ask' or 'deny', as Claude Code's permissionDecision spells them. On a shell call its allow holds only when the condition names every command of the line: with 'Bash(git status *)', 'git status' runs without asking, and 'git status && rm -rf build' is treated as if no hook had answered. Claude Code's format, before a tool (PreToolUse), only. Allowed values: allow, ask, deny.",
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "description": "The reason the agent reads with the decision; only with a decision.",
+                                  "type": "string"
                                 }
                               },
                               "additionalProperties": false

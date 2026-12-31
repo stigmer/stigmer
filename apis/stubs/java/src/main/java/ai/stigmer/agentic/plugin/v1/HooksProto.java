@@ -59,19 +59,33 @@ public final class HooksProto extends com.google.protobuf.GeneratedFile {
       "\006groups\"\213\001\n\tHookGroup\022\035\n\005event\030\001 \001(\tB\007\272H" +
       "\004r\002\020\001R\005event\022\030\n\007matcher\030\002 \001(\tR\007matcher\022E" +
       "\n\010handlers\030\003 \003(\0132).ai.stigmer.agentic.pl" +
-      "ugin.v1.HookHandlerR\010handlers\"\265\001\n\013HookHa" +
-      "ndler\022!\n\007command\030\001 \001(\tB\007\272H\004r\002\020\001R\007command" +
-      "\022\022\n\004args\030\002 \003(\tR\004args\0220\n\017timeout_seconds\030" +
-      "\003 \001(\005B\007\272H\004\032\002(\000R\016timeoutSeconds\022\034\n\tcondit" +
-      "ion\030\004 \001(\tR\tcondition\022\037\n\013fail_closed\030\005 \001(" +
-      "\010R\nfailClosed*^\n\nHookFormat\022\033\n\027HOOK_FORM" +
-      "AT_UNSPECIFIED\020\000\022\033\n\027HOOK_FORMAT_CLAUDE_C" +
-      "ODE\020\001\022\026\n\022HOOK_FORMAT_CURSOR\020\002B\241\001B\nHooksP" +
-      "rotoP\001\242\002\004ASAP\252\002\034Ai.Stigmer.Agentic.Plugi" +
-      "n.V1\312\002\034Ai\\Stigmer\\Agentic\\Plugin\\V1\342\002(Ai" +
-      "\\Stigmer\\Agentic\\Plugin\\V1\\GPBMetadata\352\002" +
-      " Ai::Stigmer::Agentic::Plugin::V1b\006proto" +
-      "3"
+      "ugin.v1.HookHandlerR\010handlers\"\365\005\n\013HookHa" +
+      "ndler\022\030\n\007command\030\001 \001(\tR\007command\022\022\n\004args\030" +
+      "\002 \003(\tR\004args\0220\n\017timeout_seconds\030\003 \001(\005B\007\272H" +
+      "\004\032\002(\000R\016timeoutSeconds\022\034\n\tcondition\030\004 \001(\t" +
+      "R\tcondition\022\037\n\013fail_closed\030\005 \001(\010R\nfailCl" +
+      "osed\0226\n\010decision\030\006 \001(\tB\032\272H\027r\022R\005allowR\003as" +
+      "kR\004deny\330\001\001R\010decision\022\026\n\006reason\030\007 \001(\tR\006re" +
+      "ason:\366\003\272H\362\003\032\212\001\n hook_handler.command_or_" +
+      "decision\0227a hook handler sets exactly on" +
+      "e of command and decision\032-(this.command" +
+      " != \'\') != (this.decision != \'\')\032\315\001\n\"hoo" +
+      "k_handler.decision_runs_nothing\022Za hook " +
+      "handler with a decision runs no command," +
+      " so it takes no args and no timeout_seco" +
+      "nds\032Kthis.decision == \'\' || (this.args.s" +
+      "ize() == 0 && this.timeout_seconds == 0)" +
+      "\032\222\001\n\"hook_handler.reason_needs_decision\022" +
+      "Breason is the reason a decision gives: " +
+      "set it only with a decision\032(this.reason" +
+      " == \'\' || this.decision != \'\'*^\n\nHookFor" +
+      "mat\022\033\n\027HOOK_FORMAT_UNSPECIFIED\020\000\022\033\n\027HOOK" +
+      "_FORMAT_CLAUDE_CODE\020\001\022\026\n\022HOOK_FORMAT_CUR" +
+      "SOR\020\002B\241\001B\nHooksProtoP\001\242\002\004ASAP\252\002\034Ai.Stigm" +
+      "er.Agentic.Plugin.V1\312\002\034Ai\\Stigmer\\Agenti" +
+      "c\\Plugin\\V1\342\002(Ai\\Stigmer\\Agentic\\Plugin\\" +
+      "V1\\GPBMetadata\352\002 Ai::Stigmer::Agentic::P" +
+      "lugin::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -95,12 +109,13 @@ public final class HooksProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_plugin_v1_HookHandler_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_plugin_v1_HookHandler_descriptor,
-        new java.lang.String[] { "Command", "Args", "TimeoutSeconds", "Condition", "FailClosed", });
+        new java.lang.String[] { "Command", "Args", "TimeoutSeconds", "Condition", "FailClosed", "Decision", "Reason", });
     descriptor.resolveAllFeaturesImmutable();
     build.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(build.buf.validate.ValidateProto.field);
+    registry.add(build.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor
         .internalUpdateFileDescriptor(descriptor, registry);
   }

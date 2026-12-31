@@ -1493,7 +1493,7 @@
     },
     {
       "name": "HookHandler",
-      "description": "HookHandler is one command a hook runs.\n\n The command reads the call as JSON on stdin and answers as its format's\n hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or\n deny with a reason. A Cursor-format \"ask\" waits for a person on every\n harness, where Cursor itself lets the call run.",
+      "description": "HookHandler is one command a hook runs, or one answer it gives without\n running anything.\n\n The command reads the call as JSON on stdin and answers as its format's\n hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or\n deny with a reason. A Cursor-format \"ask\" waits for a person on every\n harness, where Cursor itself lets the call run. A handler with a decision\n in place of a command gives that answer itself.",
       "protoType": "ai.stigmer.agentic.plugin.v1.HookHandler",
       "protoFile": "apis/ai/stigmer/agentic/plugin/v1/hooks.proto",
       "fields": [
@@ -1504,11 +1504,8 @@
           "type": {
             "kind": "string"
           },
-          "description": "The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}\n names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in\n Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.",
-          "required": false,
-          "validation": {
-            "minLength": 1
-          }
+          "description": "The command to run; empty when the handler gives a decision instead.\n Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's\n files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format\n ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.",
+          "required": false
         },
         {
           "name": "Args",
@@ -1551,6 +1548,33 @@
             "kind": "bool"
           },
           "description": "Whether a crash, timeout or missing answer blocks the call instead of\n letting it through. Cursor's format only.",
+          "required": false
+        },
+        {
+          "name": "Decision",
+          "jsonName": "decision",
+          "protoField": "decision",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The answer the handler gives without running a command: \"allow\", \"ask\"\n or \"deny\", as Claude Code's permissionDecision spells them. On a shell\n call its allow holds only when the condition names every command of the\n line: with \"Bash(git status *)\", \"git status\" runs without asking, and\n \"git status \u0026\u0026 rm -rf build\" is treated as if no hook had answered.\n Claude Code's format, before a tool (PreToolUse), only.",
+          "required": false,
+          "validation": {
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ]
+          }
+        },
+        {
+          "name": "Reason",
+          "jsonName": "reason",
+          "protoField": "reason",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The reason the agent reads with the decision; only with a decision.",
           "required": false
         }
       ]

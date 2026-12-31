@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/plugin/v1/hooks.proto.
  */
 export const file_ai_stigmer_agentic_plugin_v1_hooks: GenFile = /*@__PURE__*/
-  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvcGx1Z2luL3YxL2hvb2tzLnByb3RvEhxhaS5zdGlnbWVyLmFnZW50aWMucGx1Z2luLnYxIn8KCkhvb2tDb25maWcSOAoGZm9ybWF0GAEgASgOMiguYWkuc3RpZ21lci5hZ2VudGljLnBsdWdpbi52MS5Ib29rRm9ybWF0EjcKBmdyb3VwcxgCIAMoCzInLmFpLnN0aWdtZXIuYWdlbnRpYy5wbHVnaW4udjEuSG9va0dyb3VwInEKCUhvb2tHcm91cBIWCgVldmVudBgBIAEoCUIHukgEcgIQARIPCgdtYXRjaGVyGAIgASgJEjsKCGhhbmRsZXJzGAMgAygLMikuYWkuc3RpZ21lci5hZ2VudGljLnBsdWdpbi52MS5Ib29rSGFuZGxlciJ/CgtIb29rSGFuZGxlchIYCgdjb21tYW5kGAEgASgJQge6SARyAhABEgwKBGFyZ3MYAiADKAkSIAoPdGltZW91dF9zZWNvbmRzGAMgASgFQge6SAQaAigAEhEKCWNvbmRpdGlvbhgEIAEoCRITCgtmYWlsX2Nsb3NlZBgFIAEoCCpeCgpIb29rRm9ybWF0EhsKF0hPT0tfRk9STUFUX1VOU1BFQ0lGSUVEEAASGwoXSE9PS19GT1JNQVRfQ0xBVURFX0NPREUQARIWChJIT09LX0ZPUk1BVF9DVVJTT1IQAmIGcHJvdG8z", [file_buf_validate_validate]);
+  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvcGx1Z2luL3YxL2hvb2tzLnByb3RvEhxhaS5zdGlnbWVyLmFnZW50aWMucGx1Z2luLnYxIn8KCkhvb2tDb25maWcSOAoGZm9ybWF0GAEgASgOMiguYWkuc3RpZ21lci5hZ2VudGljLnBsdWdpbi52MS5Ib29rRm9ybWF0EjcKBmdyb3VwcxgCIAMoCzInLmFpLnN0aWdtZXIuYWdlbnRpYy5wbHVnaW4udjEuSG9va0dyb3VwInEKCUhvb2tHcm91cBIWCgVldmVudBgBIAEoCUIHukgEcgIQARIPCgdtYXRjaGVyGAIgASgJEjsKCGhhbmRsZXJzGAMgAygLMikuYWkuc3RpZ21lci5hZ2VudGljLnBsdWdpbi52MS5Ib29rSGFuZGxlciKtBQoLSG9va0hhbmRsZXISDwoHY29tbWFuZBgBIAEoCRIMCgRhcmdzGAIgAygJEiAKD3RpbWVvdXRfc2Vjb25kcxgDIAEoBUIHukgEGgIoABIRCgljb25kaXRpb24YBCABKAkSEwoLZmFpbF9jbG9zZWQYBSABKAgSLAoIZGVjaXNpb24YBiABKAlCGrpIF9gBAXISUgVhbGxvd1IDYXNrUgRkZW55Eg4KBnJlYXNvbhgHIAEoCTr2A7pI8gMaigEKIGhvb2tfaGFuZGxlci5jb21tYW5kX29yX2RlY2lzaW9uEjdhIGhvb2sgaGFuZGxlciBzZXRzIGV4YWN0bHkgb25lIG9mIGNvbW1hbmQgYW5kIGRlY2lzaW9uGi0odGhpcy5jb21tYW5kICE9ICcnKSAhPSAodGhpcy5kZWNpc2lvbiAhPSAnJykazQEKImhvb2tfaGFuZGxlci5kZWNpc2lvbl9ydW5zX25vdGhpbmcSWmEgaG9vayBoYW5kbGVyIHdpdGggYSBkZWNpc2lvbiBydW5zIG5vIGNvbW1hbmQsIHNvIGl0IHRha2VzIG5vIGFyZ3MgYW5kIG5vIHRpbWVvdXRfc2Vjb25kcxpLdGhpcy5kZWNpc2lvbiA9PSAnJyB8fCAodGhpcy5hcmdzLnNpemUoKSA9PSAwICYmIHRoaXMudGltZW91dF9zZWNvbmRzID09IDApGpIBCiJob29rX2hhbmRsZXIucmVhc29uX25lZWRzX2RlY2lzaW9uEkJyZWFzb24gaXMgdGhlIHJlYXNvbiBhIGRlY2lzaW9uIGdpdmVzOiBzZXQgaXQgb25seSB3aXRoIGEgZGVjaXNpb24aKHRoaXMucmVhc29uID09ICcnIHx8IHRoaXMuZGVjaXNpb24gIT0gJycqXgoKSG9va0Zvcm1hdBIbChdIT09LX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhsKF0hPT0tfRk9STUFUX0NMQVVERV9DT0RFEAESFgoSSE9PS19GT1JNQVRfQ1VSU09SEAJiBnByb3RvMw", [file_buf_validate_validate]);
 
 /**
  * HookConfig is a set of tool-call hooks: commands that run before or after an
@@ -98,20 +98,23 @@ export const HookGroupSchema: GenMessage<HookGroup> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_plugin_v1_hooks, 1);
 
 /**
- * HookHandler is one command a hook runs.
+ * HookHandler is one command a hook runs, or one answer it gives without
+ * running anything.
  *
  * The command reads the call as JSON on stdin and answers as its format's
  * hooks do: exit code 2 refuses the call, and JSON on stdout can allow, ask or
  * deny with a reason. A Cursor-format "ask" waits for a person on every
- * harness, where Cursor itself lets the call run.
+ * harness, where Cursor itself lets the call run. A handler with a decision
+ * in place of a command gives that answer itself.
  *
  * @generated from message ai.stigmer.agentic.plugin.v1.HookHandler
  */
 export type HookHandler = Message<"ai.stigmer.agentic.plugin.v1.HookHandler"> & {
   /**
-   * The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT}
-   * names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in
-   * Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
+   * The command to run; empty when the handler gives a decision instead.
+   * Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's
+   * files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format
+   * ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too.
    *
    * @generated from field: string command = 1;
    */
@@ -150,6 +153,25 @@ export type HookHandler = Message<"ai.stigmer.agentic.plugin.v1.HookHandler"> & 
    * @generated from field: bool fail_closed = 5;
    */
   failClosed: boolean;
+
+  /**
+   * The answer the handler gives without running a command: "allow", "ask"
+   * or "deny", as Claude Code's permissionDecision spells them. On a shell
+   * call its allow holds only when the condition names every command of the
+   * line: with "Bash(git status *)", "git status" runs without asking, and
+   * "git status && rm -rf build" is treated as if no hook had answered.
+   * Claude Code's format, before a tool (PreToolUse), only.
+   *
+   * @generated from field: string decision = 6;
+   */
+  decision: string;
+
+  /**
+   * The reason the agent reads with the decision; only with a decision.
+   *
+   * @generated from field: string reason = 7;
+   */
+  reason: string;
 };
 
 /**

@@ -1057,15 +1057,17 @@ HookGroup is one event, an optional matcher, and the handlers that run when both
 
 ### HookHandler
 
-HookHandler is one command a hook runs.
+HookHandler is one command a hook runs, or one answer it gives without running anything.
 
 <TypeTable
   type={{
-    command: { type: "string", description: "The command to run." },
+    command: { type: "string", description: "The command to run; empty when the handler gives a decision instead." },
     args: { type: "string[]", description: "Arguments for the command's exec form; when set, the command runs without a shell." },
     timeoutSeconds: { type: "number", description: "Seconds the command may run before it is stopped; zero means the format's default, 600 seconds for Claude Code and 60 for Cursor." },
     condition: { type: "string", description: "A permission rule that narrows when the handler runs, e.g. \"Bash(git push *)\"; empty means whenever the group matches." },
     failClosed: { type: "boolean", description: "Whether a crash, timeout or missing answer blocks the call instead of letting it through." },
+    decision: { type: "string", description: "The answer the handler gives without running a command: \"allow\", \"ask\" or \"deny\", as Claude Code's permissionDecision spells them." },
+    reason: { type: "string", description: "The reason the agent reads with the decision; only with a decision." },
   }}
 />
 

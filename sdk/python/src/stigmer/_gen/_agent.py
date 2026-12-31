@@ -325,6 +325,8 @@ class HookHandlerInput:
     timeout_seconds: int = 0
     condition: str = ""
     fail_closed: bool = False
+    decision: str = ""
+    reason: str = ""
 
     def _to_proto(self) -> plugin_hooks_pb2.HookHandler:
         msg = plugin_hooks_pb2.HookHandler(
@@ -332,6 +334,8 @@ class HookHandlerInput:
             timeout_seconds=self.timeout_seconds,
             condition=self.condition,
             fail_closed=self.fail_closed,
+            decision=self.decision,
+            reason=self.reason,
         )
         if self.args:
             msg.args.extend(self.args)

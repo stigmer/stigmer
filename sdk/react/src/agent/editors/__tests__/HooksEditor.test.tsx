@@ -1,8 +1,9 @@
 /**
  * The agent's Hooks editor, on the agent's page. Add a rule opens the form
  * (before a command, ask a person first); its save writes one hook group
- * and names only `spec.hooks`. A ready answer reads back as what it does,
- * with its reason. The pencil lists the rules, each with Edit, which opens
+ * and names only `spec.hooks`. A ready answer saves as the rule's decision
+ * and reads back as what it does, with its reason; a rule the form saved as
+ * an echo before that field opens as its answer and saves as the field. The pencil lists the rules, each with Edit, which opens
  * the same form filled, and Remove, each a save; a plugin's hook points to
  * its plugin; a refused removal says why under the list, and Add a rule
  * opens the form from it. Which tool names the agent's own servers, asks
@@ -37,7 +38,6 @@ import {
   ACME_ID,
   orgWrapper,
 } from "../../../organization/__tests__/org-fixture";
-import { readyCommand } from "../hook-model";
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -56,6 +56,7 @@ function agentWith(spec: MessageInitShape<typeof AgentSpecSchema>): Agent {
   return agent;
 }
 
+/** A rule the form saved before the decision field existed, byte for byte: it opens as its answer and saves as the field. */
 const STOP_PUSH = {
   source: {
     case: "inline" as const,
@@ -67,7 +68,7 @@ const STOP_PUSH = {
           matcher: "Bash",
           handlers: [
             {
-              command: readyCommand("deny", "Pushing needs a person."),
+              command: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing needs a person."}}'`,
               condition: "Bash(git push *)",
             },
           ],
@@ -153,7 +154,7 @@ function choose(group: string, option: string) {
 const asks = (matcher: string, why: string) => ({
   event: "PreToolUse",
   matcher,
-  handlers: [{ command: readyCommand("ask", why) }],
+  handlers: [{ decision: "ask", reason: why }],
 });
 const RULE_COMMAND = asks("Bash", "Commands need a person.");
 const RULE_WRITE = asks("Write|Edit", "Writing needs a person.");
@@ -229,10 +230,12 @@ describe("HooksEditor", () => {
       "Write|Edit",
       "WebFetch|WebSearch",
     ]);
-    expect(groups[0]?.handlers[0]?.command).toBe(
-      readyCommand("allow", "Writing needs a person."),
-    );
-    expect(groups[1]?.handlers[0]?.command).toBe(RULE_WEB.handlers[0]!.command);
+    expect(groups[0]?.handlers[0]).toMatchObject({
+      command: "",
+      decision: "allow",
+      reason: "Writing needs a person.",
+    });
+    expect(groups[1]?.handlers[0]).toMatchObject(RULE_WEB.handlers[0]!);
   });
 
   it("saves nothing when the rule being edited was removed meanwhile, and says so", async () => {
@@ -295,9 +298,11 @@ describe("HooksEditor", () => {
     expect(group?.event).toBe("PreToolUse");
     expect(group?.matcher).toBe("Bash");
     expect(group?.handlers[0]?.condition).toBe("Bash(git push *)");
-    expect(group?.handlers[0]?.command).toBe(
-      readyCommand("ask", "Pushing code needs a person to approve it."),
-    );
+    expect(group?.handlers[0]).toMatchObject({
+      command: "",
+      decision: "ask",
+      reason: "Pushing code needs a person to approve it.",
+    });
   });
 
   it("reads a ready rule as what it does, with its reason", async () => {
@@ -354,9 +359,11 @@ describe("HooksEditor", () => {
       source?.case === "inline"
         ? source.value.groups[0]?.handlers[0]
         : undefined;
-    expect(handler?.command).toBe(
-      readyCommand("allow", "Pushing needs a person."),
-    );
+    expect(handler).toMatchObject({
+      command: "",
+      decision: "allow",
+      reason: "Pushing needs a person.",
+    });
     expect(source?.case === "inline" ? source.value.groups : []).toHaveLength(
       1,
     );

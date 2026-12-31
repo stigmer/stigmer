@@ -11,9 +11,13 @@
  * fail_closed, and `${user_config.*}` only in a handler with args (bash
  * would not substitute it). Cursor's: its five tool-call events, a matcher
  * the library accepts, fail_closed allowed, and no `if`, no args and no
- * `${user_config.*}`. An omitted format is filled with Claude Code's; a
- * valid block passes unchanged otherwise. The step is driven directly over a
- * request context; the chains that run it are pinned in agent.test.ts.
+ * `${user_config.*}`. A declared decision is held to PreToolUse in Claude
+ * Code's format, and its handler's own shape (exactly one of command and
+ * decision, no args or timeout beside a decision, a reason only with one) to
+ * the proto's rules, which ValidateProto judges. An omitted format is filled
+ * with Claude Code's; a valid block passes unchanged otherwise. The step is
+ * driven directly over a request context; the chains that run it are pinned
+ * in agent.test.ts.
  */
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -27,6 +31,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { testCallerIdentity } from "../../../pipeline/__tests__/support.js";
 import { RequestContext } from "../../../pipeline/request-context.js";
 import type { Store } from "../../../store/interface.js";
+import { newValidateProtoStep } from "../../../pipeline/steps/validation.js";
 import { newValidateHooksStep, newValidatePluginListStep } from "../steps.js";
 
 type AgentInit = Parameters<typeof create<typeof AgentSchema>>[1];
@@ -66,10 +71,13 @@ interface GroupInit {
   event: string;
   matcher?: string;
   handlers?: Array<{
-    command: string;
+    command?: string;
     args?: string[];
     condition?: string;
     failClosed?: boolean;
+    timeoutSeconds?: number;
+    decision?: string;
+    reason?: string;
   }>;
 }
 
@@ -198,6 +206,40 @@ describe("ValidateHooks", () => {
     expect(source.case === "inline" && source.value.groups[0]!.handlers[0]!.failClosed).toBe(true);
   });
 
+  it("passes a declared decision before a tool, with its reason and condition", () => {
+    const ctx = contextWith([
+      inline([
+        {
+          event: "PreToolUse",
+          matcher: "Bash",
+          handlers: [{ decision: "allow", reason: "Status is harmless.", condition: "Bash(git status *)" }],
+        },
+      ]),
+    ]);
+    expect(() => newValidateProtoStep({ of: "state" }).execute(ctx)).not.toThrow();
+    expect(() => newValidateHooksStep().execute(ctx)).not.toThrow();
+  });
+
+  it.each([
+    ["neither a command nor a decision", { reason: "" }, "a hook handler sets exactly one of command and decision"],
+    ["both a command and a decision", { command: "check", decision: "allow" }, "a hook handler sets exactly one of command and decision"],
+    ["a decision with args", { decision: "deny", args: ["x"] }, "a hook handler with a decision runs no command, so it takes no args and no timeout_seconds"],
+    ["a decision with a timeout", { decision: "deny", timeoutSeconds: 5 }, "a hook handler with a decision runs no command, so it takes no args and no timeout_seconds"],
+    ["a reason without a decision", { command: "check", reason: "why" }, "reason is the reason a decision gives: set it only with a decision"],
+    ["a decision Claude Code does not spell", { decision: "block" }, "decision"],
+  ])("ValidateProto refuses a handler with %s", (_case, handler, message) => {
+    const ctx = contextWith([inline([{ event: "PreToolUse", handlers: [handler] }])]);
+    let error: unknown;
+    try {
+      newValidateProtoStep({ of: "state" }).execute(ctx);
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(ConnectError);
+    expect((error as ConnectError).code).toBe(Code.InvalidArgument);
+    expect((error as ConnectError).rawMessage).toContain(message);
+  });
+
   it("leaves a source that names nothing to the proto's own oneof rule", () => {
     expect(() => newValidateHooksStep().execute(contextWith([{}]))).not.toThrow();
   });
@@ -308,6 +350,16 @@ describe("ValidateHooks", () => {
         ]),
       ],
       "the agent's PostToolUse hook sets fail_closed, which Claude Code hooks do not have: a Claude Code hook that fails lets the call through",
+    ],
+    [
+      "a decision after a tool",
+      [inline([{ event: "PostToolUse", handlers: [{ decision: "deny" }] }])],
+      "the agent's PostToolUse hook sets a decision, which answers a call before it runs; give it on a PreToolUse hook",
+    ],
+    [
+      "a decision in a Cursor block",
+      [inline([{ event: "preToolUse", handlers: [{ decision: "allow" }] }], HookFormat.CURSOR)],
+      "the agent's preToolUse hook sets a decision, which Cursor's hook format does not have; a Cursor hook answers from its command",
     ],
     [
       "user_config in a command without args",

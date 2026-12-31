@@ -250,11 +250,15 @@ export function newRefuseWhatNeedsAComputerStep(store: Store): PipelineStep<Agen
 // at install, from the one library that reads them (@stigmer/plugin-package),
 // in either format, since both engines run both. Claude Code's: the two
 // tool-call events, a matcher that is "*", an exact list or a regular
-// expression, an `if` in a permission rule's shape, and no fail_closed,
-// which Claude Code hooks do not honour. Cursor's: the five tool-call
+// expression, an `if` in a permission rule's shape, no fail_closed,
+// which Claude Code hooks do not honour, and a declared decision only
+// before a tool, the one event it answers. Cursor's: the five tool-call
 // events Stigmer runs, a matcher that is "*" or a regular expression, and
-// neither an `if` nor `args` nor `${user_config.*}`, which Cursor's format
-// does not have. An omitted format is filled with
+// neither an `if` nor `args` nor `${user_config.*}` nor a decision, which
+// Cursor's format does not have. A handler's own shape (a command or a
+// decision, never both; a decision with no args or timeout; a reason only
+// with a decision) is the proto's rule, judged by ValidateProto. An
+// omitted format is filled with
 // Claude Code's, so an author writing a block by hand never names an enum;
 // a Cursor block names its format.
 //
@@ -325,6 +329,11 @@ function checkInlineHooks(block: HookConfig): void {
           `the agent's ${group.event} hook sets fail_closed, which Claude Code hooks do not have: a Claude Code hook that fails lets the call through`,
         );
       }
+      if (handler.decision !== "" && group.event !== "PreToolUse") {
+        throw invalidArgumentError(
+          `the agent's ${group.event} hook sets a decision, which answers a call before it runs; give it on a PreToolUse hook`,
+        );
+      }
       if (handler.args.length === 0 && handler.command.includes("${user_config.")) {
         throw invalidArgumentError(
           `the agent's ${group.event} hook reads \${user_config.*} in a command without args, which runs in bash where the value is not substituted; pass it in args`,
@@ -339,8 +348,13 @@ const FORMAT_NAMES: Readonly<Record<"claude-code" | "cursor", string>> = {
   cursor: "Cursor's",
 };
 
-/** A Cursor handler carries a command and may fail closed; it has no `if` and no exec form. */
+/** A Cursor handler carries a command and may fail closed; it has no `if`, no exec form and no declared decision. */
 function checkCursorHandler(event: string, handler: HookHandler): void {
+  if (handler.decision !== "") {
+    throw invalidArgumentError(
+      `the agent's ${event} hook sets a decision, which Cursor's hook format does not have; a Cursor hook answers from its command`,
+    );
+  }
   if (handler.condition !== "") {
     throw invalidArgumentError(
       `the agent's ${event} hook sets a condition, which Cursor's hook format does not have; narrow it with the matcher`,

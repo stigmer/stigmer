@@ -63,11 +63,13 @@ const EnvVarDeclarationInputSchema = z.strictObject({
 type EnvVarDeclarationInput = z.infer<typeof EnvVarDeclarationInputSchema>;
 
 const HookHandlerInputSchema = z.strictObject({
-  command: z.string().optional().describe("The command to run. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too."),
+  command: z.string().optional().describe("The command to run; empty when the handler gives a decision instead. Without args it runs in bash; ${CLAUDE_PLUGIN_ROOT} names the plugin's files and ${CLAUDE_PROJECT_DIR} the workspace, and in Cursor's format ${CURSOR_PLUGIN_ROOT} and ${CURSOR_PROJECT_DIR} do too."),
   args: z.array(z.string()).optional().describe("Arguments for the command's exec form; when set, the command runs without a shell. Claude Code's format only."),
   timeout_seconds: z.number().optional().describe("Seconds the command may run before it is stopped; zero means the format's default, 600 seconds for Claude Code and 60 for Cursor. A command that is stopped makes no decision, unless fail_closed is set."),
   condition: z.string().optional().describe("A permission rule that narrows when the handler runs, e.g. 'Bash(git push *)'; empty means whenever the group matches. Claude Code's format only."),
   fail_closed: z.boolean().optional().describe("Whether a crash, timeout or missing answer blocks the call instead of letting it through. Cursor's format only."),
+  decision: z.string().optional().describe("The answer the handler gives without running a command: 'allow', 'ask' or 'deny', as Claude Code's permissionDecision spells them. On a shell call its allow holds only when the condition names every command of the line: with 'Bash(git status *)', 'git status' runs without asking, and 'git status && rm -rf build' is treated as if no hook had answered. Claude Code's format, before a tool (PreToolUse), only. Allowed values: allow, ask, deny."),
+  reason: z.string().optional().describe("The reason the agent reads with the decision; only with a decision."),
 });
 type HookHandlerInput = z.infer<typeof HookHandlerInputSchema>;
 
@@ -191,6 +193,8 @@ function hookHandlerInputToProto(input: HookHandlerInput) {
   if (input.timeout_seconds !== undefined) result.timeoutSeconds = input.timeout_seconds;
   if (input.condition !== undefined) result.condition = input.condition;
   if (input.fail_closed !== undefined) result.failClosed = input.fail_closed;
+  if (input.decision !== undefined) result.decision = input.decision;
+  if (input.reason !== undefined) result.reason = input.reason;
   return result;
 }
 

@@ -414,6 +414,36 @@ describe("compareAgentSpecs", () => {
     );
   });
 
+  it("sees a ready answer re-saved as a decision as no change, and a changed reason as one", () => {
+    const rule = (handler: { command?: string; decision?: string; reason?: string }) =>
+      spec({
+        hooks: [
+          {
+            source: {
+              case: "inline",
+              value: {
+                groups: [
+                  {
+                    event: "PreToolUse",
+                    matcher: "Bash",
+                    handlers: [{ ...handler, condition: "Bash(git push *)" }],
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      });
+    const savedAsEcho = rule({
+      command: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing code needs a person."}}'`,
+    });
+    const savedAsDecision = rule({ decision: "ask", reason: "Pushing code needs a person." });
+    expect(compareAgentSpecs(savedAsEcho, savedAsDecision)).toEqual([]);
+    expect(
+      compareAgentSpecs(savedAsDecision, rule({ decision: "ask", reason: "Pushes need a person." }))[0]?.short,
+    ).toBe("Hooks: 1 added, 1 removed");
+  });
+
   it("lists parts in the overview's order, sums up the first three, and names what didn't change", () => {
     const changes = compareAgentSpecs(
       spec({ skillRefs: [ref("a")] }),

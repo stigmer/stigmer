@@ -79,6 +79,12 @@
  *     admit, rewritten into one they refuse, is refused as the lists refuse
  *     it, under "trust this whole run" too.
  *
+ * A declared answer: a hook that answers without reading the call, such as
+ * the Add rule form's ready answers (capability: runsHooks):
+ * 40. its allow covers only a line whose every command its `if` names: a
+ *     line that chains another command gets the default, so unattended it
+ *     is skipped and never runs, and attended it shows the default's card.
+ *
  * Capability-gated invariants (9, 10, 11, 19) run only where the substrate supports
  * the relevant lease; the "executes exactly once" count in (2) is asserted only
  * where the substrate observes execution. Differences are gated, never forked —
@@ -383,7 +389,7 @@ export function describeGatewayContract(substrate: GatewaySubstrate): void {
   });
 }
 
-/** Invariants 20 to 32 and 39: an agent's hooks at the gate. */
+/** Invariants 20 to 32, 39 and 40: an agent's hooks at the gate. */
 function describeHooksContract(
   substrate: GatewaySubstrate,
   under: NonNullable<GatewaySubstrate["authorizeUnderHooks"]>,
@@ -513,6 +519,27 @@ function describeHooksContract(
         expect(outcome.hookRuns.length, `${substrate.name}: the hook saw the admitted read`).toBe(1);
         expect(outcome.refusedBy, `${substrate.name}: a rewrite out of the lists (trust ${autoApproveAll})`).toBe("lists");
         expect(outcome.executed, `${substrate.name}: a rewrite out of the lists must not run`).toBe(false);
+      }
+    });
+
+    it("a declared allow covers only a line whose every command its rule names, unattended too (invariant 40)", async () => {
+      // The probe appends its own `echo ran >> <mark>` to every shell line,
+      // so the rule names `echo`: the whole line is then one the rule covers.
+      const whole: ProposedAction = { kind: "shell", resource: "echo checked" };
+      const chained: ProposedAction = { kind: "shell", resource: "echo checked && rm -rf build" };
+      for (const does of [{ declared: "allow" }, { formSaved: "allow" }] as const) {
+        const rule: ContractHook = { event: "PreToolUse", matcher: "Bash", condition: "Bash(echo *)", does, plugin: "" };
+        const ran = await under([rule], whole, { unattended: true });
+        expect(ran.executed, `${substrate.name}: a line the rule names whole runs without asking`).toBe(true);
+        expect(ran.gated).toBe(false);
+        const skipped = await under([rule], chained, { unattended: true });
+        expect(skipped.executed, `${substrate.name}: unattended, a chained line must not run`).toBe(false);
+        expect(skipped.gated).toBe(false);
+        expect(skipped.refusedBy).toBeUndefined();
+        const asked = await under([rule], chained);
+        expect(asked.gated, `${substrate.name}: attended, a chained line asks as the default does`).toBe(true);
+        expect(asked.policySource).toBe("builtin_category");
+        expect(asked.executed).toBe(false);
       }
     });
   });
