@@ -129,12 +129,16 @@ test.describe("Conversations page", () => {
     ).toBeVisible();
 
     // Leaving the deep link lands back on From channels with nothing selected.
+    // The OSS edition serves no conversations, so the list draws its empty
+    // state and the right side asks for no choice there is nothing to make.
     // (A row-click -> back cycle needs conversation data the OSS edition
     // cannot serve; that flow is covered by the SDK component tests and the
     // live validation script, not faked here.)
     await page.goBack();
     await waitForConversationsSettled(page);
-    await expect(page.getByText("Choose a conversation")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "+15550100" })).toHaveCount(0);
+    await expect(page.getByText(/^(No channels to watch|No conversations yet)$/)).toBeVisible();
+    await expect(page.getByText("Choose a conversation")).toHaveCount(0);
   });
 
   test("a cold deep link is served the placeholder document, not the home page", async ({

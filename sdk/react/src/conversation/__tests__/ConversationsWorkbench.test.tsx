@@ -136,6 +136,22 @@ describe("ConversationsWorkbench", () => {
     expect(screen.getByText("Choose a conversation")).toBeDefined();
   });
 
+  it("asks for no choice while the inbox has no conversation to choose", async () => {
+    render(
+      <ConversationsWorkbench org="acme" selected={null} onSelectionChange={vi.fn()} />,
+      {
+        wrapper: wrapper(
+          createMockStigmer({
+            listConversations: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }),
+          }),
+        ),
+      },
+    );
+
+    await waitFor(() => expect(screen.getByText("No conversations yet")).toBeDefined());
+    expect(screen.queryByText("Choose a conversation")).toBeNull();
+  });
+
   it("draws the host's list header above the inbox, inside the list's one column", async () => {
     render(
       <ConversationsWorkbench
