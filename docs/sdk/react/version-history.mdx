@@ -53,11 +53,14 @@ Zero Console dependencies — safe for platform builder embedding.
 
 ### DiffViewer
 
-Generic unified diff renderer for a single file.
+Generic diff renderer for a single file.
 
-Renders a unified diff with line numbers, `+`/`-` prefix indicators,
-and hunk separator headers. Uses `--stgm-diff-*` design tokens for
-all colors — respects light/dark mode and preset overrides.
+Renders a diff with line numbers, `+`/`-` prefix indicators and, inside a
+changed line paired with the line most like it, its changed words marked.
+From hunks it draws them with separator headers; from `source` it draws
+every line, folding long unchanged runs, in one column or side by side.
+Uses `--stgm-diff-*` design tokens for all colors — respects light/dark
+mode and preset overrides.
 
 Accessibility: uses a `<table>` with proper column headers, `+`/`-`
 text indicators alongside color (color is never the sole channel),
@@ -71,16 +74,19 @@ Zero Console dependencies — safe for platform builder embedding.
   type={{
     className: { type: "string", description: "Additional CSS classes for the root container." },
     filePath: { type: "string", description: "File path displayed in the header." },
-    hunks: { type: "readonly DiffHunk[]", description: "Hunks to render — output of `computeDiff()`.", required: true },
+    hunks: { type: "readonly DiffHunk[]", description: "Hunks to render — output of `computeDiff()`. Leave out when `source` is given: the two texts are then diffed whole." },
+    language: { type: "string", description: "The texts' language or file extension, for highlighting with `source`; unknown ones stay plain." },
+    layout: { type: "\"split\" | \"unified\"", description: "One column (the default), or the two texts side by side." },
     lineNumbers: { type: "boolean", description: "Whether each line shows its number in the file. Defaults to `true`. A step's diff turns it off: its hunks are numbered from the fragment the agent replaced, not the file, so a number there would mislead." },
     paired: { type: "boolean", description: "Whether each removed line sits beside the line that replaced it (`-a`, `+a'`, `-b`, `+b'`) rather than every removal before every addition. Defaults to `false`, the unified order version history reads in." },
+    source: { type: "{ after: string; before: string }", description: "The two texts whole. Given them, the diff shows every line: each side's numbers, long unchanged runs folded into a row that says how many and opens on a click, and lines highlighted by `language`." },
+    wrap: { type: "boolean", description: "Whether long lines wrap (the default) or scroll sideways." },
   }}
 />
 
 ```tsx
 function SkillDiff({ before, after }: { before: string; after: string }) {
-  const hunks = useMemo(() => computeDiff(before, after), [before, after]);
-  return <DiffViewer hunks={hunks} filePath="SKILL.md" />;
+  return <DiffViewer source={{ before, after }} language="md" layout="split" filePath="SKILL.md" />;
 }
 ```
 

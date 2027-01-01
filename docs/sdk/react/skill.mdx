@@ -197,6 +197,49 @@ function SkillReadme() {
 ```
 
 
+### useSkillCompare
+
+Two versions of a skill compared the way the page needs it: both versions'
+file lists through `skill.listFiles`, set side by side by each file's
+SHA-256, and one file at a time through `skill.readFile`, so a comparison
+reads only the files that differ and asks, for each, whether the reader may
+view the skill. No archive is downloaded.
+
+**Signature**
+
+```tsx
+function useSkillCompare(skillId: string, fromHash: string, toHash: string): UseSkillCompareReturn
+```
+
+<TypeTable
+  type={{
+    skillId: { type: "string", description: "The skill's id; `\"\"` reads nothing.", required: true },
+    fromHash: { type: "string", description: "The first version's hash.", required: true },
+    toHash: { type: "string", description: "The second version's hash.", required: true },
+  }}
+/>
+
+**Returns** — `UseSkillCompareReturn`
+
+<TypeTable
+  type={{
+    error: { type: "Error | null", description: "Why a file list couldn't be read; `null` while it loads or once read." },
+    files: { type: "readonly PackageCompareFile[] | null", description: "Every file in either version, in path order, with what became of it; `null` until both lists are read." },
+    isLoading: { type: "boolean", description: "Whether the two file lists are being read." },
+    read: { type: "(side: CompareSide, path: string) => Promise<string>", description: "Reads one file's text from one version, through the authorized per-file read." },
+    refetch: { type: "() => void", description: "Reads the two file lists again, as after a failure." },
+  }}
+/>
+
+```tsx
+function Changed({ skillId, fromHash, toHash }: { skillId: string; fromHash: string; toHash: string }) {
+  const { files } = useSkillCompare(skillId, fromHash, toHash);
+  const changed = files?.filter((file) => file.change !== "unchanged").length ?? 0;
+  return <p>{changed} files changed</p>;
+}
+```
+
+
 ### useSkillCount
 
 Data hook that fetches the total count of skills.
@@ -527,6 +570,46 @@ if (!isEmpty) {
 
 ## Components
 
+### SkillCompareView
+
+Two versions of a skill compared, a file at a time: the files that changed
+as a tree, each file's changes drawn by its kind (one column or side by
+side with the changed words marked, a CSV by rows, Markdown rendered), and
+the counts across them. Reads each version's file list and then only the
+files whose bytes differ, through `skill.listFiles` and `skill.readFile`,
+which ask whether the reader may view the skill.
+
+**Props** — `SkillCompareViewProps`
+
+<TypeTable
+  type={{
+    className: { type: "string", description: "Additional CSS classes for the root." },
+    fileHref: { type: "(path: string) => string", description: "A link to a file's changes, for Copy link; no link act without it." },
+    name: { type: "string", description: "The skill's name: `chart-of-accounts`.", required: true },
+    onOpenFileChange: { type: "(path: string) => void", description: "Called as the open file changes, for the host's address." },
+    onPairChange: { type: "(pair: SkillComparePair) => void", description: "Called with the pair a picker chose; the pickers are fixed without it." },
+    openFile: { type: "string", description: "The open file, when the host keeps it in its address." },
+    pair: { type: "SkillComparePair", description: "The two versions compared.", required: true, typeDescriptionLink: "#skillcomparepair" },
+    skillId: { type: "string", description: "The skill's id.", required: true },
+    users: { type: "readonly SkillUser[] | null", description: "The agents that use the skill, so a script's note says which have a computer." },
+    versions: { type: "readonly SkillCompareVersion[]", description: "The versions the pickers offer, newest first.", required: true },
+  }}
+/>
+
+```tsx
+function Changes({ skillId, from, to }: { skillId: string; from: string; to: string }) {
+  return (
+    <SkillCompareView
+      skillId={skillId}
+      name="chart-of-accounts"
+      versions={[{ hash: to, label: "Version 3" }, { hash: from, label: "Version 2" }]}
+      pair={{ from, to }}
+    />
+  );
+}
+```
+
+
 ### SkillCreationDenied
 
 What a person who may not upload skills sees where the upload would be:
@@ -568,11 +651,13 @@ All visual properties flow through `--stgm-*` design tokens.
     additionalTabs: { type: "readonly AdditionalTab[]", description: "Additional tabs to render alongside the built-in \"Content\" tab. When provided (with at least one entry), a tab bar appears. When omitted or empty, no tab bar is shown (single-tab suppression).  Each entry provides both the tab metadata and the content to render. The SDK manages the tab switching logic internally." },
     agentHref: { type: "(ref: ResourceRef) => string", description: "An agent's page, for Used by and Delete's rows: each agent's name then links there. Plain names without it." },
     className: { type: "string", description: "Additional CSS classes for the root container." },
+    compare: { type: "SkillCompareAddress | null", description: "The two versions compared, when the host keeps them in its address (`?compare=2..3`, each a version's number or its hash): the page is then the comparison, and a link to it opens the same. `null` shows the page. Without it the page keeps its own, opened from Versions or Compare with…." },
     defaultTab: { type: "string", description: "Default active tab ID when in uncontrolled mode." },
     editable: { type: "boolean", description: "Accepted for hosts that pass it; draws nothing. A skill changes only by a new upload (its description is SKILL.md's header, its tag the push's), so nothing on its page edits in place." },
     fileHref: { type: "(address: SkillFileAddress) => string", description: "A link to a file or its lines, for the viewer's Copy link; no link acts without it." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
     listHref: { type: "string", description: "Where the host lists skills (the console passes `/library/skills`), for the not-here page's \"Back to skills\". Absent, that page offers no way back of its own." },
+    onCompareChange: { type: "(compare: SkillCompareAddress | null) => void", description: "Called as the comparison opens, changes or closes, for the host's address." },
     onDeleted: { type: "(skill: Skill) => void", description: "Called once the skill is deleted from its own page. Given, the page offers Delete to someone the server lets delete it (`can_delete`, asked fail closed): a confirmation that names the agents of its organization still using it and holds Delete until none does, as the server refuses the delete until then." },
     onOpenFileChange: { type: "(address: SkillFileAddress) => void", description: "Called as the open file or its picked lines change, for the host's address." },
     onResourceLoad: { type: "(meta: { id: string; name: string }) => void", description: "Called once when the skill resource has been fetched successfully. Provides the resource display name for use cases like breadcrumbs, document titles, or analytics — without requiring the consumer to also call useSkill.  Not called on error or not-found states." },
@@ -799,6 +884,15 @@ Input for pushing a skill artifact (ZIP package).
 />
 
 
+### readSkillCompareAddress
+
+The versions a `compare` query value names (`2..3`); `null` when it names none.
+
+```tsx
+function readSkillCompareAddress(value: string | null): SkillCompareAddress | null
+```
+
+
 ### readSkillFileAddress
 
 The file and lines an address names: its `file` query value and its hash.
@@ -809,6 +903,18 @@ function readSkillFileAddress(file: string | null, hash: string): SkillFileAddre
 ```
 
 
+### SkillCompareAddress
+
+Two versions compared, as an address names them: each a version's number, or the start of its hash where it has none.
+
+<TypeTable
+  type={{
+    from: { type: "string", description: "", required: true },
+    to: { type: "string", description: "", required: true },
+  }}
+/>
+
+
 ### SkillCompareChoice
 
 A version the package can be compared with.
@@ -817,6 +923,41 @@ A version the package can be compared with.
   type={{
     id: { type: "string", description: "The version's hash.", required: true },
     label: { type: "string", description: "Its name: \"Version 2\", \"stable\".", required: true },
+  }}
+/>
+
+
+### SkillComparePair
+
+The two versions compared, by hash.
+
+<TypeTable
+  type={{
+    from: { type: "string", description: "", required: true },
+    to: { type: "string", description: "", required: true },
+  }}
+/>
+
+
+### skillCompareParam
+
+The `compare` query value that names two versions: `2..3`.
+
+```tsx
+function skillCompareParam(address: SkillCompareAddress): string
+```
+
+
+### SkillCompareVersion
+
+A version the comparison can pick.
+
+<TypeTable
+  type={{
+    artifactStorageKey: { type: "string", description: "Its archive, for downloading it whole when the comparison is too large." },
+    hash: { type: "string", description: "The version's hash.", required: true },
+    label: { type: "string", description: "Its name: \"Version 3\".", required: true },
+    message: { type: "string", description: "What changed in it, as its uploader said." },
   }}
 />
 
