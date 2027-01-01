@@ -361,7 +361,14 @@ export function PackageViewer(props: PackageViewerProps) {
         <ErrorMessage
           error={error}
           title={failedTitle}
-          comfort={failedNote}
+          comfort={
+            // The notice sits on its host's raised card, where the failed
+            // tint comes out lighter and muted grey falls under AA in dark:
+            // the line takes the notice's own ink.
+            failedNote !== undefined ? (
+              <span className="stg:text-foreground">{failedNote}</span>
+            ) : undefined
+          }
           retry={retry}
         />
       </div>,
@@ -796,7 +803,7 @@ function LoadedViewer({
               <FloatingCorner>
                 <div
                   role="search"
-                  className="stg:flex stg:items-center stg:gap-1 stg:rounded-md stg:border stg:border-border stg:bg-background stg:py-1 stg:pl-2.5 stg:pr-1 stg:shadow-md"
+                  className="stg:flex stg:flex-wrap stg:items-center stg:gap-1 stg:rounded-md stg:border stg:border-border stg:bg-background stg:py-1 stg:pl-2.5 stg:pr-1 stg:shadow-md"
                 >
                   <Search
                     className="stg:size-3.5 stg:text-muted-foreground"
@@ -858,7 +865,7 @@ function LoadedViewer({
             )}
             {picked !== undefined && canPick && panel !== "find" && (
               <FloatingCorner>
-                <div className="stg:flex stg:items-center stg:gap-2 stg:rounded-md stg:border stg:border-border stg:bg-background stg:py-1.5 stg:pl-3 stg:pr-2 stg:shadow-md">
+                <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2 stg:rounded-md stg:border stg:border-border stg:bg-background stg:py-2 stg:pl-3 stg:pr-2 stg:shadow-md">
                   <span className="stg:text-xs">
                     <span className="stg:font-medium">
                       {linesWords(picked.from, picked.to)}
@@ -1117,13 +1124,14 @@ function GoToFile({
 }
 
 /**
- * A popup's place over the file body's top right corner: a holder that takes
- * no room, so what it holds floats over the lines rather than pushing them.
+ * A popup's place over the file body's top right corner: a holder as wide as
+ * the body and no height, so what it holds floats over the lines rather than
+ * pushing them, and wraps within the body rather than spilling past it.
  */
 function FloatingCorner({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="stg:absolute stg:right-4 stg:top-2 stg:z-10 stg:size-0">
-      <div className="stg:absolute stg:right-0 stg:top-0 stg:w-max">
+    <div className="stg:absolute stg:inset-x-4 stg:top-2 stg:z-10 stg:h-0">
+      <div className="stg:absolute stg:right-0 stg:top-0 stg:w-max stg:max-w-full">
         {children}
       </div>
     </div>

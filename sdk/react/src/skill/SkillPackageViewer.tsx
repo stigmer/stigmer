@@ -222,7 +222,7 @@ export function SkillPackageViewer({
       {facts !== "" && <span className="stg:text-xs stg:text-muted-foreground">{facts}</span>}
       <span className="stg:flex-1" />
       {/* The acts wrap together, so a narrow bar keeps them in one row where they fit. */}
-      <span className="stg:flex stg:flex-wrap stg:items-center stg:gap-1">
+      <span className="stg:flex stg:w-full stg:flex-wrap stg:items-center stg:gap-1 stg:md:w-auto">
       {compareChoices.length > 0 && onCompareWith !== undefined && (
         <Menu>
           <MenuTrigger className={cn(buttonClasses("outline", "xs"), "stg:gap-1.5")}>
