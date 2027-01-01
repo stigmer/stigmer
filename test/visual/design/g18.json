@@ -546,7 +546,10 @@
         "word Uploaded by Ada Lovelace · Jul 18": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word Uploaded by Ada Lovelace · Jul 2": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
       },
-      "pending": {}
+      "pending": {
+        "type Version 2": "The skills' approved drawing replaces this one, read again with the skill page's other drawings in the next change; the row is the shared version row the agent's Versions tab draws.",
+        "type Version 1": "The skills' approved drawing replaces this one, read again with the skill page's other drawings in the next change; the row is the shared version row the agent's Versions tab draws."
+      }
     },
     {
       "caption": "A skill: Content, didn't load",

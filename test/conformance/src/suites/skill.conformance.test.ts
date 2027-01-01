@@ -14,6 +14,8 @@
 //     history. The version-history tests pull exactly that lever.
 //   - Historical artifacts are retrieved in two steps: listVersions gives each
 //     version's artifact_storage_key, which getArtifact downloads.
+//   - listVersions numbers each version by its place in the history, the
+//     oldest 1, across pages, and a repoint moves no number.
 //
 //   - pushFromFile pushes a skill from a File holding its archive: the
 //     server reads the bytes, so a File uploaded through the API becomes a
@@ -742,6 +744,10 @@ describe("[rpc:SkillQueryController.listVersions] Skill conformance — listVers
       page2.nextPageToken,
       "the final page has no continuation token",
     ).toBe("");
+    expect(
+      [...page1.entries, ...page2.entries].map((entry) => entry.number),
+      "each version is numbered by its place, the oldest 1, page after page; the newest's is how many there are",
+    ).toEqual([3, 2, 1]);
   });
 
   it("rejects a malformed page token (InvalidArgument)", async () => {
@@ -835,6 +841,10 @@ describe("[rpc:SkillCommandController.push] Skill conformance — content-addres
       "",
     );
     expect(history.entries[1]?.versionHash).toBe(vA.status?.versionHash);
+    expect(
+      history.entries.map((entry) => entry.number),
+      "a repoint moves no number: A stays version 1",
+    ).toEqual([2, 1]);
     expect(
       history.entries[1]?.isCurrent,
       "is_current follows the live head, not row recency",

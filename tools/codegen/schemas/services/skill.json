@@ -840,7 +840,7 @@
               "messageType": "SkillVersionEntry"
             }
           },
-          "description": "Ordered list of versions (newest first).",
+          "description": "Ordered list of versions (newest first). The first page's first entry\n is the newest version, and its number is how many versions there are.",
           "required": false
         },
         {

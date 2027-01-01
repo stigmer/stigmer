@@ -20,7 +20,9 @@
  * over a single-use upload reference lands: the retried push reuses the
  * bytes the first attempt consumed. A re-push keeps the level
  * updateVisibility set, since a push names no visibility. The
- * organization's skills list newest first, one page at a time.
+ * organization's skills list newest first, one page at a time. Each version
+ * carries its number, its place counted from the oldest, page after page,
+ * and a repoint moves no number.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import http2 from "node:http2";
@@ -220,6 +222,11 @@ describe("push — identity and versioning", () => {
     expect(
       await server.store.countAuditEntries(ApiResourceKind.skill, repushA.metadata!.id),
     ).toBe(2);
+    // The repointed version keeps its number: A is version 1 and current again.
+    expect(history.entries.map((v) => [v.number, v.isCurrent])).toEqual([
+      [2, false],
+      [1, true],
+    ]);
   });
 
   it("a tag is a single-holder: re-tagging content moves the tag off its prior holder", async () => {
@@ -488,10 +495,15 @@ describe("listVersions — pagination", () => {
     expect(new Set(hashes).size).toBe(3);
     expect(hashes).not.toContain(pushed.status?.versionHash);
 
-    // A fresh walk sees the new version first, marked current once.
+    // Each page numbers its rows by their place, the oldest 1: the second
+    // page goes on from the first's numbers, the push between them aside.
+    expect([...page1.entries, ...page2.entries].map((v) => v.number)).toEqual([3, 2, 1]);
+
+    // A fresh walk sees the new version first, marked current once, and its
+    // number is how many versions there are.
     const fresh = await query.listVersions({ org: ORG, slug: name, pageSize: 1 });
-    expect(fresh.entries.map((v) => [v.versionHash, v.isCurrent])).toEqual([
-      [pushed.status?.versionHash, true],
+    expect(fresh.entries.map((v) => [v.versionHash, v.isCurrent, v.number])).toEqual([
+      [pushed.status?.versionHash, true, 4],
     ]);
   });
 

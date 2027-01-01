@@ -384,6 +384,28 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int NUMBER_FIELD_NUMBER = 9;
+  private int number_ = 0;
+  /**
+   * <pre>
+   * This version's place in the skill's history, the oldest being 1: the
+   * number a person calls the version by.
+   *
+   * The newest version's number is how many versions the skill has, since
+   * a version is never removed while the skill exists. Pushing content an
+   * earlier version held makes that version current again under its own
+   * number and adds none. 0 for a skill pushed before versions were kept,
+   * until its next push.
+   * </pre>
+   *
+   * <code>uint32 number = 9 [json_name = "number"];</code>
+   * @return The number.
+   */
+  @java.lang.Override
+  public int getNumber() {
+    return number_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -422,6 +444,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(artifactStorageKey_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, artifactStorageKey_);
     }
+    if (number_ != 0) {
+      output.writeUInt32(9, number_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -458,6 +483,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(artifactStorageKey_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, artifactStorageKey_);
+    }
+    if (number_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(9, number_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -499,6 +528,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getMessage())) return false;
     if (!getArtifactStorageKey()
         .equals(other.getArtifactStorageKey())) return false;
+    if (getNumber()
+        != other.getNumber()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -533,6 +564,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getMessage().hashCode();
     hash = (37 * hash) + ARTIFACT_STORAGE_KEY_FIELD_NUMBER;
     hash = (53 * hash) + getArtifactStorageKey().hashCode();
+    hash = (37 * hash) + NUMBER_FIELD_NUMBER;
+    hash = (53 * hash) + getNumber();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -699,6 +732,7 @@ private static final long serialVersionUID = 0L;
       }
       message_ = "";
       artifactStorageKey_ = "";
+      number_ = 0;
       return this;
     }
 
@@ -766,6 +800,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.artifactStorageKey_ = artifactStorageKey_;
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.number_ = number_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -812,6 +849,9 @@ private static final long serialVersionUID = 0L;
         artifactStorageKey_ = other.artifactStorageKey_;
         bitField0_ |= 0x00000080;
         onChanged();
+      }
+      if (other.getNumber() != 0) {
+        setNumber(other.getNumber());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -885,6 +925,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 66
+            case 72: {
+              number_ = input.readUInt32();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1800,6 +1845,71 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       artifactStorageKey_ = value;
       bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+
+    private int number_ ;
+    /**
+     * <pre>
+     * This version's place in the skill's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the skill has, since
+     * a version is never removed while the skill exists. Pushing content an
+     * earlier version held makes that version current again under its own
+     * number and adds none. 0 for a skill pushed before versions were kept,
+     * until its next push.
+     * </pre>
+     *
+     * <code>uint32 number = 9 [json_name = "number"];</code>
+     * @return The number.
+     */
+    @java.lang.Override
+    public int getNumber() {
+      return number_;
+    }
+    /**
+     * <pre>
+     * This version's place in the skill's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the skill has, since
+     * a version is never removed while the skill exists. Pushing content an
+     * earlier version held makes that version current again under its own
+     * number and adds none. 0 for a skill pushed before versions were kept,
+     * until its next push.
+     * </pre>
+     *
+     * <code>uint32 number = 9 [json_name = "number"];</code>
+     * @param value The number to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNumber(int value) {
+
+      number_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * This version's place in the skill's history, the oldest being 1: the
+     * number a person calls the version by.
+     *
+     * The newest version's number is how many versions the skill has, since
+     * a version is never removed while the skill exists. Pushing content an
+     * earlier version held makes that version current again under its own
+     * number and adds none. 0 for a skill pushed before versions were kept,
+     * until its next push.
+     * </pre>
+     *
+     * <code>uint32 number = 9 [json_name = "number"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNumber() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      number_ = 0;
       onChanged();
       return this;
     }

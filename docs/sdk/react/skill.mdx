@@ -476,7 +476,7 @@ function useSkillVersions(org: string | null, slug: string | null): UseSkillVers
     loadMore: { type: "() => void", description: "Load the next page. No-op while one is loading or when nothing follows." },
     loadMoreError: { type: "Error | null", description: "Error from the last failed `loadMore`, or `null`." },
     refetch: { type: "() => void", description: "Discard cached data and re-fetch from the server." },
-    versions: { type: "readonly VersionEntry[]", description: "Version entries mapped to the generic timeline format (newest first)." },
+    versions: { type: "readonly VersionEntry[]", description: "Version entries mapped to the generic timeline format (newest first), each carrying its number; the first page's first entry's number is how many versions the skill has." },
   }}
 />
 
@@ -729,9 +729,9 @@ State passed to [`SkillDiffDialog`](#skilldiffdialog) to control its visibility.
 <TypeTable
   type={{
     fromArtifactKey: { type: "string", description: "Artifact storage key for the \"before\" version.", required: true },
-    fromLabel: { type: "string", description: "Truncated hash label for the \"before\" version (display only).", required: true },
+    fromLabel: { type: "string", description: "The \"before\" version's name, such as \"Version 2\" (display only).", required: true },
     toArtifactKey: { type: "string", description: "Artifact storage key for the \"after\" version.", required: true },
-    toLabel: { type: "string", description: "Truncated hash label for the \"after\" version (display only).", required: true },
+    toLabel: { type: "string", description: "The \"after\" version's name, such as \"Version 3\" (display only).", required: true },
   }}
 />
 

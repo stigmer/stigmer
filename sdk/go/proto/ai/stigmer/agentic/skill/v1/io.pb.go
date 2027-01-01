@@ -666,8 +666,17 @@ type SkillVersionEntry struct {
 	// Storage key for this version's artifact ZIP.
 	// Can be passed to getArtifact() to download the historical artifact.
 	ArtifactStorageKey string `protobuf:"bytes,8,opt,name=artifact_storage_key,json=artifactStorageKey,proto3" json:"artifact_storage_key,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// This version's place in the skill's history, the oldest being 1: the
+	// number a person calls the version by.
+	//
+	// The newest version's number is how many versions the skill has, since
+	// a version is never removed while the skill exists. Pushing content an
+	// earlier version held makes that version current again under its own
+	// number and adds none. 0 for a skill pushed before versions were kept,
+	// until its next push.
+	Number        uint32 `protobuf:"varint,9,opt,name=number,proto3" json:"number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SkillVersionEntry) Reset() {
@@ -756,10 +765,18 @@ func (x *SkillVersionEntry) GetArtifactStorageKey() string {
 	return ""
 }
 
+func (x *SkillVersionEntry) GetNumber() uint32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
 // ListSkillVersionsResponse contains a page of skill version history.
 type ListSkillVersionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Ordered list of versions (newest first).
+	// Ordered list of versions (newest first). The first page's first entry
+	// is the newest version, and its number is how many versions there are.
 	Entries []*SkillVersionEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
 	// Set when more entries may follow: pass it as page_token to continue.
 	// A page may be short, even empty, and still carry a token.
@@ -1279,7 +1296,7 @@ const file_ai_stigmer_agentic_skill_v1_io_proto_rawDesc = "" +
 	"\x04slug\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04slug\x12'\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\tpageToken\x12$\n" +
-	"\tpage_size\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\bpageSize\"\x93\x03\n" +
+	"\tpage_size\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\bpageSize\"\xab\x03\n" +
 	"\x11SkillVersionEntry\x12!\n" +
 	"\fversion_hash\x18\x01 \x01(\tR\vversionHash\x127\n" +
 	"\tpushed_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bpushedAt\x12R\n" +
@@ -1289,7 +1306,8 @@ const file_ai_stigmer_agentic_skill_v1_io_proto_rawDesc = "" +
 	"is_current\x18\x05 \x01(\bR\tisCurrent\x12Q\n" +
 	"\x0egit_provenance\x18\x06 \x01(\v2*.ai.stigmer.agentic.skill.v1.GitProvenanceR\rgitProvenance\x12\x18\n" +
 	"\amessage\x18\a \x01(\tR\amessage\x120\n" +
-	"\x14artifact_storage_key\x18\b \x01(\tR\x12artifactStorageKey\"\x8d\x01\n" +
+	"\x14artifact_storage_key\x18\b \x01(\tR\x12artifactStorageKey\x12\x16\n" +
+	"\x06number\x18\t \x01(\rR\x06number\"\x8d\x01\n" +
 	"\x19ListSkillVersionsResponse\x12H\n" +
 	"\aentries\x18\x01 \x03(\v2..ai.stigmer.agentic.skill.v1.SkillVersionEntryR\aentries\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x8c\x02\n" +

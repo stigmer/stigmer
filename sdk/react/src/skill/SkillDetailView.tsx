@@ -27,6 +27,8 @@ import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
 import type { TabItem } from "../tabs/Tabs.js";
 import type { StatusPhase } from "../resource-workbench/types.js";
 import { useSkillVersions } from "./useSkillVersions.js";
+import { skillVersionName, skillVersionShortHash } from "./skill-version-words.js";
+import type { VersionEntry } from "../version-history/types.js";
 import { useCanCreateSkill } from "./useCanCreateSkill.js";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
 import { SkillDiffDialog, type SkillDiffDialogState } from "./SkillDiffDialog.js";
@@ -224,9 +226,15 @@ export function SkillDetailView({
   const { versions, isEmpty: noVersions, getArtifactKey } = versionPages;
   const [diffState, setDiffState] = useState<SkillDiffDialogState | null>(null);
 
+  // The badge counts the newest version's number, which is how many
+  // versions there are; a history that isn't numbered shows no count.
+  const versionCount = versions[0]?.number;
   const builtInTabs = useMemo<readonly TabItem[]>(
-    () => (noVersions ? [CONTENT_TAB] : [CONTENT_TAB, VERSIONS_TAB]),
-    [noVersions],
+    () =>
+      noVersions
+        ? [CONTENT_TAB]
+        : [CONTENT_TAB, versionCount !== undefined ? { ...VERSIONS_TAB, badge: versionCount } : VERSIONS_TAB],
+    [noVersions, versionCount],
   );
 
   const {
@@ -252,15 +260,19 @@ export function SkillDetailView({
       const fromKey = getArtifactKey(fromId);
       const toKey = getArtifactKey(toId);
       if (!fromKey || !toKey) return;
+      const nameOf = (id: string): string => {
+        const entry = versions.find((version) => version.id === id);
+        return entry !== undefined ? skillVersionName(entry) : id.slice(0, 12);
+      };
 
       setDiffState({
         fromArtifactKey: fromKey,
         toArtifactKey: toKey,
-        fromLabel: fromId.slice(0, 12),
-        toLabel: toId.slice(0, 12),
+        fromLabel: nameOf(fromId),
+        toLabel: nameOf(toId),
       });
     },
-    [getArtifactKey],
+    [getArtifactKey, versions],
   );
 
   const closeDiff = useCallback(() => setDiffState(null), []);
@@ -347,10 +359,14 @@ export function SkillDetailView({
   } else if (effectiveActiveTab === "versions" && versions.length > 0) {
     tabContent = (
       <>
+        <p className="stg:mb-1 stg:text-sm stg:text-muted-foreground">
+          Newest first. Each version says what changed. Pick two to compare them.
+        </p>
         <VersionTimeline
           entries={versions}
           onEntrySelect={handleVersionSelect}
           onCompare={handleCompare}
+          entryLines={skillVersionLines}
         />
         <LoadMoreFooter hasMore={versionPages.hasMore} loadMore={versionPages.loadMore} isLoadingMore={versionPages.isLoadingMore} loadMoreError={versionPages.loadMoreError} />
       </>
@@ -387,6 +403,25 @@ export function SkillDetailView({
       <SkillDiffDialog state={diffState} onClose={closeDiff} />
     </>
   );
+}
+
+// ---------------------------------------------------------------------------
+// A version's row in the Versions tab
+// ---------------------------------------------------------------------------
+
+/**
+ * What a version's row adds under its name: that nothing was said about
+ * what changed, when the push carried no message, and its short hash.
+ */
+function skillVersionLines(entry: VersionEntry): readonly React.ReactNode[] {
+  const lines: React.ReactNode[] = [];
+  if (entry.sublabel === undefined) {
+    lines.push(<span className="stg:text-sm stg:text-muted-foreground">Nothing said about what changed</span>);
+  }
+  lines.push(
+    <code className="stg:font-mono stg:text-xs stg:text-muted-foreground">{skillVersionShortHash(entry)}</code>,
+  );
+  return lines;
 }
 
 // ---------------------------------------------------------------------------

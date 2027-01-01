@@ -6,9 +6,10 @@
  * shared with plugins; what
  * is a skill's is here: the schema, the noun in sentences, the head hash in
  * status.version_hash, the live tag in spec.tag (which a fetched version
- * carries from the audit column), and the SkillVersionEntry
+ * carries from the audit column), the SkillVersionEntry
  * mapping (pushed_at/pushed_by prefer the spec-audit updated stamps and fall
- * back to created, because first pushes only carry created).
+ * back to created, because first pushes only carry created), and each
+ * entry's number, its place in the history counted at read.
  *
  * Proven by __tests__/skill.test.ts's ladder and pagination blocks and
  * the conformance suite's getByReference/listVersions blocks.
@@ -73,6 +74,9 @@ const skillVersionBinding: VersionHistoryBinding<
   mapEntry: mapSkillToVersionEntry,
   response: (entries, nextPageToken) =>
     create(ListSkillVersionsResponseSchema, { entries, nextPageToken }),
+  numberEntry: (entry, number) => {
+    entry.number = number;
+  },
 };
 
 /**

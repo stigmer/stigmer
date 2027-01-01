@@ -19,7 +19,11 @@ import type { VersionEntry } from "../version-history/types.js";
 
 /** Return value of {@link useSkillVersions}. */
 export interface UseSkillVersionsReturn {
-  /** Version entries mapped to the generic timeline format (newest first). */
+  /**
+   * Version entries mapped to the generic timeline format (newest first),
+   * each carrying its number; the first page's first entry's number is how
+   * many versions the skill has.
+   */
   readonly versions: readonly VersionEntry[];
   /** `true` when no versions are available (RPC unimplemented or empty response). */
   readonly isEmpty: boolean;
@@ -160,6 +164,8 @@ function mapProtoToVersionEntry(proto: ProtoSkillVersionEntry): VersionEntry {
           email: proto.pushedBy.email || undefined,
         }
       : undefined,
+    // 0 is a version pushed before versions were kept: no number to show.
+    ...(proto.number > 0 ? { number: proto.number } : {}),
     label: proto.versionHash.slice(0, 12),
     sublabel: proto.message || undefined,
     isCurrent: proto.isCurrent,
