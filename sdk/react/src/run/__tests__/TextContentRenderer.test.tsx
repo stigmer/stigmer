@@ -97,6 +97,11 @@ describe("TextContentRenderer — JSON, YAML and code", () => {
     expect(container.querySelector(".hljs-string")?.textContent).toBe('"fast"');
   });
 
+  it("draws JSON that doesn't parse as written, still numbered", () => {
+    const { container } = render(<TextContentRenderer content={'{"a": 1,'} fileName="broken.json" />);
+    expect(container.querySelector("[data-line]")?.textContent).toContain('{"a": 1,');
+  });
+
   it("marks a YAML file's keys and numbers each line", () => {
     const { container } = render(<TextContentRenderer content={"name: triage\nretries: 3"} fileName="agent.yaml" />);
     expect(container.querySelectorAll("[data-line]").length).toBe(2);
@@ -136,6 +141,21 @@ describe("TextContentRenderer — CSV", () => {
     expect(screen.getByText("Showing 50 of 60 rows")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all 60" }));
     expect(screen.getAllByRole("row")).toHaveLength(61);
+  });
+
+  it("reads a doubled quote inside a quoted cell as one quote, and Windows line ends as one", () => {
+    render(<TextContentRenderer content={'name,note\r\nAda,"said ""hi"""\r\nGrace,ok'} fileName="x.csv" />);
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(within(rows[1]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "Ada", 'said "hi"']);
+  });
+
+  it("opens Source for a revealed line, and goes back to the table", () => {
+    const { container } = render(<TextContentRenderer content={"a,b\n1,2"} fileName="x.csv" reveal={{ line: 2, nonce: 1 }} />);
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(container.querySelectorAll("[data-line]").length).toBe(2);
+    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(screen.getByRole("table")).toBeTruthy();
   });
 
   it("shows the file as written under Source", () => {

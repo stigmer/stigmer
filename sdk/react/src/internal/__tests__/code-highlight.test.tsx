@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
-import { resolveLanguage, highlightToReact } from "../code-highlight";
+import { resolveLanguage, highlightToReact, highlightLines } from "../code-highlight";
 
 afterEach(cleanup);
 
@@ -55,5 +55,12 @@ describe("highlightToReact", () => {
     ["no language", undefined],
   ])("returns null for %s (caller falls back to flat)", (_label, language) => {
     expect(highlightToReact("anything at all", language)).toBeNull();
+  });
+});
+
+describe("highlightLines", () => {
+  it("answers null for a language with no grammar here, so the caller draws it flat", () => {
+    expect(highlightLines("a b c", "klingon")).toBeNull();
+    expect(highlightLines("a b c", undefined)).toBeNull();
   });
 });

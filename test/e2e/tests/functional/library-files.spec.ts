@@ -92,7 +92,7 @@ test.describe("The Library's Files page", () => {
       // Share the ledger with the organization from its preview.
       await workbench.getByText(ledger).click();
       const preview = page.getByRole("dialog", { name: `Preview ${ledger}` });
-      await expect(preview).toContainText("a,b", { timeout: 15_000 });
+      await expect(preview.getByRole("columnheader", { name: "b" })).toBeVisible({ timeout: 15_000 });
       await preview.getByRole("button", { name: "Manage access" }).click();
       const access = page.getByRole("dialog", { name: "Manage access" });
       await access.getByRole("button", { name: "Resource visibility: Private" }).click();
