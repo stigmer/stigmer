@@ -150,17 +150,18 @@ function makeCoordinator(opts: {
 
 /**
  * URL-aware GitHub API mock: listing open PRs for the head branch returns
- * `openPrs`; creating a PR returns `created`. Records calls for assertions.
+ * `openPrs`; creating a PR returns `created`. Records calls, request body
+ * included, for assertions.
  */
 function mockGithubApi(opts: {
   openPrs?: Array<{ html_url: string; number: number }>;
   created?: { html_url: string; number: number };
   createStatus?: number;
 } = {}) {
-  const calls: Array<{ url: string; method: string; headers: Record<string, string> }> = [];
+  const calls: Array<{ url: string; method: string; headers: Record<string, string>; body: string }> = [];
   globalThis.fetch = vi.fn(async (url: any, init?: any) => {
     const method = init?.method ?? "GET";
-    calls.push({ url: String(url), method, headers: init?.headers ?? {} });
+    calls.push({ url: String(url), method, headers: init?.headers ?? {}, body: String(init?.body ?? "") });
     if (method === "GET") {
       return new Response(JSON.stringify(opts.openPrs ?? []), { status: 200 });
     }
@@ -408,7 +409,14 @@ describe("WriteBackCoordinator", () => {
     gitMetadata: { repoUrl: "https://github.com/acme/my-app.git", branch: SESSION_BRANCH, baseCommit: "abc123", writeBackReady: true },
   });
 
+  /** The `base` of the pull request the coordinator asked GitHub to open. */
+  const requestedPrBase = (calls: ReturnType<typeof mockGithubApi>): string | undefined => {
+    const created = calls.find((c) => c.method === "POST");
+    return created ? (JSON.parse(created.body) as { base?: string }).base : undefined;
+  };
+
   it("a later turn takes the base from the branch its workspace entry names, not the session branch the copy sits on", async () => {
+    const calls = mockGithubApi();
     const backend = mockWorkspaceBackend({ "git branch --show-current": SESSION_BRANCH });
     await makeCoordinator({
       sb,
@@ -419,16 +427,19 @@ describe("WriteBackCoordinator", () => {
     }).finalize();
 
     expect(status.workspaceWriteBacks[0]?.baseBranch).toBe("develop");
+    expect(requestedPrBase(calls), "the pull request merges into the named branch").toBe("develop");
     const commands = (backend.execute as ReturnType<typeof vi.fn>).mock.calls.map((c: any) => c[0] as string);
     expect(commands.some((c: string) => c.includes("git symbolic-ref")), "a named branch needs no default").toBe(false);
     expect(commands.some((c: string) => c.endsWith("git diff --stat 'develop...HEAD'")), "the named base reaches the shell quoted").toBe(true);
   });
 
   it("a later turn whose workspace entry names no branch takes the repository's default branch from origin/HEAD", async () => {
+    const calls = mockGithubApi();
     const backend = mockWorkspaceBackend({ "git branch --show-current": SESSION_BRANCH });
     await makeCoordinator({ sb, backend, executionId: "exec-turn2", provisionResults: [laterTurnProvision()] }).finalize();
 
     expect(status.workspaceWriteBacks[0]?.baseBranch).toBe("main");
+    expect(requestedPrBase(calls), "the pull request merges into the default branch").toBe("main");
   });
 
   it("falls back to the branch the copy was on when origin/HEAD cannot be read", async () => {
