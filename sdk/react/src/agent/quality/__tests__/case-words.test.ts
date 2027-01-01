@@ -25,6 +25,7 @@ import {
   caseTitleOf,
   clauseOf,
   historyWordsOf,
+  ranIn,
   resultWordsOf,
   sentenceOf,
   tryProgressOf,
@@ -237,6 +238,21 @@ describe("a running case's tries", () => {
     expect(tryProgressOf(test([EvalRunTryState.graded, EvalRunTryState.not_graded]))).toBe("");
     expect(tryProgressOf(test([EvalRunTryState.pending], "the plugin is gone"))).toBe("");
     expect(tryProgressOf(undefined)).toBe("");
+  });
+});
+
+describe("whether a case of a run got to a try", () => {
+  const tries = (states: readonly EvalRunTryState[]) => states.map((state, index) => ({ index: index + 1, state }));
+
+  it("is false while every try is pending or unnamed, and true once one is running, graded or not graded", () => {
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: tries([EvalRunTryState.pending, EvalRunTryState.pending]) } }] }))).toBe(false);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: [] } }] }))).toBe(false);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: tries([EvalRunTryState.unspecified]) } }] }))).toBe(false);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: tries([EvalRunTryState.running]) } }] }))).toBe(true);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: tries([EvalRunTryState.graded]) } }] }))).toBe(true);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withPlugin: { tries: tries([EvalRunTryState.not_graded]) } }] }))).toBe(true);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice", targets: [{ withoutPlugin: { tries: tries([EvalRunTryState.graded]) } }] }))).toBe(true);
+    expect(ranIn(create(EvalRunCaseSchema, { caseName: "late-invoice" }))).toBe(false);
   });
 });
 

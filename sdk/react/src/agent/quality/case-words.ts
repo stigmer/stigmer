@@ -222,7 +222,23 @@ export function resultWordsOf(result: VersionCaseResult, options: { readonly why
 
 
 /** One case of one eval run, as the run's status lists it. */
-type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
+export type RunCase = NonNullable<EvalRun["status"]>["evals"][number]["cases"][number];
+
+/**
+ * Whether a case of a run got to a try: one of its tries is past pending
+ * (running, graded or not graded). A run stopped or cancelled before it
+ * reached a case leaves every try pending and no not-run reason: that case
+ * didn't run.
+ */
+export function ranIn(test: RunCase): boolean {
+  return test.targets.some((target) =>
+    [target.withPlugin, target.withoutPlugin].some((arm) =>
+      (arm?.tries ?? []).some(
+        (attempt) => attempt.state !== EvalRunTryState.pending && attempt.state !== EvalRunTryState.unspecified,
+      ),
+    ),
+  );
+}
 
 /**
  * Where a case stands in a run still going: "Running, 1 of 3 tries done"
