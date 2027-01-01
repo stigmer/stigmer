@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
+import { TextInput } from "../form/controls.js";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
 import { IconButton } from "../../button/IconButton.js";
 import { Button } from "../../button/Button.js";
@@ -853,7 +854,8 @@ function LoadedViewer({
                     className="stg:size-3.5 stg:text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <input
+                  <TextInput
+                    appearance="bare"
                     autoFocus
                     aria-label="Find in this file"
                     value={findQuery}
@@ -1090,7 +1092,7 @@ function GoToFile({
     // Floats over the viewer from a holder that takes no room, as a popup does.
     <div className="stg:absolute stg:left-1/2 stg:top-14 stg:z-20 stg:size-0">
       <div
-        role="dialog"
+        role="group"
         aria-label="Go to a file or a heading"
         className="stg:absolute stg:left-0 stg:top-0 stg:w-[min(480px,calc(100vw-48px))] stg:-translate-x-1/2 stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:bg-background stg:shadow-lg"
       >
@@ -1099,7 +1101,8 @@ function GoToFile({
             className="stg:size-4 stg:text-muted-foreground"
             aria-hidden="true"
           />
-          <input
+          <TextInput
+            appearance="bare"
             autoFocus
             aria-label="Go to file"
             value={query}
@@ -1242,7 +1245,8 @@ function SearchAll({
           className="stg:size-4 stg:text-muted-foreground"
           aria-hidden="true"
         />
-        <input
+        <TextInput
+          appearance="bare"
           autoFocus
           aria-label="Search all files"
           value={query}

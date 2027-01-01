@@ -125,7 +125,7 @@ describe("SkillFileBrowser", () => {
     await screen.findByRole("heading", { name: "Skill" });
 
     fireEvent.click(screen.getByRole("button", { name: /^Go to file/ }));
-    const input = within(screen.getByRole("dialog", { name: "Go to a file or a heading" })).getByRole("textbox", { name: "Go to file" });
+    const input = within(screen.getByRole("group", { name: "Go to a file or a heading" })).getByRole("textbox", { name: "Go to file" });
     fireEvent.change(input, { target: { value: "note" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByRole("heading", { name: "Notes" })).toBeTruthy();

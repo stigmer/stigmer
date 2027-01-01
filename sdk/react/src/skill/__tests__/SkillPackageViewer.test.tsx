@@ -238,7 +238,7 @@ describe("SkillPackageViewer", () => {
     renderViewer();
     await screen.findByRole("heading", { name: "Chart of accounts" });
     fireEvent.keyDown(screen.getByRole("region", { name: "SKILL.md" }), { key: "p", metaKey: true });
-    const dialog = screen.getByRole("dialog", { name: "Go to a file or a heading" });
+    const dialog = screen.getByRole("group", { name: "Go to a file or a heading" });
     const input = within(dialog).getByRole("textbox", { name: "Go to file" });
 
     fireEvent.change(input, { target: { value: "zzz" } });
@@ -259,16 +259,16 @@ describe("SkillPackageViewer", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
     // The fourth: SKILL.md's "Finding an account", opened at its line in Source.
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.queryByRole("dialog", { name: "Go to a file or a heading" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Go to a file or a heading" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: /go to file/ }));
-    fireEvent.mouseEnter(within(screen.getByRole("dialog", { name: "Go to a file or a heading" })).getAllByRole("button")[1]!);
-    fireEvent.keyDown(within(screen.getByRole("dialog", { name: "Go to a file or a heading" })).getByRole("textbox"), { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Go to a file or a heading" })).toBeNull();
+    fireEvent.mouseEnter(within(screen.getByRole("group", { name: "Go to a file or a heading" })).getAllByRole("button")[1]!);
+    fireEvent.keyDown(within(screen.getByRole("group", { name: "Go to a file or a heading" })).getByRole("textbox"), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Go to a file or a heading" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /^Go to file/ }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Go to a file or a heading" })).getByRole("button", { name: /accounts\.csv/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Go to a file or a heading" })).getByRole("button", { name: /accounts\.csv/ }));
     expect(await screen.findByText("2 rows · CSV")).toBeTruthy();
   });
 
@@ -477,7 +477,7 @@ describe("SkillPackageViewer — the rarer packages and keys", () => {
     fireEvent.click(treeButton(/^accounts\.csv/));
     expect(await screen.findByText("2 rows · CSV")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("region", { name: "references/accounts.csv" }), { key: "p", metaKey: true });
-    const dialog = screen.getByRole("dialog", { name: "Go to a file or a heading" });
+    const dialog = screen.getByRole("group", { name: "Go to a file or a heading" });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Go to file" }), { target: { value: "vendor" } });
     expect(within(dialog).getByText("No file or heading holds “vendor”.")).toBeTruthy();
   });
