@@ -74,7 +74,10 @@ vi.mock("../../session/SessionViewer", async () => {
 
 vi.mock("../../agent/useAgent", () => ({
   useAgent: (org: string | null, slug: string | null) => ({
-    agent: org && slug === "billing-agent" ? { metadata: { name: "Billing agent" } } : null,
+    agent:
+      org && slug === "billing-agent"
+        ? { metadata: { name: "Billing agent" }, spec: { iconUrl: "https://icons.example/billing.png" } }
+        : null,
     isLoading: false,
     isRefetching: false,
     error: null,
@@ -321,6 +324,22 @@ describe("AgentChat, the panel", () => {
     expect(screen.getByRole("heading", { name: "other-agent" })).toBeTruthy();
     rerender(<AgentChat agent="acme/billing-agent" variant="panel" title="Ledger help" />);
     expect(screen.getByRole("heading", { name: "Ledger help" })).toBeTruthy();
+  });
+
+  it("shows the agent's icon in its header, the iconUrl prop over it, and the letter when there is neither", () => {
+    const { container, rerender } = render(<AgentChat agent="acme/billing-agent" variant="panel" />);
+    expect(container.querySelector("header img")?.getAttribute("src")).toBe(
+      "https://icons.example/billing.png",
+    );
+    rerender(
+      <AgentChat agent="acme/billing-agent" variant="panel" iconUrl="https://icons.example/host.png" />,
+    );
+    expect(container.querySelector("header img")?.getAttribute("src")).toBe(
+      "https://icons.example/host.png",
+    );
+    rerender(<AgentChat agent="acme/other-agent" variant="panel" />);
+    expect(container.querySelector("header img")).toBeNull();
+    expect(container.querySelector("header span[aria-hidden='true']")?.textContent).toBe("O");
   });
 
   it("never takes focus from the host's page by itself", () => {
