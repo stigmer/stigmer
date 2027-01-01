@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Markdown from "react-markdown";
-import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { cn } from "@stigmer/design-tokens";
 import {
   MARKDOWN_COMPONENTS,
@@ -17,6 +16,10 @@ import {
   getFileExtension,
   getTextRenderMode,
 } from "./text-content.js";
+
+// A long file's window loads only when one opens, so the pages that never
+// draw one (chat, the session) don't carry its list library.
+const WindowedLines = lazy(() => import("./WindowedLines.js").then((m) => ({ default: m.WindowedLines })));
 
 /** A run of a file's lines, both ends included, counted from 1. */
 export interface TextLineRange {
@@ -40,11 +43,6 @@ interface LineOptions {
   readonly label?: string;
 }
 
-/** Rows a windowed file draws before its box is measured, so its first screen paints at once. */
-const FIRST_ROWS = 30;
-
-/** Height of a windowed file's box: the rest scrolls inside it. */
-const WINDOW_HEIGHT = 480;
 
 /** Props for {@link TextContentRenderer}. */
 export interface TextContentRendererProps {
@@ -499,7 +497,13 @@ function LineNumberedPre({
     </span>
   );
 
-  if (windowed) return <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line ?? picked?.from} targetKey={reveal?.nonce ?? picked?.from} />;
+  if (windowed) {
+    return (
+      <Suspense fallback={null}>
+        <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line ?? picked?.from} targetKey={reveal?.nonce ?? picked?.from} />
+      </Suspense>
+    );
+  }
 
   return (
     <CodeBlock wrap={wrap} label={label}>
@@ -508,33 +512,6 @@ function LineNumberedPre({
   );
 }
 
-/**
- * A long file's rows, drawn a screen at a time in a box of its own height;
- * a reveal or a picked run scrolls its line into the middle.
- */
-function WindowedLines({
-  count,
-  row,
-  label,
-  target,
-  targetKey,
-}: {
-  readonly count: number;
-  readonly label?: string;
-  readonly row: (index: number) => ReactNode;
-  readonly target?: number;
-  readonly targetKey?: number;
-}) {
-  const handle = useRef<VirtuosoHandle>(null);
-  useEffect(() => {
-    if (target !== undefined) handle.current?.scrollToIndex({ index: target - 1, align: "center" });
-  }, [targetKey]);
-  return (
-    <div className="stg:font-mono stg:text-xs stg:text-foreground">
-      <Virtuoso ref={handle} style={{ height: WINDOW_HEIGHT }} totalCount={count} initialItemCount={Math.min(count, FIRST_ROWS)} itemContent={(index) => row(index)} tabIndex={0} aria-label={label} />
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Shared
