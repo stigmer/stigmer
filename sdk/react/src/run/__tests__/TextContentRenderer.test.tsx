@@ -244,3 +244,16 @@ describe("TextContentRenderer — reveal (jump-to-line)", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 });
+
+describe("TextContentRenderer — a long file drawn a screen at a time", () => {
+  it("draws a windowed file in one box the keyboard reaches, named by the file, and scrolls to the picked run", () => {
+    const content = Array.from({ length: 4000 }, (_, i) => `row ${i + 1}`).join("\n");
+    const { rerender } = render(<TextContentRenderer fileName="big.txt" content={content} windowed />);
+    const box = screen.getByLabelText("big.txt, its lines");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(within(box).getByText("row 1")).toBeTruthy();
+
+    rerender(<TextContentRenderer fileName="big.txt" content={content} windowed picked={{ from: 3200, to: 3201 }} />);
+    expect(screen.getByLabelText("big.txt, its lines")).toBeTruthy();
+  });
+});

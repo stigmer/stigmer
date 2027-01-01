@@ -36,7 +36,12 @@ interface LineOptions {
   readonly picked?: TextLineRange;
   readonly onPickLines?: (range: TextLineRange) => void;
   readonly windowed?: boolean;
+  /** Names the lines' box, which scrolls sideways, for the keyboard and assistive technology. */
+  readonly label?: string;
 }
+
+/** Rows a windowed file draws before its box is measured, so its first screen paints at once. */
+const FIRST_ROWS = 30;
 
 /** Height of a windowed file's box: the rest scrolls inside it. */
 const WINDOW_HEIGHT = 480;
@@ -150,7 +155,7 @@ export function TextContentRenderer({
   className,
 }: TextContentRendererProps) {
   const mode = getTextRenderMode(fileName, contentType);
-  const lineOptions: LineOptions = { wrap, picked, onPickLines, windowed };
+  const lineOptions: LineOptions = { wrap, picked, onPickLines, windowed, label: `${fileName}, its lines` };
   // A reveal or a picked run names source lines, so JSON stays as written:
   // pretty-printing would shift a line off its real row.
   const asWritten = reveal !== undefined || picked !== undefined || onPickLines !== undefined;
@@ -439,6 +444,7 @@ function LineNumberedPre({
   picked,
   onPickLines,
   windowed = false,
+  label,
 }: {
   readonly content: string;
   readonly language?: string;
@@ -450,10 +456,9 @@ function LineNumberedPre({
   const gutterWidth = String(lines.length).length;
   const isPicked = (n: number) => picked !== undefined && n >= picked.from && n <= picked.to;
 
-  const pick = (n: number, event: MouseEvent) => {
-    if (onPickLines === undefined) return;
-    if (event.shiftKey && picked !== undefined) onPickLines({ from: Math.min(picked.from, n), to: Math.max(picked.to, n) });
-    else onPickLines({ from: n, to: n });
+  const pick = (choose: (range: TextLineRange) => void, n: number, event: MouseEvent) => {
+    if (event.shiftKey && picked !== undefined) choose({ from: Math.min(picked.from, n), to: Math.max(picked.to, n) });
+    else choose({ from: n, to: n });
   };
 
   const row = (i: number) => (
@@ -473,7 +478,7 @@ function LineNumberedPre({
           type="button"
           tabIndex={-1}
           aria-label={`Line ${i + 1}`}
-          onClick={(event) => pick(i + 1, event)}
+          onClick={(event) => pick(onPickLines, i + 1, event)}
           className="stg:sticky stg:left-0 stg:shrink-0 stg:cursor-pointer stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:font-mono stg:text-muted-foreground stg:hover:text-foreground"
           style={{ minWidth: `${gutterWidth + 2}ch` }}
         >
@@ -494,10 +499,10 @@ function LineNumberedPre({
     </span>
   );
 
-  if (windowed) return <WindowedLines count={lines.length} row={row} target={reveal?.line ?? picked?.from} targetKey={reveal?.nonce ?? picked?.from} />;
+  if (windowed) return <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line ?? picked?.from} targetKey={reveal?.nonce ?? picked?.from} />;
 
   return (
-    <CodeBlock wrap={wrap}>
+    <CodeBlock wrap={wrap} label={label}>
       <code ref={containerRef}>{lines.map((_, i) => row(i))}</code>
     </CodeBlock>
   );
@@ -510,10 +515,12 @@ function LineNumberedPre({
 function WindowedLines({
   count,
   row,
+  label,
   target,
   targetKey,
 }: {
   readonly count: number;
+  readonly label?: string;
   readonly row: (index: number) => ReactNode;
   readonly target?: number;
   readonly targetKey?: number;
@@ -524,7 +531,7 @@ function WindowedLines({
   }, [targetKey]);
   return (
     <div className="stg:font-mono stg:text-xs stg:text-foreground">
-      <Virtuoso ref={handle} style={{ height: WINDOW_HEIGHT }} totalCount={count} itemContent={(index) => row(index)} />
+      <Virtuoso ref={handle} style={{ height: WINDOW_HEIGHT }} totalCount={count} initialItemCount={Math.min(count, FIRST_ROWS)} itemContent={(index) => row(index)} tabIndex={0} aria-label={label} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStigmer } from "@stigmer/react-core";
 import { toError } from "@stigmer/react-core/internal";
 import { downloadBinaryFile } from "../internal/download.js";
@@ -88,37 +88,36 @@ export function useSkillPackage(skillId: string, versionHash: string, artifactSt
     [stigmer, skillId, versionHash],
   );
 
-  // The archive is read once per version and kept for both acts.
+  // The archive is read once per version and kept for both acts; neither
+  // act exists without an archive.
   const archive = useRef<{ key: string; all: Promise<ReadonlyMap<string, string>> } | null>(null);
-  const readAll = useCallback(() => {
-    if (artifactStorageKey === null || artifactStorageKey === "") return Promise.resolve(new Map<string, string>());
-    if (archive.current?.key !== artifactStorageKey) {
-      const all = fetchAndUnpackArtifact(stigmer, artifactStorageKey).then((unpacked) => unpacked.contentMap);
-      // A failed read is not kept: the next search reads again.
-      all.catch(() => {
-        if (archive.current?.all === all) archive.current = null;
-      });
-      archive.current = { key: artifactStorageKey, all };
-    }
-    return archive.current.all;
-  }, [stigmer, artifactStorageKey]);
+  const key = artifactStorageKey === null || artifactStorageKey === "" ? null : artifactStorageKey;
+  const acts = useMemo(() => {
+    if (key === null) return { readAll: null, downloadZip: null };
+    const readAll = () => {
+      if (archive.current?.key !== key) {
+        const all = fetchAndUnpackArtifact(stigmer, key).then((unpacked) => unpacked.contentMap);
+        // A failed read is not kept: the next search reads again.
+        all.catch(() => {
+          if (archive.current?.all === all) archive.current = null;
+        });
+        archive.current = { key, all };
+      }
+      return archive.current.all;
+    };
+    const downloadZip = async (name: string) => {
+      downloadBinaryFile(await fetchArtifactBytes(stigmer, key), `${name}.zip`, "application/zip");
+    };
+    return { readAll, downloadZip };
+  }, [stigmer, key]);
 
-  const downloadZip = useCallback(
-    async (name: string) => {
-      if (artifactStorageKey === null || artifactStorageKey === "") return;
-      downloadBinaryFile(await fetchArtifactBytes(stigmer, artifactStorageKey), `${name}.zip`, "application/zip");
-    },
-    [stigmer, artifactStorageKey],
-  );
-
-  const hasArchive = artifactStorageKey !== null && artifactStorageKey !== "";
   return {
     files,
     isLoading,
     error,
     refetch: () => setAttempt((n) => n + 1),
     read,
-    readAll: hasArchive ? readAll : null,
-    downloadZip: hasArchive ? downloadZip : null,
+    readAll: acts.readAll,
+    downloadZip: acts.downloadZip,
   };
 }

@@ -92,9 +92,10 @@ const UNUSED_SKILL = create(SkillSchema, {
   metadata: { id: "skl_tax_codes", org: ORG_ID, slug: "tax-codes", name: "tax-codes", visibility: ApiResourceVisibility.visibility_child_orgs },
   spec: {
     description: "Acme's tax codes by country.",
-    skillMd: "---\nname: tax-codes\ndescription: Acme's tax codes by country.\n---\n# Tax codes\n\nUse the code for the country the invoice names.\n",
+    // The drawing's own eight lines.
+    skillMd: "---\nname: tax-codes\ndescription: Acme's tax codes by country.\n---\n\n# tax-codes\n\nAcme's tax codes by country.",
   },
-  status: { audit: VARIANCE_REPORT_SKILL.status?.audit, state: SkillState.READY, versionHash: "52e0a9d41b7c".padEnd(64, "0") },
+  status: { audit: VARIANCE_REPORT_SKILL.status?.audit, state: SkillState.READY, versionHash: "52e0a9d41b7c".padEnd(64, "0"), artifactStorageKey: "skills/acme/tax-codes/52e0a9d41b7c.zip" },
 });
 
 const HOUR_MS = 60 * 60 * 1000;

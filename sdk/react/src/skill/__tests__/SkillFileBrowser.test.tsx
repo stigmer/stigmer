@@ -115,7 +115,7 @@ describe("SkillFileBrowser", () => {
     await screen.findByRole("heading", { name: "Skill" });
 
     fireEvent.click(screen.getByRole("button", { name: /^Go to file/ }));
-    const input = within(screen.getByRole("dialog", { name: "Go to file" })).getByRole("textbox", { name: "Go to file" });
+    const input = within(screen.getByRole("dialog", { name: "Go to a file or a heading" })).getByRole("textbox", { name: "Go to file" });
     fireEvent.change(input, { target: { value: "note" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByRole("heading", { name: "Notes" })).toBeTruthy();
@@ -157,5 +157,18 @@ describe("SkillFileBrowser", () => {
     // empty content, did not regress to the "select a file" placeholder.
     expect(screen.queryByRole("heading", { name: "Manifest" })).toBeNull();
     expect(screen.queryByText(PLACEHOLDER)).toBeNull();
+  });
+
+  it("searches every file of the package it already holds", async () => {
+    const stigmer = makeStigmerServing({
+      "SKILL.md": strToU8("# Manifest\n\nRuns validate."),
+      "scripts/validate.py": strToU8('print("validate")'),
+    });
+    renderBrowser(stigmer);
+    await screen.findByRole("heading", { name: "Manifest" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Search all files" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Search all files" }), { target: { value: "validate" } });
+    expect(await screen.findByText("2 matches in 2 files")).toBeTruthy();
   });
 });

@@ -292,7 +292,7 @@
   /* Booleans and literals in highlighted code, drawn heavier. */
   --stgm-syntax-bool: oklch(0.2 0 0);
   /* Comments in highlighted code: the lightest grey, in italics. */
-  --stgm-syntax-comment: oklch(0.55 0 0);
+  --stgm-syntax-comment: oklch(0.52 0 0);
   /* Atoms and symbols in highlighted code. */
   --stgm-syntax-atom: oklch(0.32 0 0);
   /* Meta and preprocessor tokens in highlighted code. */
@@ -413,7 +413,7 @@
   --stgm-syntax-string: oklch(0.76 0 0);
   --stgm-syntax-number: oklch(0.86 0 0);
   --stgm-syntax-bool: oklch(0.96 0 0);
-  --stgm-syntax-comment: oklch(0.55 0 0);
+  --stgm-syntax-comment: oklch(0.62 0 0);
   --stgm-syntax-atom: oklch(0.86 0 0);
   --stgm-syntax-meta: oklch(0.72 0 0);
   --stgm-syntax-tag: oklch(0.96 0 0);

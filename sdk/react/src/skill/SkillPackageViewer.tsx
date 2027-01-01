@@ -200,7 +200,7 @@ export function SkillPackageViewer({
     return (
       <dl className="stg:m-4 stg:mb-0 stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-4 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2 stg:text-sm">
         <dt className="stg:text-muted-foreground">name</dt>
-        <dd className="stg:m-0 stg:font-mono stg:text-xs stg:leading-5">{fields.name}</dd>
+        <dd className="stg:m-0 stg:font-mono">{fields.name}</dd>
         <dt className="stg:text-muted-foreground">description</dt>
         <dd className="stg:m-0">
           {fields.description}
@@ -217,10 +217,12 @@ export function SkillPackageViewer({
       <SkillGlyph className="stg:size-4 stg:text-muted-foreground" />
       <span className="stg:text-sm stg:font-medium stg:text-foreground">{name}</span>
       {versionLabel !== undefined && (
-        <span className="stg:rounded-full stg:border stg:border-border stg:px-2 stg:text-2xs stg:leading-5 stg:text-muted-foreground">{versionLabel}</span>
+        <span className="stg:rounded-full stg:border stg:border-border stg:px-2 stg:py-0.5 stg:text-2xs stg:leading-4 stg:text-muted-foreground">{versionLabel}</span>
       )}
       {facts !== "" && <span className="stg:text-xs stg:text-muted-foreground">{facts}</span>}
       <span className="stg:flex-1" />
+      {/* The acts wrap together, so a narrow bar keeps them in one row where they fit. */}
+      <span className="stg:flex stg:flex-wrap stg:items-center stg:gap-1">
       {compareChoices.length > 0 && onCompareWith !== undefined && (
         <Menu>
           <MenuTrigger className={cn(buttonClasses("outline", "xs"), "stg:gap-1.5")}>
@@ -246,6 +248,7 @@ export function SkillPackageViewer({
           Download .zip
         </Button>
       )}
+      </span>
     </>
   );
 

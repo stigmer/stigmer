@@ -6,13 +6,14 @@
  * copies, which declare nothing (CON-01); each agent the view names links
  * to its page at its organization's slug; "Upload a new version" goes to
  * Upload skill (the view offers it only to who may upload to the
- * organization). The view is pinned in @stigmer/react-sdk; here it is
- * stubbed to capture its props.
+ * organization). The open file lives in the page's address (`?file=` and
+ * `#L2-L3`): read from it, written back in place, and linked to. The view
+ * is pinned in @stigmer/react-sdk; here it is stubbed to capture its props.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
 import type { ResourceRef } from "@stigmer/client";
-import type { DetailAction } from "@stigmer/react-sdk";
+import type { DetailAction, SkillFileAddress } from "@stigmer/react-sdk";
 
 interface ViewProps {
   org: string;
@@ -21,6 +22,9 @@ interface ViewProps {
   onUploadNewVersion?: () => void;
   onDeleted?: () => void;
   agentHref?: (ref: ResourceRef) => string;
+  openFile?: SkillFileAddress;
+  onOpenFileChange?: (address: SkillFileAddress) => void;
+  fileHref?: (address: SkillFileAddress) => string;
 }
 
 const page = vi.hoisted(() => ({
@@ -28,9 +32,12 @@ const page = vi.hoisted(() => ({
   pushed: [] as string[],
 }));
 
-vi.mock("@stigmer/react-sdk", () => {
+vi.mock("@stigmer/react-sdk", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@stigmer/react-sdk")>();
   const noop = () => undefined;
   return {
+    readSkillFileAddress: real.readSkillFileAddress,
+    skillFileAddressHash: real.skillFileAddressHash,
     SkillDetailView: (props: ViewProps) => {
       page.view.push(props);
       return null;
@@ -43,6 +50,7 @@ vi.mock("@stigmer/react-sdk", () => {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/domain/library/library-navigation", () => ({
@@ -61,6 +69,7 @@ function view(): ViewProps {
 beforeEach(() => {
   page.view.length = 0;
   page.pushed.length = 0;
+  window.history.replaceState(null, "", "/library/skills/acme/triage");
 });
 
 describe("web SkillDetailPageInner", () => {
@@ -93,5 +102,32 @@ describe("web SkillDetailPageInner", () => {
       "/library/agents/shared-team/variance-reporter",
     );
     expect(view().agentHref?.({ slug: "ledger-reviewer" } as ResourceRef)).toBe("/library/agents/acme/ledger-reviewer");
+  });
+
+  it("opens the file and lines the address names, and keeps them there as they change", () => {
+    window.history.replaceState(null, "", "/library/skills/acme/triage?file=references%2Faccounts.csv#L2-L3");
+    render(<SkillDetailPageInner org="acme" slug="triage" />);
+
+    expect(view().openFile).toEqual({ path: "references/accounts.csv", lines: { from: 2, to: 3 } });
+
+    act(() => view().onOpenFileChange?.({ path: "SKILL.md", lines: { from: 7, to: 7 } }));
+    expect(window.location.search).toBe("?file=SKILL.md");
+    expect(window.location.hash).toBe("#L7");
+    expect(view().openFile).toEqual({ path: "SKILL.md", lines: { from: 7, to: 7 } });
+    expect(view().fileHref?.({ path: "scripts/lookup_account.py" })).toBe(
+      `${window.location.origin}/library/skills/acme/triage?file=scripts%2Flookup_account.py`,
+    );
+  });
+
+  it("follows a hash changed from outside, as a link to other lines on the same page", () => {
+    window.history.replaceState(null, "", "/library/skills/acme/triage?file=SKILL.md");
+    render(<SkillDetailPageInner org="acme" slug="triage" />);
+    expect(view().openFile).toEqual({ path: "SKILL.md" });
+
+    act(() => {
+      window.history.replaceState(null, "", "/library/skills/acme/triage?file=SKILL.md#L4-L5");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(view().openFile).toEqual({ path: "SKILL.md", lines: { from: 4, to: 5 } });
   });
 });

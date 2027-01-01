@@ -23,13 +23,16 @@ const page = vi.hoisted(() => ({
   props: {} as Record<string, Record<string, unknown>[]>,
 }));
 
-vi.mock("@stigmer/react-sdk", () => {
+vi.mock("@stigmer/react-sdk", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@stigmer/react-sdk")>();
   const capture = (name: string) => (props: Record<string, unknown>) => {
     (page.props[name] ??= []).push(props);
     return null;
   };
   const noop = () => undefined;
   return {
+    readSkillFileAddress: real.readSkillFileAddress,
+    skillFileAddressHash: real.skillFileAddressHash,
     PluginDetailView: capture("PluginDetailView"),
     SkillDetailView: capture("SkillDetailView"),
     RoutineDetailView: capture("RoutineDetailView"),

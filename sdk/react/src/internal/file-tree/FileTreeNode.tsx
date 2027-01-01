@@ -195,7 +195,8 @@ export function FileTreeNode({
         draggable={isDraggable}
         onDragStart={isDraggable ? handleDragStart : undefined}
         className={cn(
-          "stg:flex stg:w-full stg:items-center stg:gap-1.5 stg:py-1 stg:text-left stg:text-xs stg:transition-colors",
+          "stg:flex stg:w-full stg:gap-1.5 stg:py-1 stg:text-left stg:text-xs stg:transition-colors",
+          note?.text !== undefined ? "stg:items-start" : "stg:items-center",
           "stg:hover:bg-muted",
           "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
           isSelected && pickable && "stg:bg-muted stg:text-foreground stg:font-medium",
@@ -221,12 +222,18 @@ export function FileTreeNode({
           ) : (
             <FileTypeIcon fileName={node.name} />
           ))}
-        <span className={cn("stg:truncate", isFolder && "stg:font-medium stg:text-foreground", pickable && isFolder && "stg:text-muted-foreground")}>
-          {isFolder && note !== undefined ? `${node.name}/` : node.name}
-        </span>
-        {note?.mark}
-        {note?.text !== undefined && (
-          <span className="stg:ml-auto stg:min-w-0 stg:truncate stg:pl-2 stg:text-2xs stg:font-normal stg:text-muted-foreground">{note.text}</span>
+        {note === undefined ? (
+          <span className={cn("stg:truncate", isFolder && "stg:font-medium stg:text-foreground")}>{node.name}</span>
+        ) : (
+          // A noted row: its name (a folder's with its slash) and mark, and
+          // under them what it is for, wrapping rather than cut.
+          <span className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col">
+            <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-1.5">
+              <span className={cn("stg:truncate", isFolder ? "stg:font-medium" : "stg:font-normal", isFolder && !pickable && "stg:text-foreground")}>{isFolder ? `${node.name}/` : node.name}</span>
+              {note.mark}
+            </span>
+            {note.text !== undefined && <span className="stg:text-2xs stg:font-normal stg:text-muted-foreground">{note.text}</span>}
+          </span>
         )}
       </button>
       {isFolder && expanded && node.children && (

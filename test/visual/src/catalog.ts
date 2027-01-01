@@ -3275,7 +3275,7 @@ const LISTED: readonly Scene[] = [
     id: "skill-files-goto",
     title: "Skill page: go to file, acc typed: the files whose path holds it",
     widths: ["desktop"],
-    opens: [{ press: "Go to file", role: "button" }, { fill: "Go to file", with: "acc" }],
+    opens: [{ press: "Go to file ⌘P", role: "button", exact: true }, { fill: "Go to file", with: "acc" }],
   },
   {
     id: "skill-files-find",
@@ -3287,7 +3287,7 @@ const LISTED: readonly Scene[] = [
     id: "skill-files-search",
     title: "Skill page: search all files, 6410 typed: each match by file, with its line",
     widths: ["desktop"],
-    opens: [{ press: "Search all files", role: "button", exact: true }, { fill: "Search all files", with: "6410" }, { see: "5 matches in 3 files" }],
+    opens: [{ press: "Search all files", role: "button", exact: true }, { fill: "Search all files", with: "6410" }, { see: "12 matches in 3 files" }],
   },
   {
     id: "skill-files-loading",

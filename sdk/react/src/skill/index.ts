@@ -45,6 +45,7 @@ export { SkillFileBrowser } from "./SkillFileBrowser.js";
 export type { SkillFileBrowserProps } from "./SkillFileBrowser.js";
 
 export { SkillPackageViewer } from "./SkillPackageViewer.js";
+export { readSkillFileAddress, skillFileAddressHash } from "./skill-file-address.js";
 export type { SkillPackageViewerProps, SkillFileAddress, SkillCompareChoice } from "./SkillPackageViewer.js";
 
 export { useSkillPackage } from "./useSkillPackage.js";

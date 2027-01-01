@@ -262,6 +262,8 @@ export {
   SkillUploader,
   SkillFileBrowser,
   SkillPackageViewer,
+  readSkillFileAddress,
+  skillFileAddressHash,
   SkillDiffDialog,
   useCanCreateSkill,
   SkillCreationDenied,

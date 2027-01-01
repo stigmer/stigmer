@@ -175,7 +175,8 @@ export function ErrorMessage({
       className={className}
     >
       <p className="stg:m-0 stg:break-words">{title === undefined ? message : reasonLine(category, message)}</p>
-      {comfort != null && <p className="stg:m-0 stg:text-muted-foreground">{comfort}</p>}
+      {/* The notice's own ink: a quieter grey falls under AA on its tinted ground in dark. */}
+      {comfort != null && <p className="stg:m-0">{comfort}</p>}
     </Notice>
   );
 }
