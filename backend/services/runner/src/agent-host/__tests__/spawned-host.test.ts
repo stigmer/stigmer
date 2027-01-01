@@ -43,6 +43,9 @@ const CHILD = fileURLToPath(new URL("../../__test-utils__/agent-host-probe-child
 /** The bound a stopped or orphaned turn must settle within. */
 const SETTLE_BOUND_MS = 5_000;
 
+/** Covers starting a new host process and running a turn, while staying under the 30s test timeout so failures still name what did not settle. */
+const RESTART_BOUND_MS = 20_000;
+
 const spawned: ChildProcess[] = [];
 
 afterEach(() => {
@@ -148,7 +151,7 @@ describe("the agent host as a child process", () => {
     expect(outcome.kind === "failed" && outcome.message).toMatch(/^The agent process stopped before the turn finished: /);
 
     const next = startTurn(adapter, "say");
-    expect(await withinBound(next.settled), "the next turn runs on a new host").toEqual({ kind: "completed" });
+    expect(await withinBound(next.settled, RESTART_BOUND_MS), "the next turn runs on a new host").toEqual({ kind: "completed" });
     expect(spawned, "the supervisor started a second host").toHaveLength(2);
     await adapter.shutdown();
   });
