@@ -46,6 +46,7 @@ function layout(files: readonly string[], links: readonly (readonly [string, str
 }
 
 const PACKAGES = ["deepagents", "@langchain/core", "@stigmer/apis", "@temporalio/common"];
+const runnerDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 describe("the permission flag", () => {
   it("is --permission where this Node takes it, else the experimental spelling, else none", () => {
@@ -126,7 +127,6 @@ describe("a graph step under the real lock", () => {
   // runs that construction in a Node started with the locked host's flags
   // and environment, the runner's own install as its read grant, and a home
   // folder outside it.
-  const runnerDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const buildRunTree = (env: Readonly<Record<string, string>>): { status: number | null; output: string } => {
     const launch = fencedHostLaunch(join(runnerDir, "package.json"));
     const home = realpathSync(mkdtempSync(join(tmpdir(), "fence-home-")));
@@ -222,25 +222,32 @@ describe("the heap cap", () => {
       "--permission",
       "--allow-fs-read=/opt/runner/dist",
       "--allow-net",
+      "--max-semi-space-size=16",
       "--max-old-space-size=512",
     ]);
     expect(fencedHostLaunch("/opt/runner/dist/main.js", new Set(["--permission"]), () => "/opt/runner/dist").execArgv).not.toContain(heapCapFlag(512));
   });
 
   it("is proved by V8's own heap limit in the hello: the cap and the young generation beside it, no more", () => {
-    const capped = [...LOCKED.execArgv, heapCapFlag(512)];
+    const { execArgv: capped } = fencedHostLaunch("/opt/runner/main.js", new Set(["--permission"]), () => "/opt/runner", 512);
     expect(judgeFence({ ...LOCKED, execArgv: capped, heapLimitMb: 560 }, capped), "512 MB of old space and V8's 48 MB young generation").toBeNull();
     expect(judgeFence({ ...LOCKED, execArgv: capped, heapLimitMb: 4144 }, capped)).toBe(
       "the locked agent program's heap is not held to its memory cap of 512 MB (V8 reports 4144 MB)",
     );
     expect(judgeFence({ ...LOCKED, execArgv: capped }, capped), "a hello that reports no limit").toMatch(/not held to its memory cap of 512 MB \(V8 reports null MB\)/);
     expect(judgeFence({ ...LOCKED, heapLimitMb: 560 }, capped), "a host started without the flag").toMatch(/not the lock the runner built/);
+    const withoutPin = [...LOCKED.execArgv, heapCapFlag(512)];
+    expect(judgeFence({ ...LOCKED, execArgv: withoutPin, heapLimitMb: 560 }, capped), "a host missing only the semi-space flag").toMatch(/not the lock the runner built/);
   });
 
   it("is reported by a real Node started under it", () => {
-    const run = spawnSync(process.execPath, [heapCapFlag(256), "--input-type=module", "-e", "import { getHeapStatistics } from 'node:v8'; console.log(getHeapStatistics().heap_size_limit)"], { encoding: "utf8" });
+    const { execArgv } = fencedHostLaunch(join(runnerDir, "package.json"), undefined, undefined, 256);
+    const run = spawnSync(process.execPath, execArgv, {
+      input: 'console.log(require("node:v8").getHeapStatistics().heap_size_limit)',
+      encoding: "utf8",
+    });
+    expect(run.status, run.stderr).toBe(0);
     const limitMb = Math.round(Number(run.stdout.trim()) / (1024 * 1024));
-    const capped = [...LOCKED.execArgv, heapCapFlag(256)];
-    expect(judgeFence({ ...LOCKED, execArgv: capped, heapLimitMb: limitMb }, capped), `V8 reported ${limitMb} MB`).toBeNull();
+    expect(judgeFence({ ...LOCKED, execArgv, heapLimitMb: limitMb }, execArgv), `V8 reported ${limitMb} MB`).toBeNull();
   });
 });
