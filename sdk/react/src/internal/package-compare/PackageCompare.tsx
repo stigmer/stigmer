@@ -92,12 +92,12 @@ function counted(n: number, one: string, many: string): string {
 }
 
 /** Whether a file's changes are drawn as a CSV's rows: a CSV whose header stayed the same. */
-function byRows(path: string, texts: { readonly before: string; readonly after: string }): boolean {
+export function byRows(path: string, texts: { readonly before: string; readonly after: string }): boolean {
   return getTextRenderMode(path, null) === "csv" && csvHeadersMatch(texts.before, texts.after);
 }
 
 /** A file's lines (or a CSV's rows) added and removed. */
-function fileCounts(path: string, texts: { readonly before: string; readonly after: string }) {
+export function fileCounts(path: string, texts: { readonly before: string; readonly after: string }) {
   if (byRows(path, texts)) {
     const { rows } = csvRows(texts.before, texts.after);
     return { added: rows.filter((row) => row.kind === "added").length, removed: rows.filter((row) => row.kind === "removed").length };

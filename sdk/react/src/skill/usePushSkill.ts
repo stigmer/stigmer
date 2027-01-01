@@ -19,6 +19,8 @@ export interface PushSkillInput {
   readonly artifact: Uint8Array;
   /** Optional version tag (e.g. "stable", "v1.0"). */
   readonly tag?: string;
+  /** What changed in this version, one line, shown beside it on the Versions tab. */
+  readonly message?: string;
 }
 
 /** Return value of {@link usePushSkill}. */
@@ -84,6 +86,7 @@ export function usePushSkill(): UsePushSkillReturn {
           org: input.org,
           artifact: input.artifact,
           tag: input.tag ?? "",
+          message: input.message ?? "",
         });
 
         return await stigmer.skill.push(request);

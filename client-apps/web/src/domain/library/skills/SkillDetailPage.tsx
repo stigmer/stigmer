@@ -72,7 +72,6 @@ export function SkillDetailPageInner({ org, slug }: SkillDetailPageInnerProps) {
       org={org}
       slug={slug}
       onResourceLoad={handleResourceLoad}
-      onUploadNewVersion={() => router.push("/library/skills/new")}
       onDeleted={() => router.push("/library/skills")}
       agentHref={agentHref}
       actions={actions}

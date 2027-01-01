@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { parse as parseYaml } from "yaml";
+import { SKILL_NAME_RULE, skillNameAccepted } from "./skill-name.js";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -29,14 +30,67 @@ export interface SkillUploadPreview {
   readonly skillMdContent: string;
   /** Total uncompressed size of all files in bytes. */
   readonly totalSize: number;
+  /** The chosen file's name ("chart-of-accounts.zip"). */
+  readonly fileName: string;
+  /** Each file's bytes by its path (folders left out), read on the person's computer. */
+  readonly contents: ReadonlyMap<string, Uint8Array>;
+}
+
+/** Why a chosen file is not a skill package the server would take. */
+export type SkillPackageProblem =
+  | { readonly kind: "not-zip" }
+  | { readonly kind: "unreadable"; readonly reason: string }
+  | { readonly kind: "no-skill-md" }
+  | { readonly kind: "nested"; readonly folder: string }
+  | { readonly kind: "no-header" }
+  | { readonly kind: "no-name" }
+  | { readonly kind: "bad-name"; readonly name: string };
+
+/** A package problem in words: what is wrong, then what to do. */
+export function packageProblemWords(problem: SkillPackageProblem): { readonly title: string; readonly fix: string } {
+  switch (problem.kind) {
+    case "not-zip":
+      return { title: "This isn't a .zip file", fix: "Zip what is inside the skill's folder, then choose the .zip." };
+    case "unreadable":
+      return { title: "This .zip couldn't be read", fix: `It says: ${problem.reason}. Zip the skill's folder again, then choose the new .zip.` };
+    case "no-skill-md":
+      return {
+        title: "There's no SKILL.md at the top of this .zip",
+        fix: "A skill package starts with its SKILL.md; put it at the top of the folder you zip.",
+      };
+    case "nested":
+      return {
+        title: problem.folder.includes("/")
+          ? `SKILL.md is in ${problem.folder}/, not at the top`
+          : `SKILL.md is one folder down, in ${problem.folder}/`,
+        fix: "Zip the folder's contents, not the folder itself.",
+      };
+    case "no-header":
+      return {
+        title: "SKILL.md doesn't start with its header",
+        fix: "Put the name and description between two lines of three dashes at the very top: --- name: chart-of-accounts description: … ---",
+      };
+    case "no-name":
+      return {
+        title: "SKILL.md's header has no name",
+        fix: "Add a line such as name: chart-of-accounts: it becomes the skill's name and its address.",
+      };
+    case "bad-name":
+      return {
+        title: `"${problem.name}" can't be a skill's name`,
+        fix: `${SKILL_NAME_RULE}: chart-of-accounts, or finance.chart-of-accounts.`,
+      };
+  }
 }
 
 /** Return value of {@link useSkillUpload}. */
 export interface UseSkillUploadReturn {
   /** Validated preview of the uploaded package, or `null` before upload. */
   readonly preview: SkillUploadPreview | null;
-  /** Validation error message, or `null` if valid/not yet uploaded. */
+  /** Why the file isn't a package the server would take, in words (title, then the fix); `null` if valid or not yet chosen. */
   readonly validationError: string | null;
+  /** The same problem as data, for a host that draws its own words; `null` with `validationError`. */
+  readonly problem: SkillPackageProblem | null;
   /** `true` while the file is being read and validated. */
   readonly isProcessing: boolean;
   /** Process a file selected by the user (triggers validation). */
@@ -52,8 +106,6 @@ export interface UseSkillUploadReturn {
 // ---------------------------------------------------------------------------
 
 const ZIP_MAGIC_BYTES = [0x50, 0x4b, 0x03, 0x04];
-const NAME_MAX_LENGTH = 64;
-const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 // ---------------------------------------------------------------------------
@@ -71,7 +123,9 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
  * - File must be a valid ZIP archive (checked via magic bytes)
  * - ZIP must contain `SKILL.md` at the root level
  * - SKILL.md must have YAML frontmatter with a valid `name` field
- * - Name must be lowercase letters/numbers/hyphens, max 64 chars
+ * - Name must pass the server's rule (`skill-name.ts`): words of lowercase
+ *   letters and digits joined by hyphens or dots, 2 to 63 characters,
+ *   starting with a letter
  *
  * @example
  * ```tsx
@@ -92,7 +146,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
  */
 export function useSkillUpload(): UseSkillUploadReturn {
   const [preview, setPreview] = useState<SkillUploadPreview | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<SkillPackageProblem | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [artifact, setArtifact] = useState<Uint8Array | null>(null);
 
@@ -101,7 +155,7 @@ export function useSkillUpload(): UseSkillUploadReturn {
   const reset = useCallback(() => {
     abortRef.current++;
     setPreview(null);
-    setValidationError(null);
+    setProblem(null);
     setIsProcessing(false);
     setArtifact(null);
   }, []);
@@ -109,7 +163,7 @@ export function useSkillUpload(): UseSkillUploadReturn {
   const processFile = useCallback(async (file: File) => {
     const callId = ++abortRef.current;
     setIsProcessing(true);
-    setValidationError(null);
+    setProblem(null);
     setPreview(null);
     setArtifact(null);
 
@@ -119,7 +173,7 @@ export function useSkillUpload(): UseSkillUploadReturn {
       if (abortRef.current !== callId) return;
 
       if (!isZip(bytes)) {
-        setValidationError("File is not a valid ZIP archive");
+        setProblem({ kind: "not-zip" });
         return;
       }
 
@@ -133,11 +187,8 @@ export function useSkillUpload(): UseSkillUploadReturn {
 
       if (!skillMdEntry) {
         const nestedPath = findNestedSkillMd(entries);
-        setValidationError(
-          nestedPath
-            ? `Found ${nestedPath} — SKILL.md must be at the archive root. ` +
-              "Zip the skill folder's contents, not the folder itself."
-            : "ZIP must contain a SKILL.md file at the root level",
+        setProblem(
+          nestedPath ? { kind: "nested", folder: nestedPath.slice(0, -"/SKILL.md".length) } : { kind: "no-skill-md" },
         );
         return;
       }
@@ -146,25 +197,18 @@ export function useSkillUpload(): UseSkillUploadReturn {
       const frontmatter = parseFrontmatter(skillMdContent);
 
       if (!frontmatter) {
-        setValidationError("SKILL.md must have valid YAML frontmatter (---\\n...\\n---)");
+        setProblem({ kind: "no-header" });
         return;
       }
 
-      if (!frontmatter.name || typeof frontmatter.name !== "string") {
-        setValidationError("SKILL.md frontmatter must include a 'name' field");
+      if (frontmatter.name === undefined || frontmatter.name === null || frontmatter.name === "") {
+        setProblem({ kind: "no-name" });
         return;
       }
 
-      const name = frontmatter.name;
-      if (name.length > NAME_MAX_LENGTH) {
-        setValidationError(`Skill name must be ${NAME_MAX_LENGTH} characters or fewer`);
-        return;
-      }
-
-      if (!NAME_PATTERN.test(name)) {
-        setValidationError(
-          "Skill name must contain only lowercase letters, numbers, and hyphens, starting with a letter or number",
-        );
+      const name = String(frontmatter.name);
+      if (!skillNameAccepted(name)) {
+        setProblem({ kind: "bad-name", name });
         return;
       }
 
@@ -182,13 +226,12 @@ export function useSkillUpload(): UseSkillUploadReturn {
 
       if (abortRef.current !== callId) return;
 
-      setPreview({ name, description, files, skillMdContent, totalSize });
+      const contents = new Map(entries.filter(([path]) => !path.endsWith("/")));
+      setPreview({ name, description, files, skillMdContent, totalSize, fileName: file.name, contents });
       setArtifact(bytes);
     } catch (err) {
       if (abortRef.current !== callId) return;
-      const message =
-        err instanceof Error ? err.message : "Failed to process file";
-      setValidationError(`Invalid ZIP archive: ${message}`);
+      setProblem({ kind: "unreadable", reason: err instanceof Error ? err.message : String(err) });
     } finally {
       if (abortRef.current === callId) {
         setIsProcessing(false);
@@ -196,7 +239,13 @@ export function useSkillUpload(): UseSkillUploadReturn {
     }
   }, []);
 
-  return { preview, validationError, isProcessing, processFile, reset, artifact };
+  const validationError = problem === null ? null : wordsLine(problem);
+  return { preview, validationError, problem, isProcessing, processFile, reset, artifact };
+}
+
+function wordsLine(problem: SkillPackageProblem): string {
+  const { title, fix } = packageProblemWords(problem);
+  return `${title}. ${fix}`;
 }
 
 // ---------------------------------------------------------------------------

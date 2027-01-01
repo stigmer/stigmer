@@ -70,7 +70,6 @@ export default function SkillDetailPage() {
       org={org}
       slug={slug}
       onResourceLoad={handleResourceLoad}
-      onUploadNewVersion={() => navigate("/library/skills/new")}
       onDeleted={() => navigate("/library/skills")}
       agentHref={agentHref}
       actions={actions}

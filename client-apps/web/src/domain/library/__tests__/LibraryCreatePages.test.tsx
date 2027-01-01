@@ -21,6 +21,7 @@ const page = vi.hoisted(() => ({
   canCreateSkill: { allowed: true, isLoading: false },
   props: new Map<string, Props>(),
   pushed: [] as string[],
+  toasts: [] as [string, string][],
 }));
 
 vi.mock("@stigmer/react-sdk", () => {
@@ -50,6 +51,7 @@ vi.mock("@stigmer/react-sdk", () => {
     // The person's organizations: org_acme reads "acme" in a URL.
     useOrgSlugForId: () => (id: string) => (id === "org_acme" ? "acme" : id),
     useBreadcrumbOverride: () => ({ setLabel: () => undefined }),
+    toast: { success: (title: string, options?: { description?: string }) => page.toasts.push([title, options?.description ?? ""]) },
   };
 });
 
@@ -98,6 +100,7 @@ beforeEach(() => {
   page.canCreateSkill = { allowed: true, isLoading: false };
   page.props.clear();
   page.pushed.length = 0;
+  page.toasts.length = 0;
 });
 
 describe("web library create pages", () => {
@@ -165,12 +168,21 @@ describe("web library create pages", () => {
     expect(page.pushed).toEqual(["/library/routines"]);
   });
 
-  it("SkillNewPage uploads into the active org id and opens the skill under the org slug", () => {
+  it("SkillNewPage uploads into the active org id, opens the skill under the org slug and says what the upload did", () => {
     render(<SkillNewPage />);
 
     expect(propsOf("SkillUploader").org).toBe("org_acme");
-    call("SkillUploader", "onComplete", CREATED);
+    const onComplete = propsOf("SkillUploader").onComplete as (skill: unknown, outcome: { title: string; detail: string }) => void;
+    act(() => onComplete(CREATED, { title: "made is up", detail: "It reaches an agent once the agent names it." }));
     expect(page.pushed).toEqual(["/library/skills/acme/made"]);
+    expect(page.toasts).toEqual([["made is up", "It reaches an agent once the agent names it."]]);
+  });
+
+  it("SkillNewPage widens while a file's changes are open", () => {
+    render(<SkillNewPage />);
+    expect(propsOf("SkillUploader").className).toBe("max-w-[768px]");
+    call("SkillUploader", "onComparingChange", true);
+    expect(propsOf("SkillUploader").className).toBe("max-w-[1040px]");
   });
 
   it("SkillNewPage returns to the skill list on cancel", () => {
