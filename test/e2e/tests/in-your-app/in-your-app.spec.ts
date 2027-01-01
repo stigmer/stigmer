@@ -307,6 +307,7 @@ test.describe("CON-10 a scratch app built from exactly what Where it runs → In
       await expectBareChat(chat);
 
       await message.fill("Audit last month's invoices.");
+      await expect(chat.getByRole("button", { name: "Send message" })).toBeEnabled({ timeout: 30_000 });
       await message.press("Enter");
       await expect(chat.getByText(NEXT_ANSWER)).toBeVisible({ timeout: 120_000 });
       expect(await contrastOf(chat, NEXT_ANSWER)).toBeGreaterThanOrEqual(4.5);
@@ -354,6 +355,7 @@ test.describe("CON-10 a scratch app built from exactly what Where it runs → In
       await expectBareChat(app);
       await expectChatFillsMain(app);
       await message.fill("Audit last month's invoices.");
+      await expect(app.getByRole("button", { name: "Send message" })).toBeEnabled({ timeout: 30_000 });
       await message.press("Enter");
 
       // The end of the answer is on screen, and so is the message box.
@@ -394,6 +396,10 @@ test.describe("CON-10 a scratch app built from exactly what Where it runs → In
         await control.enqueue(anthropicText(answer));
         const message = app.getByRole("textbox").first();
         await message.fill(question);
+        // The composer swallows Enter while it cannot send (Send disabled, e.g.
+        // still loading the agent), so the message would sit unsent in the box
+        // (stigmer/stigmer#4273). Send only once Send is enabled.
+        await expect(app.getByRole("button", { name: "Send message" })).toBeEnabled({ timeout: 30_000 });
         await message.press("Enter");
         await expect(app.getByText(answer)).toBeVisible({ timeout: 120_000 });
       };
