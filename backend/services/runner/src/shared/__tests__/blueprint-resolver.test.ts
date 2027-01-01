@@ -471,7 +471,7 @@ describe("resolveBlueprint: subagents", () => {
     const getPluginByReference = vi.fn(async (ref: ApiResourceReference) => pluginNamed(ref.slug, [], ref.org));
     const client = mockStigmerClient({
       getAgentVersion: vi.fn().mockResolvedValue(parentVersion([], [{ org: "acme", slug: "triage", version: OTHER_PIN }])),
-      getAgentByReference: vi.fn(async (ref: ApiResourceReference) => savedAgent(ref.slug, [{ slug: "changelog" }])),
+      getAgentByReference: vi.fn(async (ref: ApiResourceReference) => savedAgent(ref.slug, [{ slug: "changelog" }, { slug: "loose" }])),
       getPluginByReference,
     });
     const session = create(SessionSchema, { metadata: { id: "ses_pinned_slug", org: "acme" }, spec: {} });
@@ -483,12 +483,20 @@ describe("resolveBlueprint: subagents", () => {
         slug: "changelog",
         version: STAMP,
       }),
+      create(ApiResourceReferenceSchema, {
+        org: "acme",
+        kind: ApiResourceKind.plugin,
+        id: "plg_loose",
+        slug: "loose",
+        version: "",
+      }),
     ];
 
     await resolveBlueprint(client, session, { agentId: "agt_1", agentVersionHash: HASH }, {}, [], pins);
 
     expect(getPluginByReference.mock.calls.map(([ref]) => `${ref.org}/${ref.slug}@${ref.version}`)).toEqual([
       `acme/changelog@${STAMP}`,
+      `acme/loose@`,
     ]);
   });
 
