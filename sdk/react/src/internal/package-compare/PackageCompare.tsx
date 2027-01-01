@@ -23,7 +23,7 @@ import { FileTreeNode, type TreeNode, type TreeRowNote } from "../file-tree/inde
 import { TextContentRenderer } from "../../run/TextContentRenderer.js";
 import { getFileExtension, getTextRenderMode } from "../../run/text-content.js";
 import { baseName, fileFacts } from "../package-viewer/package-words.js";
-import { countFiles, Kbd, packageTree, treeOrder, type PackageFolder } from "../package-viewer/PackageViewer.js";
+import { countFiles, findNode, Kbd, packageTree, treeOrder, type PackageFolder } from "../package-viewer/PackageViewer.js";
 import { DiffViewer } from "../../version-history/DiffViewer.js";
 import { CsvDiff, csvRows } from "../../version-history/CsvDiff.js";
 import { MarkdownDiff } from "../../version-history/MarkdownDiff.js";
@@ -62,6 +62,8 @@ export interface PackageCompareProps {
   readonly folders?: readonly PackageFolder[];
   /** The file that heads the tree. */
   readonly first?: string;
+  /** A file's note or mark in the tree: SKILL.md's purpose, a script's mark. */
+  readonly rowNote?: (path: string) => TreeRowNote | undefined;
   /** A note over a file's diff: what it is and when it is read. */
   readonly fileNote?: (path: string, change: FileChange) => ReactNode;
   /** The open file, when the host keeps it (in its address). */
@@ -120,7 +122,7 @@ function Segmented<T extends string>({
           aria-checked={value === id}
           onClick={() => onChange(id)}
           className={cn(
-            "stg:flex-1 stg:rounded stg:px-2.5 stg:py-1 stg:text-xs stg:font-medium stg:transition-colors",
+            "stg:flex-1 stg:whitespace-nowrap stg:rounded stg:px-2.5 stg:py-1 stg:text-xs stg:font-medium stg:transition-colors",
             "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
             value === id ? "stg:bg-background stg:text-foreground stg:shadow-sm" : "stg:text-muted-foreground stg:hover:text-foreground",
           )}
@@ -168,6 +170,7 @@ function LoadedCompare({
   fromLabel,
   folders = [],
   first,
+  rowNote,
   fileNote,
   open,
   onOpenChange,
@@ -264,7 +267,7 @@ function LoadedCompare({
   const mode = getTextRenderMode(path, null);
   const isMarkdown = mode === "markdown";
   const layouts: (readonly ["unified" | "split" | "rendered", string])[] =
-    file?.change !== "modified" || mode === "csv"
+    file?.change !== "modified" || mode === "csv" || (overLimit && !picked)
       ? []
       : [["unified", "One column"], ...(narrow ? [] : [["split", "Side by side"] as const]), ...(isMarkdown ? [["rendered", "Rendered"] as const] : [])];
   const layout = layouts.some(([id]) => id === layoutChoice) ? layoutChoice : "unified";
@@ -277,13 +280,17 @@ function LoadedCompare({
     (node: TreeNode): TreeRowNote | undefined => {
       if (node.children !== undefined) {
         const folder = present.find((one) => one.path === node.path);
-        const mark = <span className="stg:ml-auto stg:text-2xs stg:font-normal stg:text-muted-foreground">{countFiles(node)}</span>;
+        // A folder counts every file it holds in either version, shown or not.
+        const whole = findNode(allTree, node.path);
+        const mark = <span className="stg:ml-auto stg:text-2xs stg:font-normal stg:text-muted-foreground">{countFiles(whole ?? node)}</span>;
         return folder === undefined ? { mark } : { text: folder.note, mark };
       }
       const change = byPath.get(node.path)?.change;
-      if (change === undefined || change === "unchanged") return undefined;
+      const own = rowNote?.(node.path);
+      if (change === undefined || change === "unchanged") return own === undefined ? undefined : { text: own.text };
       const { letter, words, ink } = LETTER[change];
       return {
+        text: own?.text,
         mark: (
           <span className={cn("stg:ml-auto stg:font-mono stg:text-2xs stg:font-medium", ink)}>
             <span aria-hidden="true">{letter}</span>
@@ -292,7 +299,7 @@ function LoadedCompare({
         ),
       };
     },
-    [present, byPath],
+    [present, byPath, allTree, rowNote],
   );
 
   const changedOrder = order.filter((one) => byPath.get(one)?.change !== "unchanged");
@@ -317,7 +324,7 @@ function LoadedCompare({
 
   const treePane = (
     <div className={cn("stg:flex stg:min-w-0 stg:flex-col stg:border-border stg:md:border-r", !showList && "stg:hidden stg:md:flex")}>
-      <div className="stg:flex stg:p-2 stg:[&>*]:flex-1">
+      <div className="stg:flex stg:px-3 stg:py-2 stg:[&>*]:flex-1">
         <Segmented
           label="Which files"
           choices={[
@@ -424,7 +431,7 @@ function LoadedCompare({
       </>
     );
   } else if (mode === "csv" && file.change === "modified") {
-    body = <CsvDiff before={texted.before} after={texted.after} />;
+    body = <CsvDiff before={texted.before} after={texted.after} className="stg:pb-2" />;
   } else if (layout === "rendered") {
     body = <MarkdownDiff before={texted.before} after={texted.after} className="stg:p-5" />;
   } else {
@@ -434,7 +441,7 @@ function LoadedCompare({
         layout={layout === "split" ? "split" : "unified"}
         language={mode === "markdown" ? "md" : (getFileExtension(path) ?? undefined)}
         wrap={wrap}
-        className="stg:rounded-none stg:border-0"
+        className="stg:rounded-none stg:border-0 stg:py-2"
       />
     );
   }
@@ -448,7 +455,7 @@ function LoadedCompare({
           {note}
         </div>
       )}
-      <div role="region" aria-label={`${path}, its changes`} tabIndex={0} className="stg:overflow-x-auto stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring stg:md:max-h-[560px] stg:md:overflow-auto">
+      <div role="region" aria-label={`${path}, its changes`} tabIndex={0} className="stg:overflow-x-auto stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring">
         {body}
       </div>
     </div>

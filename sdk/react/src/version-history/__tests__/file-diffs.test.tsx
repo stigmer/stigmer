@@ -25,6 +25,11 @@ describe("CsvDiff", () => {
     ]);
   });
 
+  it("draws each replaced row just above its replacement, an unpaired added row keeping its place", () => {
+    const { rows } = csvRows("a,b\nx,1\ny,1", "a,b\nw,0\nx,2\ny,2");
+    expect(rows.map((row) => `${row.kind === "added" ? "+" : "-"}${row.cells[0]}`)).toEqual(["+w", "-x", "+x", "-y", "+y"]);
+  });
+
   it("leaves a row with no row of the same first cell unpaired", () => {
     const { rows } = csvRows("a,b\nx,1", "a,b\ny,2");
     expect(rows.every((row) => row.mate === undefined)).toBe(true);

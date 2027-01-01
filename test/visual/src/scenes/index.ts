@@ -36,7 +36,7 @@ import {
 } from "./library-detail.tsx";
 import { fromHooksBusyScene, fromHooksFileReviewScene, fromHooksScene, fromHooksWaitingOnAppScene } from "./from-hooks.tsx";
 import { varianceReporterQualityScene, varianceReporterScene } from "./agent-pages.tsx";
-import { skillDetailScene, skillFilesScene, skillPageReadScene, skillUnusedScene } from "./skill.tsx";
+import { skillCompareScene, skillDetailScene, skillFilesScene, skillPageReadScene, skillUnusedScene } from "./skill.tsx";
 import { dashboardPageScene, dashboardScene } from "./dashboard.tsx";
 import { marketplaceScene } from "./marketplace.tsx";
 import {
@@ -426,6 +426,13 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "skill-files-find": () => skillFilesScene(),
   "skill-files-search": () => skillFilesScene(),
   "skill-files-loading": () => skillFilesScene("loading"),
+  "skill-compare": () => skillCompareScene(),
+  "skill-compare-split": () => skillCompareScene(),
+  "skill-compare-rendered": () => skillCompareScene(),
+  "skill-compare-csv": () => skillCompareScene(),
+  "skill-compare-added": () => skillCompareScene(),
+  "skill-compare-unchanged": () => skillCompareScene(),
+  "skill-compare-too-large": () => skillCompareScene("too-large"),
   "skill-unused": skillUnusedScene,
   "skill-delete": () => skillFilesScene(),
   "skill-delete-unused": skillUnusedScene,

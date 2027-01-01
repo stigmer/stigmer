@@ -439,7 +439,7 @@ export function SkillDetailView({
             </Title>
             <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{meta?.slug ?? name}</p>
           </div>
-          <Button variant="outline" size="xs" icon={<ChevronLeft />} onClick={closeCompare}>
+          <Button variant="outline" size="xs" icon={<ChevronLeft className="stg:size-3.5" aria-hidden="true" />} onClick={closeCompare}>
             Versions
           </Button>
         </div>

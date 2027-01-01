@@ -311,6 +311,13 @@ export type SceneId =
   | "skill-files-find"
   | "skill-files-search"
   | "skill-files-loading"
+  | "skill-compare"
+  | "skill-compare-split"
+  | "skill-compare-rendered"
+  | "skill-compare-csv"
+  | "skill-compare-added"
+  | "skill-compare-unchanged"
+  | "skill-compare-too-large"
   | "skill-unused"
   | "skill-delete"
   | "skill-delete-unused"
@@ -3292,6 +3299,46 @@ const LISTED: readonly Scene[] = [
   {
     id: "skill-files-loading",
     title: "Skill page: the package still being read",
+    widths: ["desktop"],
+  },
+  {
+    id: "skill-compare",
+    title: "Compare: chart-of-accounts's Version 2 and Version 3, the changed files listed, SKILL.md's changes in one column with the changed words marked",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "skill-compare-split",
+    title: "Compare: SKILL.md's changes side by side, each changed line beside what it was",
+    widths: ["desktop"],
+    opens: [{ press: "Side by side", role: "radio" }],
+  },
+  {
+    id: "skill-compare-rendered",
+    title: "Compare: SKILL.md's changes rendered, added blocks marked and removed ones struck through",
+    widths: ["desktop"],
+    opens: [{ press: "Rendered", role: "radio" }],
+  },
+  {
+    id: "skill-compare-csv",
+    title: "Compare: accounts.csv's changes by rows, the changed cells marked and the unchanged rows folded",
+    widths: ["desktop"],
+    opens: [{ press: "accounts.csv", role: "button" }],
+  },
+  {
+    id: "skill-compare-added",
+    title: "Compare: the script added in Version 3, saying it runs only for an agent with a computer",
+    widths: ["desktop"],
+    opens: [{ press: "lookup_account.py", role: "button" }],
+  },
+  {
+    id: "skill-compare-unchanged",
+    title: "Compare: every file listed, examples.md unchanged and shown whole",
+    widths: ["desktop"],
+    opens: [{ press: "All 4", role: "radio" }, { press: "examples.md", role: "button" }],
+  },
+  {
+    id: "skill-compare-too-large",
+    title: "Compare: two versions too large to compare at once, both archives offered and each file compared when opened",
     widths: ["desktop"],
   },
   { id: "skill-unused", title: "Skill page: tax-codes, which no agent uses", widths: ["desktop"] },

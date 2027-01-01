@@ -18,7 +18,7 @@ import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { SkillDetailView, type SkillFileAddress } from "@stigmer/react-sdk";
+import { SkillDetailView, type SkillCompareAddress, type SkillFileAddress } from "@stigmer/react-sdk";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORT_SKILL } from "../docs-fixtures.ts";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
@@ -57,9 +57,10 @@ export function skillDetailScene(): Drawing {
 // one the tag, one held at Version 1. Its page reads as its files (the zip
 // the server would hand back, and the per-file listing), its agents
 // (`agent.listBySkill`) and its numbered history.
-const PACKAGE_FILES: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(skillPkg(3)).map(([path, lines]) => [path, lines.join("\n")]),
-);
+function packageText(n: 2 | 3): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(skillPkg(n)).map(([path, lines]) => [path, lines.join("\n")]));
+}
+const PACKAGE_FILES = packageText(3);
 
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
 const HASH_3 = "9f2c41d07ab3e5c86d14b2e7a0f19c3d8e6b5a4f7c2d1e0b9a8f7e6d5c4b3a29";
@@ -166,11 +167,23 @@ interface PackageBackend {
   readonly users?: readonly ReturnType<typeof userAgent>[];
   readonly versions?: readonly VersionInit[];
   readonly files?: Readonly<Record<string, string>>;
+  /** Each version's files by hash, for a comparison; the rest read `files`. */
+  readonly packages?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** Every file's size as listed, as a huge version reports it. */
+  readonly sizeBytes?: number;
+}
+
+/** A stand-in for a file's SHA-256: equal texts, equal hashes. */
+function textHash(text: string): string {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
+  return hash.toString(16).padStart(8, "0").repeat(8);
 }
 
 function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}): void {
   const skill = backend.skill ?? PACKAGED_SKILL;
   const files = backend.files ?? PACKAGE_FILES;
+  const filesAt = (versionHash: string) => backend.packages?.[versionHash] ?? files;
   const answer = () => {
     if (backend.read === "loading") return new Promise<never>(() => {});
     if (backend.read === "failed") throw new ConnectError("the skill service did not answer", Code.Unavailable);
@@ -185,18 +198,19 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
     getByReference: answer,
     get: answer,
     listVersions: () => ({ entries: [...(backend.versions ?? PACKAGE_VERSIONS)] }),
-    listFiles: () => {
+    listFiles: (input) => {
       if (backend.packageLoading === true) return new Promise<never>(() => {});
       if (backend.packageFails === true) throw new ConnectError("the file store did not answer", Code.Unavailable);
       return {
-        files: Object.entries(files).map(([path, text]) => ({
+        files: Object.entries(filesAt(input.versionHash)).map(([path, text]) => ({
           path,
-          sizeBytes: BigInt(strToU8(text).length),
+          sizeBytes: BigInt(backend.sizeBytes ?? strToU8(text).length),
           executable: path.startsWith("scripts/"),
+          sha256: textHash(text),
         })),
       };
     },
-    readFile: (input) => ({ content: strToU8(files[input.path] ?? "") }),
+    readFile: (input) => ({ content: strToU8(filesAt(input.versionHash)[input.path] ?? "") }),
     // No download address on this server: the page reads the bytes in one call.
     getArtifactDownloadUrl: () => {
       throw new ConnectError("no transfer lane", Code.Unimplemented);
@@ -209,7 +223,7 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
 }
 
 /** The page in the console's column, as Ada (acme's owner) sees it, at a file (and its lines) when named. */
-function packagePage(slug: string, tab?: "versions", openFile?: SkillFileAddress): Drawing["render"] {
+function packagePage(slug: string, tab?: "versions", openFile?: SkillFileAddress, compare?: SkillCompareAddress): Drawing["render"] {
   return () => (
     <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
       <SkillDetailView
@@ -222,6 +236,7 @@ function packagePage(slug: string, tab?: "versions", openFile?: SkillFileAddress
         agentHref={({ org, slug: agentSlug }) => `/library/agents/${org ?? ""}/${agentSlug}`}
         listHref="/library/skills"
         openFile={openFile}
+        compare={compare}
         fileHref={({ path, lines }) =>
           `https://console.stigmer.ai/library/skills/acme/${slug}?file=${encodeURIComponent(path)}${lines !== undefined ? `#L${lines.from}-L${lines.to}` : ""}`
         }
@@ -270,5 +285,25 @@ export function skillPageReadScene(read: Exclude<SkillRead, "loaded">): Drawing 
     uncounted: read === "loading" ? ["getByReference", "get"] : undefined,
     routes: (router) => packagedSkillRoutes(router, { read }),
     render: packagePage(PACKAGED_SKILL.metadata?.slug ?? ""),
+  };
+}
+
+/** How a comparison scene is fed: the drawn two versions, or sizes past the browser's limit. */
+export type SkillCompareState = "compare" | "too-large";
+
+/**
+ * chart-of-accounts's Version 2 and Version 3 compared, as a link to
+ * `?compare=2..3` opens it: SKILL.md's changes first; the scene's opens pick
+ * a layout or another file. Or the two versions too large to compare at once.
+ */
+export function skillCompareScene(state: SkillCompareState = "compare"): Drawing {
+  return {
+    inOrganization: true,
+    routes: (router) =>
+      packagedSkillRoutes(router, {
+        packages: { [HASH_3]: PACKAGE_FILES, [HASH_2]: packageText(2), [HASH_1]: packageText(2) },
+        sizeBytes: state === "too-large" ? 3_500_000 : undefined,
+      }),
+    render: packagePage(PACKAGED_SKILL.metadata?.slug ?? "", undefined, undefined, { from: "2", to: "3" }),
   };
 }

@@ -54,29 +54,37 @@ export function csvRows(before: string, after: string): { readonly head: readonl
   return { head: headAfter, rows: pairRows(rows) };
 }
 
-function pairRows(rows: CsvRow[]): CsvRow[] {
-  const out = [...rows];
+function pairRows(rows: readonly CsvRow[]): CsvRow[] {
+  const out: CsvRow[] = [];
   let at = 0;
-  while (at < out.length) {
-    if (out[at]!.kind === "context") {
+  while (at < rows.length) {
+    if (rows[at]!.kind === "context") {
+      out.push(rows[at]!);
       at += 1;
       continue;
     }
-    const removed: number[] = [];
-    const added: number[] = [];
-    while (at < out.length && out[at]!.kind !== "context") {
-      (out[at]!.kind === "removed" ? removed : added).push(at);
+    // A stretch of changes: each removed row pairs with the next added row
+    // of the same first cell, and is drawn just above it; added rows with no
+    // partner keep their order.
+    const removed: CsvRow[] = [];
+    const added: CsvRow[] = [];
+    while (at < rows.length && rows[at]!.kind !== "context") {
+      (rows[at]!.kind === "removed" ? removed : added).push(rows[at]!);
       at += 1;
     }
-    let from = 0;
+    let next = 0;
     for (const gone of removed) {
-      const k = added.findIndex((come, index) => index >= from && out[come]!.cells[0] === out[gone]!.cells[0]);
-      if (k < 0) continue;
+      const k = added.findIndex((come, index) => index >= next && come.cells[0] === gone.cells[0]);
+      if (k < 0) {
+        out.push(gone);
+        continue;
+      }
+      out.push(...added.slice(next, k));
       const come = added[k]!;
-      out[gone] = { ...out[gone]!, mate: out[come]!.cells };
-      out[come] = { ...out[come]!, mate: out[gone]!.cells };
-      from = k + 1;
+      out.push({ ...gone, mate: come.cells }, { ...come, mate: gone.cells });
+      next = k + 1;
     }
+    out.push(...added.slice(next));
   }
   return out;
 }
@@ -116,11 +124,11 @@ export function CsvDiff({ before, after, className }: CsvDiffProps) {
           {shown.map((row, index) =>
             row.kind === "fold" ? (
               <tr key={`f${row.index}`} className="stg:border-b stg:border-border-muted">
-                <td colSpan={columns} className="stg:bg-diff-hunk-header-bg stg:p-0">
+                <td colSpan={columns} className="stg:bg-muted stg:px-3 stg:py-1">
                   <button
                     type="button"
                     onClick={() => setOpened((was) => new Set(was).add(row.index))}
-                    className="stg:flex stg:w-full stg:items-center stg:gap-2 stg:px-3 stg:py-1 stg:text-left stg:text-xs stg:text-diff-hunk-header-fg stg:hover:underline"
+                    className="stg:inline-flex stg:items-center stg:gap-2 stg:rounded-sm stg:text-xs stg:text-muted-foreground stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                   >
                     <ChevronsUpDown className="stg:size-3" aria-hidden="true" />
                     {row.rows.length === 1 ? "1 unchanged row" : `${row.rows.length} unchanged rows`}

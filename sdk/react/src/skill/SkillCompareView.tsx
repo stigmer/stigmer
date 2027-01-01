@@ -117,6 +117,8 @@ export function SkillCompareView({
     [users],
   );
 
+  const rowNote = useCallback((path: string) => (path === MANIFEST ? { text: "what it teaches; read when a task matches" } : undefined), []);
+
   const download = (version: SkillCompareVersion | undefined) =>
     version?.artifactStorageKey === undefined || version.artifactStorageKey === ""
       ? null
@@ -178,6 +180,7 @@ export function SkillCompareView({
       fromLabel={fromLabel}
       folders={SKILL_FOLDERS}
       first={MANIFEST}
+      rowNote={rowNote}
       fileNote={fileNote}
       open={openFile}
       onOpenChange={onOpenFileChange}
@@ -192,7 +195,7 @@ export function SkillCompareView({
           {zips.length > 0 && (
             <span className="stg:mt-2 stg:flex stg:flex-wrap stg:gap-2">
               {zips.map(({ version, act }) => (
-                <Button key={version!.hash} variant="outline" size="xs" icon={<Download />} onClick={() => void act!()}>
+                <Button key={version!.hash} variant="outline" size="xs" icon={<Download className="stg:size-3.5" aria-hidden="true" />} onClick={() => void act!()}>
                   {version!.label} .zip
                 </Button>
               ))}

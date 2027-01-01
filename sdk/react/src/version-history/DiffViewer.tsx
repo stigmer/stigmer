@@ -118,7 +118,7 @@ export function DiffViewer({
   return (
     <div
       className={cn(
-        "stg:overflow-auto stg:rounded-lg stg:border stg:border-border stg:font-mono stg:text-xs stg:leading-[1.6]",
+        "stg:overflow-auto stg:rounded-lg stg:border stg:border-border stg:font-mono stg:text-xs",
         className,
       )}
     >
@@ -199,11 +199,11 @@ function unfold(rows: readonly (DiffRow | FoldRow)[], opened: ReadonlySet<number
 function FoldLine({ rows, columns, onOpen }: { readonly rows: readonly DiffRow[]; readonly columns: number; readonly onOpen: () => void }) {
   return (
     <tr>
-      <td colSpan={columns} className="stg:bg-diff-hunk-header-bg stg:p-0">
+      <td colSpan={columns} className="stg:bg-muted stg:px-3 stg:py-1">
         <button
           type="button"
           onClick={onOpen}
-          className="stg:flex stg:w-full stg:items-center stg:gap-2 stg:px-3 stg:py-1 stg:text-left stg:font-mono stg:text-2xs stg:text-diff-hunk-header-fg stg:hover:underline"
+          className="stg:inline-flex stg:items-center stg:gap-2 stg:rounded-sm stg:font-mono stg:text-2xs stg:text-muted-foreground stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
         >
           <ChevronsUpDown className="stg:size-3" aria-hidden="true" />
           {rows.length === 1 ? "1 unchanged line" : `${rows.length} unchanged lines`}
@@ -328,7 +328,7 @@ function Words({ parts, kind }: { readonly parts: readonly WordPart[]; readonly 
 }
 
 function textClasses(wrap: boolean): string {
-  return cn("stg:px-2 stg:align-top", wrap ? "stg:whitespace-pre-wrap stg:break-all" : "stg:whitespace-pre");
+  return cn("stg:pl-2 stg:pr-3 stg:align-top", wrap ? "stg:whitespace-break-spaces stg:[overflow-wrap:anywhere]" : "stg:whitespace-pre");
 }
 
 function UnifiedLine({
