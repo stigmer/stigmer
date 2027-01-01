@@ -1652,8 +1652,14 @@ Platform builders who want to render file content outside of
     content: { type: "string", description: "The text content to render.", required: true },
     contentType: { type: "string | null", description: "Optional MIME content type from the server. Used as a fallback when the file extension is ambiguous or missing." },
     fileName: { type: "string", description: "File name used to determine the rendering strategy (e.g., `\"README.md\"` → markdown, `\"config.yaml\"` → YAML).", required: true },
+    hideFrontmatter: { type: "boolean", description: "Leaves a Markdown file's front matter out of its rendered face (a caller that shows it apart)." },
     isTruncated: { type: "boolean", description: "When `true`, shows a truncation warning below the content." },
+    onPickLines: { type: "(range: TextLineRange) => void", description: "Makes a numbered view's line numbers pickable: a click picks that line, a shift-click the run from the line already picked. Called with the run." },
+    picked: { type: "TextLineRange", description: "Lines to mark as picked in a numbered view, as a link to them names.", typeDescriptionLink: "#textlinerange" },
     reveal: { type: "RevealTarget", description: "Optional jump-to-line request. When set, the content is rendered **line-faithfully** so the line number maps to the file's real rows — Markdown defaults to its Source view (a line only exists in source) and JSON renders raw rather than pretty-printed (reformatting would shift line numbers) — and the target line is scrolled into view and highlighted. Absent (the default), rendering is unchanged. See RevealTarget.", typeDescriptionLink: "/docs/sdk/react/core#revealtarget" },
+    view: { type: "TextContentFace", description: "The face to show, for a caller that draws its own Preview and Source switch (a file viewer's header). Set, the renderer draws Markdown rendered or as source, and a CSV as its table or source, as told, and no tabs of its own. Other kinds have one face and ignore it.", typeDescriptionLink: "#textcontentface" },
+    windowed: { type: "boolean", description: "Draws a numbered view a screen at a time, for a long file: only the rows in sight are in the page. Decide it when a file opens and keep it for that file: switching while it is shown would jump the reader's place." },
+    wrap: { type: "boolean", description: "Wraps long lines in numbered views instead of scrolling sideways." },
   }}
 />
 
@@ -3683,6 +3689,24 @@ import type { ToolResultView } from "@stigmer/client";
 // ---cut---
 function summarizeResultView(view: ToolResultView): string | null
 ```
+
+
+### TextContentFace
+
+Which face of a file a caller shows: `preview` is Markdown rendered or a
+CSV as its table; `source` is the file as written, its lines numbered.
+
+
+### TextLineRange
+
+A run of a file's lines, both ends included, counted from 1.
+
+<TypeTable
+  type={{
+    from: { type: "number", description: "", required: true },
+    to: { type: "number", description: "", required: true },
+  }}
+/>
 
 
 ### TextRenderMode

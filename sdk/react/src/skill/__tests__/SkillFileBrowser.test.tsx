@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { zipSync, strToU8 } from "fflate";
 import { StigmerError, type Stigmer } from "@stigmer/client";
@@ -58,25 +58,31 @@ describe("SkillFileBrowser", () => {
     expect(screen.queryByText(PLACEHOLDER)).toBeNull();
   });
 
+  it("draws SKILL.md's preview without its front matter", async () => {
+    const stigmer = makeStigmerServing({
+      "SKILL.md": strToU8("---\nname: docs\ndescription: Answers questions.\n---\n\n# Docs Skill\n\nBody."),
+    });
+    renderBrowser(stigmer);
+    expect(await screen.findByRole("heading", { name: "Docs Skill" })).toBeTruthy();
+    expect(screen.queryByText(/description: Answers questions/)).toBeNull();
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Docs Skill"]);
+  });
+
   it("prefers SKILL.md as the default in a multi-file package and switches on click", async () => {
     const stigmer = makeStigmerServing({
       "SKILL.md": strToU8("# Manifest"),
       "scripts/validate.py": strToU8('print("validated")'),
     });
-    renderBrowser(stigmer);
+    const { container } = renderBrowser(stigmer);
 
-    expect(
-      await screen.findByRole("heading", { name: "Manifest" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Manifest" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "validate.py" }));
-    expect(screen.getByText('print("validated")')).toBeTruthy();
-    expect(
-      screen.queryByRole("heading", { name: "Manifest" }),
-    ).toBeNull();
+    await waitFor(() => expect(container.querySelector("[data-line='1']")?.textContent).toContain('print("validated")'));
+    expect(screen.queryByRole("heading", { name: "Manifest" })).toBeNull();
   });
 
-  it("says what the package holds, picks a file from the list above the viewer, and shows Markdown as source", async () => {
+  it("says what the package holds, and draws each file by its kind with its facts", async () => {
     const stigmer = makeStigmerServing({
       "SKILL.md": strToU8("# Manifest"),
       "references/template.md": strToU8("# Template"),
@@ -84,17 +90,15 @@ describe("SkillFileBrowser", () => {
     });
     renderBrowser(stigmer);
     expect(await screen.findByRole("heading", { name: "Manifest" })).toBeTruthy();
-    expect(screen.getByText("3 files in 2 folders · SKILL.md is what the agent reads first")).toBeTruthy();
+    expect(screen.getByText(/^3 files in 2 folders · /)).toBeTruthy();
 
-    // The phone's way in: the file is picked from the list.
-    fireEvent.change(screen.getByRole("combobox", { name: "File" }), { target: { value: "scripts/validate.py" } });
-    expect(screen.getByText('print("validated")')).toBeTruthy();
-    expect(screen.getByText("1 line")).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "How to show the file" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "validate.py" }));
+    expect(await screen.findByText("1 line · Python")).toBeTruthy();
+    expect(screen.queryByRole("tablist", { name: "View mode" })).toBeNull();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "File" }), { target: { value: "references/template.md" } });
-    expect(screen.getByRole("heading", { name: "Template" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
+    fireEvent.click(screen.getByRole("button", { name: "template.md" }));
+    expect(await screen.findByRole("heading", { name: "Template" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Source" }));
     expect(screen.getByText("# Template")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Template" })).toBeNull();
   });
@@ -111,17 +115,20 @@ describe("SkillFileBrowser", () => {
     expect(items[0]!.textContent).toContain("SKILL.md");
   });
 
-  it("lists the phone's files in the tree's order, SKILL.md first", async () => {
+  it("goes to a file by a part of its path", async () => {
     const stigmer = makeStigmerServing({
       "references/notes.md": strToU8("# Notes"),
       "SKILL.md": strToU8("# Skill"),
       "scripts/run.py": strToU8("print('hi')"),
     });
     renderBrowser(stigmer);
+    await screen.findByRole("heading", { name: "Skill" });
 
-    const picker = await screen.findByRole("combobox", { name: "File" });
-    const options = Array.from(picker.querySelectorAll("option"), (option) => option.value);
-    expect(options).toEqual(["SKILL.md", "references/notes.md", "scripts/run.py"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Go to file/ }));
+    const input = within(screen.getByRole("group", { name: "Go to a file or a heading" })).getByRole("textbox", { name: "Go to file" });
+    fireEvent.change(input, { target: { value: "note" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByRole("heading", { name: "Notes" })).toBeTruthy();
   });
 
   it("counts every folder the tree draws, nested ones included", async () => {
@@ -131,22 +138,18 @@ describe("SkillFileBrowser", () => {
     });
     renderBrowser(stigmer);
 
-    expect(await screen.findByText("2 files in 2 folders · SKILL.md is what the agent reads first")).toBeTruthy();
+    expect(await screen.findByText(/^2 files in 2 folders · /)).toBeTruthy();
   });
 
-  it("falls back to the first file in tree order when there is no root SKILL.md", async () => {
-    // buildFileTree sorts by localeCompare, so "alpha/inner.md" renders above
-    // "beta.md" — the default selection must match what the user sees on top.
+  it("opens the tree's first file when there is no root SKILL.md: a root file before the folders", async () => {
     const stigmer = makeStigmerServing({
       "beta.md": strToU8("# Beta"),
       "alpha/inner.md": strToU8("# Inner Alpha"),
     });
     renderBrowser(stigmer);
 
-    expect(
-      await screen.findByRole("heading", { name: "Inner Alpha" }),
-    ).toBeTruthy();
-    expect(screen.queryByText(PLACEHOLDER)).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Beta" })).toBeTruthy();
+    expect(screen.getAllByRole("treeitem")[0]!.textContent).toContain("beta.md");
   });
 
   it("shows an empty file as (empty) content, not the placeholder", async () => {
@@ -158,10 +161,24 @@ describe("SkillFileBrowser", () => {
 
     await screen.findByRole("heading", { name: "Manifest" });
     fireEvent.click(screen.getByRole("button", { name: "notes.txt" }));
+    await screen.findByText("0 lines · Text");
 
     // The viewer switched away from the manifest and, despite the file's
     // empty content, did not regress to the "select a file" placeholder.
     expect(screen.queryByRole("heading", { name: "Manifest" })).toBeNull();
     expect(screen.queryByText(PLACEHOLDER)).toBeNull();
+  });
+
+  it("searches every file of the package it already holds", async () => {
+    const stigmer = makeStigmerServing({
+      "SKILL.md": strToU8("# Manifest\n\nRuns validate."),
+      "scripts/validate.py": strToU8('print("validate")'),
+    });
+    renderBrowser(stigmer);
+    await screen.findByRole("heading", { name: "Manifest" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Search all files" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Search all files" }), { target: { value: "validate" } });
+    expect(await screen.findByText("2 matches in 2 files")).toBeTruthy();
   });
 });

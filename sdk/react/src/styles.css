@@ -397,6 +397,14 @@
 }
 
 
+/* Find in a file viewer: every match of what is typed, drawn inverse, the
+   way the viewer's search results mark theirs. A CSS highlight, so the
+   highlighted code's own spans are never split to mark a match. */
+::highlight(stg-find) {
+  background-color: var(--stgm-foreground);
+  color: var(--stgm-background);
+}
+
 /* Syntax highlighting for fenced code blocks (issue #183).
    lowlight (highlight.js) emits these `hljs-*` token classes; we map each
    onto a shared `--stgm-syntax-*` theme token so highlighted code tracks the

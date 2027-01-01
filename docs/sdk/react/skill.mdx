@@ -356,6 +356,42 @@ const { skills, hasMore, loadMore, isLoading } = useSkillList("acme", { pageSize
 ```
 
 
+### useSkillPackage
+
+One skill version's package, read the way the page needs it: the file list
+and one file at a time through `skill.listFiles` and `skill.readFile`, which
+ask whether the reader may view the skill. Only the acts that need every
+file (search all files, Download .zip) read the whole archive, once.
+
+**Signature**
+
+```tsx
+function useSkillPackage(skillId: string, versionHash: string, artifactStorageKey: string | null): UseSkillPackageReturn
+```
+
+<TypeTable
+  type={{
+    skillId: { type: "string", description: "The skill's id; `\"\"` reads nothing.", required: true },
+    versionHash: { type: "string", description: "The version's hash; `\"\"` reads the current version.", required: true },
+    artifactStorageKey: { type: "string | null", description: "The version's archive, for the whole-package acts.", required: true },
+  }}
+/>
+
+**Returns** — `UseSkillPackageReturn`
+
+<TypeTable
+  type={{
+    downloadZip: { type: "((name: string) => Promise<void>) | null", description: "Downloads the version's archive as `<name>.zip`; `null` when the skill names no archive." },
+    error: { type: "Error | null", description: "Why the file list couldn't be read; `null` while it loads or once listed." },
+    files: { type: "readonly SkillPackageFile[] | null", description: "The version's files in path order; `null` until listed." },
+    isLoading: { type: "boolean", description: "Whether the file list is being read." },
+    read: { type: "(path: string) => Promise<string>", description: "Reads one file's text through the authorized per-file read." },
+    readAll: { type: "(() => Promise<ReadonlyMap<string, string>>) | null", description: "Every file's text at once, for search all files: the version's archive, read once and kept. `null` when the skill names no archive." },
+    refetch: { type: "() => void", description: "Reads the file list again, as after a failure." },
+  }}
+/>
+
+
 ### useSkillSearch
 
 Data hook that searches skills available in the given organization.
@@ -534,14 +570,17 @@ All visual properties flow through `--stgm-*` design tokens.
     className: { type: "string", description: "Additional CSS classes for the root container." },
     defaultTab: { type: "string", description: "Default active tab ID when in uncontrolled mode." },
     editable: { type: "boolean", description: "Accepted for hosts that pass it; draws nothing. A skill changes only by a new upload (its description is SKILL.md's header, its tag the push's), so nothing on its page edits in place." },
+    fileHref: { type: "(address: SkillFileAddress) => string", description: "A link to a file or its lines, for the viewer's Copy link; no link acts without it." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
     listHref: { type: "string", description: "Where the host lists skills (the console passes `/library/skills`), for the not-here page's \"Back to skills\". Absent, that page offers no way back of its own." },
     onDeleted: { type: "(skill: Skill) => void", description: "Called once the skill is deleted from its own page. Given, the page offers Delete to someone the server lets delete it (`can_delete`, asked fail closed): a confirmation that names the agents of its organization still using it and holds Delete until none does, as the server refuses the delete until then." },
+    onOpenFileChange: { type: "(address: SkillFileAddress) => void", description: "Called as the open file or its picked lines change, for the host's address." },
     onResourceLoad: { type: "(meta: { id: string; name: string }) => void", description: "Called once when the skill resource has been fetched successfully. Provides the resource display name for use cases like breadcrumbs, document titles, or analytics — without requiring the consumer to also call useSkill.  Not called on error or not-found states." },
     onResourceUpdated: { type: "(skill: Skill) => void", description: "Accepted for hosts that pass it; never called, since nothing on the page edits the skill in place." },
     onTabChange: { type: "(tabId: string) => void", description: "Controlled tab change handler. When provided together with `activeTab`, the component operates in controlled mode." },
     onUploadNewVersion: { type: "() => void", description: "Called when the person chooses \"Upload a new version\"; the host owns the route to its Upload skill page, where a skill of the same name is a new version. Given, the header offers the act to someone the server lets upload to the organization (`can_create_skill`, asked fail closed), and only when no `primaryAction` is passed." },
     onVersionSelect: { type: "(versionHash: string) => void", description: "Called when the user selects a version in the Versions tab timeline. Provides the version hash for use cases like navigation to a version-specific detail view or triggering a diff comparison." },
+    openFile: { type: "SkillFileAddress", description: "The file open in the package viewer, and its picked lines, when the host keeps them in its address (`?file=<path>#L12-L20`): a link to lines then opens where it points, and a change of address moves the viewer.", typeDescriptionLink: "#skillfileaddress" },
     org: { type: "string", description: "Id of the organization that owns the skill (a slug is also accepted).", required: true },
     primaryAction: { type: "DetailAction", description: "Primary action rendered as a visible button in the header area.", typeDescriptionLink: "/docs/sdk/react/resource-detail#detailaction" },
     renderLink: { type: "RenderLink", description: "Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
@@ -592,15 +631,14 @@ const [diffState, setDiffState] = useState<SkillDiffDialogState | null>(null);
 
 ### SkillFileBrowser
 
-File tree browser with content viewer for skill packages.
+A skill package's files, read from its archive: the package viewer
+[`SkillPackageViewer`](#skillpackageviewer) draws, with SKILL.md open first, each file drawn
+by its kind, go to file, find and search all files.
 
-Fetches the skill's ZIP artifact, unpacks it, and renders:
-- Left panel: file tree with folder grouping
-- Right panel: content viewer (rendered Markdown for .md, raw code otherwise)
-
-SKILL.md is selected by default on load; packages without a root SKILL.md
-fall back to the first file in tree order.
-Responsive: stacked layout on mobile viewports.
+Kept for hosts that hold only a storage key. It downloads and unpacks the
+whole archive; [`SkillPackageViewer`](#skillpackageviewer), given the skill's id, reads one
+file at a time through the authorized per-file read, says what each folder
+is for and marks a script, and is what the skill's page draws.
 
 Zero Console dependencies — safe for platform builder embedding.
 All visual properties flow through `--stgm-*` design tokens.
@@ -618,6 +656,44 @@ All visual properties flow through `--stgm-*` design tokens.
 function SkillFiles() {
   const { skill } = useSkill("acme", "code-review");
   return <SkillFileBrowser artifactStorageKey={skill?.status?.artifactStorageKey ?? null} />;
+}
+```
+
+
+### SkillPackageViewer
+
+A skill version's files, as the agent gets them: SKILL.md first and open,
+each folder saying what it is for, a script marked as running only for an
+agent with a computer, each file drawn by its kind (Markdown rendered, code
+numbered, a CSV as a table), links to a file or its lines, go to file, find
+and search all files.
+
+Reads one file at a time through `skill.readFile`, which asks whether the
+reader may view the skill; Download .zip and Search all files read the
+version's archive, once.
+
+**Props** — `SkillPackageViewerProps`
+
+<TypeTable
+  type={{
+    artifactStorageKey: { type: "string | null", description: "The version's archive, for Download .zip and Search all files; neither act without it." },
+    className: { type: "string", description: "Additional CSS classes for the root." },
+    compareChoices: { type: "readonly SkillCompareChoice[]", description: "The other versions, for Compare with…; no Compare act when empty." },
+    fileHref: { type: "(address: SkillFileAddress) => string", description: "A link to a file or its lines, for Copy link; no link acts without it." },
+    name: { type: "string", description: "The skill's name: `chart-of-accounts`.", required: true },
+    onCompareWith: { type: "(choice: SkillCompareChoice) => void", description: "Called with the version picked under Compare with…." },
+    onOpenFileChange: { type: "(address: SkillFileAddress) => void", description: "Called as the open file or its picked lines change, for the host's address." },
+    openFile: { type: "SkillFileAddress", description: "The open file, when the host keeps it in its address.", typeDescriptionLink: "#skillfileaddress" },
+    skillId: { type: "string", description: "The skill's id.", required: true },
+    users: { type: "readonly SkillUser[] | null", description: "The agents that use the skill, so a script's note says which have a computer." },
+    versionHash: { type: "string", description: "The version to show, by hash; `\"\"` shows the current version." },
+    versionLabel: { type: "string", description: "The version's name on the bar: \"Version 3\"." },
+  }}
+/>
+
+```tsx
+function Files({ skillId }: { skillId: string }) {
+  return <SkillPackageViewer skillId={skillId} name="chart-of-accounts" versionLabel="Version 3" />;
 }
 ```
 
@@ -723,6 +799,28 @@ Input for pushing a skill artifact (ZIP package).
 />
 
 
+### readSkillFileAddress
+
+The file and lines an address names: its `file` query value and its hash.
+`undefined` when it names no file; lines out of order are put in order.
+
+```tsx
+function readSkillFileAddress(file: string | null, hash: string): SkillFileAddress | undefined
+```
+
+
+### SkillCompareChoice
+
+A version the package can be compared with.
+
+<TypeTable
+  type={{
+    id: { type: "string", description: "The version's hash.", required: true },
+    label: { type: "string", description: "Its name: \"Version 2\", \"stable\".", required: true },
+  }}
+/>
+
+
 ### SkillDiffDialogState
 
 State passed to [`SkillDiffDialog`](#skilldiffdialog) to control its visibility.
@@ -737,6 +835,27 @@ State passed to [`SkillDiffDialog`](#skilldiffdialog) to control its visibility.
 />
 
 
+### SkillFileAddress
+
+Which file of a skill's package is open, and which of its lines are picked.
+
+<TypeTable
+  type={{
+    lines: { type: "TextLineRange", description: "The lines picked, as a link to them names them.", typeDescriptionLink: "/docs/sdk/react/run#textlinerange" },
+    path: { type: "string", description: "The file's path, as the version's file list names it, or a folder's with its trailing slash.", required: true },
+  }}
+/>
+
+
+### skillFileAddressHash
+
+The hash that names an address's lines: `#L12-L20`, `#L12`, or `""` for none.
+
+```tsx
+function skillFileAddressHash(address: SkillFileAddress): string
+```
+
+
 ### SkillFileEntry
 
 A single file entry within a skill ZIP package.
@@ -746,6 +865,19 @@ A single file entry within a skill ZIP package.
     isDirectory: { type: "boolean", description: "Whether this entry represents a directory.", required: true },
     path: { type: "string", description: "Relative path within the ZIP (e.g. \"SKILL.md\", \"scripts/validate.py\").", required: true },
     size: { type: "number", description: "Uncompressed file size in bytes.", required: true },
+  }}
+/>
+
+
+### SkillPackageFile
+
+One file of a skill version, as its file list names it.
+
+<TypeTable
+  type={{
+    executable: { type: "boolean", description: "Whether a command may run it directly.", required: true },
+    path: { type: "string", description: "Path inside the skill, forward slashes, no leading slash (`SKILL.md`, `scripts/run.sh`).", required: true },
+    sizeBytes: { type: "number", description: "Size in bytes.", required: true },
   }}
 />
 

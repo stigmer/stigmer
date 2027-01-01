@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import { cn } from "@stigmer/design-tokens";
 import {
   MARKDOWN_COMPONENTS,
   REMARK_PLUGINS,
+  stripFrontmatter,
   unwrapEnclosingMarkdownFence,
 } from "../internal/markdown-components.js";
 import { useRevealLine, type RevealTarget } from "../internal/useRevealLine.js";
@@ -15,6 +16,33 @@ import {
   getFileExtension,
   getTextRenderMode,
 } from "./text-content.js";
+
+// A long file's window loads only when one opens, so the pages that never
+// draw one (chat, the session) don't carry its list library.
+const WindowedLines = lazy(() => import("./WindowedLines.js").then((m) => ({ default: m.WindowedLines })));
+
+/** A run of a file's lines, both ends included, counted from 1. */
+export interface TextLineRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * Which face of a file a caller shows: `preview` is Markdown rendered or a
+ * CSV as its table; `source` is the file as written, its lines numbered.
+ */
+export type TextContentFace = "preview" | "source";
+
+/** How a numbered view draws its lines. */
+interface LineOptions {
+  readonly wrap?: boolean;
+  readonly picked?: TextLineRange;
+  readonly onPickLines?: (range: TextLineRange) => void;
+  readonly windowed?: boolean;
+  /** Names the lines' box, which scrolls sideways, for the keyboard and assistive technology. */
+  readonly label?: string;
+}
+
 
 /** Props for {@link TextContentRenderer}. */
 export interface TextContentRendererProps {
@@ -41,6 +69,30 @@ export interface TextContentRendererProps {
    * (the default), rendering is unchanged. See {@link RevealTarget}.
    */
   readonly reveal?: RevealTarget;
+  /**
+   * The face to show, for a caller that draws its own Preview and Source
+   * switch (a file viewer's header). Set, the renderer draws Markdown
+   * rendered or as source, and a CSV as its table or source, as told, and
+   * no tabs of its own. Other kinds have one face and ignore it.
+   */
+  readonly view?: TextContentFace;
+  /** Wraps long lines in numbered views instead of scrolling sideways. */
+  readonly wrap?: boolean;
+  /** Lines to mark as picked in a numbered view, as a link to them names. */
+  readonly picked?: TextLineRange;
+  /**
+   * Makes a numbered view's line numbers pickable: a click picks that line,
+   * a shift-click the run from the line already picked. Called with the run.
+   */
+  readonly onPickLines?: (range: TextLineRange) => void;
+  /**
+   * Draws a numbered view a screen at a time, for a long file: only the rows
+   * in sight are in the page. Decide it when a file opens and keep it for
+   * that file: switching while it is shown would jump the reader's place.
+   */
+  readonly windowed?: boolean;
+  /** Leaves a Markdown file's front matter out of its rendered face (a caller that shows it apart). */
+  readonly hideFrontmatter?: boolean;
   /** Additional CSS classes for the root element. */
   readonly className?: string;
 }
@@ -92,26 +144,34 @@ export function TextContentRenderer({
   contentType,
   isTruncated = false,
   reveal,
+  view,
+  wrap,
+  picked,
+  onPickLines,
+  windowed,
+  hideFrontmatter,
   className,
 }: TextContentRendererProps) {
   const mode = getTextRenderMode(fileName, contentType);
+  const lineOptions: LineOptions = { wrap, picked, onPickLines, windowed, label: `${fileName}, its lines` };
+  // A reveal or a picked run names source lines, so JSON stays as written:
+  // pretty-printing would shift a line off its real row.
+  const asWritten = reveal !== undefined || picked !== undefined || onPickLines !== undefined;
 
   return (
     <div className={cn(className)}>
       {mode === "markdown" ? (
-        <MarkdownView content={content} reveal={reveal} />
+        <MarkdownView content={content} reveal={reveal} view={view} hideFrontmatter={hideFrontmatter} lines={lineOptions} />
       ) : mode === "json" ? (
-        // A reveal needs raw, line-faithful JSON: pretty-printing reformats the
-        // file and would shift the target line off its real row.
-        <LineNumberedPre content={reveal ? content : prettyJson(content)} language="json" reveal={reveal} />
+        <LineNumberedPre content={asWritten ? content : prettyJson(content)} language="json" reveal={reveal} {...lineOptions} />
       ) : mode === "yaml" ? (
-        <LineNumberedPre content={content} language="yaml" reveal={reveal} />
+        <LineNumberedPre content={content} language="yaml" reveal={reveal} {...lineOptions} />
       ) : mode === "code" ? (
-        <LineNumberedPre content={content} language={getFileExtension(fileName) ?? undefined} reveal={reveal} />
+        <LineNumberedPre content={content} language={getFileExtension(fileName) ?? undefined} reveal={reveal} {...lineOptions} />
       ) : mode === "csv" ? (
-        <CsvView content={content} reveal={reveal} />
+        <CsvView content={content} reveal={reveal} view={view} lines={lineOptions} />
       ) : (
-        <LineNumberedPre content={content} reveal={reveal} />
+        <LineNumberedPre content={content} reveal={reveal} {...lineOptions} />
       )}
 
       {isTruncated && <TruncationWarning />}
@@ -128,32 +188,41 @@ type MarkdownTab = "rendered" | "source";
 function MarkdownView({
   content,
   reveal,
+  view,
+  hideFrontmatter,
+  lines,
 }: {
   readonly content: string;
   readonly reveal?: RevealTarget;
+  readonly view?: TextContentFace;
+  readonly hideFrontmatter?: boolean;
+  readonly lines: LineOptions;
 }) {
   // A reveal targets a source line (the rendered HTML has no line concept), so
-  // default to — and, on every new reveal, return to — the Source view.
-  const [tab, setTab] = useState<MarkdownTab>(reveal ? "source" : "rendered");
+  // default to — and, on every new reveal, return to — the Source view. A
+  // caller that names the face decides it instead.
+  const [ownTab, setTab] = useState<MarkdownTab>(reveal ? "source" : "rendered");
   // Keyed on the reveal nonce: each fresh jump-to-line returns to Source (where
   // the line exists); switching to Rendered afterward sticks until the next hit.
   useEffect(() => {
     if (reveal) setTab("source");
   }, [reveal?.nonce]);
+  const tab: MarkdownTab = view === undefined ? ownTab : view === "preview" ? "rendered" : "source";
 
   // A `.md` whose entire body is one ```markdown fence (e.g. a model-wrapped
   // plan) would render flat. Unwrap for the Rendered view only — Source stays
   // byte-faithful to the stored file.
   const rendered = useMemo(
-    () => unwrapEnclosingMarkdownFence(content),
-    [content],
+    () => unwrapEnclosingMarkdownFence(hideFrontmatter ? stripFrontmatter(content) : content),
+    [content, hideFrontmatter],
   );
 
   return (
     <div>
       {/* Rendered and Source as plain text tabs, the open one bright, with
-          no rule under them (the file window's drawing, S50). */}
-      <div className="stg:flex stg:items-center stg:px-4 stg:py-1.5">
+          no rule under them (the file window's drawing, S50). A caller
+          that draws its own switch names the face instead. */}
+      {view === undefined && <div className="stg:flex stg:items-center stg:px-4 stg:py-1.5">
         <div className="stg:inline-flex stg:gap-3" role="tablist" aria-label="View mode">
           <TabButton
             active={tab === "rendered"}
@@ -166,7 +235,7 @@ function MarkdownView({
             label="Source"
           />
         </div>
-      </div>
+      </div>}
 
       {tab === "rendered" ? (
         <div className="stg:p-5">
@@ -178,7 +247,7 @@ function MarkdownView({
           </Markdown>
         </div>
       ) : (
-        <LineNumberedPre content={content} reveal={reveal} />
+        <LineNumberedPre content={content} reveal={reveal} {...lines} />
       )}
     </div>
   );
@@ -276,12 +345,23 @@ export function parseCsv(content: string): string[][] {
 
 type CsvTab = "table" | "source";
 
-function CsvView({ content, reveal }: { readonly content: string; readonly reveal?: RevealTarget }) {
+function CsvView({
+  content,
+  reveal,
+  view,
+  lines,
+}: {
+  readonly content: string;
+  readonly reveal?: RevealTarget;
+  readonly view?: TextContentFace;
+  readonly lines: LineOptions;
+}) {
   // A reveal targets a source line, so it opens (and returns to) Source.
-  const [tab, setTab] = useState<CsvTab>(reveal ? "source" : "table");
+  const [ownTab, setTab] = useState<CsvTab>(reveal ? "source" : "table");
   useEffect(() => {
     if (reveal) setTab("source");
   }, [reveal?.nonce]);
+  const tab: CsvTab = view === undefined ? ownTab : view === "preview" ? "table" : "source";
   const [showAll, setShowAll] = useState(false);
   const rows = useMemo(() => parseCsv(content), [content]);
   const [head = [], ...body] = rows;
@@ -289,12 +369,14 @@ function CsvView({ content, reveal }: { readonly content: string; readonly revea
 
   return (
     <div>
-      <div className="stg:flex stg:items-center stg:px-4 stg:py-1.5">
-        <div className="stg:inline-flex stg:gap-3" role="tablist" aria-label="View mode">
-          <TabButton active={tab === "table"} onClick={() => setTab("table")} label="Table" />
-          <TabButton active={tab === "source"} onClick={() => setTab("source")} label="Source" />
+      {view === undefined && (
+        <div className="stg:flex stg:items-center stg:px-4 stg:py-1.5">
+          <div className="stg:inline-flex stg:gap-3" role="tablist" aria-label="View mode">
+            <TabButton active={tab === "table"} onClick={() => setTab("table")} label="Table" />
+            <TabButton active={tab === "source"} onClick={() => setTab("source")} label="Source" />
+          </div>
         </div>
-      </div>
+      )}
       {tab === "table" ? (
         <div className="stg:overflow-x-auto stg:px-4 stg:pb-4">
           <table className="stg:w-full stg:border-collapse stg:text-xs">
@@ -356,44 +438,82 @@ function LineNumberedPre({
   content,
   language,
   reveal,
+  wrap = false,
+  picked,
+  onPickLines,
+  windowed = false,
+  label,
 }: {
   readonly content: string;
   readonly language?: string;
   readonly reveal?: RevealTarget;
-}) {
+} & LineOptions) {
   const { containerRef, isRevealed } = useRevealLine(reveal);
   const lines = content.split("\n");
   const highlighted = useMemo(() => (language ? highlightLines(content, language) : null), [content, language]);
   const gutterWidth = String(lines.length).length;
+  const isPicked = (n: number) => picked !== undefined && n >= picked.from && n <= picked.to;
+
+  const pick = (choose: (range: TextLineRange) => void, n: number, event: MouseEvent) => {
+    if (event.shiftKey && picked !== undefined) choose({ from: Math.min(picked.from, n), to: Math.max(picked.to, n) });
+    else choose({ from: n, to: n });
+  };
+
+  const row = (i: number) => (
+    <span
+      key={i}
+      data-line={i + 1}
+      className={cn(
+        // Transparent left border by default so a reveal only recolors the
+        // row — never shifts its text (no layout jump).
+        "stg:flex stg:border-l-2 stg:border-transparent",
+        (isRevealed(i + 1) || isPicked(i + 1)) && "stg:border-primary stg:bg-primary-subtle",
+      )}
+    >
+      {onPickLines !== undefined ? (
+        // Picking is for the pointer; the keyboard reaches lines through find.
+        <button
+          type="button"
+          tabIndex={-1}
+          data-gutter=""
+          aria-label={`Line ${i + 1}`}
+          onClick={(event) => pick(onPickLines, i + 1, event)}
+          className="stg:sticky stg:left-0 stg:shrink-0 stg:cursor-pointer stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:font-mono stg:text-muted-foreground stg:hover:text-foreground"
+          style={{ minWidth: `${gutterWidth + 2}ch` }}
+        >
+          {i + 1}
+        </button>
+      ) : (
+        <span
+          className="stg:sticky stg:left-0 stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:text-muted-foreground"
+          style={{ minWidth: `${gutterWidth + 2}ch` }}
+          data-gutter=""
+          aria-hidden="true"
+        >
+          {i + 1}
+        </span>
+      )}
+      <span className={cn("stg:flex-1 stg:pl-2", wrap ? "stg:whitespace-pre-wrap stg:break-words" : "stg:whitespace-pre")}>
+        {lines[i] ? (highlighted?.[i] ?? lines[i]) : "\n"}
+      </span>
+    </span>
+  );
+
+  if (windowed) {
+    return (
+      <Suspense fallback={null}>
+        <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line} targetKey={reveal?.nonce} />
+      </Suspense>
+    );
+  }
 
   return (
-    <CodeBlock>
-      <code ref={containerRef}>
-        {lines.map((line, i) => (
-          <span
-            key={i}
-            data-line={i + 1}
-            className={cn(
-              // Transparent left border by default so a reveal only recolors the
-              // row — never shifts its text (no layout jump).
-              "stg:flex stg:border-l-2 stg:border-transparent",
-              isRevealed(i + 1) && "stg:border-primary stg:bg-primary-subtle",
-            )}
-          >
-            <span
-              className="stg:sticky stg:left-0 stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:text-muted-foreground"
-              style={{ minWidth: `${gutterWidth + 2}ch` }}
-              aria-hidden="true"
-            >
-              {i + 1}
-            </span>
-            <span className="stg:flex-1 stg:whitespace-pre stg:pl-2">{line ? (highlighted?.[i] ?? line) : "\n"}</span>
-          </span>
-        ))}
-      </code>
+    <CodeBlock wrap={wrap} label={label}>
+      <code ref={containerRef}>{lines.map((_, i) => row(i))}</code>
     </CodeBlock>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Shared

@@ -56,7 +56,7 @@ const SKILL_MD = "---\nname: chart-of-accounts\ndescription: How Acme numbers it
 const SKILL = create(SkillSchema, {
   metadata: { id: "skl_coa", org: "org_acme", slug: "chart-of-accounts", name: "chart-of-accounts" },
   spec: { skillMd: SKILL_MD, description: "How Acme numbers its accounts.", tag: "stable" },
-  status: { versionHash: H3 },
+  status: { versionHash: H3, artifactStorageKey: `skills/${H3}.zip` },
 });
 
 function version(hash: string, number: number, day: string, message: string, tag = "") {
@@ -108,6 +108,7 @@ function renderPage(backend: Backend = {}) {
       listFiles: () => ({
         files: ["SKILL.md", "references/accounts.csv", "references/examples.md", "scripts/lookup_account.py"].map((path) => ({ path })),
       }),
+      readFile: () => ({ content: new TextEncoder().encode("# Chart of accounts\n") }),
     });
     service(SkillCommandController, {
       delete: (input) => {
@@ -190,6 +191,18 @@ describe("SkillDetailView: the skill's anatomy", () => {
     expect(within(part).getByText("tag stable")).toBeTruthy();
     expect(within(part).getByText(/by Ada Lovelace$/)).toBeTruthy();
     expect(within(part).getByText(H3.slice(0, 12))).toBeTruthy();
+  });
+
+  it("offers the other versions under Compare with…, and compares the picked one with this version", async () => {
+    renderPage();
+    // Once the file has been read, the viewer's bar has settled.
+    await screen.findByRole("heading", { name: "Chart of accounts" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Compare with…" }));
+    const choices = await screen.findAllByRole("menuitem");
+    expect(choices.map((choice) => choice.textContent)).toEqual(["Version 2", "Version 1"]);
+    fireEvent.click(choices[1]!);
+    expect(await screen.findByText("Compare Version 1 and Version 3")).toBeTruthy();
   });
 
   it("marks each version with the agents on it", async () => {

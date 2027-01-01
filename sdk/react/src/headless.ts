@@ -500,9 +500,12 @@ export {
   usePushSkill,
   useSkillUpload,
   useSkillArtifact,
+  useSkillPackage,
   useSkillVersions,
   useSkillDiff,
   useSkillDuplicateCheck,
+  readSkillFileAddress,
+  skillFileAddressHash,
 } from "./skill/index.js";
 export type {
   UseSkillReturn,
@@ -518,6 +521,8 @@ export type {
   SkillFileEntry,
   UseSkillUploadReturn,
   UseSkillArtifactReturn,
+  UseSkillPackageReturn,
+  SkillPackageFile,
   UseSkillVersionsReturn,
   UseSkillDiffReturn,
   UseSkillDuplicateCheckReturn,

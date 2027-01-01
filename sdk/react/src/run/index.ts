@@ -283,7 +283,7 @@ export type { FileRowItem } from "./file-row-item.js";
 export { FILE_DOCUMENT_ENTRY_ID } from "./file-document.js";
 
 export { TextContentRenderer } from "./TextContentRenderer.js";
-export type { TextContentRendererProps } from "./TextContentRenderer.js";
+export type { TextContentRendererProps, TextContentFace, TextLineRange } from "./TextContentRenderer.js";
 
 export { TextContentView } from "./TextContentView.js";
 export type { TextContentViewProps } from "./TextContentView.js";

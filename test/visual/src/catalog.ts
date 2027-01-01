@@ -302,6 +302,15 @@ export type SceneId =
   | "skill-files-script"
   | "skill-files-versions"
   | "skill-files-failed"
+  | "skill-files-source"
+  | "skill-files-lines"
+  | "skill-files-csv"
+  | "skill-files-examples"
+  | "skill-files-folder"
+  | "skill-files-goto"
+  | "skill-files-find"
+  | "skill-files-search"
+  | "skill-files-loading"
   | "skill-unused"
   | "skill-delete"
   | "skill-delete-unused"
@@ -3225,7 +3234,7 @@ const LISTED: readonly Scene[] = [
     id: "skill-files-script",
     title: "Skill page: chart-of-accounts with its script open, read as code",
     widths: ["desktop"],
-    opens: [{ press: "lookup_account.py", role: "treeitem", exact: true }],
+    opens: [{ press: "lookup_account.py", role: "button" }],
   },
   {
     id: "skill-files-versions",
@@ -3233,6 +3242,58 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
   },
   { id: "skill-files-failed", title: "Skill page: the package could not be read", widths: ["desktop"] },
+  {
+    id: "skill-files-source",
+    title: "Skill page: chart-of-accounts's SKILL.md as its source, numbered, with what the description is",
+    widths: ["desktop"],
+    opens: [{ press: "Source", role: "tab", exact: true }],
+  },
+  {
+    id: "skill-files-lines",
+    title: "Skill page: SKILL.md's lines 2 to 3 picked, as a link to them opens the page, with their link to copy",
+    widths: ["desktop"],
+  },
+  {
+    id: "skill-files-csv",
+    title: "Skill page: chart-of-accounts's accounts.csv as a table, its first rows and the rest offered",
+    widths: ["desktop"],
+    opens: [{ press: "accounts.csv", role: "button" }],
+  },
+  {
+    id: "skill-files-examples",
+    title: "Skill page: a Markdown reference, rendered, saying when the agent reads it",
+    widths: ["desktop"],
+    opens: [{ press: "examples.md", role: "button" }],
+  },
+  {
+    id: "skill-files-folder",
+    title: "Skill page: assets/, a folder that holds nothing in this version, saying what it would hold",
+    widths: ["desktop"],
+    opens: [{ press: "assets/", role: "button" }],
+  },
+  {
+    id: "skill-files-goto",
+    title: "Skill page: go to file, acc typed: the files whose path holds it",
+    widths: ["desktop"],
+    opens: [{ press: "Go to file ⌘P", role: "button", exact: true }, { fill: "Go to file", with: "acc" }],
+  },
+  {
+    id: "skill-files-find",
+    title: "Skill page: find in SKILL.md, account typed: each match marked, one of them current",
+    widths: ["desktop"],
+    opens: [{ press: "find in this file", role: "button" }, { fill: "Find in this file", with: "account" }],
+  },
+  {
+    id: "skill-files-search",
+    title: "Skill page: search all files, 6410 typed: each match by file, with its line",
+    widths: ["desktop"],
+    opens: [{ press: "Search all files", role: "button", exact: true }, { fill: "Search all files", with: "6410" }, { see: "12 matches in 3 files" }],
+  },
+  {
+    id: "skill-files-loading",
+    title: "Skill page: the package still being read",
+    widths: ["desktop"],
+  },
   { id: "skill-unused", title: "Skill page: tax-codes, which no agent uses", widths: ["desktop"] },
   {
     id: "skill-delete",

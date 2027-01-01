@@ -11,7 +11,8 @@ import { SkillState } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb"
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { versionAuthorName } from "@stigmer/react-core";
 import { useSkill } from "./useSkill.js";
-import { SkillFileBrowser } from "./SkillFileBrowser.js";
+import { SkillPackageViewer, type SkillFileAddress } from "./SkillPackageViewer.js";
+import { SkillGlyph } from "./internal/SkillGlyph.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -163,6 +164,16 @@ export interface SkillDetailViewProps {
   readonly listHref?: string;
   /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
   readonly renderLink?: RenderLink;
+  /**
+   * The file open in the package viewer, and its picked lines, when the host
+   * keeps them in its address (`?file=<path>#L12-L20`): a link to lines then
+   * opens where it points, and a change of address moves the viewer.
+   */
+  readonly openFile?: SkillFileAddress;
+  /** Called as the open file or its picked lines change, for the host's address. */
+  readonly onOpenFileChange?: (address: SkillFileAddress) => void;
+  /** A link to a file or its lines, for the viewer's Copy link; no link acts without it. */
+  readonly fileHref?: (address: SkillFileAddress) => string;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
 }
@@ -211,6 +222,9 @@ export function SkillDetailView({
   agentHref,
   listHref,
   renderLink,
+  openFile,
+  onOpenFileChange,
+  fileHref,
   className,
   headingLevel,
 }: SkillDetailViewProps) {
@@ -340,7 +354,7 @@ export function SkillDetailView({
         error={error}
         retry={refetch}
         outline={{ tabs: SKILL_OUTLINE_TABS, sections: SKILL_OUTLINE_SECTIONS, primaryActionLabel: headerPrimary?.label }}
-        notHere={{ icon: <SkillIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        notHere={{ icon: <SkillGlyph />, reference: `${org}/${slug}`, listHref, renderLink }}
         className={className}
       />
     );
@@ -356,7 +370,7 @@ export function SkillDetailView({
     name,
     id: meta?.id || "",
     description: undefined,
-    icon: <SkillIcon className="stg:size-6 stg:text-muted-foreground" />,
+    icon: <SkillGlyph className="stg:size-6 stg:text-muted-foreground" />,
     status: status ? skillStateToPhase(status.state) : undefined,
     statusLabel: status ? skillStateLabel(status.state) : undefined,
   };
@@ -421,7 +435,21 @@ export function SkillDetailView({
         renderLink={renderLink}
         teaches={
           status?.artifactStorageKey ? (
-            <SkillFileBrowser artifactStorageKey={status.artifactStorageKey} />
+            <SkillPackageViewer
+              skillId={skillId}
+              versionHash={status.versionHash}
+              name={meta?.slug ?? ""}
+              versionLabel={current !== undefined ? skillVersionName(current) : undefined}
+              artifactStorageKey={status.artifactStorageKey}
+              users={users.users}
+              compareChoices={versions
+                .filter((entry) => entry.id !== current?.id)
+                .map((entry) => ({ id: entry.id, label: skillVersionName(entry) }))}
+              onCompareWith={current !== undefined ? (choice) => handleCompare(choice.id, current.id) : undefined}
+              openFile={openFile}
+              onOpenFileChange={onOpenFileChange}
+              fileHref={fileHref}
+            />
           ) : spec?.skillMd ? (
             <SkillContentSection content={spec.skillMd} />
           ) : (
@@ -586,26 +614,5 @@ function ContentViewToggle({
         { value: "source", label: "Source" },
       ]}
     />
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Icons — inline SVGs following the SDK pattern (no icon library dependency)
-// ---------------------------------------------------------------------------
-
-function SkillIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 1.5 4 9h4l-1 5.5L12 7H8l1-5.5Z" />
-    </svg>
   );
 }
