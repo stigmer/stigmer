@@ -27,7 +27,8 @@
  * one, because the email axis is shared: a federated or app-user row may
  * carry a direct person's email, and a first-match read would
  * answer that row and then filter it away, hiding the person by scan
- * order. Of several direct ones it answers the oldest (the port's line).
+ * order. Of several direct ones it answers the oldest a person can sign in
+ * to, and a `local|` one only when there is no other (the port's line).
  *
  * `save` is read-then-write because the generic Store's saveResource is
  * an upsert with no create-only form: it refuses when the read finds a row
@@ -60,7 +61,11 @@ import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/id
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { GuardedRead } from "../../store/guarded-port.js";
 import type { Store } from "../../store/interface.js";
-import { accountIdFor, federatedAccountIdFor } from "./constants.js";
+import {
+  LOCAL_IDP_ID_PREFIX,
+  accountIdFor,
+  federatedAccountIdFor,
+} from "./constants.js";
 import { subjectIsOwn } from "./own-subject.js";
 import { DuplicateAccountError } from "./store.js";
 import type { IdentityAccountStore } from "./store.js";
@@ -167,7 +172,7 @@ export function newResourceIdentityAccountStore(
       return rows
         .map((bytes) => fromBinary(IdentityAccountSchema, bytes))
         .filter(subjectIsOwn)
-        .sort(byCreationThenId)[0];
+        .sort(bySignInThenCreationThenId)[0];
     },
 
     async findByIds(ids): Promise<ReadonlyArray<IdentityAccount>> {
@@ -280,6 +285,19 @@ function isVouchedForBy(account: IdentityAccount, providerId: string): boolean {
     isFederated(account) &&
     account.spec?.federationIssuerRef?.id === providerId
   );
+}
+
+/** The accounts a person can sign in to first, then the `local|` ones; the oldest first within each. */
+function bySignInThenCreationThenId(
+  a: IdentityAccount,
+  b: IdentityAccount,
+): number {
+  return Number(isLocal(a)) - Number(isLocal(b)) || byCreationThenId(a, b);
+}
+
+/** Whether this is the trusted-local operator's account, which no issuer signs anyone in to. */
+function isLocal(account: IdentityAccount): boolean {
+  return (account.spec?.idpId ?? "").startsWith(LOCAL_IDP_ID_PREFIX);
 }
 
 /** Oldest first; a row with no creation stamp, which no chain writes, sorts as the oldest. */
