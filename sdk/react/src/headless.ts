@@ -504,6 +504,8 @@ export {
   useSkillVersions,
   useSkillDiff,
   useSkillDuplicateCheck,
+  readSkillFileAddress,
+  skillFileAddressHash,
 } from "./skill/index.js";
 export type {
   UseSkillReturn,

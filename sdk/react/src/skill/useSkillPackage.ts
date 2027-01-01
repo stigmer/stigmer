@@ -20,8 +20,11 @@ export interface SkillPackageFile {
 export interface UseSkillPackageReturn {
   /** The version's files in path order; `null` until listed. */
   readonly files: readonly SkillPackageFile[] | null;
+  /** Whether the file list is being read. */
   readonly isLoading: boolean;
+  /** Why the file list couldn't be read; `null` while it loads or once listed. */
   readonly error: Error | null;
+  /** Reads the file list again, as after a failure. */
   readonly refetch: () => void;
   /** Reads one file's text through the authorized per-file read. */
   readonly read: (path: string) => Promise<string>;
