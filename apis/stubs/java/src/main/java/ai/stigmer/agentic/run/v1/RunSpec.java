@@ -50,6 +50,7 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.LazyStringArrayList.emptyList();
     queuedMessageIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
+    subagentPluginPins_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -1380,6 +1381,92 @@ private static final long serialVersionUID = 0L;
     return queuedMessageIds_.getByteString(index);
   }
 
+  public static final int SUBAGENT_PLUGIN_PINS_FIELD_NUMBER = 31;
+  @SuppressWarnings("serial")
+  private java.util.List<ai.stigmer.commons.apiresource.ApiResourceReference> subagentPluginPins_;
+  /**
+   * <pre>
+   * The versions of the plugins only subagents list that this turn's
+   * subagents resolve them at: each a plugin reference with its version set
+   * to the digest an eval run stamped. A subagent names these plugins
+   * itself, unpinned; on this turn its reference resolves at the pinned
+   * version instead of the installed one, and the plugin stays out of the
+   * turn's own plugins.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+   */
+  @java.lang.Override
+  public java.util.List<ai.stigmer.commons.apiresource.ApiResourceReference> getSubagentPluginPinsList() {
+    return subagentPluginPins_;
+  }
+  /**
+   * <pre>
+   * The versions of the plugins only subagents list that this turn's
+   * subagents resolve them at: each a plugin reference with its version set
+   * to the digest an eval run stamped. A subagent names these plugins
+   * itself, unpinned; on this turn its reference resolves at the pinned
+   * version instead of the installed one, and the plugin stays out of the
+   * turn's own plugins.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
+      getSubagentPluginPinsOrBuilderList() {
+    return subagentPluginPins_;
+  }
+  /**
+   * <pre>
+   * The versions of the plugins only subagents list that this turn's
+   * subagents resolve them at: each a plugin reference with its version set
+   * to the digest an eval run stamped. A subagent names these plugins
+   * itself, unpinned; on this turn its reference resolves at the pinned
+   * version instead of the installed one, and the plugin stays out of the
+   * turn's own plugins.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+   */
+  @java.lang.Override
+  public int getSubagentPluginPinsCount() {
+    return subagentPluginPins_.size();
+  }
+  /**
+   * <pre>
+   * The versions of the plugins only subagents list that this turn's
+   * subagents resolve them at: each a plugin reference with its version set
+   * to the digest an eval run stamped. A subagent names these plugins
+   * itself, unpinned; on this turn its reference resolves at the pinned
+   * version instead of the installed one, and the plugin stays out of the
+   * turn's own plugins.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceReference getSubagentPluginPins(int index) {
+    return subagentPluginPins_.get(index);
+  }
+  /**
+   * <pre>
+   * The versions of the plugins only subagents list that this turn's
+   * subagents resolve them at: each a plugin reference with its version set
+   * to the digest an eval run stamped. A subagent names these plugins
+   * itself, unpinned; on this turn its reference resolves at the pinned
+   * version instead of the installed one, and the plugin stays out of the
+   * turn's own plugins.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getSubagentPluginPinsOrBuilder(
+      int index) {
+    return subagentPluginPins_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -1453,6 +1540,9 @@ private static final long serialVersionUID = 0L;
     }
     if (approvalMode_ != ai.stigmer.agentic.run.v1.ApprovalMode.APPROVAL_MODE_UNSPECIFIED.getNumber()) {
       output.writeEnum(30, approvalMode_);
+    }
+    for (int i = 0; i < subagentPluginPins_.size(); i++) {
+      output.writeMessage(31, subagentPluginPins_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -1563,6 +1653,15 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(30, approvalMode_);
     }
+
+        {
+          final int count = subagentPluginPins_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(subagentPluginPins_.get(i));
+          }
+          size += 2 * count;
+        }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -1624,6 +1723,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getFileIdsList())) return false;
     if (!getQueuedMessageIdsList()
         .equals(other.getQueuedMessageIdsList())) return false;
+    if (!getSubagentPluginPinsList()
+        .equals(other.getSubagentPluginPinsList())) return false;
     if (!getTargetCase().equals(other.getTargetCase())) return false;
     switch (targetCase_) {
       case 1:
@@ -1706,6 +1807,10 @@ private static final long serialVersionUID = 0L;
     if (getQueuedMessageIdsCount() > 0) {
       hash = (37 * hash) + QUEUED_MESSAGE_IDS_FIELD_NUMBER;
       hash = (53 * hash) + getQueuedMessageIdsList().hashCode();
+    }
+    if (getSubagentPluginPinsCount() > 0) {
+      hash = (37 * hash) + SUBAGENT_PLUGIN_PINS_FIELD_NUMBER;
+      hash = (53 * hash) + getSubagentPluginPinsList().hashCode();
     }
     switch (targetCase_) {
       case 1:
@@ -1858,6 +1963,7 @@ private static final long serialVersionUID = 0L;
         internalGetStructuredOutputSchemaFieldBuilder();
         internalGetConversationCatchupFieldBuilder();
         internalGetEvalCaseFieldBuilder();
+        internalGetSubagentPluginPinsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1907,6 +2013,13 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.LazyStringArrayList.emptyList();
       queuedMessageIds_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      if (subagentPluginPinsBuilder_ == null) {
+        subagentPluginPins_ = java.util.Collections.emptyList();
+      } else {
+        subagentPluginPins_ = null;
+        subagentPluginPinsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00100000);
       targetCase_ = 0;
       target_ = null;
       return this;
@@ -1935,10 +2048,23 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public ai.stigmer.agentic.run.v1.RunSpec buildPartial() {
       ai.stigmer.agentic.run.v1.RunSpec result = new ai.stigmer.agentic.run.v1.RunSpec(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       buildPartialOneofs(result);
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(ai.stigmer.agentic.run.v1.RunSpec result) {
+      if (subagentPluginPinsBuilder_ == null) {
+        if (((bitField0_ & 0x00100000) != 0)) {
+          subagentPluginPins_ = java.util.Collections.unmodifiableList(subagentPluginPins_);
+          bitField0_ = (bitField0_ & ~0x00100000);
+        }
+        result.subagentPluginPins_ = subagentPluginPins_;
+      } else {
+        result.subagentPluginPins_ = subagentPluginPinsBuilder_.build();
+      }
     }
 
     private void buildPartial0(ai.stigmer.agentic.run.v1.RunSpec result) {
@@ -2142,6 +2268,32 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
+      if (subagentPluginPinsBuilder_ == null) {
+        if (!other.subagentPluginPins_.isEmpty()) {
+          if (subagentPluginPins_.isEmpty()) {
+            subagentPluginPins_ = other.subagentPluginPins_;
+            bitField0_ = (bitField0_ & ~0x00100000);
+          } else {
+            ensureSubagentPluginPinsIsMutable();
+            subagentPluginPins_.addAll(other.subagentPluginPins_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.subagentPluginPins_.isEmpty()) {
+          if (subagentPluginPinsBuilder_.isEmpty()) {
+            subagentPluginPinsBuilder_.dispose();
+            subagentPluginPinsBuilder_ = null;
+            subagentPluginPins_ = other.subagentPluginPins_;
+            bitField0_ = (bitField0_ & ~0x00100000);
+            subagentPluginPinsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetSubagentPluginPinsFieldBuilder() : null;
+          } else {
+            subagentPluginPinsBuilder_.addAllMessages(other.subagentPluginPins_);
+          }
+        }
+      }
       switch (other.getTargetCase()) {
         case SESSION_ID: {
           targetCase_ = 1;
@@ -2293,6 +2445,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000800;
               break;
             } // case 240
+            case 250: {
+              ai.stigmer.commons.apiresource.ApiResourceReference m =
+                  input.readMessage(
+                      ai.stigmer.commons.apiresource.ApiResourceReference.parser(),
+                      extensionRegistry);
+              if (subagentPluginPinsBuilder_ == null) {
+                ensureSubagentPluginPinsIsMutable();
+                subagentPluginPins_.add(m);
+              } else {
+                subagentPluginPinsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 250
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -5846,6 +6011,408 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00080000;
       onChanged();
       return this;
+    }
+
+    private java.util.List<ai.stigmer.commons.apiresource.ApiResourceReference> subagentPluginPins_ =
+      java.util.Collections.emptyList();
+    private void ensureSubagentPluginPinsIsMutable() {
+      if (!((bitField0_ & 0x00100000) != 0)) {
+        subagentPluginPins_ = new java.util.ArrayList<ai.stigmer.commons.apiresource.ApiResourceReference>(subagentPluginPins_);
+        bitField0_ |= 0x00100000;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> subagentPluginPinsBuilder_;
+
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public java.util.List<ai.stigmer.commons.apiresource.ApiResourceReference> getSubagentPluginPinsList() {
+      if (subagentPluginPinsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(subagentPluginPins_);
+      } else {
+        return subagentPluginPinsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public int getSubagentPluginPinsCount() {
+      if (subagentPluginPinsBuilder_ == null) {
+        return subagentPluginPins_.size();
+      } else {
+        return subagentPluginPinsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReference getSubagentPluginPins(int index) {
+      if (subagentPluginPinsBuilder_ == null) {
+        return subagentPluginPins_.get(index);
+      } else {
+        return subagentPluginPinsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder setSubagentPluginPins(
+        int index, ai.stigmer.commons.apiresource.ApiResourceReference value) {
+      if (subagentPluginPinsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.set(index, value);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder setSubagentPluginPins(
+        int index, ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
+      if (subagentPluginPinsBuilder_ == null) {
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder addSubagentPluginPins(ai.stigmer.commons.apiresource.ApiResourceReference value) {
+      if (subagentPluginPinsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.add(value);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder addSubagentPluginPins(
+        int index, ai.stigmer.commons.apiresource.ApiResourceReference value) {
+      if (subagentPluginPinsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.add(index, value);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder addSubagentPluginPins(
+        ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
+      if (subagentPluginPinsBuilder_ == null) {
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.add(builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder addSubagentPluginPins(
+        int index, ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
+      if (subagentPluginPinsBuilder_ == null) {
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder addAllSubagentPluginPins(
+        java.lang.Iterable<? extends ai.stigmer.commons.apiresource.ApiResourceReference> values) {
+      if (subagentPluginPinsBuilder_ == null) {
+        ensureSubagentPluginPinsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, subagentPluginPins_);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder clearSubagentPluginPins() {
+      if (subagentPluginPinsBuilder_ == null) {
+        subagentPluginPins_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00100000);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public Builder removeSubagentPluginPins(int index) {
+      if (subagentPluginPinsBuilder_ == null) {
+        ensureSubagentPluginPinsIsMutable();
+        subagentPluginPins_.remove(index);
+        onChanged();
+      } else {
+        subagentPluginPinsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder getSubagentPluginPinsBuilder(
+        int index) {
+      return internalGetSubagentPluginPinsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getSubagentPluginPinsOrBuilder(
+        int index) {
+      if (subagentPluginPinsBuilder_ == null) {
+        return subagentPluginPins_.get(index);  } else {
+        return subagentPluginPinsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public java.util.List<? extends ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
+         getSubagentPluginPinsOrBuilderList() {
+      if (subagentPluginPinsBuilder_ != null) {
+        return subagentPluginPinsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(subagentPluginPins_);
+      }
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder addSubagentPluginPinsBuilder() {
+      return internalGetSubagentPluginPinsFieldBuilder().addBuilder(
+          ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder addSubagentPluginPinsBuilder(
+        int index) {
+      return internalGetSubagentPluginPinsFieldBuilder().addBuilder(
+          index, ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The versions of the plugins only subagents list that this turn's
+     * subagents resolve them at: each a plugin reference with its version set
+     * to the digest an eval run stamped. A subagent names these plugins
+     * itself, unpinned; on this turn its reference resolves at the pinned
+     * version instead of the installed one, and the plugin stays out of the
+     * turn's own plugins.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [json_name = "subagentPluginPins", (.ai.stigmer.commons.apiresource.reference_kind) = plugin];</code>
+     */
+    public java.util.List<ai.stigmer.commons.apiresource.ApiResourceReference.Builder> 
+         getSubagentPluginPinsBuilderList() {
+      return internalGetSubagentPluginPinsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
+        internalGetSubagentPluginPinsFieldBuilder() {
+      if (subagentPluginPinsBuilder_ == null) {
+        subagentPluginPinsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder>(
+                subagentPluginPins_,
+                ((bitField0_ & 0x00100000) != 0),
+                getParentForChildren(),
+                isClean());
+        subagentPluginPins_ = null;
+      }
+      return subagentPluginPinsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.run.v1.RunSpec)

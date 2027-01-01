@@ -337,6 +337,40 @@ describe("a try's session and run", () => {
     expect(run.spec?.disallowedTools).toEqual(["Skill", `mcp__${SEGMENT}`]);
   });
 
+  it("pins a plugin only subagents list on the run and leaves it off the session's plugins", () => {
+    const notes = { org: "acme", id: "plg_notes", slug: "notes", digest: "sha256:feed" };
+    const attachment = tryAttachment(
+      { agent: undefined, plugins: [facts], subagentPlugins: [notes], comparedPluginId: facts.id },
+      "with",
+    );
+    const session = trySessionRequest({
+      org: "acme",
+      evalId: "evr_1",
+      cell: { caseIndex: 0, targetIndex: 0, arm: "with", tryIndex: 0 },
+      attempt: 1,
+      caseName: "first-case",
+      harness: Harness.UNSPECIFIED,
+      attachment,
+    });
+    const run = tryRunRequest({
+      org: "acme",
+      evalId: "evr_1",
+      cell: { caseIndex: 0, targetIndex: 0, arm: "with", tryIndex: 0 },
+      sessionId: "ses_1",
+      evalCase: evalCase(),
+      spec: spec(),
+      modelName: "claude-sonnet-4-6",
+      budgetUsd: 1,
+      pluginServers: [GITHUB],
+      attachment,
+      source: SOURCE,
+    });
+    expect(session.spec?.plugins.map((ref) => [ref.id, ref.version])).toEqual([["plg_1", "sha256:0123abcd"]]);
+    expect(run.spec?.subagentPluginPins.map((ref) => [ref.org, ref.id, ref.slug, ref.version])).toEqual([
+      ["acme", "plg_notes", "notes", "sha256:feed"],
+    ]);
+  });
+
   it("makes a vote a judge run of the try, in a labelled session, at the judge's cap", () => {
     const session = voteSessionRequest({
       org: "acme",

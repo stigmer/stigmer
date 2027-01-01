@@ -406,6 +406,15 @@ describe("toAgentExecutionInput", () => {
         reconcileFileReview: true,
         excludedPluginIds: ["plg_compared"],
         queuedMessageIds: ["sevt_queued_1"],
+        subagentPluginPins: [
+          {
+            org: "acme",
+            kind: ApiResourceKind.plugin,
+            id: "plg_notes",
+            slug: "notes",
+            version: "b".repeat(64),
+          },
+        ],
         evalCase: {
           pluginId: "plg_1",
           pluginDigest: "a".repeat(64),

@@ -65,65 +65,70 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
       "entic/run/v1/enum.proto\032)ai/stigmer/agen" +
       "tic/run/v1/eval_case.proto\032*ai/stigmer/a" +
       "gentic/run/v1/invocation.proto\032(ai/stigm" +
-      "er/agentic/session/v1/spec.proto\032\033buf/va" +
-      "lidate/validate.proto\032\034google/protobuf/s" +
-      "truct.proto\032\037google/protobuf/timestamp.p" +
-      "roto\"\212\r\n\007RunSpec\022\037\n\nsession_id\030\001 \001(\tH\000R\t" +
-      "sessionId\022O\n\014session_spec\030\r \001(\0132*.ai.sti" +
-      "gmer.agentic.session.v1.SessionSpecH\000R\013s" +
-      "essionSpec\022\030\n\007message\030\003 \001(\tR\007message\022C\n\n" +
-      "run_config\030\022 \001(\0132$.ai.stigmer.agentic.ru" +
-      "n.v1.RunConfigR\trunConfig\022_\n\020interaction" +
-      "_mode\030\023 \001(\0162*.ai.stigmer.agentic.run.v1." +
-      "InteractionModeB\010\272H\005\202\001\002\020\001R\017interactionMo" +
-      "de\022&\n\017build_from_plan\030\024 \001(\010R\rbuildFromPl" +
-      "an\022Q\n\030structured_output_schema\030\025 \001(\0132\027.g" +
-      "oogle.protobuf.StructR\026structuredOutputS" +
-      "chema\022\254\001\n\005tools\030\026 \003(\tB\225\001\272H\221\001\222\001\215\001\020\200\001\"\207\001r\204" +
-      "\001\030\200\0022\177^(mcp__\\*|mcp__([a-z][a-z0-9-]*[a-" +
-      "z0-9]|plugin(_[A-Za-z0-9-]+)+)(__(\\*|[A-" +
-      "Za-z0-9_.-]+))?|[A-Z][A-Za-z0-9_]*(\\([^(" +
-      ")\\r\\n]+\\))?)$R\005tools\022\301\001\n\020disallowed_tool" +
-      "s\030\027 \003(\tB\225\001\272H\221\001\222\001\215\001\020\200\001\"\207\001r\204\001\030\200\0022\177^(mcp__\\" +
-      "*|mcp__([a-z][a-z0-9-]*[a-z0-9]|plugin(_" +
-      "[A-Za-z0-9-]+)+)(__(\\*|[A-Za-z0-9_.-]+))" +
-      "?|[A-Z][A-Za-z0-9_]*(\\([^()\\r\\n]+\\))?)$R" +
-      "\017disallowedTools\022;\n\024append_system_prompt" +
-      "\030\030 \001(\tB\t\272H\006r\004\030\200\200\002R\022appendSystemPrompt\022(\n" +
-      "\020auto_approve_all\030\007 \001(\010R\016autoApproveAll\022" +
-      "X\n\rapproval_mode\030\036 \001(\0162\'.ai.stigmer.agen" +
-      "tic.run.v1.ApprovalModeB\n\272H\007\202\001\004\020\001 \001R\014app" +
-      "rovalMode\022.\n\023workspace_file_refs\030\n \003(\tR\021" +
-      "workspaceFileRefs\022*\n\021supersedes_run_id\030\014" +
-      " \001(\tR\017supersedesRunId\022a\n\024conversation_ca" +
-      "tchup\030\016 \001(\0132..ai.stigmer.agentic.run.v1." +
-      "ConversationCatchupR\023conversationCatchup" +
-      "\022G\n\teval_case\030\031 \001(\0132*.ai.stigmer.agentic" +
-      ".run.v1.EvalCaseContextR\010evalCase\0222\n\025rec" +
-      "oncile_file_review\030\032 \001(\010R\023reconcileFileR" +
-      "eview\022C\n\023excluded_plugin_ids\030\033 \003(\tB\023\272H\020\222" +
-      "\001\r\020\010\030\001\"\007r\005\020\001\030\200\001R\021excludedPluginIds\022+\n\010fi" +
-      "le_ids\030\034 \003(\tB\020\272H\r\222\001\n\020\024\030\001\"\004r\002\020\001R\007fileIds\022" +
-      "?\n\022queued_message_ids\030\035 \003(\tB\021\272H\016\222\001\013\020\350\007\030\001" +
-      "\"\004r\002\020\001R\020queuedMessageIds:\244\001\272H\240\001\032\235\001\n\024run." +
-      "message_required\0224message is required un" +
-      "less the message carries files\032Othis.rec" +
-      "oncile_file_review || size(this.message)" +
-      " > 0 || size(this.file_ids) > 0B\010\n\006targe" +
-      "t\"h\n\023ConversationCatchup\022\026\n\006digest\030\001 \001(\t" +
-      "R\006digest\0229\n\nwindow_end\030\002 \001(\0132\032.google.pr" +
-      "otobuf.TimestampR\twindowEnd\"Y\n\023DeclaredP" +
-      "references\022\037\n\013org_context\030\001 \001(\tR\norgCont" +
-      "ext\022!\n\014user_context\030\002 \001(\tR\013userContext\"q" +
-      "\n\020RecalledMemories\022\030\n\007enabled\030\001 \001(\010R\007ena" +
-      "bled\022C\n\005facts\030\002 \003(\0132-.ai.stigmer.agentic" +
-      ".run.v1.RecalledMemoryFactR\005facts\"K\n\022Rec" +
-      "alledMemoryFact\022\033\n\tmemory_id\030\001 \001(\tR\010memo" +
-      "ryId\022\030\n\007content\030\002 \001(\tR\007contentB\224\001B\tSpecP" +
-      "rotoP\001\242\002\004ASAR\252\002\031Ai.Stigmer.Agentic.Run.V" +
-      "1\312\002\031Ai\\Stigmer\\Agentic\\Run\\V1\342\002%Ai\\Stigm" +
-      "er\\Agentic\\Run\\V1\\GPBMetadata\352\002\035Ai::Stig" +
-      "mer::Agentic::Run::V1b\006proto3"
+      "er/agentic/session/v1/spec.proto\0322ai/sti" +
+      "gmer/commons/apiresource/field_options.p" +
+      "roto\032\'ai/stigmer/commons/apiresource/io." +
+      "proto\032\033buf/validate/validate.proto\032\034goog" +
+      "le/protobuf/struct.proto\032\037google/protobu" +
+      "f/timestamp.proto\"\370\r\n\007RunSpec\022\037\n\nsession" +
+      "_id\030\001 \001(\tH\000R\tsessionId\022O\n\014session_spec\030\r" +
+      " \001(\0132*.ai.stigmer.agentic.session.v1.Ses" +
+      "sionSpecH\000R\013sessionSpec\022\030\n\007message\030\003 \001(\t" +
+      "R\007message\022C\n\nrun_config\030\022 \001(\0132$.ai.stigm" +
+      "er.agentic.run.v1.RunConfigR\trunConfig\022_" +
+      "\n\020interaction_mode\030\023 \001(\0162*.ai.stigmer.ag" +
+      "entic.run.v1.InteractionModeB\010\272H\005\202\001\002\020\001R\017" +
+      "interactionMode\022&\n\017build_from_plan\030\024 \001(\010" +
+      "R\rbuildFromPlan\022Q\n\030structured_output_sch" +
+      "ema\030\025 \001(\0132\027.google.protobuf.StructR\026stru" +
+      "cturedOutputSchema\022\254\001\n\005tools\030\026 \003(\tB\225\001\272H\221" +
+      "\001\222\001\215\001\020\200\001\"\207\001r\204\001\030\200\0022\177^(mcp__\\*|mcp__([a-z]" +
+      "[a-z0-9-]*[a-z0-9]|plugin(_[A-Za-z0-9-]+" +
+      ")+)(__(\\*|[A-Za-z0-9_.-]+))?|[A-Z][A-Za-" +
+      "z0-9_]*(\\([^()\\r\\n]+\\))?)$R\005tools\022\301\001\n\020di" +
+      "sallowed_tools\030\027 \003(\tB\225\001\272H\221\001\222\001\215\001\020\200\001\"\207\001r\204\001" +
+      "\030\200\0022\177^(mcp__\\*|mcp__([a-z][a-z0-9-]*[a-z" +
+      "0-9]|plugin(_[A-Za-z0-9-]+)+)(__(\\*|[A-Z" +
+      "a-z0-9_.-]+))?|[A-Z][A-Za-z0-9_]*(\\([^()" +
+      "\\r\\n]+\\))?)$R\017disallowedTools\022;\n\024append_" +
+      "system_prompt\030\030 \001(\tB\t\272H\006r\004\030\200\200\002R\022appendSy" +
+      "stemPrompt\022(\n\020auto_approve_all\030\007 \001(\010R\016au" +
+      "toApproveAll\022X\n\rapproval_mode\030\036 \001(\0162\'.ai" +
+      ".stigmer.agentic.run.v1.ApprovalModeB\n\272H" +
+      "\007\202\001\004\020\001 \001R\014approvalMode\022.\n\023workspace_file" +
+      "_refs\030\n \003(\tR\021workspaceFileRefs\022*\n\021supers" +
+      "edes_run_id\030\014 \001(\tR\017supersedesRunId\022a\n\024co" +
+      "nversation_catchup\030\016 \001(\0132..ai.stigmer.ag" +
+      "entic.run.v1.ConversationCatchupR\023conver" +
+      "sationCatchup\022G\n\teval_case\030\031 \001(\0132*.ai.st" +
+      "igmer.agentic.run.v1.EvalCaseContextR\010ev" +
+      "alCase\0222\n\025reconcile_file_review\030\032 \001(\010R\023r" +
+      "econcileFileReview\022C\n\023excluded_plugin_id" +
+      "s\030\033 \003(\tB\023\272H\020\222\001\r\020\010\030\001\"\007r\005\020\001\030\200\001R\021excludedPl" +
+      "uginIds\022+\n\010file_ids\030\034 \003(\tB\020\272H\r\222\001\n\020\024\030\001\"\004r" +
+      "\002\020\001R\007fileIds\022?\n\022queued_message_ids\030\035 \003(\t" +
+      "B\021\272H\016\222\001\013\020\350\007\030\001\"\004r\002\020\001R\020queuedMessageIds\022l\n" +
+      "\024subagent_plugin_pins\030\037 \003(\01324.ai.stigmer" +
+      ".commons.apiresource.ApiResourceReferenc" +
+      "eB\004\340\205,:R\022subagentPluginPins:\244\001\272H\240\001\032\235\001\n\024r" +
+      "un.message_required\0224message is required" +
+      " unless the message carries files\032Othis." +
+      "reconcile_file_review || size(this.messa" +
+      "ge) > 0 || size(this.file_ids) > 0B\010\n\006ta" +
+      "rget\"h\n\023ConversationCatchup\022\026\n\006digest\030\001 " +
+      "\001(\tR\006digest\0229\n\nwindow_end\030\002 \001(\0132\032.google" +
+      ".protobuf.TimestampR\twindowEnd\"Y\n\023Declar" +
+      "edPreferences\022\037\n\013org_context\030\001 \001(\tR\norgC" +
+      "ontext\022!\n\014user_context\030\002 \001(\tR\013userContex" +
+      "t\"q\n\020RecalledMemories\022\030\n\007enabled\030\001 \001(\010R\007" +
+      "enabled\022C\n\005facts\030\002 \003(\0132-.ai.stigmer.agen" +
+      "tic.run.v1.RecalledMemoryFactR\005facts\"K\n\022" +
+      "RecalledMemoryFact\022\033\n\tmemory_id\030\001 \001(\tR\010m" +
+      "emoryId\022\030\n\007content\030\002 \001(\tR\007contentB\224\001B\tSp" +
+      "ecProtoP\001\242\002\004ASAR\252\002\031Ai.Stigmer.Agentic.Ru" +
+      "n.V1\312\002\031Ai\\Stigmer\\Agentic\\Run\\V1\342\002%Ai\\St" +
+      "igmer\\Agentic\\Run\\V1\\GPBMetadata\352\002\035Ai::S" +
+      "tigmer::Agentic::Run::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -132,6 +137,8 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
           ai.stigmer.agentic.run.v1.EvalCaseProto.getDescriptor(),
           ai.stigmer.agentic.run.v1.InvocationProto.getDescriptor(),
           ai.stigmer.agentic.session.v1.SpecProto.getDescriptor(),
+          ai.stigmer.commons.apiresource.FieldOptionsProto.getDescriptor(),
+          ai.stigmer.commons.apiresource.IoProto.getDescriptor(),
           build.buf.validate.ValidateProto.getDescriptor(),
           com.google.protobuf.StructProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
@@ -141,7 +148,7 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_run_v1_RunSpec_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_run_v1_RunSpec_descriptor,
-        new java.lang.String[] { "SessionId", "SessionSpec", "Message", "RunConfig", "InteractionMode", "BuildFromPlan", "StructuredOutputSchema", "Tools", "DisallowedTools", "AppendSystemPrompt", "AutoApproveAll", "ApprovalMode", "WorkspaceFileRefs", "SupersedesRunId", "ConversationCatchup", "EvalCase", "ReconcileFileReview", "ExcludedPluginIds", "FileIds", "QueuedMessageIds", "Target", });
+        new java.lang.String[] { "SessionId", "SessionSpec", "Message", "RunConfig", "InteractionMode", "BuildFromPlan", "StructuredOutputSchema", "Tools", "DisallowedTools", "AppendSystemPrompt", "AutoApproveAll", "ApprovalMode", "WorkspaceFileRefs", "SupersedesRunId", "ConversationCatchup", "EvalCase", "ReconcileFileReview", "ExcludedPluginIds", "FileIds", "QueuedMessageIds", "SubagentPluginPins", "Target", });
     internal_static_ai_stigmer_agentic_run_v1_ConversationCatchup_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_ai_stigmer_agentic_run_v1_ConversationCatchup_fieldAccessorTable = new
@@ -171,11 +178,14 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     ai.stigmer.agentic.run.v1.EvalCaseProto.getDescriptor();
     ai.stigmer.agentic.run.v1.InvocationProto.getDescriptor();
     ai.stigmer.agentic.session.v1.SpecProto.getDescriptor();
+    ai.stigmer.commons.apiresource.FieldOptionsProto.getDescriptor();
+    ai.stigmer.commons.apiresource.IoProto.getDescriptor();
     build.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
+    registry.add(ai.stigmer.commons.apiresource.FieldOptionsProto.referenceKind);
     registry.add(build.buf.validate.ValidateProto.field);
     registry.add(build.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor

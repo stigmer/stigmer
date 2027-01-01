@@ -50,7 +50,11 @@
  * is that one, at its version, so the server's plan for the run's values
  * (domain/run/run-plugins.ts) is what runs. The turn builds each
  * subagent's own context from them (harness/turn-context.ts
- * `resolveSubagents`).
+ * `resolveSubagents`). A plugin only subagents list that the run pins for
+ * them (`RunSpec.subagent_plugin_pins`, set only by the server's evals, for
+ * the plugins an eval run stamped when it started) resolves at the pinned
+ * version instead of the subagent reference's own, and stays out of the
+ * turn's own plugins.
  *
  * Exclusion. A run's `excluded_plugin_ids` (set only by the server's
  * evals, to run a case without the plugin it compares) leaves those
@@ -143,6 +147,7 @@ export async function resolveBlueprint(
   recorded: RecordedRunAgent | undefined,
   runLabels: Readonly<Record<string, string>>,
   excludedPluginIds: readonly string[] = [],
+  subagentPluginPins: readonly ApiResourceReference[] = [],
 ): Promise<ResolvedBlueprint> {
   const sessionSpec = session.spec!;
 
@@ -168,7 +173,15 @@ export async function resolveBlueprint(
   const resolved = await resolvePlugins(client, pluginRefs);
   const excluded = new Set(excludedPluginIds);
   const plugins = resolved.filter((plugin) => !excluded.has(plugin.metadata?.id ?? ""));
-  const subagents = await resolveSubagents(client, agentSpec?.subagents ?? [], org, pluginRefs, resolved, excluded);
+  const subagents = await resolveSubagents(
+    client,
+    agentSpec?.subagents ?? [],
+    org,
+    pluginRefs,
+    resolved,
+    excluded,
+    subagentPluginPins,
+  );
 
   const mergedSkillRefs = mergeSkillRefs(
     agentSpec?.skillRefs ?? [],
@@ -264,10 +277,34 @@ export function usableRefs(
 }
 
 /**
+ * The plugin versions the run pins for subagents only
+ * (RunSpec.subagent_plugin_pins), by each plugin's key in its id and its
+ * slug form.
+ */
+function pinVersionsOf(pins: readonly ApiResourceReference[], org: string): Map<string, string> {
+  const byKey = new Map<string, string>();
+  for (const pin of pins) {
+    if (pin.version === "") {
+      continue;
+    }
+    const pinOrg = pin.org || org;
+    if (pin.id !== "") {
+      byKey.set(`${pinOrg}/#${pin.id}`, pin.version);
+    }
+    if (pin.slug !== "") {
+      byKey.set(`${pinOrg}/${pin.slug}`, pin.version);
+    }
+  }
+  return byKey;
+}
+
+/**
  * Each saved agent the agent lists, at its pinned version, with its own
  * plugins: a plugin the turn's merge already holds is that one, and each
- * other is resolved once, the first subagent's reference winning. A plugin
- * the run excludes is left out of the subagent, by its resolved id.
+ * other is resolved once, the first subagent's reference winning — at the
+ * version the run pins it for subagents when it does, else its own
+ * reference's. A plugin the run excludes is left out of the subagent, by
+ * its resolved id.
  */
 async function resolveSubagents(
   client: StigmerClient,
@@ -276,8 +313,10 @@ async function resolveSubagents(
   turnRefs: readonly ApiResourceReference[],
   turnPlugins: readonly Plugin[],
   excluded: ReadonlySet<string>,
+  pins: readonly ApiResourceReference[],
 ): Promise<SavedSubagent[]> {
   const byKey = new Map<string, Plugin>(turnRefs.map((ref, i) => [pluginKey(ref, org), turnPlugins[i]!]));
+  const pinned = pinVersionsOf(pins, org);
   const subagents: SavedSubagent[] = [];
   for (const ref of usableRefs(refs, "subagent")) {
     let agent;
@@ -297,7 +336,10 @@ async function resolveSubagents(
       const key = pluginKey(pluginRef, subagentOrg);
       let plugin = byKey.get(key);
       if (plugin === undefined) {
-        [plugin] = await resolvePlugins(client, [pluginRef.org ? pluginRef : { ...pluginRef, org: subagentOrg }]);
+        const slugKey = pluginRef.slug === "" ? undefined : `${pluginRef.org || subagentOrg}/${pluginRef.slug}`;
+        const version = pinned.get(key) ?? (slugKey === undefined ? undefined : pinned.get(slugKey));
+        const own = pluginRef.org ? pluginRef : { ...pluginRef, org: subagentOrg };
+        [plugin] = await resolvePlugins(client, [version === undefined ? own : { ...own, version }]);
         byKey.set(key, plugin!);
       }
       if (excluded.has(plugin!.metadata?.id ?? "")) {

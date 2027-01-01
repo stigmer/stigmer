@@ -60,11 +60,9 @@ export function heapCapFlag(mb: number): string {
   return `--max-old-space-size=${mb}`;
 }
 
-/**
- * How far above the old-space cap V8's own heap limit may read: the young
- * generation's semispaces, which V8 adds to the cap (48 MB on 64-bit Node 22
- * and later), with room to spare.
- */
+// V8 adds three times the semi-space size to the old-space cap. Pin it so
+// the young generation adds 48 MB even on Node versions with larger defaults.
+const SEMI_SPACE_FLAG = "--max-semi-space-size=16";
 const YOUNG_GENERATION_ALLOWANCE_MB = 64;
 
 /** The runner cannot run a turn without a computer locked; the message says why, in a sentence. */
@@ -186,7 +184,7 @@ export function fencedHostLaunch(
   if (flag === null) throw new FenceRefusedError(`this Node (${process.version}) has no permission model`);
   const root = readRoot(entry);
   const net = allowed.has("--allow-net") ? ["--allow-net"] : [];
-  const heap = heapMb === undefined ? [] : [heapCapFlag(heapMb)];
+  const heap = heapMb === undefined ? [] : [SEMI_SPACE_FLAG, heapCapFlag(heapMb)];
   return { execArgv: [flag, `--allow-fs-read=${root}`, ...net, ...heap], env: { LANGSMITH_CONFIG_FILE: join(root, NO_LANGSMITH_PROFILE) } };
 }
 

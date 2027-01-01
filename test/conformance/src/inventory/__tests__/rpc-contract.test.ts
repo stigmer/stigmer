@@ -8,7 +8,7 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   collectRpcTags,
   computeRpcContract,
@@ -17,6 +17,7 @@ import {
   formatRpcSummary,
   parseRpcWaivers,
   stubsRoot,
+  type DeclaredMethod,
   type DeclaredRpc,
   type RpcContractInput,
   type RpcTagOccurrence,
@@ -193,8 +194,15 @@ describe("collectRpcTags", () => {
 });
 
 describe("the declared set and the waiver file, as committed", () => {
-  it("reads only API services, every RPC keyed by the tag grammar, with no key or short name repeated", async () => {
-    const declared = await declaredRpcs();
+  let declared: DeclaredRpc[];
+  let methods: DeclaredMethod[];
+
+  // The first load imports every generated API module.
+  beforeAll(async () => {
+    [declared, methods] = await Promise.all([declaredRpcs(), declaredMethods()]);
+  }, 60_000);
+
+  it("reads only API services, every RPC keyed by the tag grammar, with no key or short name repeated", () => {
     expect(declared.length).toBeGreaterThan(0);
     for (const entry of declared) {
       expect(entry.typeName.startsWith("ai.stigmer."), entry.typeName).toBe(true);
@@ -207,9 +215,8 @@ describe("the declared set and the waiver file, as committed", () => {
     expect(collisions).toEqual([]);
   });
 
-  it("answers each declared method with its descriptor, keyed exactly as the declared RPCs are", async () => {
-    const [methods, rpcs] = await Promise.all([declaredMethods(), declaredRpcs()]);
-    expect(methods.map((entry) => entry.key)).toEqual(rpcs.map((entry) => entry.key));
+  it("answers each declared method with its descriptor, keyed exactly as the declared RPCs are", () => {
+    expect(methods.map((entry) => entry.key)).toEqual(declared.map((entry) => entry.key));
     const create = methods.find((entry) => entry.key === "AgentCommandController.create");
     expect(create, "AgentCommandController.create is declared").toBeDefined();
     expect(create?.method.input.typeName).toBe("ai.stigmer.agentic.agent.v1.Agent");

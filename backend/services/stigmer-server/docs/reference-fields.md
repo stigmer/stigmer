@@ -87,6 +87,8 @@ Rows read `| \`Message.field\` | class |`.
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.agent_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.plugin_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.vaults` | manifest reference |
+| `ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.plugin_id` | stamped id |
+| `ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.plugin_slug` | display slug |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunTry.run_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunTry.session_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.ListEvalRunsByAgentRequest.agent_id` | stamped id |
@@ -169,6 +171,7 @@ Rows read `| \`Message.field\` | class |`.
 | `ai.stigmer.agentic.run.v1.RecalledMemoryFact.memory_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunSpec.file_ids` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunSpec.session_id` | stamped id |
+| `ai.stigmer.agentic.run.v1.RunSpec.subagent_plugin_pins` | stamped reference |
 | `ai.stigmer.agentic.run.v1.RunStatus.agent_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunUpdateStatusInput.run_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunUsageSummary.run_id` | stamped id |

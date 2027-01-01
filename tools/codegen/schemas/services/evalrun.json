@@ -579,7 +579,7 @@
             "messageType": "EvalRunPlugin"
           }
         },
-        "description": "Every plugin a try loads: the plugins the agent version attaches, in\n the agent's order, then the compared plugin when the agent does not\n attach it; on an eval run of a plugin, that plugin alone. Each holds\n the version every try runs and its cases' results.",
+        "description": "Every plugin a try lists that brings cases or is compared: the plugins\n the agent version attaches, in the agent's order, then the compared\n plugin when the agent does not attach it; on an eval run of a plugin,\n that plugin alone. Each holds the version every try runs and its\n cases' results. A plugin only a subagent lists is stamped apart\n (subagent_plugins): it brings no cases.",
         "required": false
       },
       {
@@ -671,6 +671,20 @@
           }
         },
         "description": "Every Eval whose cases run, in the order the spec names them: the\n version every try runs and its cases' results. A try loads no Eval;\n it runs the Eval's cases on the agent.",
+        "required": false
+      },
+      {
+        "name": "SubagentPlugins",
+        "jsonName": "subagentPlugins",
+        "protoField": "subagent_plugins",
+        "type": {
+          "kind": "array",
+          "elementType": {
+            "kind": "message",
+            "messageType": "EvalRunSubagentPlugin"
+          }
+        },
+        "description": "Each plugin only the agent version's subagents list, which no entry in\n plugins names, as the eval run pinned it: every try's session lists it\n at this digest, so the turn resolves the subagent's reference to this\n version and a push during the eval run changes nothing. It brings no\n cases of its own.",
         "required": false
       },
       {
@@ -1362,6 +1376,44 @@
             "messageType": "EvalRunAggregates"
           },
           "description": "This plugin's totals.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "EvalRunSubagentPlugin",
+      "description": "EvalRunSubagentPlugin is one plugin only the evaluated agent's subagents\n list, as the eval run pinned it: the version every try's turn resolves\n the subagent's reference to.",
+      "protoType": "ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin",
+      "protoFile": "apis/ai/stigmer/agentic/evalrun/v1/status.proto",
+      "fields": [
+        {
+          "name": "PluginId",
+          "jsonName": "pluginId",
+          "protoField": "plugin_id",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The plugin's ID and slug.",
+          "required": false
+        },
+        {
+          "name": "PluginSlug",
+          "jsonName": "pluginSlug",
+          "protoField": "plugin_slug",
+          "type": {
+            "kind": "string"
+          },
+          "description": "",
+          "required": false
+        },
+        {
+          "name": "PluginDigest",
+          "jsonName": "pluginDigest",
+          "protoField": "plugin_digest",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The plugin version (archive digest) every try runs: the version the\n subagent's reference names, or the one installed when the eval run was\n created.",
           "required": false
         }
       ]

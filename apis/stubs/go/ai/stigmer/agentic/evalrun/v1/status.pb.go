@@ -215,10 +215,12 @@ type EvalRunStatus struct {
 	// The agent version every try ran, as a version hash; empty on an eval
 	// run of a plugin, whose tries run the built-in assistant.
 	AgentVersionHash string `protobuf:"bytes,4,opt,name=agent_version_hash,json=agentVersionHash,proto3" json:"agent_version_hash,omitempty"`
-	// Every plugin a try loads: the plugins the agent version attaches, in
-	// the agent's order, then the compared plugin when the agent does not
-	// attach it; on an eval run of a plugin, that plugin alone. Each holds
-	// the version every try runs and its cases' results.
+	// Every plugin a try lists that brings cases or is compared: the plugins
+	// the agent version attaches, in the agent's order, then the compared
+	// plugin when the agent does not attach it; on an eval run of a plugin,
+	// that plugin alone. Each holds the version every try runs and its
+	// cases' results. A plugin only a subagent lists is stamped apart
+	// (subagent_plugins): it brings no cases.
 	Plugins []*EvalRunPlugin `protobuf:"bytes,5,rep,name=plugins,proto3" json:"plugins,omitempty"`
 	// The totals over every case that ran, a plugin's or an Eval's.
 	Aggregates *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
@@ -239,6 +241,12 @@ type EvalRunStatus struct {
 	// version every try runs and its cases' results. A try loads no Eval;
 	// it runs the Eval's cases on the agent.
 	Evals []*EvalRunEval `protobuf:"bytes,13,rep,name=evals,proto3" json:"evals,omitempty"`
+	// Each plugin only the agent version's subagents list, which no entry in
+	// plugins names, as the eval run pinned it: every try's session lists it
+	// at this digest, so the turn resolves the subagent's reference to this
+	// version and a push during the eval run changes nothing. It brings no
+	// cases of its own.
+	SubagentPlugins []*EvalRunSubagentPlugin `protobuf:"bytes,14,rep,name=subagent_plugins,json=subagentPlugins,proto3" json:"subagent_plugins,omitempty"`
 	// Standard audit information (created_at, updated_at, created_by, etc.)
 	Audit         *apiresource.ApiResourceAudit `protobuf:"bytes,99,opt,name=audit,proto3" json:"audit,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -366,6 +374,13 @@ func (x *EvalRunStatus) GetEvals() []*EvalRunEval {
 	return nil
 }
 
+func (x *EvalRunStatus) GetSubagentPlugins() []*EvalRunSubagentPlugin {
+	if x != nil {
+		return x.SubagentPlugins
+	}
+	return nil
+}
+
 func (x *EvalRunStatus) GetAudit() *apiresource.ApiResourceAudit {
 	if x != nil {
 		return x.Audit
@@ -486,6 +501,73 @@ func (x *EvalRunPlugin) GetAggregates() *EvalRunAggregates {
 	return nil
 }
 
+// EvalRunSubagentPlugin is one plugin only the evaluated agent's subagents
+// list, as the eval run pinned it: the version every try's turn resolves
+// the subagent's reference to.
+type EvalRunSubagentPlugin struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plugin's ID and slug.
+	PluginId   string `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	PluginSlug string `protobuf:"bytes,2,opt,name=plugin_slug,json=pluginSlug,proto3" json:"plugin_slug,omitempty"`
+	// The plugin version (archive digest) every try runs: the version the
+	// subagent's reference names, or the one installed when the eval run was
+	// created.
+	PluginDigest  string `protobuf:"bytes,3,opt,name=plugin_digest,json=pluginDigest,proto3" json:"plugin_digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvalRunSubagentPlugin) Reset() {
+	*x = EvalRunSubagentPlugin{}
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvalRunSubagentPlugin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvalRunSubagentPlugin) ProtoMessage() {}
+
+func (x *EvalRunSubagentPlugin) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvalRunSubagentPlugin.ProtoReflect.Descriptor instead.
+func (*EvalRunSubagentPlugin) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *EvalRunSubagentPlugin) GetPluginId() string {
+	if x != nil {
+		return x.PluginId
+	}
+	return ""
+}
+
+func (x *EvalRunSubagentPlugin) GetPluginSlug() string {
+	if x != nil {
+		return x.PluginSlug
+	}
+	return ""
+}
+
+func (x *EvalRunSubagentPlugin) GetPluginDigest() string {
+	if x != nil {
+		return x.PluginDigest
+	}
+	return ""
+}
+
 // EvalRunEval is the agent's own evals as an eval run ran them.
 type EvalRunEval struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -514,7 +596,7 @@ type EvalRunEval struct {
 
 func (x *EvalRunEval) Reset() {
 	*x = EvalRunEval{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[2]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -526,7 +608,7 @@ func (x *EvalRunEval) String() string {
 func (*EvalRunEval) ProtoMessage() {}
 
 func (x *EvalRunEval) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[2]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -539,7 +621,7 @@ func (x *EvalRunEval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunEval.ProtoReflect.Descriptor instead.
 func (*EvalRunEval) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{2}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *EvalRunEval) GetEvalId() string {
@@ -614,7 +696,7 @@ type EvalRunCase struct {
 
 func (x *EvalRunCase) Reset() {
 	*x = EvalRunCase{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[3]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -626,7 +708,7 @@ func (x *EvalRunCase) String() string {
 func (*EvalRunCase) ProtoMessage() {}
 
 func (x *EvalRunCase) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[3]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -639,7 +721,7 @@ func (x *EvalRunCase) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunCase.ProtoReflect.Descriptor instead.
 func (*EvalRunCase) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{3}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *EvalRunCase) GetCaseName() string {
@@ -709,7 +791,7 @@ type EvalRunMockedServer struct {
 
 func (x *EvalRunMockedServer) Reset() {
 	*x = EvalRunMockedServer{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[4]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +803,7 @@ func (x *EvalRunMockedServer) String() string {
 func (*EvalRunMockedServer) ProtoMessage() {}
 
 func (x *EvalRunMockedServer) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[4]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +816,7 @@ func (x *EvalRunMockedServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunMockedServer.ProtoReflect.Descriptor instead.
 func (*EvalRunMockedServer) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{4}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *EvalRunMockedServer) GetName() string {
@@ -785,7 +867,7 @@ type EvalRunCaseTarget struct {
 
 func (x *EvalRunCaseTarget) Reset() {
 	*x = EvalRunCaseTarget{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[5]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -797,7 +879,7 @@ func (x *EvalRunCaseTarget) String() string {
 func (*EvalRunCaseTarget) ProtoMessage() {}
 
 func (x *EvalRunCaseTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[5]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -810,7 +892,7 @@ func (x *EvalRunCaseTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunCaseTarget.ProtoReflect.Descriptor instead.
 func (*EvalRunCaseTarget) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{5}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *EvalRunCaseTarget) GetTarget() *EvalRunTarget {
@@ -879,7 +961,7 @@ type EvalRunArm struct {
 
 func (x *EvalRunArm) Reset() {
 	*x = EvalRunArm{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[6]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +973,7 @@ func (x *EvalRunArm) String() string {
 func (*EvalRunArm) ProtoMessage() {}
 
 func (x *EvalRunArm) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[6]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +986,7 @@ func (x *EvalRunArm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunArm.ProtoReflect.Descriptor instead.
 func (*EvalRunArm) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{6}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *EvalRunArm) GetScore() float64 {
@@ -973,7 +1055,7 @@ type EvalRunTry struct {
 
 func (x *EvalRunTry) Reset() {
 	*x = EvalRunTry{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[7]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -985,7 +1067,7 @@ func (x *EvalRunTry) String() string {
 func (*EvalRunTry) ProtoMessage() {}
 
 func (x *EvalRunTry) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[7]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -998,7 +1080,7 @@ func (x *EvalRunTry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunTry.ProtoReflect.Descriptor instead.
 func (*EvalRunTry) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{7}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *EvalRunTry) GetIndex() int32 {
@@ -1093,7 +1175,7 @@ type EvalRunAbort struct {
 
 func (x *EvalRunAbort) Reset() {
 	*x = EvalRunAbort{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[8]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +1187,7 @@ func (x *EvalRunAbort) String() string {
 func (*EvalRunAbort) ProtoMessage() {}
 
 func (x *EvalRunAbort) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[8]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1118,7 +1200,7 @@ func (x *EvalRunAbort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunAbort.ProtoReflect.Descriptor instead.
 func (*EvalRunAbort) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{8}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *EvalRunAbort) GetServer() string {
@@ -1162,7 +1244,7 @@ type EvalRunAggregates struct {
 
 func (x *EvalRunAggregates) Reset() {
 	*x = EvalRunAggregates{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[9]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1174,7 +1256,7 @@ func (x *EvalRunAggregates) String() string {
 func (*EvalRunAggregates) ProtoMessage() {}
 
 func (x *EvalRunAggregates) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[9]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1187,7 +1269,7 @@ func (x *EvalRunAggregates) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunAggregates.ProtoReflect.Descriptor instead.
 func (*EvalRunAggregates) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{9}
+	return file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *EvalRunAggregates) GetOverallScore() float64 {
@@ -1229,7 +1311,7 @@ var File_ai_stigmer_agentic_evalrun_v1_status_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\n" +
-	"*ai/stigmer/agentic/evalrun/v1/status.proto\x12\x1dai.stigmer.agentic.evalrun.v1\x1a(ai/stigmer/agentic/evalrun/v1/spec.proto\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9f\a\n" +
+	"*ai/stigmer/agentic/evalrun/v1/status.proto\x12\x1dai.stigmer.agentic.evalrun.v1\x1a(ai/stigmer/agentic/evalrun/v1/spec.proto\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\b\n" +
 	"\rEvalRunStatus\x12A\n" +
 	"\x05phase\x18\x01 \x01(\x0e2+.ai.stigmer.agentic.evalrun.v1.EvalRunPhaseR\x05phase\x12Z\n" +
 	"\x0epartial_reason\x18\x02 \x01(\x0e23.ai.stigmer.agentic.evalrun.v1.EvalRunPartialReasonR\rpartialReason\x12\x14\n" +
@@ -1249,7 +1331,8 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\vfinished_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAt\x12i\n" +
 	"\x0fvault_attachers\x18\f \x03(\v2@.ai.stigmer.agentic.evalrun.v1.EvalRunStatus.VaultAttachersEntryR\x0evaultAttachers\x12@\n" +
-	"\x05evals\x18\r \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunEvalR\x05evals\x12F\n" +
+	"\x05evals\x18\r \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunEvalR\x05evals\x12_\n" +
+	"\x10subagent_plugins\x18\x0e \x03(\v24.ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginR\x0fsubagentPlugins\x12F\n" +
 	"\x05audit\x18c \x01(\v20.ai.stigmer.commons.apiresource.ApiResourceAuditR\x05audit\x1aA\n" +
 	"\x13VaultAttachersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1265,7 +1348,12 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\x05cases\x18\a \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\b \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\xc0\x02\n" +
+	"aggregates\"z\n" +
+	"\x15EvalRunSubagentPlugin\x12\x1b\n" +
+	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\x12\x1f\n" +
+	"\vplugin_slug\x18\x02 \x01(\tR\n" +
+	"pluginSlug\x12#\n" +
+	"\rplugin_digest\x18\x03 \x01(\tR\fpluginDigest\"\xc0\x02\n" +
 	"\vEvalRunEval\x12\x17\n" +
 	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1f\n" +
 	"\veval_digest\x18\x03 \x01(\tR\n" +
@@ -1365,53 +1453,55 @@ func file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDescGZIP() []byte {
 }
 
 var file_ai_stigmer_agentic_evalrun_v1_status_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_ai_stigmer_agentic_evalrun_v1_status_proto_goTypes = []any{
 	(EvalRunPhase)(0),                    // 0: ai.stigmer.agentic.evalrun.v1.EvalRunPhase
 	(EvalRunPartialReason)(0),            // 1: ai.stigmer.agentic.evalrun.v1.EvalRunPartialReason
 	(EvalRunTryState)(0),                 // 2: ai.stigmer.agentic.evalrun.v1.EvalRunTryState
 	(*EvalRunStatus)(nil),                // 3: ai.stigmer.agentic.evalrun.v1.EvalRunStatus
 	(*EvalRunPlugin)(nil),                // 4: ai.stigmer.agentic.evalrun.v1.EvalRunPlugin
-	(*EvalRunEval)(nil),                  // 5: ai.stigmer.agentic.evalrun.v1.EvalRunEval
-	(*EvalRunCase)(nil),                  // 6: ai.stigmer.agentic.evalrun.v1.EvalRunCase
-	(*EvalRunMockedServer)(nil),          // 7: ai.stigmer.agentic.evalrun.v1.EvalRunMockedServer
-	(*EvalRunCaseTarget)(nil),            // 8: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget
-	(*EvalRunArm)(nil),                   // 9: ai.stigmer.agentic.evalrun.v1.EvalRunArm
-	(*EvalRunTry)(nil),                   // 10: ai.stigmer.agentic.evalrun.v1.EvalRunTry
-	(*EvalRunAbort)(nil),                 // 11: ai.stigmer.agentic.evalrun.v1.EvalRunAbort
-	(*EvalRunAggregates)(nil),            // 12: ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
-	nil,                                  // 13: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.VaultAttachersEntry
-	(*timestamppb.Timestamp)(nil),        // 14: google.protobuf.Timestamp
-	(*apiresource.ApiResourceAudit)(nil), // 15: ai.stigmer.commons.apiresource.ApiResourceAudit
-	(*EvalRunTarget)(nil),                // 16: ai.stigmer.agentic.evalrun.v1.EvalRunTarget
+	(*EvalRunSubagentPlugin)(nil),        // 5: ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin
+	(*EvalRunEval)(nil),                  // 6: ai.stigmer.agentic.evalrun.v1.EvalRunEval
+	(*EvalRunCase)(nil),                  // 7: ai.stigmer.agentic.evalrun.v1.EvalRunCase
+	(*EvalRunMockedServer)(nil),          // 8: ai.stigmer.agentic.evalrun.v1.EvalRunMockedServer
+	(*EvalRunCaseTarget)(nil),            // 9: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget
+	(*EvalRunArm)(nil),                   // 10: ai.stigmer.agentic.evalrun.v1.EvalRunArm
+	(*EvalRunTry)(nil),                   // 11: ai.stigmer.agentic.evalrun.v1.EvalRunTry
+	(*EvalRunAbort)(nil),                 // 12: ai.stigmer.agentic.evalrun.v1.EvalRunAbort
+	(*EvalRunAggregates)(nil),            // 13: ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
+	nil,                                  // 14: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.VaultAttachersEntry
+	(*timestamppb.Timestamp)(nil),        // 15: google.protobuf.Timestamp
+	(*apiresource.ApiResourceAudit)(nil), // 16: ai.stigmer.commons.apiresource.ApiResourceAudit
+	(*EvalRunTarget)(nil),                // 17: ai.stigmer.agentic.evalrun.v1.EvalRunTarget
 }
 var file_ai_stigmer_agentic_evalrun_v1_status_proto_depIdxs = []int32{
 	0,  // 0: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.phase:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunPhase
 	1,  // 1: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.partial_reason:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunPartialReason
 	4,  // 2: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.plugins:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunPlugin
-	12, // 3: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
-	14, // 4: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.started_at:type_name -> google.protobuf.Timestamp
-	14, // 5: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.finished_at:type_name -> google.protobuf.Timestamp
-	13, // 6: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.vault_attachers:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunStatus.VaultAttachersEntry
-	5,  // 7: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.evals:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunEval
-	15, // 8: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.audit:type_name -> ai.stigmer.commons.apiresource.ApiResourceAudit
-	6,  // 9: ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.cases:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCase
-	12, // 10: ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
-	6,  // 11: ai.stigmer.agentic.evalrun.v1.EvalRunEval.cases:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCase
-	12, // 12: ai.stigmer.agentic.evalrun.v1.EvalRunEval.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
-	8,  // 13: ai.stigmer.agentic.evalrun.v1.EvalRunCase.targets:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget
-	7,  // 14: ai.stigmer.agentic.evalrun.v1.EvalRunCase.mocked_servers:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunMockedServer
-	16, // 15: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.target:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTarget
-	9,  // 16: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.with_plugin:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunArm
-	9,  // 17: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.without_plugin:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunArm
-	10, // 18: ai.stigmer.agentic.evalrun.v1.EvalRunArm.tries:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTry
-	2,  // 19: ai.stigmer.agentic.evalrun.v1.EvalRunTry.state:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTryState
-	11, // 20: ai.stigmer.agentic.evalrun.v1.EvalRunTry.aborted:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAbort
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	13, // 3: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
+	15, // 4: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.started_at:type_name -> google.protobuf.Timestamp
+	15, // 5: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.finished_at:type_name -> google.protobuf.Timestamp
+	14, // 6: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.vault_attachers:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunStatus.VaultAttachersEntry
+	6,  // 7: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.evals:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunEval
+	5,  // 8: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.subagent_plugins:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin
+	16, // 9: ai.stigmer.agentic.evalrun.v1.EvalRunStatus.audit:type_name -> ai.stigmer.commons.apiresource.ApiResourceAudit
+	7,  // 10: ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.cases:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCase
+	13, // 11: ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
+	7,  // 12: ai.stigmer.agentic.evalrun.v1.EvalRunEval.cases:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCase
+	13, // 13: ai.stigmer.agentic.evalrun.v1.EvalRunEval.aggregates:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAggregates
+	9,  // 14: ai.stigmer.agentic.evalrun.v1.EvalRunCase.targets:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget
+	8,  // 15: ai.stigmer.agentic.evalrun.v1.EvalRunCase.mocked_servers:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunMockedServer
+	17, // 16: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.target:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTarget
+	10, // 17: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.with_plugin:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunArm
+	10, // 18: ai.stigmer.agentic.evalrun.v1.EvalRunCaseTarget.without_plugin:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunArm
+	11, // 19: ai.stigmer.agentic.evalrun.v1.EvalRunArm.tries:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTry
+	2,  // 20: ai.stigmer.agentic.evalrun.v1.EvalRunTry.state:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTryState
+	12, // 21: ai.stigmer.agentic.evalrun.v1.EvalRunTry.aborted:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAbort
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_agentic_evalrun_v1_status_proto_init() }
@@ -1420,16 +1510,16 @@ func file_ai_stigmer_agentic_evalrun_v1_status_proto_init() {
 		return
 	}
 	file_ai_stigmer_agentic_evalrun_v1_spec_proto_init()
-	file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[5].OneofWrappers = []any{}
 	file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[6].OneofWrappers = []any{}
-	file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[9].OneofWrappers = []any{}
+	file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[7].OneofWrappers = []any{}
+	file_ai_stigmer_agentic_evalrun_v1_status_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc), len(file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

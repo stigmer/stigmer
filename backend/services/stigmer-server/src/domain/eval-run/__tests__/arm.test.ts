@@ -2,7 +2,9 @@
  * Pins what each arm of a try attaches (arm.ts): both arms' sessions are
  * the same (the agent pinned by id at its stamped version, none on an eval
  * run of a plugin, and every plugin a try loads listed by id at its
- * stamped digest, the compared one included); an arm is its exclusion, the
+ * stamped digest, the compared one included, while a plugin only subagents
+ * list is pinned on the run — with its slug — and never listed on the
+ * session); an arm is its exclusion, the
  * without arm leaving out exactly the compared plugin and the with arm
  * nothing, and with no plugin compared neither arm leaves anything out.
  * Pins pluginAttachmentFacts too: the plugin's organization, id, slug, the
@@ -65,6 +67,23 @@ describe("tryAttachment", () => {
     const own: TryLoad = { agent: AGENT, plugins: [TRACKER], comparedPluginId: undefined };
     expect(tryAttachment(own, "with").excludedPluginIds).toEqual([]);
     expect(tryAttachment(own, "without").excludedPluginIds).toEqual([]);
+  });
+
+  it("pins a plugin only subagents list on the run, with its slug, and keeps it off the session's plugins", () => {
+    const notes = { org: "acme", id: "plg_notes", slug: "notes", digest: "d".repeat(64) };
+    const withSubagent: TryLoad = {
+      agent: AGENT,
+      plugins: [TRACKER],
+      subagentPlugins: [notes],
+      comparedPluginId: undefined,
+    };
+    for (const arm of ["with", "without"] as const) {
+      const attached = tryAttachment(withSubagent, arm);
+      expect(attached.plugins.map((ref) => ref.id), arm).toEqual([TRACKER.id]);
+      expect(attached.subagentPluginPins.map((ref) => [ref.org, ref.kind, ref.id, ref.slug, ref.version]), arm).toEqual([
+        ["acme", ApiResourceKind.plugin, "plg_notes", "notes", "d".repeat(64)],
+      ]);
+    }
   });
 });
 

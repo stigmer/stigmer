@@ -31,6 +31,8 @@
  * without a plugin its author attached.
  */
 import { EvalCaseContextSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/eval_case_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { testCallerIdentity } from "../../../pipeline/__tests__/support.js";
 import { EXISTING_RESOURCE_KEY } from "../../../pipeline/steps/load-existing.js";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
@@ -96,6 +98,9 @@ import {
   newGuardExcludedPluginsStep,
   newKeepExcludedPluginsStep,
   EXCLUDED_PLUGINS_NOT_COMPOSED_MESSAGE,
+  newGuardSubagentPluginPinsStep,
+  newKeepSubagentPluginPinsStep,
+  SUBAGENT_PLUGIN_PINS_NOT_COMPOSED_MESSAGE,
   EVAL_RUN_CASE_NOT_COMPOSED_MESSAGE,
   RECONCILE_FILE_REVIEW_NOT_COMPOSED_MESSAGE,
   VISITOR_APPENDED_PROMPT_MESSAGE,
@@ -1720,5 +1725,67 @@ describe("newKeepExcludedPluginsStep", () => {
     const cleared = update(["plg_1"], []);
     await step.execute(cleared);
     expect(cleared.newState.spec?.excludedPluginIds).toEqual(["plg_1"]);
+  });
+});
+
+describe("newGuardSubagentPluginPinsStep", () => {
+  const step = newGuardSubagentPluginPinsStep();
+  const PIN = create(ApiResourceReferenceSchema, { org: "acme", id: "plg_1", slug: "notes", version: "a".repeat(64) });
+
+  function pinning(caller: CallerIdentity, pins: ApiResourceReference[]) {
+    const execution = newExecution("ses_1");
+    execution.spec!.subagentPluginPins = pins;
+    return newContext(execution, caller);
+  }
+
+  it("refuses pins from any caller the server did not compose", async () => {
+    await expect(step.execute(pinning(testCallerIdentity(), [PIN]))).rejects.toThrow(
+      SUBAGENT_PLUGIN_PINS_NOT_COMPOSED_MESSAGE,
+    );
+    await expect(step.execute(pinning(testCallerIdentity({ callerClass: "api_key" }), [PIN]))).rejects.toThrow(
+      SUBAGENT_PLUGIN_PINS_NOT_COMPOSED_MESSAGE,
+    );
+  });
+
+  it("refuses them as permission denied", async () => {
+    await expect(step.execute(pinning(testCallerIdentity(), [PIN]))).rejects.toBeInstanceOf(ConnectError);
+    await expect(step.execute(pinning(testCallerIdentity(), [PIN]))).rejects.toMatchObject({ code: Code.PermissionDenied });
+  });
+
+  it("passes the server's own request, and any request without one", async () => {
+    await step.execute(pinning(testCallerIdentity({ origin: "in-process" }), [PIN]));
+    await step.execute(pinning(testCallerIdentity({ callerClass: "internal" }), [PIN]));
+    await step.execute(pinning(testCallerIdentity(), []));
+  });
+});
+
+describe("newKeepSubagentPluginPinsStep", () => {
+  const step = newKeepSubagentPluginPinsStep();
+  const PIN = (id: string) => create(ApiResourceReferenceSchema, { org: "acme", id, slug: id, version: "a".repeat(64) });
+
+  /** An update of a run whose create stored `stored`, asking for `requested`. */
+  function update(stored: ApiResourceReference[], requested: ApiResourceReference[]) {
+    const existing = newExecution("ses_1");
+    existing.spec!.subagentPluginPins = stored;
+    const execution = newExecution("ses_1");
+    execution.spec!.subagentPluginPins = requested;
+    const ctx = newContext(execution, testCallerIdentity());
+    ctx.set(EXISTING_RESOURCE_KEY, existing);
+    return ctx;
+  }
+
+  it("never adds pins to a run that has none", async () => {
+    const set = update([], [PIN("plg_1")]);
+    await step.execute(set);
+    expect(set.newState.spec?.subagentPluginPins).toEqual([]);
+  });
+
+  it("keeps the stored pins against changed ones, and against an update that leaves them out", async () => {
+    const changed = update([PIN("plg_1")], [PIN("plg_2")]);
+    await step.execute(changed);
+    expect(changed.newState.spec?.subagentPluginPins).toEqual([PIN("plg_1")]);
+    const cleared = update([PIN("plg_1")], []);
+    await step.execute(cleared);
+    expect(cleared.newState.spec?.subagentPluginPins).toEqual([PIN("plg_1")]);
   });
 });

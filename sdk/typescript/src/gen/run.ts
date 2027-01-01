@@ -228,6 +228,7 @@ export interface RunInput {
   excludedPluginIds?: string[];
   fileIds?: string[];
   queuedMessageIds?: string[];
+  subagentPluginPins?: ResourceRef[];
 }
 
 /** SDK input type for SessionSpec. */
@@ -494,6 +495,7 @@ export function buildRunProto(input: RunInput): Run {
   const runConfig = input.runConfig ? buildRunConfigProto(input.runConfig) : undefined;
   const conversationCatchup = input.conversationCatchup ? buildConversationCatchupProto(input.conversationCatchup) : undefined;
   const evalCase = input.evalCase ? buildEvalCaseContextProto(input.evalCase) : undefined;
+  const subagentPluginPins = input.subagentPluginPins?.map(r => create(ApiResourceReferenceSchema, { ...r, kind: 58 }));
   const spec = Object.assign(create(RunSpecSchema), stripUndefined({
     message: input.message,
     runConfig,
@@ -513,6 +515,7 @@ export function buildRunProto(input: RunInput): Run {
     excludedPluginIds: input.excludedPluginIds,
     fileIds: input.fileIds,
     queuedMessageIds: input.queuedMessageIds,
+    subagentPluginPins,
   }));
   if (input.sessionId) {
     spec.target = { case: "sessionId", value: input.sessionId };
@@ -710,5 +713,6 @@ export function toRunInput(resource: Run): RunInput {
     excludedPluginIds: spec.excludedPluginIds?.length ? [...spec.excludedPluginIds] : undefined,
     fileIds: spec.fileIds?.length ? [...spec.fileIds] : undefined,
     queuedMessageIds: spec.queuedMessageIds?.length ? [...spec.queuedMessageIds] : undefined,
+    subagentPluginPins: toResourceRefInputs(spec.subagentPluginPins),
   };
 }

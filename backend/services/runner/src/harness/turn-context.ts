@@ -536,6 +536,7 @@ export async function resolveAgentBlueprint(
     execution.status,
     execution.metadata?.labels ?? {},
     execution.spec?.excludedPluginIds,
+    execution.spec?.subagentPluginPins,
   );
   deps.timing.mark("resolve_blueprint");
   return { session, blueprint };

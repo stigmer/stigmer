@@ -260,6 +260,7 @@ type RunInput struct {
 	ExcludedPluginIds      []string
 	FileIds                []string
 	QueuedMessageIds       []string
+	SubagentPluginPins     []ResourceRef
 }
 
 // SessionSpecInput is the SDK input type for SessionSpec.
@@ -452,6 +453,11 @@ func (i *RunInput) toProto() (*runv1.Run, error) {
 	resource.Spec.ExcludedPluginIds = i.ExcludedPluginIds
 	resource.Spec.FileIds = i.FileIds
 	resource.Spec.QueuedMessageIds = i.QueuedMessageIds
+	for _, r := range i.SubagentPluginPins {
+		ref := r.toProto()
+		ref.Kind = apiresourcekind.ApiResourceKind_plugin
+		resource.Spec.SubagentPluginPins = append(resource.Spec.SubagentPluginPins, ref)
+	}
 	return resource, nil
 }
 
@@ -582,6 +588,9 @@ func RunInputFromProto(p *runv1.Run) *RunInput {
 		input.ExcludedPluginIds = s.GetExcludedPluginIds()
 		input.FileIds = s.GetFileIds()
 		input.QueuedMessageIds = s.GetQueuedMessageIds()
+		for _, r := range s.GetSubagentPluginPins() {
+			input.SubagentPluginPins = append(input.SubagentPluginPins, resourceRefFromProto(r))
+		}
 		input.SessionId = s.GetSessionId()
 		if ov := s.GetSessionSpec(); ov != nil {
 			input.SessionSpec = sessionSpecInputFromProto(ov)

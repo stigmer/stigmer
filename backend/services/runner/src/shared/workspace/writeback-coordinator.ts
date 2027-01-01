@@ -49,7 +49,7 @@ import type { SessionResource } from "@stigmer/apis/ai/stigmer/agentic/session/v
 import type { WorkspaceBackend, ProvisionResult } from "./types.js";
 import { gitCommitAsAgent } from "./git-identity.js";
 import { runtimeGitEnv } from "./runtime-git.js";
-import { cloneHaves, cloneTrackingTips, fetchFromRunner, pushThroughRunner } from "./clone-handoff.js";
+import { cloneHaves, cloneTrackingTips, fetchFromRunner, pushThroughRunner, shellQuote } from "./clone-handoff.js";
 import { withRunnerRepository, type RunnerRepository } from "./runner-git.js";
 import { repositoryTokenFor, type RepositoryToken } from "../run-values.js";
 
@@ -87,7 +87,12 @@ interface EntryState {
 
 interface EligibleEntry {
   readonly provisionResult: ProvisionResult;
-  readonly baseBranch: string;
+  /**
+   * The branch the workspace entry names (`branch` on its git repository
+   * resource): the base when set. Empty means the repository's default
+   * branch, which only the clone can tell (`baseBranchOf`).
+   */
+  readonly namedBranch: string;
   readonly rootDir: string;
   readonly entryName: string;
   /**
@@ -171,10 +176,12 @@ export class WriteBackCoordinator {
     repositories: readonly RepositoryToken[],
   ): void {
     const modeMap = new Map<string, GitWriteBackMode>();
+    const branchMap = new Map<string, string>();
     const tokenMap = new Map<string, string>();
     for (const entry of resources) {
       if (entry.resource.case === "gitRepository") {
         modeMap.set(entry.name, entry.resource.value.writeBackMode);
+        branchMap.set(entry.name, entry.resource.value.branch);
         tokenMap.set(entry.name, repositoryTokenFor(repositories, entry.name, entry.resource.value.url) ?? "");
       }
     }
@@ -189,7 +196,7 @@ export class WriteBackCoordinator {
 
       this.eligible.set(pr.entryName, {
         provisionResult: pr,
-        baseBranch: pr.gitMetadata.branch,
+        namedBranch: branchMap.get(pr.entryName) ?? "",
         rootDir: pr.rootDir,
         entryName: pr.entryName,
         githubToken: tokenMap.get(pr.entryName) ?? "",
@@ -235,6 +242,7 @@ export class WriteBackCoordinator {
     const exec = async (cmd: string): Promise<string> => {
       return this.workspaceBackend.execute(`cd ${rootDir} && ${cmd}`, { env: runtimeGitEnv() });
     };
+    const baseBranch = await this.baseBranchOf(entry, exec);
     const cycle = async (repository: RunnerRepository | null): Promise<void> => {
       const git: EntryGit = { exec, repository };
       if (!entryState.branchReady) {
@@ -259,7 +267,7 @@ export class WriteBackCoordinator {
       );
       const wb = create(WorkspaceWriteBackSchema, {
         workspaceEntryName: entryName,
-        baseBranch: entry.baseBranch,
+        baseBranch,
         branchName: entryState.branchReady ? this.branchName : "",
         phase: WorkspaceWriteBackPhase.WORKSPACE_WRITE_BACK_FAILED,
         error: String(err),
@@ -275,7 +283,7 @@ export class WriteBackCoordinator {
     let prError = "";
     if (!entryState.prCreated) {
       try {
-        await this.ensurePr(entryName, entryState, entry);
+        await this.ensurePr(entryName, entryState, entry, baseBranch);
       } catch (err) {
         console.warn(
           `[WriteBack] execution=${this.executionId} entry=${entryName} — ` +
@@ -285,7 +293,25 @@ export class WriteBackCoordinator {
       }
     }
 
-    await this.updateStatus(entryName, entryState, entry, exec, prError);
+    await this.updateStatus(entryName, entryState, baseBranch, exec, prError);
+  }
+
+  /**
+   * The branch the pull request merges into, the same on every turn of the
+   * session: the branch the workspace entry names, else the repository's
+   * default branch, which the clone records as `refs/remotes/origin/HEAD`
+   * (`sources/git.ts`). Never read from where HEAD sits: from the second
+   * turn on, the copy is on the session branch itself (#4289). Only when
+   * origin/HEAD cannot be read does it fall back to the branch the copy was
+   * on when the turn was provisioned.
+   */
+  private async baseBranchOf(
+    entry: EligibleEntry,
+    exec: (cmd: string) => Promise<string>,
+  ): Promise<string> {
+    if (entry.namedBranch) return entry.namedBranch;
+    const originHead = await exec("git symbolic-ref --short refs/remotes/origin/HEAD").catch(() => "");
+    return originHead.trim().replace(/^origin\//, "") || entry.provisionResult.gitMetadata!.branch;
   }
 
   // ── Git Operations ──────────────────────────────────────────────────
@@ -444,6 +470,7 @@ export class WriteBackCoordinator {
     entryName: string,
     entryState: EntryState,
     entry: EligibleEntry,
+    baseBranch: string,
   ): Promise<void> {
     const meta = entry.provisionResult.gitMetadata!;
     if (!entryState.githubOwner) {
@@ -488,7 +515,7 @@ export class WriteBackCoordinator {
           title: `Stigmer agent changes (${shortSessionId})`,
           body: prBody,
           head: this.branchName,
-          base: entry.baseBranch,
+          base: baseBranch,
         }),
       },
     );
@@ -537,12 +564,13 @@ export class WriteBackCoordinator {
   private async updateStatus(
     entryName: string,
     entryState: EntryState,
-    entry: EligibleEntry,
+    baseBranch: string,
     exec: (cmd: string) => Promise<string>,
     prError: string,
   ): Promise<void> {
+    // Quoted: a named base is the workspace entry's own text, not yet a ref git has vetted.
     const summaryOutput = await exec(
-      `git diff --stat ${entry.baseBranch}...HEAD`,
+      `git diff --stat ${shellQuote(`${baseBranch}...HEAD`)}`,
     ).catch(() => "");
 
     const phase = entryState.prCreated
@@ -552,7 +580,7 @@ export class WriteBackCoordinator {
     const wb = create(WorkspaceWriteBackSchema, {
       workspaceEntryName: entryName,
       branchName: this.branchName,
-      baseBranch: entry.baseBranch,
+      baseBranch,
       commitSha: entryState.lastCommitSha,
       pullRequestUrl: entryState.prUrl,
       pullRequestNumber: entryState.prNumber,

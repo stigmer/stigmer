@@ -47,8 +47,11 @@
  *     non-unique, and an app user's email is one its organization's
  *     product asserted, so no email lookup may answer it, nor a service
  *     account's. Of several direct accounts with one email (one person,
- *     two sign-in methods) it answers the oldest, by creation then id:
- *     its date is what that person is shown;
+ *     two sign-in methods) it answers the oldest a person can sign in to,
+ *     by creation then id: its date is what that person is shown. A
+ *     `local|` account (constants.ts), which a server makes before sign-in
+ *     is turned on and no one can sign in to after, is answered only when
+ *     it is the email's only kind, and never hides a real one;
  *   - `findByIds` answers one row per distinct id, in first-occurrence
  *     order, and skips unknown ids;
  *   - `findByIssuerAndIdpId` answers only a federated account, by the
@@ -95,7 +98,7 @@ export interface IdentityAccountStore extends GuardedWritePort<IdentityAccount> 
   findByIdpId(idpId: string): Promise<IdentityAccount | undefined>;
   /** The platform's own subjects only (no federated, no app user, no service account) — the verifiers' and whoAmI's lookup. */
   findDirectByIdpId(idpId: string): Promise<IdentityAccount | undefined>;
-  /** Direct accounts only, exact match, the oldest of several — the getByEmail RPC's lookup and a new sign-in's (provisioning.ts). */
+  /** Direct accounts only, exact match, the oldest of several, a `local|` one only when there is no other — the getByEmail RPC's lookup and a new sign-in's (provisioning.ts). */
   findDirectByEmail(email: string): Promise<IdentityAccount | undefined>;
   /** The present ones, once per distinct id, in first-occurrence order; unknown ids are skipped. */
   findByIds(

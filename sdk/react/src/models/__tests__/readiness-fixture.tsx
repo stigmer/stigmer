@@ -149,7 +149,8 @@ export const LAPTOP_WITHOUT_KEYS = readiness({
   google: ProviderAvailability.missing_from_runners,
 });
 
-const NOW = Date.UTC(2026, 9, 28, 9, 0, 0);
+/** The fixture's moment: its dates count back from here, and a test that reads them sets its clock to it. */
+export const NOW = Date.UTC(2026, 9, 28, 9, 0, 0);
 const DAY = 86_400_000;
 
 /** A key row as the key list answers it. */

@@ -176,6 +176,7 @@ function planCtx(row: EvalRun, digest = "a".repeat(64)) {
     ],
     selected: new Set(["plg_1"]),
     evals: [],
+    subagentPlugins: [],
   } satisfies EvaluatedLoad);
   return ctx;
 }
