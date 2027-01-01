@@ -1353,6 +1353,7 @@ export async function composeServer(
     scheduleClientProvider,
     store,
     routineArtifact,
+    routineTemporalConfig,
     logger,
   );
   // Every fire enters the FULL run create pipeline through the in-process

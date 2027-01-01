@@ -33,10 +33,10 @@ import { TICK_WORKFLOW_TYPE, artifactId } from "./names.js";
  * The drift fingerprint written into the artifact's state note. Cron
  * itself does NOT round-trip (the Temporal server compiles it into
  * calendar specs and describes cronExpressions as empty), so the note is
- * the only way the reconciliation pass can detect a spec change.
+ * the only way the reconciliation pass can detect a spec or queue change.
  */
-export function note(routine: Routine): string {
-  return `cron=${specOf(routine).cron} tz=${specOf(routine).timeZone}`;
+export function note(routine: Routine, stigmerQueue: string): string {
+  return `cron=${specOf(routine).cron} tz=${specOf(routine).timeZone} queue=${stigmerQueue}`;
 }
 
 /**
@@ -85,7 +85,7 @@ export class RoutineArtifact {
       },
       state: {
         paused: desiredPaused(routine),
-        note: note(routine),
+        note: note(routine, this.config.stigmerQueue),
       },
     };
   }
@@ -118,7 +118,7 @@ export class RoutineArtifact {
       state: {
         ...previous.state,
         paused: desiredPaused(routine),
-        note: note(routine),
+        note: note(routine, this.config.stigmerQueue),
       },
     };
   }

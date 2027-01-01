@@ -45,7 +45,7 @@ describe("the routine worker factory", () => {
       await newRoutineWorkerFactory({
         store: temp.store,
         config,
-        syncer: new RoutineSyncer(() => undefined, temp.store, new RoutineArtifact(config), silentLogger),
+        syncer: new RoutineSyncer(() => undefined, temp.store, new RoutineArtifact(config), config, silentLogger),
         runStarter: new RunStarter({
           store: temp.store,
           config,
