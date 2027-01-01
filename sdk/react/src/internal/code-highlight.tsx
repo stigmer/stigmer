@@ -119,3 +119,52 @@ export function highlightToReact(
     return null;
   }
 }
+
+// The highlighted tree's shape, taken from lowlight's own answer.
+type HighlightRoot = ReturnType<typeof lowlight.highlight>;
+type HighlightNode = HighlightRoot["children"][number];
+
+/**
+ * Splits a highlighted tree at its newlines: one list of nodes a line, each
+ * token's spans carried onto every line it spans, so a string or comment
+ * over several lines stays marked on each.
+ */
+function splitAtNewlines(nodes: readonly HighlightNode[]): HighlightNode[][] {
+  const lines: HighlightNode[][] = [[]];
+  for (const node of nodes) {
+    if (node.type === "text") {
+      node.value.split("\n").forEach((part, index) => {
+        if (index > 0) lines.push([]);
+        if (part !== "") lines[lines.length - 1]!.push({ type: "text", value: part });
+      });
+    } else if (node.type === "element") {
+      splitAtNewlines(node.children as HighlightNode[]).forEach((children, index) => {
+        if (index > 0) lines.push([]);
+        if (children.length > 0) lines[lines.length - 1]!.push({ ...node, children: children as typeof node.children });
+      });
+    }
+  }
+  return lines;
+}
+
+/**
+ * Highlights `code` as {@link highlightToReact} does and hands it back one
+ * line at a time, for a view that numbers its lines. `null` when the
+ * language has no grammar here or tokenizing fails; an empty line is an
+ * empty fragment.
+ *
+ * @param code - The whole text; split at `\n`, as the caller splits it.
+ * @param language - A language name or file extension (`"py"`, `"yaml"`).
+ */
+export function highlightLines(code: string, language: string | undefined): ReactNode[] | null {
+  const resolved = resolveLanguage(language);
+  if (resolved === null) return null;
+  try {
+    const tree = lowlight.highlight(resolved, code);
+    return splitAtNewlines(tree.children).map((children) =>
+      toJsxRuntime({ type: "root", children } as HighlightRoot, jsxRuntime),
+    );
+  } catch {
+    return null;
+  }
+}

@@ -416,13 +416,13 @@
 .stgm .hljs-keyword,
 .stgm .hljs-selector-tag,
 .stgm .hljs-subst {
-  color: var(--stgm-syntax-keyword);
+  color: var(--stgm-syntax-keyword);  font-weight: 600;
 }
 
 .stgm .hljs-literal,
 .stgm .hljs-symbol,
 .stgm .hljs-bullet {
-  color: var(--stgm-syntax-bool);
+  color: var(--stgm-syntax-bool);  font-weight: 600;
 }
 
 .stgm .hljs-string,
@@ -461,7 +461,7 @@
 
 .stgm .hljs-tag,
 .stgm .hljs-name {
-  color: var(--stgm-syntax-tag);
+  color: var(--stgm-syntax-tag);  font-weight: 600;
 }
 
 .stgm .hljs-meta,

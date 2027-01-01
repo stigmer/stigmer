@@ -1629,9 +1629,11 @@ view:
 - **Markdown** (`.md`, `.mdx`) — rendered HTML via `react-markdown`
   with themed `MARKDOWN_COMPONENTS`, plus a source/rendered
   toggle so developers can inspect the raw markup.
-- **YAML** (`.yaml`, `.yml`) — CSS-only syntax highlighting with
-  key, comment, and value colorization.
-- **JSON** (`.json`) — pretty-printed with basic key/value coloring.
+- **Code, YAML and JSON** (`.py`, `.ts`, `.yaml`, `.json`, …) — line
+  numbers and the kit's one highlighter, in greys and weights (the same
+  highlighting as code in chat); JSON is pretty-printed first.
+- **CSV** (`.csv`) — a table with row numbers, plus a Table/Source
+  toggle; a long file shows its first rows and offers the rest.
 - **Plain text** (all other extensions) — monospace display with
   line numbers.
 
@@ -2725,7 +2727,9 @@ function getTextRenderMode(fileName: string, contentType?: string | null): TextR
 getTextRenderMode("README.md");                   // "markdown"
 getTextRenderMode("config.yaml");                 // "yaml"
 getTextRenderMode("data.json");                   // "json"
-getTextRenderMode("script.py");                   // "text"
+getTextRenderMode("script.py");                   // "code"
+getTextRenderMode("accounts.csv");                // "csv"
+getTextRenderMode("notes.txt");                   // "text"
 getTextRenderMode("unknown", "application/json"); // "json"
 ```
 

@@ -114,9 +114,11 @@ describe("FileViewer", () => {
         reader={readerFor(text("const answer = 42;"))}
       />,
     );
+    // The line is highlighted as TypeScript, so its words sit in token spans.
     await waitFor(() =>
-      expect(screen.getByText("const answer = 42;")).toBeTruthy(),
+      expect(document.querySelector('[data-line="1"]')?.textContent).toContain("const answer = 42;"),
     );
+    expect(screen.getByText("const").className).toContain("hljs-keyword");
   });
 
   it("shows the binary state for binary content", async () => {

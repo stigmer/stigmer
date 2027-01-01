@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import { cn } from "@stigmer/design-tokens";
 import {
@@ -10,9 +10,10 @@ import {
 } from "../internal/markdown-components.js";
 import { useRevealLine, type RevealTarget } from "../internal/useRevealLine.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
+import { highlightLines } from "../internal/code-highlight.js";
 import {
+  getFileExtension,
   getTextRenderMode,
-  type TextRenderMode,
 } from "./text-content.js";
 
 /** Props for {@link TextContentRenderer}. */
@@ -55,9 +56,11 @@ export interface TextContentRendererProps {
  * - **Markdown** (`.md`, `.mdx`) — rendered HTML via `react-markdown`
  *   with themed {@link MARKDOWN_COMPONENTS}, plus a source/rendered
  *   toggle so developers can inspect the raw markup.
- * - **YAML** (`.yaml`, `.yml`) — CSS-only syntax highlighting with
- *   key, comment, and value colorization.
- * - **JSON** (`.json`) — pretty-printed with basic key/value coloring.
+ * - **Code, YAML and JSON** (`.py`, `.ts`, `.yaml`, `.json`, …) — line
+ *   numbers and the kit's one highlighter, in greys and weights (the same
+ *   highlighting as code in chat); JSON is pretty-printed first.
+ * - **CSV** (`.csv`) — a table with row numbers, plus a Table/Source
+ *   toggle; a long file shows its first rows and offers the rest.
  * - **Plain text** (all other extensions) — monospace display with
  *   line numbers.
  *
@@ -97,18 +100,18 @@ export function TextContentRenderer({
     <div className={cn(className)}>
       {mode === "markdown" ? (
         <MarkdownView content={content} reveal={reveal} />
-      ) : mode === "yaml" ? (
-        <YamlView content={content} reveal={reveal} />
       ) : mode === "json" ? (
         // A reveal needs raw, line-faithful JSON: pretty-printing reformats the
         // file and would shift the target line off its real row.
-        reveal ? (
-          <LineNumberedPre content={content} reveal={reveal} />
-        ) : (
-          <JsonView content={content} />
-        )
+        <LineNumberedPre content={reveal ? content : prettyJson(content)} language="json" reveal={reveal} />
+      ) : mode === "yaml" ? (
+        <LineNumberedPre content={content} language="yaml" reveal={reveal} />
+      ) : mode === "code" ? (
+        <LineNumberedPre content={content} language={getFileExtension(fileName) ?? undefined} reveal={reveal} />
+      ) : mode === "csv" ? (
+        <CsvView content={content} reveal={reveal} />
       ) : (
-        <PlainTextView content={content} reveal={reveal} />
+        <LineNumberedPre content={content} reveal={reveal} />
       )}
 
       {isTruncated && <TruncationWarning />}
@@ -208,215 +211,159 @@ function TabButton({
 }
 
 // ---------------------------------------------------------------------------
-// YAML view (CSS-only syntax highlighting, zero dependencies)
+// JSON, pretty-printed (left as it is when it doesn't parse)
 // ---------------------------------------------------------------------------
 
-/**
- * Applies lightweight CSS-only highlighting to YAML content.
- *
- * Processes content line-by-line, wrapping structural tokens in styled
- * `<span>` elements using `--stgm-*` theme tokens:
- *
- * - Keys → `text-primary`
- * - Comments → `text-muted-foreground italic`
- * - Document separators (`---`) → `text-muted-foreground`
- * - Boolean/null values → `font-medium`
- * - Multi-line scalar indicators → `text-muted-foreground`
- *
- * Values and block scalar content render in the default `text-foreground`.
- */
-function highlightYamlLine(line: string): ReactNode {
-  if (!line.trim()) return line;
-
-  if (/^---\s*$/.test(line) || /^\.\.\.\s*$/.test(line)) {
-    return <span className="stg:text-muted-foreground">{line}</span>;
-  }
-
-  const commentMatch = line.match(/^(\s*)(#.*)$/);
-  if (commentMatch) {
-    return (
-      <>
-        {commentMatch[1]}
-        <span className="stg:text-muted-foreground stg:italic">{commentMatch[2]}</span>
-      </>
-    );
-  }
-
-  const kvMatch = line.match(/^(\s*(?:-\s+)?)([\w][\w.-]*)(:(?:\s|$))(.*)/);
-  if (kvMatch) {
-    const [, indent, key, colon, value] = kvMatch;
-    return (
-      <>
-        {indent}
-        <span className="stg:text-primary">{key}</span>
-        <span className="stg:text-muted-foreground">{colon}</span>
-        {value ? highlightYamlValue(value) : null}
-      </>
-    );
-  }
-
-  return <>{line}</>;
-}
-
-function highlightYamlValue(value: string): ReactNode {
-  const trimmed = value.trim();
-
-  if (/^[|>][-+]?\s*$/.test(trimmed)) {
-    return <span className="stg:text-muted-foreground">{value}</span>;
-  }
-
-  if (/^(true|false|null|~)$/.test(trimmed)) {
-    return <span className="stg:font-medium">{value}</span>;
-  }
-
-  return <>{value}</>;
-}
-
-function YamlView({
-  content,
-  reveal,
-}: {
-  readonly content: string;
-  readonly reveal?: RevealTarget;
-}) {
-  const { containerRef, isRevealed } = useRevealLine(reveal);
-  const lines = content.split("\n");
-
-  return (
-    <CodeBlock className="stg:p-4">
-      <code ref={containerRef}>
-        {lines.map((line, i) => (
-          <span
-            key={i}
-            data-line={i + 1}
-            className={cn(
-              // Transparent left border by default so revealing a line only
-              // changes its color — never shifts the text (no layout jump).
-              "stg:block stg:border-l-2 stg:border-transparent",
-              isRevealed(i + 1) && "stg:border-primary stg:bg-primary-subtle",
-            )}
-          >
-            {/* whitespace-pre inner + `\n` fallback preserves indentation and
-                the height of blank lines, mirroring LineNumberedPre. */}
-            <span className="stg:whitespace-pre">
-              {line.trim() ? highlightYamlLine(line) : "\n"}
-            </span>
-          </span>
-        ))}
-      </code>
-    </CodeBlock>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// JSON view (pretty-print + basic key coloring)
-// ---------------------------------------------------------------------------
-
-function highlightJson(content: string): ReactNode {
-  let formatted: string;
+function prettyJson(content: string): string {
   try {
-    formatted = JSON.stringify(JSON.parse(content), null, 2);
+    return JSON.stringify(JSON.parse(content), null, 2);
   } catch {
-    formatted = content;
+    return content;
   }
+}
 
-  return formatted.split("\n").map((line, i) => {
-    const keyMatch = line.match(/^(\s*)"([^"]+)"(\s*:)(.*)/);
-    if (keyMatch) {
-      const [, indent, key, colon, rest] = keyMatch;
-      return (
-        <span key={i}>
-          {i > 0 && "\n"}
-          {indent}
-          <span className="stg:text-primary">&quot;{key}&quot;</span>
-          <span className="stg:text-muted-foreground">{colon}</span>
-          {highlightJsonValue(rest)}
-        </span>
-      );
+// ---------------------------------------------------------------------------
+// CSV as a table, with a Table/Source toggle
+// ---------------------------------------------------------------------------
+
+/** How many rows a table shows before it offers the rest. */
+const CSV_FIRST_ROWS = 50;
+
+/**
+ * Splits CSV text into rows of cells: commas inside double quotes stay in
+ * their cell, a doubled quote is one quote, and a trailing newline adds no
+ * row.
+ *
+ * @internal Exported for its test; not part of the public API.
+ */
+export function parseCsv(content: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < content.length; i += 1) {
+    const ch = content[i];
+    if (quoted) {
+      if (ch === '"' && content[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && content[i + 1] === "\n") i += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
     }
-    return (
-      <span key={i}>
-        {i > 0 && "\n"}
-        {line}
-      </span>
-    );
-  });
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
 }
 
-function highlightJsonValue(value: string): ReactNode {
-  const trimmed = value.trim().replace(/,\s*$/, "");
-  const trailingComma = value.trim().endsWith(",") ? "," : "";
+type CsvTab = "table" | "source";
 
-  if (/^".*"$/.test(trimmed)) {
-    return (
-      <>
-        {" "}
-        <span className="stg:text-status-ready">{trimmed}</span>
-        {trailingComma}
-      </>
-    );
-  }
+function CsvView({ content, reveal }: { readonly content: string; readonly reveal?: RevealTarget }) {
+  // A reveal targets a source line, so it opens (and returns to) Source.
+  const [tab, setTab] = useState<CsvTab>(reveal ? "source" : "table");
+  useEffect(() => {
+    if (reveal) setTab("source");
+  }, [reveal?.nonce]);
+  const [showAll, setShowAll] = useState(false);
+  const rows = useMemo(() => parseCsv(content), [content]);
+  const [head = [], ...body] = rows;
+  const shown = showAll ? body : body.slice(0, CSV_FIRST_ROWS);
 
-  if (/^(true|false|null)$/.test(trimmed)) {
-    return (
-      <>
-        {" "}
-        <span className="stg:font-medium">{trimmed}</span>
-        {trailingComma}
-      </>
-    );
-  }
-
-  if (/^-?\d/.test(trimmed)) {
-    return (
-      <>
-        {" "}
-        <span className="stg:text-status-degraded">{trimmed}</span>
-        {trailingComma}
-      </>
-    );
-  }
-
-  return <>{value}</>;
-}
-
-function JsonView({ content }: { readonly content: string }) {
   return (
-    <CodeBlock className="stg:p-4">
-      <code>{highlightJson(content)}</code>
-    </CodeBlock>
+    <div>
+      <div className="stg:flex stg:items-center stg:px-4 stg:py-1.5">
+        <div className="stg:inline-flex stg:gap-3" role="tablist" aria-label="View mode">
+          <TabButton active={tab === "table"} onClick={() => setTab("table")} label="Table" />
+          <TabButton active={tab === "source"} onClick={() => setTab("source")} label="Source" />
+        </div>
+      </div>
+      {tab === "table" ? (
+        <div className="stg:overflow-x-auto stg:px-4 stg:pb-4">
+          <table className="stg:w-full stg:border-collapse stg:text-xs">
+            <thead>
+              <tr className="stg:border-b stg:border-border">
+                <th scope="col" className="stg:w-px stg:py-1.5 stg:pr-3 stg:text-right stg:font-normal stg:text-muted-foreground">
+                  <span className="stg:sr-only">Row</span>
+                </th>
+                {head.map((name, i) => (
+                  <th key={i} scope="col" className="stg:py-1.5 stg:pr-4 stg:text-left stg:font-medium stg:text-foreground">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((cells, r) => (
+                <tr key={r} className="stg:border-b stg:border-border-muted">
+                  <td className="stg:py-1 stg:pr-3 stg:text-right stg:font-mono stg:text-muted-foreground">{r + 1}</td>
+                  {head.map((_, c) => (
+                    <td key={c} className="stg:py-1 stg:pr-4 stg:text-foreground">
+                      {cells[c] ?? ""}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {body.length > shown.length && (
+            <div className="stg:mt-2 stg:flex stg:items-center stg:gap-3 stg:text-xs stg:text-muted-foreground">
+              <span>
+                Showing {shown.length} of {body.length} rows
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="stg:rounded-sm stg:font-medium stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+              >
+                Show all {body.length}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <LineNumberedPre content={content} reveal={reveal} />
+      )}
+    </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Plain text view (monospace + line numbers)
-// ---------------------------------------------------------------------------
-
-function PlainTextView({
-  content,
-  reveal,
-}: {
-  readonly content: string;
-  readonly reveal?: RevealTarget;
-}) {
-  return <LineNumberedPre content={content} reveal={reveal} />;
-}
-
 /**
- * Line-numbered monospace view. The single line-faithful primitive behind plain
- * text, Markdown Source, and reveal-mode JSON: every row is addressable
- * (`data-line`), so a {@link RevealTarget} can scroll to and highlight a line
- * (via {@link useRevealLine}). Absent a reveal it renders exactly as before.
+ * Line-numbered monospace view. The single line-faithful primitive behind
+ * plain text, code, YAML, JSON, Markdown Source and CSV Source: every row is
+ * addressable (`data-line`), so a {@link RevealTarget} can scroll to and
+ * highlight a line (via {@link useRevealLine}). With a `language` the kit's
+ * highlighter has a grammar for, each line is highlighted; otherwise flat.
  */
 function LineNumberedPre({
   content,
+  language,
   reveal,
 }: {
   readonly content: string;
+  readonly language?: string;
   readonly reveal?: RevealTarget;
 }) {
   const { containerRef, isRevealed } = useRevealLine(reveal);
   const lines = content.split("\n");
+  const highlighted = useMemo(() => (language ? highlightLines(content, language) : null), [content, language]);
   const gutterWidth = String(lines.length).length;
 
   return (
@@ -440,7 +387,7 @@ function LineNumberedPre({
             >
               {i + 1}
             </span>
-            <span className="stg:flex-1 stg:whitespace-pre stg:pl-2">{line || "\n"}</span>
+            <span className="stg:flex-1 stg:whitespace-pre stg:pl-2">{line ? (highlighted?.[i] ?? line) : "\n"}</span>
           </span>
         ))}
       </code>

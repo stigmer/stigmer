@@ -79,11 +79,21 @@ export function isTextFile(file: StigmerFile): boolean {
  * - `"json"` — pretty-printed JSON with key/value coloring
  * - `"text"` — monospace plain text with line numbers
  */
-export type TextRenderMode = "markdown" | "yaml" | "json" | "text";
+export type TextRenderMode = "markdown" | "yaml" | "json" | "csv" | "code" | "text";
 
 const YAML_EXTENSIONS = new Set(["yaml", "yml"]);
 const JSON_EXTENSIONS = new Set(["json"]);
 const MARKDOWN_EXTENSIONS = new Set(["md", "mdx"]);
+const CSV_EXTENSIONS = new Set(["csv"]);
+/**
+ * Source files drawn as highlighted code: the extensions the kit's
+ * highlighter has a grammar for (`internal/code-highlight.tsx`), kept here
+ * as a list so this module stays free of the highlighter.
+ */
+const CODE_EXTENSIONS = new Set([
+  "py", "ts", "tsx", "js", "jsx", "mjs", "cjs", "go", "rs", "java",
+  "sh", "bash", "zsh", "sql", "css", "html", "xml",
+]);
 
 /**
  * Extracts the lowercase file extension from a file name string.
@@ -119,7 +129,9 @@ export function getFileExtension(fileName: string): string | null {
  * getTextRenderMode("README.md");                   // "markdown"
  * getTextRenderMode("config.yaml");                 // "yaml"
  * getTextRenderMode("data.json");                   // "json"
- * getTextRenderMode("script.py");                   // "text"
+ * getTextRenderMode("script.py");                   // "code"
+ * getTextRenderMode("accounts.csv");                // "csv"
+ * getTextRenderMode("notes.txt");                   // "text"
  * getTextRenderMode("unknown", "application/json"); // "json"
  * ```
  */
@@ -132,12 +144,15 @@ export function getTextRenderMode(
   if (ext && MARKDOWN_EXTENSIONS.has(ext)) return "markdown";
   if (ext && YAML_EXTENSIONS.has(ext)) return "yaml";
   if (ext && JSON_EXTENSIONS.has(ext)) return "json";
+  if (ext && CSV_EXTENSIONS.has(ext)) return "csv";
+  if (ext && CODE_EXTENSIONS.has(ext)) return "code";
 
   if (contentType) {
     const ct = contentType.toLowerCase();
     if (ct.includes("markdown")) return "markdown";
     if (ct.includes("yaml")) return "yaml";
     if (ct.includes("json")) return "json";
+    if (ct.includes("csv")) return "csv";
   }
 
   return "text";
