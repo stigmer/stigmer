@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { crc32 } from "node:zlib";
 import { create } from "@bufbuild/protobuf";
-import type { Stigmer } from "@stigmer/client";
+import { isNotFound, type Stigmer } from "@stigmer/client";
 import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 
 const DEFAULT_ORG = "default";
@@ -228,7 +228,7 @@ export async function createTestSkill(
     // agent still names the skill must fail the spec, not leak the skill.
     cleanup: async () => {
       await client.skill.delete(id).catch((err: unknown) => {
-        if (!String(err).includes("not found")) throw err;
+        if (!isNotFound(err)) throw err;
       });
     },
   };
