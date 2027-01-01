@@ -1,12 +1,40 @@
 "use client";
 
+import { useMemo, useState, type ReactNode } from "react";
+import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { DiffHunk, DiffLine } from "./types.js";
+import { highlightLines } from "../internal/code-highlight.js";
+import {
+  foldRows,
+  hunkRows,
+  lineRows,
+  splitRows,
+  type DiffRow,
+  type FoldRow,
+  type SplitRow,
+  type WordPart,
+} from "./diff-rows.js";
 
 /** Props for {@link DiffViewer}. */
 export interface DiffViewerProps {
-  /** Hunks to render — output of `computeDiff()`. */
-  readonly hunks: readonly DiffHunk[];
+  /**
+   * Hunks to render — output of `computeDiff()`. Leave out when `source`
+   * is given: the two texts are then diffed whole.
+   */
+  readonly hunks?: readonly DiffHunk[];
+  /**
+   * The two texts whole. Given them, the diff shows every line: each side's
+   * numbers, long unchanged runs folded into a row that says how many and
+   * opens on a click, and lines highlighted by `language`.
+   */
+  readonly source?: { readonly before: string; readonly after: string };
+  /** One column (the default), or the two texts side by side. */
+  readonly layout?: "unified" | "split";
+  /** The texts' language or file extension, for highlighting with `source`; unknown ones stay plain. */
+  readonly language?: string;
+  /** Whether long lines wrap (the default) or scroll sideways. */
+  readonly wrap?: boolean;
   /** File path displayed in the header. */
   readonly filePath?: string;
   /**
@@ -26,11 +54,14 @@ export interface DiffViewerProps {
 }
 
 /**
- * Generic unified diff renderer for a single file.
+ * Generic diff renderer for a single file.
  *
- * Renders a unified diff with line numbers, `+`/`-` prefix indicators,
- * and hunk separator headers. Uses `--stgm-diff-*` design tokens for
- * all colors — respects light/dark mode and preset overrides.
+ * Renders a diff with line numbers, `+`/`-` prefix indicators and, inside a
+ * changed line paired with the line most like it, its changed words marked.
+ * From hunks it draws them with separator headers; from `source` it draws
+ * every line, folding long unchanged runs, in one column or side by side.
+ * Uses `--stgm-diff-*` design tokens for all colors — respects light/dark
+ * mode and preset overrides.
  *
  * Accessibility: uses a `<table>` with proper column headers, `+`/`-`
  * text indicators alongside color (color is never the sole channel),
@@ -41,13 +72,33 @@ export interface DiffViewerProps {
  * @example
  * ```tsx
  * function SkillDiff({ before, after }: { before: string; after: string }) {
- *   const hunks = useMemo(() => computeDiff(before, after), [before, after]);
- *   return <DiffViewer hunks={hunks} filePath="SKILL.md" />;
+ *   return <DiffViewer source={{ before, after }} language="md" layout="split" filePath="SKILL.md" />;
  * }
  * ```
  */
-export function DiffViewer({ hunks, filePath, lineNumbers = true, paired = false, className }: DiffViewerProps) {
-  if (hunks.length === 0) {
+export function DiffViewer({
+  hunks,
+  source,
+  layout = "unified",
+  language,
+  wrap = true,
+  filePath,
+  lineNumbers = true,
+  paired = false,
+  className,
+}: DiffViewerProps) {
+  const sourceRows = useMemo(() => (source !== undefined ? foldRows(lineRows(source.before, source.after)) : null), [source]);
+  const lit = useMemo(
+    () =>
+      source !== undefined && language !== undefined
+        ? { before: highlightLines(source.before, language), after: highlightLines(source.after, language) }
+        : null,
+    [source, language],
+  );
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+
+  const empty = sourceRows !== null ? sourceRows.every((row) => row.kind === "fold" || row.kind === "context") : (hunks ?? []).length === 0;
+  if (empty && sourceRows === null) {
     return (
       <div
         role="status"
@@ -60,6 +111,9 @@ export function DiffViewer({ hunks, filePath, lineNumbers = true, paired = false
       </div>
     );
   }
+
+  const body = (row: DiffRow) => lineBody(row, lit);
+  const open = (index: number) => setOpened((was) => new Set(was).add(index));
 
   return (
     <div
@@ -74,21 +128,88 @@ export function DiffViewer({ hunks, filePath, lineNumbers = true, paired = false
         </div>
       )}
 
-      <table className="stg:w-full stg:border-collapse" role="table">
-        <thead className="stg:sr-only">
-          <tr>
-            {lineNumbers && <th scope="col">Line</th>}
-            <th scope="col">Change</th>
-            <th scope="col">Content</th>
-          </tr>
-        </thead>
-        <tbody>
-          {hunks.map((hunk, hunkIdx) => (
-            <HunkRows key={hunkIdx} hunk={hunk} isFirst={hunkIdx === 0} lineNumbers={lineNumbers} paired={paired} />
-          ))}
-        </tbody>
-      </table>
+      {sourceRows !== null && layout === "split" ? (
+        <table className="stg:w-full stg:table-fixed stg:border-collapse" role="table">
+          <colgroup>
+            <col className="stg:w-12" />
+            <col />
+            <col className="stg:w-12" />
+            <col />
+          </colgroup>
+          <thead className="stg:sr-only">
+            <tr>
+              <th scope="col">Line before</th>
+              <th scope="col">Before</th>
+              <th scope="col">Line after</th>
+              <th scope="col">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {splitRows(unfold(sourceRows, opened)).map((row, index) =>
+              row.kind === "fold" ? (
+                <FoldLine key={index} rows={row.rows} columns={4} onOpen={() => open((row as IndexedFold).index)} />
+              ) : (
+                <SplitLine key={index} row={row} body={body} wrap={wrap} />
+              ),
+            )}
+          </tbody>
+        </table>
+      ) : (
+        <table className="stg:w-full stg:border-collapse" role="table">
+          <thead className="stg:sr-only">
+            <tr>
+              {lineNumbers && sourceRows !== null && <th scope="col">Line before</th>}
+              {lineNumbers && <th scope="col">{sourceRows !== null ? "Line after" : "Line"}</th>}
+              <th scope="col">Change</th>
+              <th scope="col">Content</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sourceRows !== null
+              ? unfold(sourceRows, opened).map((row, index) =>
+                  row.kind === "fold" ? (
+                    <FoldLine key={`f${row.index}`} rows={row.rows} columns={lineNumbers ? 4 : 2} onOpen={() => open(row.index)} />
+                  ) : (
+                    <UnifiedLine key={index} row={row} body={body} wrap={wrap} numbers={lineNumbers ? "both" : "none"} />
+                  ),
+                )
+              : (hunks ?? []).map((hunk, hunkIdx) => (
+                  <HunkRows key={hunkIdx} hunk={hunk} isFirst={hunkIdx === 0} lineNumbers={lineNumbers} paired={paired} wrap={wrap} />
+                ))}
+          </tbody>
+        </table>
+      )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Folds
+// ---------------------------------------------------------------------------
+
+type IndexedFold = FoldRow & { readonly index: number };
+
+/** The rows with each opened fold's lines given back, and each closed one knowing its place. */
+function unfold(rows: readonly (DiffRow | FoldRow)[], opened: ReadonlySet<number>): (DiffRow | IndexedFold)[] {
+  return rows.flatMap((row, index): (DiffRow | IndexedFold)[] =>
+    row.kind !== "fold" ? [row] : opened.has(index) ? [...row.rows] : [{ ...row, index }],
+  );
+}
+
+function FoldLine({ rows, columns, onOpen }: { readonly rows: readonly DiffRow[]; readonly columns: number; readonly onOpen: () => void }) {
+  return (
+    <tr>
+      <td colSpan={columns} className="stg:bg-diff-hunk-header-bg stg:p-0">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="stg:flex stg:w-full stg:items-center stg:gap-2 stg:px-3 stg:py-1 stg:text-left stg:font-mono stg:text-2xs stg:text-diff-hunk-header-fg stg:hover:underline"
+        >
+          <ChevronsUpDown className="stg:size-3" aria-hidden="true" />
+          {rows.length === 1 ? "1 unchanged line" : `${rows.length} unchanged lines`}
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -101,13 +222,16 @@ function HunkRows({
   isFirst,
   lineNumbers,
   paired,
+  wrap,
 }: {
   readonly hunk: DiffHunk;
   readonly isFirst: boolean;
   readonly lineNumbers: boolean;
   readonly paired: boolean;
+  readonly wrap: boolean;
 }) {
   const header = `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`;
+  const rows = useMemo(() => hunkRows(paired ? pairChanges(hunk.lines) : hunk.lines), [hunk, paired]);
 
   return (
     <>
@@ -122,8 +246,8 @@ function HunkRows({
           </td>
         </tr>
       )}
-      {(paired ? pairChanges(hunk.lines) : hunk.lines).map((line, lineIdx) => (
-        <DiffLineRow key={lineIdx} line={line} lineNumbers={lineNumbers} />
+      {rows.map((row, lineIdx) => (
+        <UnifiedLine key={lineIdx} row={row} body={(line) => lineBody(line, null)} wrap={wrap} numbers={lineNumbers ? "one" : "none"} />
       ))}
     </>
   );
@@ -134,8 +258,8 @@ function HunkRows({
 // ---------------------------------------------------------------------------
 
 const LINE_NUM_CLASSES =
-  "stg:w-[1px] stg:min-w-10 stg:select-none stg:whitespace-nowrap stg:px-2 stg:text-right stg:text-2xs stg:text-muted-foreground";
-const MARKER_CLASSES = "stg:w-[1px] stg:select-none stg:px-1 stg:text-center";
+  "stg:w-[1px] stg:min-w-10 stg:select-none stg:whitespace-nowrap stg:px-2 stg:text-right stg:align-top stg:text-2xs stg:text-muted-foreground";
+const MARKER_CLASSES = "stg:w-[1px] stg:select-none stg:px-1 stg:text-center stg:align-top";
 
 /**
  * A hunk's lines with each removed line beside its replacement: in every
@@ -163,46 +287,106 @@ export function pairChanges(lines: readonly DiffLine[]): readonly DiffLine[] {
   return out;
 }
 
-function DiffLineRow({ line, lineNumbers }: { readonly line: DiffLine; readonly lineNumbers: boolean }) {
-  const marker = line.type === "added" ? "+" : line.type === "removed" ? "-" : " ";
+function rowTint(kind: DiffRow["kind"]): string {
+  return kind === "added" ? "stg:bg-diff-added-bg" : kind === "removed" ? "stg:bg-diff-removed-bg" : "";
+}
 
-  const rowClass =
-    line.type === "added"
-      ? "stg:bg-diff-added-bg"
-      : line.type === "removed"
-        ? "stg:bg-diff-removed-bg"
-        : "";
+function rowLabel(row: DiffRow): string | undefined {
+  return row.kind === "added"
+    ? `Added line ${row.after}: ${row.text}`
+    : row.kind === "removed"
+      ? `Removed line ${row.before}: ${row.text}`
+      : undefined;
+}
 
+/** A line's text: its changed words marked, else highlighted where its side's text was. */
+function lineBody(
+  row: DiffRow,
+  lit: { readonly before: ReactNode[] | null; readonly after: ReactNode[] | null } | null,
+): ReactNode {
+  if (row.words !== undefined) return <Words parts={row.words} kind={row.kind} />;
+  const shown = row.kind === "removed" ? lit?.before?.[row.before! - 1] : lit?.after?.[row.after! - 1];
+  return shown ?? (row.text === "" ? " " : row.text);
+}
+
+function Words({ parts, kind }: { readonly parts: readonly WordPart[]; readonly kind: DiffRow["kind"] }) {
+  return parts.map((part, index) =>
+    part.changed ? (
+      <mark
+        key={index}
+        className={cn(
+          "stg:rounded-sm stg:text-foreground",
+          kind === "added" ? "stg:bg-diff-added-word-bg" : "stg:bg-diff-removed-word-bg",
+        )}
+      >
+        {part.text}
+      </mark>
+    ) : (
+      <span key={index}>{part.text}</span>
+    ),
+  );
+}
+
+function textClasses(wrap: boolean): string {
+  return cn("stg:px-2 stg:align-top", wrap ? "stg:whitespace-pre-wrap stg:break-all" : "stg:whitespace-pre");
+}
+
+function UnifiedLine({
+  row,
+  body,
+  wrap,
+  numbers,
+}: {
+  readonly row: DiffRow;
+  readonly body: (row: DiffRow) => ReactNode;
+  readonly wrap: boolean;
+  /** `one`: each line's number on its own side; `both`: the first text's and the second's. */
+  readonly numbers: "one" | "both" | "none";
+}) {
+  const marker = row.kind === "added" ? "+" : row.kind === "removed" ? "-" : " ";
   const markerColor =
-    line.type === "added"
+    row.kind === "added"
       ? "stg:text-diff-added-fg"
-      : line.type === "removed"
+      : row.kind === "removed"
         ? "stg:text-diff-removed-fg"
         : "stg:text-muted-foreground-faint";
 
-  const ariaLabel =
-    line.type === "added"
-      ? `Added line ${line.newLineNumber}: ${line.content}`
-      : line.type === "removed"
-        ? `Removed line ${line.oldLineNumber}: ${line.content}`
-        : undefined;
-
-  // A single line-number gutter — the Cursor/VS Code inline-diff convention,
-  // more compact than GitHub's old+new pair. Each line shows the number from the
-  // side it belongs to: the new-file number for added/context lines, the
-  // old-file number for a removed line (which has no new-side number). The
-  // marker (+/-) and row color carry the change type.
-  const lineNumber = line.newLineNumber ?? line.oldLineNumber;
-
+  // One gutter by default — the Cursor/VS Code inline-diff convention: each
+  // line shows the number from the side it belongs to (the new-file number
+  // for added and context lines, the old-file number for a removed line).
+  // A whole-text diff shows both sides' numbers, as a comparison page does.
   return (
-    <tr className={rowClass} aria-label={ariaLabel}>
-      {lineNumbers && <td className={LINE_NUM_CLASSES}>{lineNumber ?? ""}</td>}
+    <tr className={rowTint(row.kind)} aria-label={rowLabel(row)}>
+      {numbers === "both" && <td className={LINE_NUM_CLASSES}>{row.before ?? ""}</td>}
+      {numbers === "both" && <td className={LINE_NUM_CLASSES}>{row.after ?? ""}</td>}
+      {numbers === "one" && <td className={LINE_NUM_CLASSES}>{row.after ?? row.before ?? ""}</td>}
       <td className={cn(MARKER_CLASSES, markerColor)} aria-hidden="true">
         {marker}
       </td>
-      <td className="stg:whitespace-pre-wrap stg:break-all stg:px-2">
-        {line.content}
-      </td>
+      <td className={textClasses(wrap)}>{body(row)}</td>
+    </tr>
+  );
+}
+
+function SplitLine({ row, body, wrap }: { readonly row: SplitRow; readonly body: (row: DiffRow) => ReactNode; readonly wrap: boolean }) {
+  const side = (line: DiffRow | undefined, number: number | undefined, key: string) =>
+    line === undefined ? (
+      // A filler where this side has no line.
+      <td key={key} colSpan={2} className="stg:bg-muted" aria-hidden="true" />
+    ) : (
+      [
+        <td key={`${key}n`} className={cn(LINE_NUM_CLASSES, rowTint(line.kind))}>
+          {number ?? ""}
+        </td>,
+        <td key={`${key}t`} className={cn(textClasses(wrap), rowTint(line.kind))} aria-label={rowLabel(line)}>
+          {body(line)}
+        </td>,
+      ]
+    );
+  return (
+    <tr>
+      {side(row.left, row.left?.before, "l")}
+      {side(row.right, row.right?.after, "r")}
     </tr>
   );
 }

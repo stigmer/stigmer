@@ -315,6 +315,10 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   pair("--stgm-diff-added-fg", "--stgm-diff-added-bg", "text", "diff added lines"),
   pair("--stgm-diff-removed-fg", "--stgm-diff-removed-bg", "text", "diff removed lines"),
   pair("--stgm-diff-hunk-header-fg", "--stgm-diff-hunk-header-bg", "text", "diff hunk headers"),
+  pair("--stgm-foreground", "--stgm-diff-added-bg", "text", "an added line's text (DiffViewer)"),
+  pair("--stgm-foreground", "--stgm-diff-removed-bg", "text", "a removed line's text (DiffViewer)"),
+  pair("--stgm-foreground", "--stgm-diff-added-word-bg", "text", "the changed words inside an added line (DiffViewer)"),
+  pair("--stgm-foreground", "--stgm-diff-removed-word-bg", "text", "the changed words inside a removed line (DiffViewer)"),
 
   // ── Syntax highlighting (code blocks render on bg-muted) ────────────
   ...SYNTAX.map((token) =>

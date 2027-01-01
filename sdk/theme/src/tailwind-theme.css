@@ -100,6 +100,8 @@
   --color-diff-added-fg: var(--stgm-diff-added-fg);
   --color-diff-removed-bg: var(--stgm-diff-removed-bg);
   --color-diff-removed-fg: var(--stgm-diff-removed-fg);
+  --color-diff-added-word-bg: var(--stgm-diff-added-word-bg);
+  --color-diff-removed-word-bg: var(--stgm-diff-removed-word-bg);
   --color-diff-hunk-header-bg: var(--stgm-diff-hunk-header-bg);
   --color-diff-hunk-header-fg: var(--stgm-diff-hunk-header-fg);
   --shadow-sm: var(--stgm-shadow-sm);
