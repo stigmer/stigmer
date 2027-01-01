@@ -185,7 +185,7 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "t\022\030\n\003org\030\001 \001(\tB\006\272H\003\310\001\001R\003org\022\032\n\004slug\030\002 \001(" +
       "\tB\006\272H\003\310\001\001R\004slug\022\'\n\npage_token\030\003 \001(\tB\010\272H\005" +
       "r\003\030\200\010R\tpageToken\022$\n\tpage_size\030\004 \001(\005B\007\272H\004" +
-      "\032\002(\000R\010pageSize\"\223\003\n\021SkillVersionEntry\022!\n\014" +
+      "\032\002(\000R\010pageSize\"\253\003\n\021SkillVersionEntry\022!\n\014" +
       "version_hash\030\001 \001(\tR\013versionHash\0227\n\tpushe" +
       "d_at\030\002 \001(\0132\032.google.protobuf.TimestampR\010" +
       "pushedAt\022R\n\tpushed_by\030\003 \001(\01325.ai.stigmer" +
@@ -195,37 +195,38 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "\006 \001(\0132*.ai.stigmer.agentic.skill.v1.GitP" +
       "rovenanceR\rgitProvenance\022\030\n\007message\030\007 \001(" +
       "\tR\007message\0220\n\024artifact_storage_key\030\010 \001(\t" +
-      "R\022artifactStorageKey\"\215\001\n\031ListSkillVersio" +
-      "nsResponse\022H\n\007entries\030\001 \003(\0132..ai.stigmer" +
-      ".agentic.skill.v1.SkillVersionEntryR\007ent" +
-      "ries\022&\n\017next_page_token\030\002 \001(\tR\rnextPageT" +
-      "oken\"\214\002\n\021ListSkillsRequest\022\031\n\003org\030\001 \001(\tB" +
-      "\007\272H\004r\002\020\001R\003org\022$\n\tpage_size\030\002 \001(\005B\007\272H\004\032\002(" +
-      "\000R\010pageSize\022\'\n\npage_token\030\003 \001(\tB\010\272H\005r\003\030\200" +
-      "\010R\tpageToken\022R\n\006labels\030\004 \003(\0132:.ai.stigme" +
-      "r.agentic.skill.v1.ListSkillsRequest.Lab" +
-      "elsEntryR\006labels\0329\n\013LabelsEntry\022\020\n\003key\030\001" +
-      " \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\"q\n\tS" +
-      "killList\022<\n\007entries\030\001 \003(\0132\".ai.stigmer.a" +
-      "gentic.skill.v1.SkillR\007entries\022&\n\017next_p" +
-      "age_token\030\002 \001(\tR\rnextPageToken\"u\n\023ListSk" +
-      "illFilesInput\022!\n\010skill_id\030\001 \001(\tB\006\272H\003\310\001\001R" +
-      "\007skillId\022;\n\014version_hash\030\002 \001(\tB\030\272H\025r\0232\021^" +
-      "$|^[0-9a-f]{64}$R\013versionHash\"M\n\rSkillFi" +
-      "leList\022<\n\005files\030\001 \003(\0132&.ai.stigmer.agent" +
-      "ic.skill.v1.SkillFileR\005files\"v\n\tSkillFil" +
-      "e\022\022\n\004path\030\001 \001(\tR\004path\022\035\n\nsize_bytes\030\002 \001(" +
-      "\003R\tsizeBytes\022\026\n\006sha256\030\003 \001(\tR\006sha256\022\036\n\n" +
-      "executable\030\004 \001(\010R\nexecutable\"\224\001\n\022ReadSki" +
-      "llFileInput\022!\n\010skill_id\030\001 \001(\tB\006\272H\003\310\001\001R\007s" +
-      "killId\022;\n\014version_hash\030\002 \001(\tB\030\272H\025r\0232\021^$|" +
-      "^[0-9a-f]{64}$R\013versionHash\022\036\n\004path\030\003 \001(" +
-      "\tB\n\272H\007r\005\020\001\030\200 R\004path\",\n\020SkillFileContent\022" +
-      "\030\n\007content\030\001 \001(\014R\007contentB\232\001B\007IoProtoP\001\242" +
-      "\002\004ASAS\252\002\033Ai.Stigmer.Agentic.Skill.V1\312\002\033A" +
-      "i\\Stigmer\\Agentic\\Skill\\V1\342\002\'Ai\\Stigmer\\" +
-      "Agentic\\Skill\\V1\\GPBMetadata\352\002\037Ai::Stigm" +
-      "er::Agentic::Skill::V1b\006proto3"
+      "R\022artifactStorageKey\022\026\n\006number\030\t \001(\rR\006nu" +
+      "mber\"\215\001\n\031ListSkillVersionsResponse\022H\n\007en" +
+      "tries\030\001 \003(\0132..ai.stigmer.agentic.skill.v" +
+      "1.SkillVersionEntryR\007entries\022&\n\017next_pag" +
+      "e_token\030\002 \001(\tR\rnextPageToken\"\214\002\n\021ListSki" +
+      "llsRequest\022\031\n\003org\030\001 \001(\tB\007\272H\004r\002\020\001R\003org\022$\n" +
+      "\tpage_size\030\002 \001(\005B\007\272H\004\032\002(\000R\010pageSize\022\'\n\np" +
+      "age_token\030\003 \001(\tB\010\272H\005r\003\030\200\010R\tpageToken\022R\n\006" +
+      "labels\030\004 \003(\0132:.ai.stigmer.agentic.skill." +
+      "v1.ListSkillsRequest.LabelsEntryR\006labels" +
+      "\0329\n\013LabelsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005val" +
+      "ue\030\002 \001(\tR\005value:\0028\001\"q\n\tSkillList\022<\n\007entr" +
+      "ies\030\001 \003(\0132\".ai.stigmer.agentic.skill.v1." +
+      "SkillR\007entries\022&\n\017next_page_token\030\002 \001(\tR" +
+      "\rnextPageToken\"u\n\023ListSkillFilesInput\022!\n" +
+      "\010skill_id\030\001 \001(\tB\006\272H\003\310\001\001R\007skillId\022;\n\014vers" +
+      "ion_hash\030\002 \001(\tB\030\272H\025r\0232\021^$|^[0-9a-f]{64}$" +
+      "R\013versionHash\"M\n\rSkillFileList\022<\n\005files\030" +
+      "\001 \003(\0132&.ai.stigmer.agentic.skill.v1.Skil" +
+      "lFileR\005files\"v\n\tSkillFile\022\022\n\004path\030\001 \001(\tR" +
+      "\004path\022\035\n\nsize_bytes\030\002 \001(\003R\tsizeBytes\022\026\n\006" +
+      "sha256\030\003 \001(\tR\006sha256\022\036\n\nexecutable\030\004 \001(\010" +
+      "R\nexecutable\"\224\001\n\022ReadSkillFileInput\022!\n\010s" +
+      "kill_id\030\001 \001(\tB\006\272H\003\310\001\001R\007skillId\022;\n\014versio" +
+      "n_hash\030\002 \001(\tB\030\272H\025r\0232\021^$|^[0-9a-f]{64}$R\013" +
+      "versionHash\022\036\n\004path\030\003 \001(\tB\n\272H\007r\005\020\001\030\200 R\004p" +
+      "ath\",\n\020SkillFileContent\022\030\n\007content\030\001 \001(\014" +
+      "R\007contentB\232\001B\007IoProtoP\001\242\002\004ASAS\252\002\033Ai.Stig" +
+      "mer.Agentic.Skill.V1\312\002\033Ai\\Stigmer\\Agenti" +
+      "c\\Skill\\V1\342\002\'Ai\\Stigmer\\Agentic\\Skill\\V1" +
+      "\\GPBMetadata\352\002\037Ai::Stigmer::Agentic::Ski" +
+      "ll::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -301,7 +302,7 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_skill_v1_SkillVersionEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_skill_v1_SkillVersionEntry_descriptor,
-        new java.lang.String[] { "VersionHash", "PushedAt", "PushedBy", "Tag", "IsCurrent", "GitProvenance", "Message", "ArtifactStorageKey", });
+        new java.lang.String[] { "VersionHash", "PushedAt", "PushedBy", "Tag", "IsCurrent", "GitProvenance", "Message", "ArtifactStorageKey", "Number", });
     internal_static_ai_stigmer_agentic_skill_v1_ListSkillVersionsResponse_descriptor =
       getDescriptor().getMessageType(10);
     internal_static_ai_stigmer_agentic_skill_v1_ListSkillVersionsResponse_fieldAccessorTable = new

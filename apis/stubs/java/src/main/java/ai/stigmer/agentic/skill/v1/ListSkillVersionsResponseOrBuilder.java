@@ -12,7 +12,8 @@ public interface ListSkillVersionsResponseOrBuilder extends
 
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.skill.v1.SkillVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -21,7 +22,8 @@ public interface ListSkillVersionsResponseOrBuilder extends
       getEntriesList();
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.skill.v1.SkillVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -29,7 +31,8 @@ public interface ListSkillVersionsResponseOrBuilder extends
   ai.stigmer.agentic.skill.v1.SkillVersionEntry getEntries(int index);
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.skill.v1.SkillVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -37,7 +40,8 @@ public interface ListSkillVersionsResponseOrBuilder extends
   int getEntriesCount();
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.skill.v1.SkillVersionEntry entries = 1 [json_name = "entries"];</code>
@@ -46,7 +50,8 @@ public interface ListSkillVersionsResponseOrBuilder extends
       getEntriesOrBuilderList();
   /**
    * <pre>
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.skill.v1.SkillVersionEntry entries = 1 [json_name = "entries"];</code>

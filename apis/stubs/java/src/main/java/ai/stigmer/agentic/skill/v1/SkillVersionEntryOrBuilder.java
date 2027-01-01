@@ -187,4 +187,21 @@ public interface SkillVersionEntryOrBuilder extends
    */
   com.google.protobuf.ByteString
       getArtifactStorageKeyBytes();
+
+  /**
+   * <pre>
+   * This version's place in the skill's history, the oldest being 1: the
+   * number a person calls the version by.
+   *
+   * The newest version's number is how many versions the skill has, since
+   * a version is never removed while the skill exists. Pushing content an
+   * earlier version held makes that version current again under its own
+   * number and adds none. 0 for a skill pushed before versions were kept,
+   * until its next push.
+   * </pre>
+   *
+   * <code>uint32 number = 9 [json_name = "number"];</code>
+   * @return The number.
+   */
+  int getNumber();
 }

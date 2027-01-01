@@ -107,7 +107,7 @@ class ListSkillVersionsInput(_message.Message):
     def __init__(self, org: _Optional[str] = ..., slug: _Optional[str] = ..., page_token: _Optional[str] = ..., page_size: _Optional[int] = ...) -> None: ...
 
 class SkillVersionEntry(_message.Message):
-    __slots__ = ("version_hash", "pushed_at", "pushed_by", "tag", "is_current", "git_provenance", "message", "artifact_storage_key")
+    __slots__ = ("version_hash", "pushed_at", "pushed_by", "tag", "is_current", "git_provenance", "message", "artifact_storage_key", "number")
     VERSION_HASH_FIELD_NUMBER: _ClassVar[int]
     PUSHED_AT_FIELD_NUMBER: _ClassVar[int]
     PUSHED_BY_FIELD_NUMBER: _ClassVar[int]
@@ -116,6 +116,7 @@ class SkillVersionEntry(_message.Message):
     GIT_PROVENANCE_FIELD_NUMBER: _ClassVar[int]
     MESSAGE_FIELD_NUMBER: _ClassVar[int]
     ARTIFACT_STORAGE_KEY_FIELD_NUMBER: _ClassVar[int]
+    NUMBER_FIELD_NUMBER: _ClassVar[int]
     version_hash: str
     pushed_at: _timestamp_pb2.Timestamp
     pushed_by: _status_pb2_1.ApiResourceAuditActor
@@ -124,7 +125,8 @@ class SkillVersionEntry(_message.Message):
     git_provenance: _status_pb2.GitProvenance
     message: str
     artifact_storage_key: str
-    def __init__(self, version_hash: _Optional[str] = ..., pushed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., pushed_by: _Optional[_Union[_status_pb2_1.ApiResourceAuditActor, _Mapping]] = ..., tag: _Optional[str] = ..., is_current: bool = ..., git_provenance: _Optional[_Union[_status_pb2.GitProvenance, _Mapping]] = ..., message: _Optional[str] = ..., artifact_storage_key: _Optional[str] = ...) -> None: ...
+    number: int
+    def __init__(self, version_hash: _Optional[str] = ..., pushed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., pushed_by: _Optional[_Union[_status_pb2_1.ApiResourceAuditActor, _Mapping]] = ..., tag: _Optional[str] = ..., is_current: bool = ..., git_provenance: _Optional[_Union[_status_pb2.GitProvenance, _Mapping]] = ..., message: _Optional[str] = ..., artifact_storage_key: _Optional[str] = ..., number: _Optional[int] = ...) -> None: ...
 
 class ListSkillVersionsResponse(_message.Message):
     __slots__ = ("entries", "next_page_token")
