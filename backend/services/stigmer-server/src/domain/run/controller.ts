@@ -129,6 +129,8 @@ import {
   newKeepQueuedMessagesStep,
   newGuardExcludedPluginsStep,
   newKeepExcludedPluginsStep,
+  newGuardSubagentPluginPinsStep,
+  newKeepSubagentPluginPinsStep,
   newKeepMessageFilesStep,
   newRefuseVisitorAppendedPromptStep,
   newComposeRecalledMemoriesStep,
@@ -493,6 +495,7 @@ function runAdmissionChain(
     .addStep(newGuardReconcileFileReviewStep())
     .addStep(newGuardQueuedMessagesStep(deps.store))
     .addStep(newGuardExcludedPluginsStep())
+    .addStep(newGuardSubagentPluginPinsStep())
     .addStep(
       newRefuseVisitorAppendedPromptStep(deps.logger, deps.visitorClassifier),
     )
@@ -600,8 +603,8 @@ function kindOf(ctx: HandlerContext): ApiResourceKind {
  * introduces or changes (a run's schedule label names whose vaults a
  * person-less run uses), ValidateSessionImmutability keeps the
  * execution in its session (session-binding.ts), and KeepEvalRunCase,
- * KeepReconcileFileReview, KeepExcludedPlugins and KeepMessageFiles keep
- * what the server composed at create.
+ * KeepReconcileFileReview, KeepExcludedPlugins, KeepSubagentPluginPins and
+ * KeepMessageFiles keep what the server composed at create.
  */
 async function update(
   deps: AgentExecutionControllerDeps,
@@ -635,6 +638,7 @@ async function update(
       .addStep(newKeepReconcileFileReviewStep())
       .addStep(newKeepQueuedMessagesStep())
       .addStep(newKeepExcludedPluginsStep())
+      .addStep(newKeepSubagentPluginPinsStep())
       .addStep(newKeepMessageFilesStep())
       .addStep(newGuardReservedLabelsStep(deps.authorizer))
       .addStep(newValidateSessionImmutabilityStep())

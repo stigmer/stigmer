@@ -5,9 +5,11 @@
  * the eval run changes nothing; every plugin it stamped on its status, each
  * as of the digest its tries run (its servers and skills are that
  * version's, not the head's); each plugin only the agent's subagents list,
- * at the digest it stamped apart (subagentPlugins), so every try's session
- * lists it pinned and its turn resolves the subagent's reference to that
- * version; the compared plugin, if any; each evaluated
+ * at the digest it stamped apart (subagentPlugins), so every try's run
+ * pins it (RunSpec.subagent_plugin_pins) and the turn resolves the
+ * subagent's reference to that version — a run stored before that list was
+ * stamped falls back to the installed versions, as it ran before; the
+ * compared plugin, if any; each evaluated
  * plugin's suite at its digest, then each Eval's at the version it stamped
  * (an Eval runs on the agent, so no try loads it); and one matrix over all
  * their cases, plugins then Evals in status order, so a case's index is
@@ -64,7 +66,7 @@ import { loadEvalSuite, pluginVersionedBinding } from "../../domain/eval-run/sui
 import { agentTargetOf } from "../../domain/eval-run/target.js";
 import type { PluginServer, TrySpec } from "../../domain/eval-run/try-run.js";
 import { pluginServersOf } from "../../domain/eval-run/try-run.js";
-import { evalAgentWrittenServers } from "../../domain/eval-run/written-servers.js";
+import { evalAgentServers, evalAgentWrittenServers } from "../../domain/eval-run/written-servers.js";
 import { loadVersion } from "../../pipeline/steps/version-history.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
@@ -212,14 +214,25 @@ async function loadEvalContext(
     evals.push(version.resource);
   }
   const subagentPlugins: AttachedPlugin[] = [];
-  for (const entry of evalRun.status?.subagentPlugins ?? []) {
-    const plugin = await versionOrUndefined(() =>
-      loadVersion(deps.store, pluginVersionedBinding, entry.pluginId, entry.pluginDigest),
-    );
-    if (plugin === undefined) {
-      return undefined;
+  const stampedSubagentPlugins = evalRun.status?.subagentPlugins ?? [];
+  if (stampedSubagentPlugins.length > 0) {
+    for (const entry of stampedSubagentPlugins) {
+      const plugin = await versionOrUndefined(() =>
+        loadVersion(deps.store, pluginVersionedBinding, entry.pluginId, entry.pluginDigest),
+      );
+      if (plugin === undefined) {
+        return undefined;
+      }
+      subagentPlugins.push(attachedPluginOf(plugin.resource, entry.pluginDigest));
     }
-    subagentPlugins.push(attachedPluginOf(plugin.resource, entry.pluginDigest));
+  } else {
+    // An eval run created before status.subagent_plugins was stamped carries
+    // no list: read the subagents' plugins at the installed versions, as
+    // that run always did.
+    const installed = await evalAgentServers(deps.store, agentSpec, agent?.org ?? "", plugins);
+    subagentPlugins.push(
+      ...installed.subagentPlugins.map((plugin) => attachedPluginOf(plugin, plugin.status?.digest ?? "")),
+    );
   }
   const agentTarget = subject.kind === "agent" ? agentTargetOf(agentSpec) : undefined;
   const planSpec = matrixSpecOf(spec);
@@ -336,10 +349,8 @@ export function attachmentOf(context: EvalContext, arm: EvalArm): ArmAttachment 
   return tryAttachment(
     {
       agent: context.agent,
-      plugins: [
-        ...context.loaded.map((plugin) => plugin.facts),
-        ...context.subagentPlugins.map((plugin) => plugin.facts),
-      ],
+      plugins: context.loaded.map((plugin) => plugin.facts),
+      subagentPlugins: context.subagentPlugins.map((plugin) => plugin.facts),
       comparedPluginId: context.comparedPluginId,
     },
     arm,

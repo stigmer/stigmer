@@ -6,8 +6,11 @@
  * agent pinned to the version it stamped, through the session's
  * `agent_ref` (none on an eval run of a plugin: the built-in assistant),
  * and lists every plugin a try loads at the archive the eval run stamped,
- * the compared plugin included: the eval run's `status.plugins`, then the
- * plugins only a subagent lists (`status.subagent_plugins`). An arm is its
+ * the compared plugin included: the eval run's `status.plugins`. The
+ * plugins only the agent's subagents list are pinned on the try's run
+ * instead (`RunSpec.subagent_plugin_pins`, from `status.subagent_plugins`),
+ * which the runner applies to the subagents alone: the turn's own plugins,
+ * the session's among them, leave them out. An arm is its
  * exclusion: the with arm's run excludes nothing; the without arm's run
  * excludes the compared plugin (`RunSpec.excluded_plugin_ids`), which run
  * planning and the runner leave out of the whole turn, from the agent's
@@ -23,8 +26,8 @@
  * that names no version resolves to the version installed when its turn
  * starts, as in any conversation of the agent, save that on an eval run
  * the plugin a subagent alone lists is pinned at the digest its status
- * holds and each try's session lists it at, so the conversation's reference
- * wins for that one too (temporal/evals/context.ts). One naming the
+ * holds and the try's run names it there, so the subagent resolves it at
+ * that version (temporal/evals/context.ts). One naming the
  * compared plugin is left out of the without arm all the same, since the
  * exclusion matches resolved ids.
  *
@@ -75,6 +78,8 @@ export interface ArmAttachment {
   readonly agentRef?: ApiResourceReference;
   /** The plugins the session lists, the same in both arms. */
   readonly plugins: ReadonlyArray<ApiResourceReference>;
+  /** The plugins only the agent's subagents list, pinned at the digest the eval run stamped; the try's run names them, the subagents alone resolve them (RunSpec.subagent_plugin_pins). */
+  readonly subagentPluginPins: ReadonlyArray<ApiResourceReference>;
   /** The plugin ids the try's run leaves out of its turn: the compared plugin's in the without arm, else none. */
   readonly excludedPluginIds: ReadonlyArray<string>;
 }
@@ -83,6 +88,8 @@ export interface ArmAttachment {
 export interface TryLoad {
   readonly agent: AgentAttachmentFacts | undefined;
   readonly plugins: ReadonlyArray<Pick<PluginAttachmentFacts, "org" | "id" | "slug" | "digest">>;
+  /** The plugins only the agent's subagents list, at the digests the eval run stamped; absent when none. */
+  readonly subagentPlugins?: ReadonlyArray<Pick<PluginAttachmentFacts, "org" | "id" | "slug" | "digest">>;
   /** The id of the plugin each case runs with and without; undefined when none is compared. */
   readonly comparedPluginId: string | undefined;
 }
@@ -105,6 +112,15 @@ export function tryAttachment(load: TryLoad, arm: EvalArm): ArmAttachment {
         org: plugin.org,
         kind: ApiResourceKind.plugin,
         id: plugin.id,
+        version: plugin.digest,
+      }),
+    ),
+    subagentPluginPins: (load.subagentPlugins ?? []).map((plugin) =>
+      create(ApiResourceReferenceSchema, {
+        org: plugin.org,
+        kind: ApiResourceKind.plugin,
+        id: plugin.id,
+        slug: plugin.slug,
         version: plugin.digest,
       }),
     ),
