@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { TextContentRenderer } from "../TextContentRenderer";
 
 afterEach(cleanup);
@@ -89,15 +89,60 @@ describe("TextContentRenderer — truncation", () => {
   });
 });
 
-describe("TextContentRenderer — JSON", () => {
-  it("colours a number in the at-risk colour the theme contract measures on the page", () => {
-    render(<TextContentRenderer content={'{"retries": 3}'} fileName="config.json" />);
-    expect(screen.getByText("3").className).toContain("stg:text-status-degraded");
+describe("TextContentRenderer — JSON, YAML and code", () => {
+  it("pretty-prints JSON and marks its tokens with the kit's one highlighter", () => {
+    const { container } = render(<TextContentRenderer content={'{"mode": "fast", "retries": 3}'} fileName="config.json" />);
+    expect(container.querySelectorAll("[data-line]").length).toBe(4);
+    expect(container.querySelector(".hljs-number")?.textContent).toBe("3");
+    expect(container.querySelector(".hljs-string")?.textContent).toBe('"fast"');
   });
 
-  it("colours a string in the ready colour the theme contract measures on the page", () => {
-    render(<TextContentRenderer content={'{"mode": "fast"}'} fileName="config.json" />);
-    expect(screen.getByText('"fast"').className).toContain("stg:text-status-ready");
+  it("marks a YAML file's keys and numbers each line", () => {
+    const { container } = render(<TextContentRenderer content={"name: triage\nretries: 3"} fileName="agent.yaml" />);
+    expect(container.querySelectorAll("[data-line]").length).toBe(2);
+    expect(container.querySelector(".hljs-attr")?.textContent).toBe("name:");
+  });
+
+  it("highlights a script by its extension, keeping a string over two lines marked on both", () => {
+    const { container } = render(
+      <TextContentRenderer content={'import csv\nDOC = """one\ntwo"""'} fileName="scripts/lookup_account.py" />,
+    );
+    expect(screen.getByText("import").className).toContain("hljs-keyword");
+    const rows = container.querySelectorAll("[data-line]");
+    expect(rows.length).toBe(3);
+    expect(rows[2].querySelector(".hljs-string")?.textContent).toBe('two"""');
+  });
+
+  it("draws a file with no grammar here flat, still numbered", () => {
+    const { container } = render(<TextContentRenderer content={"plain words"} fileName="notes.txt" />);
+    expect(container.querySelector(".hljs-keyword")).toBeNull();
+    expect(container.querySelectorAll("[data-line]").length).toBe(1);
+  });
+});
+
+describe("TextContentRenderer — CSV", () => {
+  const CSV = ["vendor,account,name", ...Array.from({ length: 60 }, (_, i) => `Vendor ${i + 1},6410,"Travel, fares"`)].join("\n");
+
+  it("draws a table with its header, row numbers and quoted commas kept in their cell", () => {
+    render(<TextContentRenderer content={CSV} fileName="references/accounts.csv" />);
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Row", "vendor", "account", "name"]);
+    const first = within(table).getAllByRole("row")[1]!;
+    expect(within(first).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "Vendor 1", "6410", "Travel, fares"]);
+  });
+
+  it("shows the first 50 rows and offers the rest", () => {
+    render(<TextContentRenderer content={CSV} fileName="accounts.csv" />);
+    expect(screen.getByText("Showing 50 of 60 rows")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 60" }));
+    expect(screen.getAllByRole("row")).toHaveLength(61);
+  });
+
+  it("shows the file as written under Source", () => {
+    const { container } = render(<TextContentRenderer content={"a,b\n1,2"} fileName="x.csv" />);
+    fireEvent.click(screen.getByRole("tab", { name: "Source" }));
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(container.querySelectorAll("[data-line]").length).toBe(2);
   });
 });
 
