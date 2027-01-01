@@ -10,11 +10,13 @@ import {
 } from "@stigmer/react-sdk";
 import { renderJourneyLink } from "../../journey/journey-links";
 import { useSkillFileAddress } from "./useSkillFileAddress";
+import { useSkillCompareAddress } from "./useSkillCompareAddress";
 
 export default function SkillDetailPage() {
   const { org, slug } = useParams<{ org: string; slug: string }>();
   const navigate = useNavigate();
   const fileAddress = useSkillFileAddress();
+  const compareAddress = useSkillCompareAddress();
   const { setLabel } = useBreadcrumbOverride();
   const [resourceId, setResourceId] = useState<string | null>(null);
   const { copyId, copyQualifiedSlug } = useCopyResource();
@@ -74,6 +76,8 @@ export default function SkillDetailPage() {
       actions={actions}
       openFile={fileAddress.openFile}
       onOpenFileChange={fileAddress.onOpenFileChange}
+      compare={compareAddress.compare}
+      onCompareChange={compareAddress.onCompareChange}
     />
   );
 }

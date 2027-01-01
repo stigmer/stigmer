@@ -45,7 +45,12 @@ export { SkillFileBrowser } from "./SkillFileBrowser.js";
 export type { SkillFileBrowserProps } from "./SkillFileBrowser.js";
 
 export { SkillPackageViewer } from "./SkillPackageViewer.js";
-export { readSkillFileAddress, skillFileAddressHash } from "./skill-file-address.js";
+export { readSkillFileAddress, skillFileAddressHash, readSkillCompareAddress, skillCompareParam } from "./skill-file-address.js";
+export type { SkillCompareAddress } from "./skill-file-address.js";
+export { SkillCompareView } from "./SkillCompareView.js";
+export type { SkillCompareViewProps, SkillCompareVersion, SkillComparePair } from "./SkillCompareView.js";
+export { useSkillCompare } from "./useSkillCompare.js";
+export type { UseSkillCompareReturn, CompareSide } from "./useSkillCompare.js";
 export type { SkillPackageViewerProps, SkillFileAddress, SkillCompareChoice } from "./SkillPackageViewer.js";
 
 export { useSkillPackage } from "./useSkillPackage.js";

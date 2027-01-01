@@ -396,8 +396,8 @@
       "slug": "skill",
       "title": "Skill",
       "description": "Hooks and components for domain knowledge, search, picker, and detail views.",
-      "hooks": 12,
-      "components": 7
+      "hooks": 13,
+      "components": 8
     },
     {
       "slug": "standalone-screen",

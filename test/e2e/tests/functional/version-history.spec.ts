@@ -92,7 +92,7 @@ test.describe("Version history timeline", () => {
     }
   });
 
-  test("skill: a changed push shows two entries and opens the diff dialog", async ({
+  test("skill: a changed push shows two entries, and picking both opens their comparison at its own address", async ({
     page,
     stigmerClient,
   }) => {
@@ -115,10 +115,17 @@ test.describe("Version history timeline", () => {
       const entries = timeline.getByRole("listitem");
       await expect(entries).toHaveCount(2);
 
-      // Skill timeline uses compare mode: selecting two entries opens the diff.
+      // Picking two versions opens their comparison as the page, the older
+      // first, at an address a link can open; Versions goes back.
       await entries.nth(0).getByRole("button").first().click();
       await entries.nth(1).getByRole("button").first().click();
-      await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("heading", { name: "Compare Version 1 and Version 2" })).toBeVisible({ timeout: 15_000 });
+      await expect(page).toHaveURL(/[?&]compare=1\.\.2/);
+      const changes = page.getByRole("region", { name: "SKILL.md, its changes" });
+      await expect(changes.getByText("Updated version body with different content.").first()).toBeVisible({ timeout: 15_000 });
+      await page.getByRole("button", { name: "Versions", exact: true }).click();
+      await expect(page).not.toHaveURL(/compare=/);
+      await expect(page.getByRole("list", { name: "Version history" })).toBeVisible();
     } finally {
       await skill.cleanup();
     }

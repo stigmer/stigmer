@@ -4,12 +4,13 @@ import { ChoiceGroup } from "../internal/form/index.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { Upload } from "lucide-react";
+import { ChevronLeft, Upload } from "lucide-react";
 import type { ResourceRef } from "@stigmer/client";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { SkillState } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { versionAuthorName } from "@stigmer/react-core";
+import { cn } from "@stigmer/design-tokens";
 import { useSkill } from "./useSkill.js";
 import { SkillPackageViewer, type SkillFileAddress } from "./SkillPackageViewer.js";
 import { SkillGlyph } from "./internal/SkillGlyph.js";
@@ -35,7 +36,9 @@ import { SkillAnatomy, SkillFacts } from "./SkillAnatomy.js";
 import type { VersionEntry } from "../version-history/types.js";
 import { useCanCreateSkill } from "./useCanCreateSkill.js";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
-import { SkillDiffDialog, type SkillDiffDialogState } from "./SkillDiffDialog.js";
+import { SkillCompareView, type SkillComparePair } from "./SkillCompareView.js";
+import type { SkillCompareAddress } from "./skill-file-address.js";
+import { Button } from "../button/Button.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
 import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
 import type { RenderLink } from "../button/LinkButton.js";
@@ -174,6 +177,15 @@ export interface SkillDetailViewProps {
   readonly onOpenFileChange?: (address: SkillFileAddress) => void;
   /** A link to a file or its lines, for the viewer's Copy link; no link acts without it. */
   readonly fileHref?: (address: SkillFileAddress) => string;
+  /**
+   * The two versions compared, when the host keeps them in its address
+   * (`?compare=2..3`, each a version's number or its hash): the page is then
+   * the comparison, and a link to it opens the same. `null` shows the page.
+   * Without it the page keeps its own, opened from Versions or Compare with….
+   */
+  readonly compare?: SkillCompareAddress | null;
+  /** Called as the comparison opens, changes or closes, for the host's address. */
+  readonly onCompareChange?: (compare: SkillCompareAddress | null) => void;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
 }
@@ -225,6 +237,8 @@ export function SkillDetailView({
   openFile,
   onOpenFileChange,
   fileHref,
+  compare,
+  onCompareChange,
   className,
   headingLevel,
 }: SkillDetailViewProps) {
@@ -262,7 +276,22 @@ export function SkillDetailView({
   }, [primaryAction, onUploadNewVersion, uploadCheck.allowed]);
   const versionPages = useSkillVersions(org, slug);
   const { versions, isEmpty: noVersions, getArtifactKey } = versionPages;
-  const [diffState, setDiffState] = useState<SkillDiffDialogState | null>(null);
+  const [ownCompare, setOwnCompare] = useState<SkillCompareAddress | null>(null);
+  const compared = compare !== undefined ? compare : ownCompare;
+  const moveCompare = useCallback(
+    (next: SkillCompareAddress | null) => {
+      onCompareChange?.(next);
+      if (compare === undefined) setOwnCompare(next);
+    },
+    [onCompareChange, compare],
+  );
+  // A comparison named by the address may name a version past the first
+  // page of the history: read on until both are found or the history ends.
+  const comparedPair = compared === null ? null : resolvePair(versions, compared);
+  const { hasMore, isLoadingMore, loadMore, loadMoreError } = versionPages;
+  useEffect(() => {
+    if (compared !== null && comparedPair === null && hasMore && !isLoadingMore && loadMoreError === null) loadMore();
+  }, [compared, comparedPair, hasMore, isLoadingMore, loadMoreError, loadMore]);
 
   // The badge counts the newest version's number, which is how many
   // versions there are; a history that isn't numbered shows no count.
@@ -293,27 +322,15 @@ export function SkillDetailView({
     [onVersionSelect],
   );
 
+  // Compare opens the comparison as the page, the older version first.
   const handleCompare = useCallback(
     (fromId: string, toId: string) => {
-      const fromKey = getArtifactKey(fromId);
-      const toKey = getArtifactKey(toId);
-      if (!fromKey || !toKey) return;
-      const nameOf = (id: string): string => {
-        const entry = versions.find((version) => version.id === id);
-        return entry !== undefined ? skillVersionName(entry) : id.slice(0, 12);
-      };
-
-      setDiffState({
-        fromArtifactKey: fromKey,
-        toArtifactKey: toKey,
-        fromLabel: nameOf(fromId),
-        toLabel: nameOf(toId),
-      });
+      const one = versions.find((entry) => entry.id === fromId);
+      const two = versions.find((entry) => entry.id === toId);
+      if (one !== undefined && two !== undefined) moveCompare(olderFirst(one, two));
     },
-    [getArtifactKey, versions],
+    [versions, moveCompare],
   );
-
-  const closeDiff = useCallback(() => setDiffState(null), []);
 
   const onResourceLoadRef = useRef(onResourceLoad);
   onResourceLoadRef.current = onResourceLoad;
@@ -400,6 +417,49 @@ export function SkillDetailView({
       ? [{ id: "delete", label: "Delete", variant: "destructive" as const, group: "danger", requires: "can_delete", onAction: openDelete }]
       : []),
   ];
+
+  const pair = comparedPair;
+  if (pair !== null && skillId !== "") {
+    const entryOf = (hash: string) => versions.find((entry) => entry.id === hash)!;
+    const Title = headingLevel === 1 ? "h1" : "h2";
+    const closeCompare = () => {
+      moveCompare(null);
+      effectiveOnTabChange("versions");
+    };
+    return (
+      <section aria-label={`${name}: compare versions`} className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
+        <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
+          <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-1">
+            <Title className="stg:m-0 stg:text-xl stg:font-semibold stg:text-foreground">
+              Compare {skillVersionName(entryOf(pair.from))} and {skillVersionName(entryOf(pair.to))}
+            </Title>
+            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{meta?.slug ?? name}</p>
+          </div>
+          <Button variant="outline" size="xs" icon={<ChevronLeft className="stg:size-3.5" aria-hidden="true" />} onClick={closeCompare}>
+            Versions
+          </Button>
+        </div>
+        <SkillCompareView
+          skillId={skillId}
+          name={meta?.slug ?? name}
+          versions={versions.map((entry) => ({
+            hash: entry.id,
+            label: skillVersionName(entry),
+            message: entry.sublabel,
+            artifactStorageKey: getArtifactKey(entry.id) ?? undefined,
+          }))}
+          pair={pair}
+          onPairChange={(next) => moveCompare({ from: compareRef(entryOf(next.from)), to: compareRef(entryOf(next.to)) })}
+          users={users.users}
+          openFile={openFile?.path}
+          onOpenFileChange={onOpenFileChange !== undefined ? (path) => onOpenFileChange({ path }) : undefined}
+          fileHref={fileHref !== undefined ? (path) => fileHref({ path }) : undefined}
+        />
+        {access.dialog}
+        {skillDelete.dialog}
+      </section>
+    );
+  }
 
   let tabContent: React.ReactNode;
   if (activeAdditionalTab) {
@@ -494,7 +554,6 @@ export function SkillDetailView({
       </ResourceDetailShell>
       {access.dialog}
       {skillDelete.dialog}
-      <SkillDiffDialog state={diffState} onClose={closeDiff} />
     </>
   );
 }
@@ -615,4 +674,29 @@ function ContentViewToggle({
       ]}
     />
   );
+}
+
+/** Two versions as an address names them, the older first: by number where both have one, else by day. */
+function olderFirst(one: VersionEntry, two: VersionEntry): SkillCompareAddress {
+  const oneFirst =
+    one.number !== undefined && two.number !== undefined ? one.number <= two.number : one.timestamp.getTime() <= two.timestamp.getTime();
+  const [older, newer] = oneFirst ? [one, two] : [two, one];
+  return { from: compareRef(older), to: compareRef(newer) };
+}
+
+/** How an address names a version: its number, else the start of its hash. */
+function compareRef(entry: VersionEntry): string {
+  return entry.number !== undefined ? String(entry.number) : entry.id.slice(0, 12);
+}
+
+/** The versions an address names, by hash; `null` while either isn't among the versions read. */
+export function resolvePair(versions: readonly VersionEntry[], address: SkillCompareAddress): SkillComparePair | null {
+  // A number names a version by its number; a longer run, all digits or not,
+  // may be the start of a hash (a version saved before versions were numbered).
+  const find = (ref: string) =>
+    (/^\d+$/.test(ref) ? versions.find((entry) => entry.number === Number(ref)) : undefined) ??
+    (ref.length >= 7 ? versions.find((entry) => entry.id.startsWith(ref)) : undefined);
+  const from = find(address.from);
+  const to = find(address.to);
+  return from !== undefined && to !== undefined ? { from: from.id, to: to.id } : null;
 }

@@ -33,6 +33,8 @@ vi.mock("@stigmer/react-sdk", async (importOriginal) => {
   return {
     readSkillFileAddress: real.readSkillFileAddress,
     skillFileAddressHash: real.skillFileAddressHash,
+    readSkillCompareAddress: real.readSkillCompareAddress,
+    skillCompareParam: real.skillCompareParam,
     PluginDetailView: capture("PluginDetailView"),
     SkillDetailView: capture("SkillDetailView"),
     RoutineDetailView: capture("RoutineDetailView"),
