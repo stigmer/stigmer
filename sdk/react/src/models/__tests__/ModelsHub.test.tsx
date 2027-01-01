@@ -23,6 +23,7 @@ import {
   ANTHROPIC_CONNECTED,
   LAPTOP_WITHOUT_KEYS,
   NOTHING_CONNECTED,
+  NOW,
   ORG_ID,
   PARENT_ID,
   fakeClient,
@@ -44,9 +45,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  // A date shows its year once the year is over, so the clock stays in the fixtures' year.
+  // A date shows its year once the year is over, so the clock stays at the fixture's moment.
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
+  vi.setSystemTime(NOW);
 });
 afterEach(() => {
   cleanup();
