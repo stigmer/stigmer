@@ -29,6 +29,7 @@ import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { getUserMessage, granteeKey, isServiceAccount, type Grantee } from "@stigmer/client";
 import { SERVICE_ACCOUNT_LABEL } from "../service-account/copy.js";
+import { isComposingKey } from "../internal/composing-key.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { GranteeAvatar } from "./GranteeAvatar.js";
 import { IconButton } from "../button/IconButton.js";
@@ -176,6 +177,7 @@ export function PrincipalPicker({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isComposingKey(e)) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setOpen(true);

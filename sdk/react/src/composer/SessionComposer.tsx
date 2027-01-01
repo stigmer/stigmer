@@ -28,6 +28,7 @@ import { SharedVaultSignIn } from "./SharedVaultSignIn.js";
 import { PluginServerSignIns } from "../plugin/PluginServerSignIns.js";
 import { PluginPicker } from "../plugin/PluginPicker.js";
 import { PluginIcon } from "../plugin/PluginIcon.js";
+import { isComposingKey } from "../internal/composing-key.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { useAgentSetup, type AgentResolution, type AgentSetupState, type PendingSignIn, type SignInVaults } from "../agent/useAgentSetup.js";
 import type { AgentRunDefaults } from "../agent/run-defaults.js";
@@ -1747,6 +1748,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
   const handleTextareaKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isComposingKey(e)) return;
       // Escape exits edit-and-resubmit mode — same reflex as dismissing a
       // popover. Only intercepted while editing so it never shadows other
       // Escape behaviors (e.g. closing an open picker above the textarea).
