@@ -74,17 +74,21 @@ const PACKAGED_SKILL = create(SkillSchema, {
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
+/** Who pushed each version, as the server names them. */
+const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email: "ada@acme.example" };
+const GRACE = { id: "ia-grace", displayName: "Grace Hopper", email: "grace@acme.example" };
+
 /**
  * The package's three uploads, newest first, numbered as the server counts
  * them: all the day the skill was made (docs-fixtures), the current one
  * pushed from a repository with the tag stable, the first with nothing said
- * about what changed.
+ * about what changed. Grace pushed the current one, Ada the two before.
  */
 const PACKAGE_VERSIONS = [
   {
     versionHash: "9f2c41d07ab3e5c86d14",
     pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS)),
-    pushedBy: { id: ACCOUNT.metadata?.id ?? "" },
+    pushedBy: GRACE,
     isCurrent: true,
     tag: "stable",
     number: 3,
@@ -95,7 +99,7 @@ const PACKAGE_VERSIONS = [
   {
     versionHash: "7d0c2f19a4e18b3c5f60",
     pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS - 2 * HOUR_MS)),
-    pushedBy: { id: ACCOUNT.metadata?.id ?? "" },
+    pushedBy: ADA,
     number: 2,
     message: "Says which variances to flag first",
     artifactStorageKey: "skills/variance-report/2.zip",
@@ -103,7 +107,7 @@ const PACKAGE_VERSIONS = [
   {
     versionHash: "3b81e6a2c95d07f4e128",
     pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS - 4 * HOUR_MS)),
-    pushedBy: { id: ACCOUNT.metadata?.id ?? "" },
+    pushedBy: ADA,
     number: 1,
     artifactStorageKey: "skills/variance-report/1.zip",
   },

@@ -2,7 +2,8 @@
  * Pins VersionTimelineEntry's git provenance row: the ref, and the commit
  * shortened to seven characters, linked to the commit's page when the remote
  * maps to a web URL (an SSH remote included) and shown as plain text when it
- * does not.
+ * does not; the link sits outside the row's button, never a control inside
+ * a control.
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -33,6 +34,7 @@ describe("VersionTimelineEntry git provenance", () => {
     expect(link.getAttribute("href")).toBe(
       "https://github.com/acme/skills/commit/0123456789abcdef",
     );
+    expect(link.closest("button")).toBeNull();
   });
 
   it("shows the shortened commit unlinked when the remote has no web URL", () => {

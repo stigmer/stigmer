@@ -123,11 +123,13 @@ export function VersionTimelineEntry({
             {line}
           </span>
         ))}
-
-        {entry.gitProvenance && (
-          <GitProvenanceRow provenance={entry.gitProvenance} />
-        )}
       </button>
+
+      {/* Outside the row's button: its commit is a link of its own, and a
+          control inside a control is announced as neither. */}
+      {entry.gitProvenance && (
+        <GitProvenanceRow provenance={entry.gitProvenance} />
+      )}
     </div>
   );
 }
@@ -148,7 +150,7 @@ function GitProvenanceRow({
     : null;
 
   return (
-    <div className="stg:flex stg:items-center stg:gap-1.5 stg:text-2xs stg:text-muted-foreground">
+    <div className="stg:-mt-2 stg:flex stg:items-center stg:gap-1.5 stg:px-4 stg:pb-3 stg:text-2xs stg:text-muted-foreground">
       <GitIcon className="stg:size-3 stg:shrink-0" />
       {provenance.ref && (
         <span className="stg:font-medium">{provenance.ref}</span>
@@ -159,7 +161,6 @@ function GitProvenanceRow({
           target="_blank"
           rel="noopener noreferrer"
           className="stg:font-mono stg:text-primary stg:underline-offset-2 stg:hover:underline"
-          onClick={(e) => e.stopPropagation()}
         >
           {truncatedCommit}
         </a>
