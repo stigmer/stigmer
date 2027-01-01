@@ -143,7 +143,7 @@ describe("OrgUsagePanel", () => {
     render(<OrgUsagePanel org="acme" />);
 
     expect(screen.getByText("No usage yet")).toBeTruthy();
-    expect(screen.getByText(/Tokens and runs show here once agents start runs/)).toBeTruthy();
+    expect(screen.getByText("Tokens and runs show here once there are runs you can read in this organization.")).toBeTruthy();
   });
 
   it("shows the fetch error", () => {

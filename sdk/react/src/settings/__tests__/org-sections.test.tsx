@@ -3,7 +3,8 @@
  * panel as `org`, and show a prompt instead when none is selected; the
  * profile section leaves refreshing the organization context to its panel,
  * which does it once after a save or a rename; the embedding section tells
- * its panel where service accounts are managed. The
+ * its panel where service accounts are managed; the usage section says its
+ * figures count the runs the person can read. The
  * organization context and the panels are stubbed: each panel only records
  * the organization it was given.
  */
@@ -123,5 +124,14 @@ describe("the organization settings sections", () => {
     render(<OrgProfileSection />);
     expect(state.onUpdated).toBeUndefined();
     expect(state.refreshed).toEqual([]);
+  });
+});
+
+describe("the usage section", () => {
+  it("says it counts the runs the person can read, never the whole organization", () => {
+    state.activeId = "org-acme";
+    render(<UsageSection />);
+    expect(screen.getByText("Tokens and runs by model and by day, counting the runs you can read in this organization.")).toBeTruthy();
+    expect(screen.queryByText(/across this organization/)).toBeNull();
   });
 });

@@ -515,7 +515,8 @@
         "word Anthropic": "The drawing's example data; the scene shows its own fixture's"
       },
       "ruled": {
-        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Tokens and runs across this organization, by model and by day.": "stigmer#4190: the page counts only the runs the person can read, so it says that instead of \"across this organization\"."
       },
       "pending": {}
     },
@@ -566,7 +567,9 @@
       "sample": {
         "word Tokens and runs show here once agents start runs in acme.": "The drawing's example data; the scene shows its own fixture's"
       },
-      "ruled": {},
+      "ruled": {
+        "word Tokens and runs across this organization, by model and by day.": "stigmer#4190: the page counts only the runs the person can read, so it says that instead of \"across this organization\"."
+      },
       "pending": {}
     },
     {
@@ -650,7 +653,9 @@
         "word the server did not answer in time": "The drawing's example server line and help line; the scene's server sends its own",
         "word Stuck? Ask IT on Slack": "The drawing's example server line and help line; the scene's server sends its own"
       },
-      "ruled": {},
+      "ruled": {
+        "word Tokens and runs across this organization, by model and by day.": "stigmer#4190: the page counts only the runs the person can read, so it says that instead of \"across this organization\"."
+      },
       "pending": {}
     },
     {
@@ -994,7 +999,8 @@
         "word Anthropic · 41 · 330.0k · 70.0k · 400.0k": "The drawing's example data; the scene shows its own fixture's"
       },
       "ruled": {
-        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here."
+        "word By harness": "stigmer#4308: every console screen says engine, the console's word for the concept (docs/vocabulary.md, Harness), so the drawing's \"harness\" reads \"engine\" here.",
+        "word Tokens and runs across this organization, by model and by day.": "stigmer#4190: the page counts only the runs the person can read, so it says that instead of \"across this organization\"."
       },
       "pending": {}
     }
