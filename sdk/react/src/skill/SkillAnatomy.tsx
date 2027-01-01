@@ -98,7 +98,7 @@ export function SkillFacts({ skillMd, files, users, current }: SkillFactsProps) 
           )}
         >
           <dt className="stg:text-xs stg:text-muted-foreground">{fact.label}</dt>
-          <dd className={cn("stg:m-0 stg:truncate stg:text-sm stg:font-medium", fact.muted ? "stg:text-muted-foreground" : "stg:text-foreground")}>
+          <dd className={cn("stg:m-0 stg:break-words stg:text-sm stg:font-medium", fact.muted ? "stg:text-muted-foreground" : "stg:text-foreground")}>
             {fact.value}
           </dd>
         </div>

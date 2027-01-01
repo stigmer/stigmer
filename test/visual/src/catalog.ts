@@ -3249,7 +3249,7 @@ const LISTED: readonly Scene[] = [
     title: "Skill page: Delete tax-codes, which no agent uses",
     widths: ["desktop"],
     opens: [
-      { see: "No agent in acme uses this skill yet." },
+      { see: "No agent in Acme Corp uses this skill yet." },
       { press: "More actions", role: "button", exact: true },
       { press: "Delete", role: "menuitem", exact: true },
     ],

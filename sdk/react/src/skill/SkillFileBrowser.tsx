@@ -235,7 +235,8 @@ function FileContentViewer({
             {stripFrontmatter(content)}
           </Markdown>
         ) : (
-          <CodeBlock>{content}</CodeBlock>
+          // A long line scrolls sideways in the code itself, which takes focus for it.
+          <CodeBlock label={`${path}, its lines`}>{content}</CodeBlock>
         )}
       </div>
     </>

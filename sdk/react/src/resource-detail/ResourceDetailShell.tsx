@@ -160,9 +160,10 @@ function Header({
           <span className="stg:mt-1 stg:shrink-0">{icon}</span>
         ) : null}
         <div className="stg:min-w-0 stg:flex-1">
-          <div className="stg:flex stg:items-center stg:gap-2">
+          {/* The name is never cut: on a narrow screen the pills wrap below it. */}
+          <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-x-2 stg:gap-y-1">
             {nameElement ?? (
-              <Heading className="stg:m-0 stg:truncate stg:text-xl stg:font-semibold stg:text-foreground">
+              <Heading className="stg:m-0 stg:min-w-0 stg:break-words stg:text-xl stg:font-semibold stg:text-foreground">
                 {name}
               </Heading>
             )}

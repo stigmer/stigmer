@@ -989,9 +989,50 @@
           "height": 28
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Agents in Acme that name this skill; another organization's agents are never named here.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 28 Dec 2026 by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "type Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type How Acme numbers its accounts and what belongs in each.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type tag stable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 9f2c41d07ab3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload a new version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "type chart-of-accounts": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 4 files in 2 folders · 86 KB": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘P": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word what it teaches; read when a task matches": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word read when SKILL.md points to them": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word code it runs, only with a computer": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word assets/": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word none: templates or files it hands back": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 45 lines · Markdown": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Preview": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word description": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Every agent that names this skill always has this line.": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word find in this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⇧⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word L": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word link to the lines picked": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Wrap lines": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy a link to this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line."
+      }
     },
     {
       "caption": "A skill's page: the Versions tab",
@@ -1226,9 +1267,21 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "type Version 2": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Version 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload a new version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Compare Version 2 and Version 3": "When Compare is a page of its own: the Versions tab's rows say when, who and where from in one line, and two picked versions are compared there.",
+        "word 28 Dec 2026 · Grace Hopper · Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d": "When Compare is a page of its own: the Versions tab's rows say when, who and where from in one line, and two picked versions are compared there.",
+        "word 19 Dec 2026 · Ada Lovelace · Pushed from github.com/acme/finance-skills, branch main, commit 4a1c9e2": "When Compare is a page of its own: the Versions tab's rows say when, who and where from in one line, and two picked versions are compared there.",
+        "word 12 Dec 2026 · Ada Lovelace · Uploaded in the console": "When Compare is a page of its own: the Versions tab's rows say when, who and where from in one line, and two picked versions are compared there.",
+        "button Compare Version 2 and Version 3": "When Compare is a page of its own: the Versions tab's rows say when, who and where from in one line, and two picked versions are compared there."
+      }
     },
     {
       "caption": "A skill's page: no agent uses it (tax-codes)",
@@ -1847,9 +1900,51 @@
           "height": 28
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/tax-codes · Version 1 · updated 29 Dec by Ada Lovelace": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word No agent in Acme uses this skill yet. Add it from an agent's Skills.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 29 Dec 2026 by Ada Lovelace": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "type SKILL.md": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type tax-codes": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Version 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Acme's tax codes by country.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Nothing said: the console didn't ask when it was uploaded.": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. The server doesn't record whether a version came from the console or from a push outside a git repository, so a version without a message reads \"Nothing said about what changed\" and names no source.",
+        "word From": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. The server doesn't record whether a version came from the console or from a push outside a git repository, so a version without a message reads \"Nothing said about what changed\" and names no source.",
+        "word Uploaded in the console": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. The server doesn't record whether a version came from the console or from a push outside a git repository, so a version without a message reads \"Nothing said about what changed\" and names no source.",
+        "type 52e0a9d41b7c": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload a new version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word 1 file · 1 KB": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘P": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word what it teaches; read when a task matches": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word references/": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word none: documents it reads when SKILL.md points to them": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word scripts/": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word none: code it runs, only with a computer": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word assets/": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word none: templates or files it hands back": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 8 lines · Markdown": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word name": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word description": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Every agent that names this skill always has this line.": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word find in this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⇧⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word L": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word link to the lines picked": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Wrap lines": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy a link to this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line."
+      }
     },
     {
       "caption": "A skill's page: Delete",
@@ -2884,9 +2979,54 @@
           "height": 34
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Agents in Acme that name this skill; another organization's agents are never named here.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 28 Dec 2026 by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "type Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type How Acme numbers its accounts and what belongs in each.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type tag stable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 9f2c41d07ab3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Delete chart-of-accounts?": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word 3 agents use chart-of-accounts: Ledger reviewer, Variance Reporter, Month-end close. Deleting it removes it from them at their next message.": "Ruled by accepting the build plan, 2027-01-01: a skill an agent of its organization still names can't be deleted (the server refuses it, as it does for plugins and agents), so the dialog names the agents and says to remove it from them first, where the drawing said it would be removed from them.",
+        "button Upload a new version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Delete chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "type chart-of-accounts": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 4 files in 2 folders · 86 KB": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘P": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word what it teaches; read when a task matches": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word read when SKILL.md points to them": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word code it runs, only with a computer": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word assets/": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word none: templates or files it hands back": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 45 lines · Markdown": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Preview": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word description": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Every agent that names this skill always has this line.": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word go to file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word find in this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word ⇧⌘F": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word L": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word link to the lines picked": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Wrap lines": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy a link to this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line."
+      }
     },
     {
       "caption": "A skill's page: loading",
@@ -2957,8 +3097,15 @@
         }
       ],
       "sample": {},
-      "ruled": {},
-      "pending": {}
+      "ruled": {
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Copy details": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Couldn't load chart-of-accounts.": "A departure for the Built look: every detail page shares one set of read states (resource-detail/DetailReadStates.tsx), which passed on the agent page; the drawing's words for the skill would be a second set. Its ruling either moves this line to ruled or builds the drawn words.",
+        "word Stigmer didn't answer: the skill service did not answer.": "A departure for the Built look: every detail page shares one set of read states (resource-detail/DetailReadStates.tsx), which passed on the agent page; the drawing's words for the skill would be a second set. Its ruling either moves this line to ruled or builds the drawn words."
+      }
     },
     {
       "caption": "A skill's page: not found",
@@ -3002,8 +3149,14 @@
         }
       ],
       "sample": {},
-      "ruled": {},
-      "pending": {}
+      "ruled": {
+        "button Back to Skills": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word No skill acme/chart-of-accounts": "A departure for the Built look: every detail page shares one set of read states (resource-detail/DetailReadStates.tsx), which passed on the agent page; the drawing's words for the skill would be a second set. Its ruling either moves this line to ruled or builds the drawn words.",
+        "word It may have been deleted, renamed in its SKILL.md, or shared with an organization you're not in.": "A departure for the Built look: every detail page shares one set of read states (resource-detail/DetailReadStates.tsx), which passed on the agent page; the drawing's words for the skill would be a second set. Its ruling either moves this line to ruled or builds the drawn words.",
+        "word Back to Skills": "A departure for the Built look: every detail page shares one set of read states (resource-detail/DetailReadStates.tsx), which passed on the agent page; the drawing's words for the skill would be a second set. Its ruling either moves this line to ruled or builds the drawn words."
+      }
     },
     {
       "caption": "A skill's page: at 390 wide",
@@ -3814,9 +3967,38 @@
           "height": 28
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Agents in Acme that name this skill; another organization's agents are never named here.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 28 Dec 2026 by Grace Hopper": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "type Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type SKILL.md": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type How Acme numbers its accounts and what belongs in each.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type tag stable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 9f2c41d07ab3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload a new version": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "type chart-of-accounts": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 4 files in 2 folders · 86 KB": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word 45 lines · Markdown": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Preview": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word description": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "word Every agent that names this skill always has this line.": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Compare with…": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Search all files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download .zip": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Back to the files": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Wrap lines": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Copy a link to this file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line.",
+        "button Download the file": "When the package viewer is built on the shared file blocks: its bar (Compare with, Search all files, Download .zip), the folders saying what they're for, the file's header (its lines and kind, Preview, wrap, copy, link, download), SKILL.md's header read as a table, and the keys line."
+      }
     }
   ]
 }
