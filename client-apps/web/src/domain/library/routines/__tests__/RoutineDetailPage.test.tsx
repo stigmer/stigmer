@@ -154,7 +154,13 @@ describe("web RoutineDetailPageInner", () => {
     expect(view()?.activeTab).toBe("overview");
     expect(window.location.search).toBe("");
 
+    // Picking a non-overview tab writes ?tab= into the address too.
+    act(() => view()?.onTabChange?.("history"));
+    expect(window.location.search).toBe("?tab=history");
+    expect(view()?.activeTab).toBe("history");
+
     // Clicking a same ?tab= link after switching back still moves to it.
+    act(() => view()?.onTabChange?.("overview"));
     act(() => search.move("/library/routines/acme/nightly?tab=history"));
     expect(view()?.activeTab).toBe("history");
     window.history.replaceState(null, "", "/");
