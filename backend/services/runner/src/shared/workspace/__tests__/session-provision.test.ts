@@ -3,7 +3,8 @@
  * locally (never delegated to a cloud agent), with their history, at the
  * commit a repository names when it names one; local folders are mounted; and a
  * session with no repository or folder (Files alone are none) gets its own
- * empty per-session root.
+ * empty per-session root. A clone that fails leaves nothing behind, so the
+ * next turn clones again.
  * Harness-agnostic: the turn runtime's phase since #1070.
  *
  * Uses a real, hermetic local git repository (no network, no harness API) so
@@ -12,7 +13,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { create } from "@bufbuild/protobuf";
@@ -190,6 +191,26 @@ describe("provisionSessionWorkspace", () => {
 
     expect(readFileSync(join(dirs[0]!, MARKER_FILE), "utf-8")).toBe("tip");
     expect(execFileSync("git", ["rev-list", "--count", "HEAD"], { cwd: dirs[0]!, encoding: "utf-8" }).trim()).toBe("2");
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it.each([
+    { what: "a branch the repository lacks", wrong: { branch: "mian" }, error: /mian/ },
+    { what: "a commit the repository lacks", wrong: { branch: "main", commit: "0".repeat(40) }, error: /Git clone failed/ },
+  ])("clones again after a clone that failed on $what, and keeps what else the folder holds", async ({ wrong, error }) => {
+    const source = seedSourceRepo();
+    const workspaceRoot = join(tmpRoot, "workspace");
+    mkdirSync(join(workspaceRoot, "sessions"), { recursive: true });
+    writeFileSync(join(workspaceRoot, "sessions", "notes.txt"), "another session's");
+    const provision = (fields: { branch: string; commit?: string }) =>
+      provisionSessionWorkspace(makeConfig(workspaceRoot), sessionOf([gitRepository("repo", source, fields)]), [], "test-session-retry");
+
+    await expect(provision(wrong)).rejects.toThrow(error);
+    expect(readdirSync(workspaceRoot)).toEqual(["sessions"]);
+
+    const { provisionResults } = await provision({ branch: "main" });
+    expect(readFileSync(join(workspaceRoot, MARKER_FILE), "utf-8")).toBe(MARKER_CONTENT);
+    expect(provisionResults[0].gitMetadata?.branch).toBe("main");
+    expect(readFileSync(join(workspaceRoot, "sessions", "notes.txt"), "utf-8")).toBe("another session's");
   }, GIT_TEST_TIMEOUT_MS);
 
   it("leaves the session's Files out of its workspace: a repository beside a File is cloned in place", async () => {
