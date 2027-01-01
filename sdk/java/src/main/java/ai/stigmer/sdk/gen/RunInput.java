@@ -59,6 +59,7 @@ public final class RunInput {
     private final java.util.List<String> excludedPluginIds;
     private final java.util.List<String> fileIds;
     private final java.util.List<String> queuedMessageIds;
+    private final java.util.List<ResourceRef> subagentPluginPins;
 
     private RunInput(Builder builder) {
         this.id = builder.id;
@@ -87,6 +88,7 @@ public final class RunInput {
         this.excludedPluginIds = builder.excludedPluginIds;
         this.fileIds = builder.fileIds;
         this.queuedMessageIds = builder.queuedMessageIds;
+        this.subagentPluginPins = builder.subagentPluginPins;
     }
 
     Run toProto() {
@@ -145,6 +147,12 @@ public final class RunInput {
         if (this.queuedMessageIds != null && !this.queuedMessageIds.isEmpty()) {
             spec.addAllQueuedMessageIds(this.queuedMessageIds);
         }
+        if (this.subagentPluginPins != null) {
+            for (ResourceRef item : this.subagentPluginPins) {
+                spec.addSubagentPluginPins(item.toProto().toBuilder()
+                    .setKind(ApiResourceKind.plugin).build());
+            }
+        }
         ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();
         if (this.name != null) {
             metaBuilder.setName(this.name);
@@ -201,6 +209,7 @@ public final class RunInput {
         private java.util.List<String> excludedPluginIds;
         private java.util.List<String> fileIds;
         private java.util.List<String> queuedMessageIds;
+        private java.util.List<ResourceRef> subagentPluginPins;
 
         private Builder() {}
 
@@ -235,6 +244,7 @@ public final class RunInput {
         public Builder excludedPluginIds(java.util.List<String> excludedPluginIds) { this.excludedPluginIds = excludedPluginIds; return this; }
         public Builder fileIds(java.util.List<String> fileIds) { this.fileIds = fileIds; return this; }
         public Builder queuedMessageIds(java.util.List<String> queuedMessageIds) { this.queuedMessageIds = queuedMessageIds; return this; }
+        public Builder subagentPluginPins(java.util.List<ResourceRef> subagentPluginPins) { this.subagentPluginPins = subagentPluginPins; return this; }
 
         public RunInput build() { return new RunInput(this); }
     }
