@@ -94,6 +94,8 @@ interface Backend {
   readonly users?: readonly ReturnType<typeof agent>[] | "unimplemented";
   /** Agents the server names in a STILL_LISTED refusal; the delete goes through when absent. */
   readonly refuseNaming?: readonly string[];
+  /** Slugs of agents the reader can't read back after a refusal. */
+  readonly unreadable?: readonly string[];
 }
 
 function renderPage(backend: Backend = {}) {
@@ -126,7 +128,10 @@ function renderPage(backend: Backend = {}) {
         if (backend.users === "unimplemented") throw new ConnectError("no such method", Code.Unimplemented);
         return { entries: [...(backend.users ?? USERS)] };
       },
-      getByReference: (input) => create(AgentSchema, { metadata: { org: input.org, slug: input.slug, name: "Payables clerk" } }),
+      getByReference: (input) => {
+        if (backend.unreadable?.includes(input.slug)) throw new ConnectError("not yours to read", Code.PermissionDenied);
+        return create(AgentSchema, { metadata: { org: input.org, slug: input.slug, name: "Payables clerk" } });
+      },
     });
     service(GrantQueryController, { checkMyPermission: () => ({ isAuthorized: true }) });
   });
@@ -254,5 +259,29 @@ describe("SkillDetailView: Delete", () => {
     expect(await within(dialog).findByText("chart-of-accounts is still in use.")).toBeTruthy();
     expect(within(dialog).getByText("Remove it from this agent first, under its Skills, then delete it here. Nothing was deleted.")).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Payables clerk" })).toBeTruthy();
+  });
+
+  it("names an agent it can't read back by its slug, beside the ones it can", async () => {
+    renderPage({ users: [], refuseNaming: ["org_acme/payables-clerk", "org_acme/audit-bot"], unreadable: ["audit-bot"] });
+    await screen.findByText(/^No agent in Acme Corp uses this skill yet\./);
+
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete chart-of-accounts" }));
+
+    expect(await within(dialog).findByRole("link", { name: "audit-bot" })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Payables clerk" })).toBeTruthy();
+  });
+
+  it("names the one agent that uses it in the singular", async () => {
+    renderPage({ users: [USERS[0]!] });
+    await screen.findByRole("link", { name: "Ledger reviewer" });
+
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Can\u2019t delete it yet: Ledger reviewer uses it.")).toBeTruthy();
+    expect(within(dialog).getByText("Remove it from this agent first, under its Skills.")).toBeTruthy();
   });
 });
