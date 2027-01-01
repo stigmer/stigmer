@@ -268,6 +268,8 @@ type HookHandlerInput struct {
 	TimeoutSeconds int32
 	Condition      string
 	FailClosed     bool
+	Decision       string
+	Reason         string
 }
 
 // RunConfigInput is the SDK input type for RunConfig.
@@ -414,6 +416,8 @@ func (i *HookHandlerInput) toProto() (*pluginv1.HookHandler, error) {
 		TimeoutSeconds: i.TimeoutSeconds,
 		Condition:      i.Condition,
 		FailClosed:     i.FailClosed,
+		Decision:       i.Decision,
+		Reason:         i.Reason,
 	}, nil
 }
 
@@ -541,6 +545,8 @@ func hookHandlerInputFromProto(p *pluginv1.HookHandler) *HookHandlerInput {
 	input.TimeoutSeconds = p.GetTimeoutSeconds()
 	input.Condition = p.GetCondition()
 	input.FailClosed = p.GetFailClosed()
+	input.Decision = p.GetDecision()
+	input.Reason = p.GetReason()
 	return input
 }
 

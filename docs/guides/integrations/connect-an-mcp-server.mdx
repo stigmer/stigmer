@@ -321,7 +321,11 @@ A run finds the server's login the way the contract states it:
 A `${NAME}` value is sent to that server only, never to the Agent's shell, and a
 header's `${NAME}` is a required secret unless the Agent's `env` declares it.
 Header values themselves are stored in the Agent and returned to anyone who can
-read it, so a key goes in a vault and the header names it.
+read it, so a key goes in a vault and the header names it. `${NAME}` is filled
+in headers only: a server whose `url` names a variable as `${NAME}` is refused
+when the Agent is saved (or the plugin installed) — the address is fixed, so
+write it out — and a server that takes its key in its address alone cannot keep
+that key in a vault; give it a header if the server accepts one.
 
 For a product's customers, each customer's vault holds that customer's key, or
 their own sign-in through a Connect link, and you name the vault on each of

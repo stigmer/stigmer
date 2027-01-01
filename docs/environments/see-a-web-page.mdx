@@ -20,13 +20,6 @@ You need to be an admin of the Organization to create the Environment, and your
 conversations must run in hosted sandboxes, where an Environment applies
 ([What your server can do](/docs/environments#what-your-server-can-do)).
 
-<Callout type="info">
-  On the Stigmer harness, a screenshot of 60,000 bytes or more reaches the model
-  on Stigmer Cloud once the release that closes
-  [#4304](https://github.com/stigmer/stigmer/issues/4304) is out; a typical
-  page's is larger. The Claude harness shows it already.
-</Callout>
-
 ## Make the Environment
 
 Apply this with `stigmer apply -f environment.yaml`, or paste it into **Apply
@@ -156,8 +149,11 @@ lets this one command through and nothing else:
 A condition alone can't do this. `Bash(chromium *)` matches a line in which
 _any_ command matches, so a hook that allows whatever matches it would also
 allow `chromium … && curl … | sh`. The check has to read the whole line, as this
-one does. It uses `\A` and `\z` rather than `^` and `$`, because in `jq` a `$`
-also matches before a final new line, and a new line starts another command.
+one does. A handler's `decision: allow` covers only a line whose every command
+its condition names, so it suits one command run alone, and a fixed chain like
+this one still needs the script. It uses `\A` and `\z` rather than `^` and `$`,
+because in `jq` a `$` also matches before a final new line, and a new line
+starts another command.
 
 The hook is written in the Agent, so the Agent can't change it; a script in the
 workspace would be the Agent's to edit

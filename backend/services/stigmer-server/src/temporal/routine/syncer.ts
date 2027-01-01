@@ -41,6 +41,7 @@ import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import type { RoutineArtifact } from "./artifact.js";
 import { desiredPaused, hasSchedule, note } from "./artifact.js";
+import type { RoutineTemporalConfig } from "./config.js";
 import { artifactId } from "./names.js";
 import { ensureStatus } from "./status-writes.js";
 
@@ -61,6 +62,7 @@ export class RoutineSyncer {
     private readonly clientProvider: () => Client | undefined,
     private readonly store: Store,
     private readonly artifact: RoutineArtifact,
+    private readonly config: RoutineTemporalConfig,
     private readonly logger: Logger,
   ) {}
 
@@ -87,7 +89,7 @@ export class RoutineSyncer {
       await client.schedule.create(this.artifact.createOptions(routine));
       this.logger.info("Created schedule artifact", {
         artifact_id: id,
-        note: note(routine),
+        note: note(routine, this.config.stigmerQueue),
         paused: desiredPaused(routine),
       });
     } catch (error) {
@@ -113,7 +115,7 @@ export class RoutineSyncer {
       }
       this.logger.info("Updated schedule artifact", {
         artifact_id: id,
-        note: note(routine),
+        note: note(routine, this.config.stigmerQueue),
         paused: desiredPaused(routine),
       });
     }

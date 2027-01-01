@@ -149,7 +149,7 @@ import { PLUGINS_SUBDIR } from "../shared/plugin-mount.js";
 import { ensureStigmerSymlink, STIGMER_LOCAL_STATE_DIR } from "../shared/workspace/stigmer-link.js";
 import { pluginAgentName } from "../shared/blueprint-resolver.js";
 import type { ResolvedMcpServer } from "../shared/mcp-resolver.js";
-import { VisionBudget, type NotViewableEntry, type VisionImage, type VisionOutcome } from "../shared/attachment-vision.js";
+import { VisionBudget, type NotViewableEntry, type VisionImage, type VisionMimeType, type VisionOutcome } from "../shared/attachment-vision.js";
 import { LLM_PROVIDERS, tryInferProvider } from "../shared/llm-proxy.js";
 import { getDefaultModel, getModelVisionCapability, registrySectionOf } from "../shared/model-registry.js";
 import { pluginSubagentScope, savedSubagentScope, subagentModel } from "../shared/subagents.js";
@@ -1949,7 +1949,7 @@ function listedFiles(entries: readonly FileMount[]): MountedFile[] {
 }
 
 /** A message's files as a turn shows them: the files, and its images seen inline or degraded to their path. */
-export type MessageFilesView = Pick<TurnFiles, "message" | "visionImages" | "visionNotViewable">;
+export type MessageFilesView = Pick<TurnFiles, "message" | "visionImages" | "visionNotViewable" | "visionTypes">;
 
 /**
  * The files of a message a person sent while the turn worked
@@ -1997,6 +1997,7 @@ async function viewMessageImages(
 ): Promise<MessageFilesView> {
   const visionImages: VisionImage[] = [];
   const visionNotViewable: NotViewableEntry[] = [];
+  let visionTypes: readonly VisionMimeType[] | undefined;
   const images = message.filter((file) => file.kind === "image");
   if (images.length > 0) {
     const { harness, visionProfile } = args.capabilities;
@@ -2007,6 +2008,7 @@ async function viewMessageImages(
       refusesLongImages: provider !== null && LLM_PROVIDERS[provider].refusesLongImages,
       providerTypes: provider === null ? undefined : LLM_PROVIDERS[provider].imageTypes,
     });
+    visionTypes = [...budget.types];
     for (const image of images) {
       const outcome = await offer(image, budget);
       if (outcome.kind === "accepted") visionImages.push(outcome.image);
@@ -2018,7 +2020,7 @@ async function viewMessageImages(
       `degraded=${JSON.stringify(visionNotViewable.map((d) => `${d.path}:${d.reason}`))}`,
     );
   }
-  return { message, visionImages, visionNotViewable };
+  return { message, visionImages, visionNotViewable, visionTypes };
 }
 
 /**

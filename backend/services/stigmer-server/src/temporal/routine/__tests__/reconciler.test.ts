@@ -174,7 +174,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<voi
 function converged(id: string): ListedArtifact {
   return {
     scheduleId: `schedule/tick/${id}`,
-    state: { note: "cron=0 9 * * * tz=UTC", paused: false },
+    state: { note: "cron=0 9 * * * tz=UTC queue=schedule_stigmer", paused: false },
   };
 }
 
@@ -240,6 +240,21 @@ describe("runPass — the four phases", () => {
     const counts = await reconciler().runPass();
     expect(counts.repaired).toBe(1);
     expect(syncerScript.ensured).toEqual(["rtn_drift"]);
+  });
+
+  it("repairs missing and renamed queue names while leaving the current queue converged", async () => {
+    await store.saveResource(ApiResourceKind.routine, "rtn_no_queue", RoutineSchema, routineRow("rtn_no_queue"));
+    await store.saveResource(ApiResourceKind.routine, "rtn_old_queue", RoutineSchema, routineRow("rtn_old_queue"));
+    await store.saveResource(ApiResourceKind.routine, "rtn_current_queue", RoutineSchema, routineRow("rtn_current_queue"));
+    listedArtifacts = [
+      { scheduleId: "schedule/tick/rtn_no_queue", state: { note: "cron=0 9 * * * tz=UTC", paused: false } },
+      { scheduleId: "schedule/tick/rtn_old_queue", state: { note: "cron=0 9 * * * tz=UTC queue=schedule", paused: false } },
+      { scheduleId: "schedule/tick/rtn_current_queue", state: { note: "cron=0 9 * * * tz=UTC queue=schedule_stigmer", paused: false } },
+    ];
+
+    const counts = await reconciler().runPass();
+    expect(counts.repaired).toBe(2);
+    expect(syncerScript.ensured).toEqual(["rtn_no_queue", "rtn_old_queue"]);
   });
 
   it("repairs paused drift (the two-lever DesiredPaused diff)", async () => {

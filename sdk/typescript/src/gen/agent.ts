@@ -229,6 +229,8 @@ export interface HookHandlerInput {
   timeoutSeconds?: number;
   condition?: string;
   failClosed?: boolean;
+  decision?: string;
+  reason?: string;
 }
 
 /** SDK input type for RunConfig. */
@@ -264,6 +266,8 @@ function buildHookHandlerProto(input: HookHandlerInput) {
     timeoutSeconds: input.timeoutSeconds,
     condition: input.condition,
     failClosed: input.failClosed,
+    decision: input.decision,
+    reason: input.reason,
   }));
 }
 
@@ -369,6 +373,8 @@ function toHookHandlerInput(msg: HookHandler): HookHandlerInput {
     timeoutSeconds: msg.timeoutSeconds || undefined,
     condition: msg.condition || undefined,
     failClosed: msg.failClosed || undefined,
+    decision: msg.decision || undefined,
+    reason: msg.reason || undefined,
   };
 }
 

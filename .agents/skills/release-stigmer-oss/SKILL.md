@@ -159,6 +159,12 @@ noise skipped (repository tooling and agent guidance are chores, whatever their
 commit type). Blank lines are paragraph breaks and reach the release page as
 written; keep them.
 
+The notes never name anyone. `release.cli.yaml` adds a Contributors section to
+the GitHub release itself, before the Full Changelog line: an @mention of every
+account behind a commit since the previous tag, bots and deleted accounts left
+out, from which GitHub draws the release's contributors (#4432). The tag's notes
+reach the release whole, whatever their length.
+
 ```text
 Release v<X.Y.Z>
 

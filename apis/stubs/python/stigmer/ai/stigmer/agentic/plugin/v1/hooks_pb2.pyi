@@ -36,15 +36,19 @@ class HookGroup(_message.Message):
     def __init__(self, event: _Optional[str] = ..., matcher: _Optional[str] = ..., handlers: _Optional[_Iterable[_Union[HookHandler, _Mapping]]] = ...) -> None: ...
 
 class HookHandler(_message.Message):
-    __slots__ = ("command", "args", "timeout_seconds", "condition", "fail_closed")
+    __slots__ = ("command", "args", "timeout_seconds", "condition", "fail_closed", "decision", "reason")
     COMMAND_FIELD_NUMBER: _ClassVar[int]
     ARGS_FIELD_NUMBER: _ClassVar[int]
     TIMEOUT_SECONDS_FIELD_NUMBER: _ClassVar[int]
     CONDITION_FIELD_NUMBER: _ClassVar[int]
     FAIL_CLOSED_FIELD_NUMBER: _ClassVar[int]
+    DECISION_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
     command: str
     args: _containers.RepeatedScalarFieldContainer[str]
     timeout_seconds: int
     condition: str
     fail_closed: bool
-    def __init__(self, command: _Optional[str] = ..., args: _Optional[_Iterable[str]] = ..., timeout_seconds: _Optional[int] = ..., condition: _Optional[str] = ..., fail_closed: bool = ...) -> None: ...
+    decision: str
+    reason: str
+    def __init__(self, command: _Optional[str] = ..., args: _Optional[_Iterable[str]] = ..., timeout_seconds: _Optional[int] = ..., condition: _Optional[str] = ..., fail_closed: bool = ..., decision: _Optional[str] = ..., reason: _Optional[str] = ...) -> None: ...

@@ -19,7 +19,11 @@
  * refuses the call, naming why, so a call never silently runs as the model
  * wrote it. A hook's `ask` on a call its own "approve all" leased counts as
  * its `allow`: the lease clears exactly the asks that hook makes on that
- * tool, and nothing wider (`approval-policy.ts` `hookLeaseKey`). PostToolUse
+ * tool, and nothing wider (`approval-policy.ts` `hookLeaseKey`). A handler
+ * that declares its answer (`declared.ts`) runs no process: the evaluator
+ * gives its answer, through the same combination, and holds its allow, and
+ * a lease on its ask, to a line its `if` names whole ({@link coversCall}).
+ * PostToolUse
  * ({@link HookEvaluator.postToolUse}) runs after a call succeeded and
  * returns what its hooks hand back to the model.
  *
@@ -37,7 +41,8 @@ import { SpanStatusCode, trace } from "@opentelemetry/api";
 import type { HookHandler } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { hookLeaseKey } from "../approval-policy.js";
 import type { HookDecision, PostToolUseAnswer, PreToolUseAnswer } from "./answer.js";
-import { conditionVerdict } from "./condition.js";
+import { conditionVerdict, type ConditionVerdict } from "./condition.js";
+import type { DeclaredAnswer } from "./declared.js";
 import {
   CLAUDE_DEFAULT_TIMEOUT_SECONDS,
   claudeCommand,
@@ -148,12 +153,17 @@ const SPAN_HOOK_RUN = "stigmer.hook.run";
 /** Why a group's handlers do not run when its matcher was stopped; read after "the command did not start:". */
 const MATCHER_STOPPED = `its matcher took longer than ${MATCHER_BUDGET_MS} ms to test against this call and was stopped`;
 
+/** Why a handler with no command and no answer this runner reads does not run; read after "the command did not start:". */
+const NO_COMMAND = "it has no command, and gives no answer this format and event read";
+
 /** One handler to run for a call, the event it answers and what it reads on stdin. */
 interface Run {
   readonly entry: HookEntry;
   readonly handler: HookHandler;
-  /** The handler's `if` took the call for sure (no `if` is a sure match). */
-  readonly sure: boolean;
+  /** How the handler's `if` read the call (no `if` is a match). */
+  readonly verdict: ConditionVerdict;
+  /** The answer the handler gives without running; `null` for a command. */
+  readonly declared: DeclaredAnswer | null;
   readonly event: HookEvent;
   /** The tool name the span records. */
   readonly tool: string;
@@ -170,16 +180,37 @@ interface Answered extends PreToolUseAnswer {
 }
 
 /**
- * A handler that ran because its `if` only might have matched keeps its
- * refusal and its ask, but not its allow (nor the rewrite that came with
- * it): an allow behind an unsure `if` would let a call its rule never names
- * skip the default's approval (`condition.ts`).
+ * Whether a handler's allow, or a lease on its ask, covers this call: when
+ * its `if` surely matches the call, or for a command when it surely matches
+ * part of a shell line, which is Claude Code's `if` (the command reads the
+ * whole line and decides). An answer declared without reading the call
+ * covers only a line its `if` names whole, and nothing covers a call the
+ * `if` only might match (`condition.ts`).
  */
-function withoutUnsureAllow(answer: PreToolUseAnswer, sure: boolean, source: HookSource): PreToolUseAnswer {
-  if (sure || answer.decision !== "allow") return answer;
-  console.warn(`[hooks] ${label(source)}: an allow is not honoured where its \`if\` only might match the call`);
+function coversCall(verdict: ConditionVerdict, declared: boolean): boolean {
+  return verdict === "match" || (verdict === "part" && !declared);
+}
+
+/**
+ * A handler's answer with its allow kept only where it covers the call: one
+ * that does not keeps its refusal and its ask, but not its allow (nor the
+ * rewrite that came with it), so a call its rule does not cover gets the
+ * default's approval.
+ */
+function withAllowItCovers(answer: PreToolUseAnswer, run: Run): PreToolUseAnswer {
+  if (answer.decision !== "allow" || coversCall(run.verdict, run.declared !== null)) return answer;
+  console.warn(
+    run.verdict === "part"
+      ? `[hooks] ${label(run.entry.source)}: an allow it declares is not honoured where its \`if\` names only part of the line`
+      : `[hooks] ${label(run.entry.source)}: an allow is not honoured where its \`if\` only might match the call`,
+  );
   const { decision: _allow, updatedInput: _rewrite, ...rest } = answer;
   return rest;
+}
+
+/** A declared answer as a hook's answer. */
+function answerOf(declared: DeclaredAnswer): PreToolUseAnswer {
+  return { decision: declared.decision, ...(declared.reason !== "" ? { reason: declared.reason } : {}) };
 }
 
 export class HookEvaluator {
@@ -220,12 +251,12 @@ export class HookEvaluator {
 
     const answers = await Promise.all(
       runs.map(async (run): Promise<Answered> => {
-        const result = await this.runOne(run);
-        const parsed = run.entry.format === "cursor" ? parseCursorPre(result, run.handler) : parseClaudePre(result);
-        const answer = withoutUnsureAllow(parsed, run.sure, run.entry.source);
-        // A lease answers the asks the hook makes on calls its rule names;
-        // an ask behind an unsure `if` still reaches a person.
-        const leased = run.sure
+        const parsed = run.declared !== null ? answerOf(run.declared) : await this.parsedPre(run);
+        const answer = withAllowItCovers(parsed, run);
+        // A lease answers the asks the hook makes on calls its rule covers;
+        // an ask behind an unsure `if`, or a declared ask on a line its rule
+        // names only part of, still reaches a person.
+        const leased = coversCall(run.verdict, run.declared !== null)
           && (answer.decision === "ask" || answer.decision === "defer")
           && this.deps.leases.has(hookLeaseKey(run.entry.source.plugin, call.serverSlug, call.name));
         return { ...answer, ...(leased ? { decision: "allow" as const } : {}), source: run.entry.source, format: run.entry.format, leased };
@@ -251,6 +282,12 @@ export class HookEvaluator {
     };
   }
 
+  /** Run one command handler and read its PreToolUse answer, in its format. */
+  private async parsedPre(run: Run): Promise<PreToolUseAnswer> {
+    const result = await this.runOne(run);
+    return run.entry.format === "cursor" ? parseCursorPre(result, run.handler) : parseClaudePre(result);
+  }
+
   /** The handlers to run for this call, in source order, each with the event it answers and its stdin. */
   private matching(call: HookToolCall, scope: HookCallScope, phase: "pre" | "post", output = ""): Run[] {
     const views: CallViews = this.deps.views.viewsOf(call);
@@ -270,7 +307,8 @@ export class HookEvaluator {
         const stdin = cursorStdin(fired.event, cursor, call.id, this.ctx, phase === "post" ? output : undefined);
         const stopped = matched === "timed-out" ? { unrunnable: MATCHER_STOPPED } : {};
         for (const handler of entry.handlers) {
-          runs.push({ entry, handler, sure: true, event: fired.event, tool: cursor.toolName, stdin, ...stopped });
+          const nothing = handler.command === "" ? { unrunnable: NO_COMMAND } : {};
+          runs.push({ entry, handler, verdict: "match", declared: null, event: fired.event, tool: cursor.toolName, stdin, ...nothing, ...stopped });
         }
         continue;
       }
@@ -278,16 +316,18 @@ export class HookEvaluator {
       const matched = claudeMatches(entry.compiled, claude);
       if (matched === "miss") continue;
       const stdin = claudeStdin(claudeEvent, claude, call.id, scope, this.ctx, phase === "post" ? claudeToolResponse(claude, output) : undefined);
-      for (const handler of entry.handlers) {
+      entry.handlers.forEach((handler, i) => {
         // A stopped matcher's handlers never run, so their `if` is not read.
         if (matched === "timed-out") {
-          runs.push({ entry, handler, sure: true, event: claudeEvent, tool: claude.toolName, stdin, unrunnable: MATCHER_STOPPED });
-          continue;
+          runs.push({ entry, handler, verdict: "match", declared: null, event: claudeEvent, tool: claude.toolName, stdin, unrunnable: MATCHER_STOPPED });
+          return;
         }
         const verdict = handler.condition === "" ? "match" : conditionVerdict(handler.condition, claude, conditionContext);
-        if (verdict === "no") continue;
-        runs.push({ entry, handler, sure: verdict === "match", event: claudeEvent, tool: claude.toolName, stdin });
-      }
+        if (verdict === "no") return;
+        const declared = entry.declared[i] ?? null;
+        const nothing = declared === null && handler.command === "" ? { unrunnable: NO_COMMAND } : {};
+        runs.push({ entry, handler, verdict, declared, event: claudeEvent, tool: claude.toolName, stdin, ...nothing });
+      });
     }
     return runs;
   }

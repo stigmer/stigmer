@@ -186,6 +186,18 @@ export const DEEP_AGENT_VISION_PROFILE: VisionProfile = {
   ]),
 };
 
+const TYPE_NAMES: Readonly<Record<VisionMimeType, string>> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+  "image/gif": "GIF",
+};
+
+/** The types in words, for a line that asks for an image in one of them: `PNG, JPEG, WebP or GIF`. */
+export function imageTypeNames(types: Iterable<VisionMimeType>): string {
+  return [...types].map((type) => TYPE_NAMES[type]).join(", ").replace(/, (?=[^,]*$)/, " or ");
+}
+
 // ---------------------------------------------------------------------------
 // Magic-byte sniffing
 // ---------------------------------------------------------------------------
@@ -308,7 +320,7 @@ function jpegSize(bytes: Buffer): ImageSize | undefined {
  */
 export class VisionBudget {
   /** The image types the harness displays and the model's provider reads. */
-  private readonly types: ReadonlySet<VisionMimeType>;
+  readonly types: ReadonlySet<VisionMimeType>;
   private readonly maxImageBytes: number;
   private readonly maxTotalBytes: number;
   private readonly maxImages: number;
@@ -676,10 +688,14 @@ function reasonLabel(reason: VisionDegradedReason): string {
  * channel through which an untrusted sender (a WhatsApp user) can put
  * arbitrary *visual* text in front of the model, so the prompt pins its
  * status as data, not instructions.
+ *
+ * `types` are those the session's model reads ({@link VisionBudget.types}),
+ * so the agent never asks for one it could not see either.
  */
 export function visionDisclosureLines(
   inlineFilenames: readonly string[],
   notViewable: readonly NotViewableEntry[],
+  types: Iterable<VisionMimeType> = DEEP_AGENT_VISION_PROFILE.allowedTypes,
 ): string[] {
   const lines: string[] = [];
   if (inlineFilenames.length > 0) {
@@ -704,7 +720,7 @@ export function visionDisclosureLines(
       const onlyForItsType = resendFixable.every((e) => e.reason === "unsupported_format");
       lines.push(
         "You cannot see these files; if you need one, ask the user to resend it " +
-          `as a ${onlyForItsType ? "" : "smaller "}PNG or JPEG.`,
+          `as a ${onlyForItsType ? "" : "smaller "}${imageTypeNames(types)}.`,
       );
     }
     if (modelBlind.length > 0) {

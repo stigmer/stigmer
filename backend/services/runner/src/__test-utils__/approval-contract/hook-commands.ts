@@ -46,6 +46,10 @@ export function contractHookCommand(
             ...(extra.additionalContext ? { additionalContext: extra.additionalContext } : {}),
           },
         });
+  if ("declared" in does) return "";
+  if ("formSaved" in does) {
+    return `echo ${shellWord(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: does.formSaved } }))}`;
+  }
   if ("hang" in does) return `${log}sleep 30`;
   if ("exit" in does) return `${log}printf '%s' ${shellWord(does.stderr ?? "")} >&2; exit ${does.exit}`;
   if ("invalidJson" in does) return `${log}printf '%s' 'this is not json'`;
@@ -88,6 +92,7 @@ export function contractHookSources(
         timeoutSeconds: "hang" in hook.does ? 1 : 0,
         condition: hook.condition ?? "",
         failClosed: hook.failClosed ?? false,
+        decision: "declared" in hook.does ? hook.does.declared : "",
       })],
     }));
     bySource.set(key, source);

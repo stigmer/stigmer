@@ -11,6 +11,8 @@
 // conversation uses (vaults.ts), which is why a vault named by id is looked
 // up here, before anything is uploaded.
 
+import { readFileSync, statSync } from "node:fs";
+import type { JsonObject } from "@bufbuild/protobuf";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import type { SessionResource } from "@stigmer/apis/ai/stigmer/agentic/session/v1/resource_pb";
@@ -82,6 +84,8 @@ export interface AgentExecFlags {
   readonly serviceTier: ServiceTierFlag;
   readonly thinking: ThinkingFlag;
   readonly harness: HarnessFlag;
+  /** The `--json-schema` path, or `-` for stdin; "" when not given. */
+  readonly jsonSchema: string;
 }
 
 /**
@@ -119,6 +123,8 @@ export interface PreparedRun {
    * visibility row: a Claude session is never entered silently.
    */
   readonly harness: HarnessFlag;
+  /** The parsed `--json-schema` object; undefined when no schema was asked for. */
+  readonly structuredOutputSchema?: JsonObject;
 }
 
 /** Optional behavior switches for {@link prepareAgentExec}. */
@@ -152,6 +158,10 @@ export interface PrepareAgentExecOptions {
   readonly org?: string;
   /** Where `--git-token-from-env`'s variable is read; `process.env` when omitted. */
   readonly env?: NodeJS.ProcessEnv;
+  /** Where `--json-schema -` reads; `process.stdin` when omitted. A terminal stdin is refused. */
+  readonly stdin?: AsyncIterable<string | Uint8Array> & { readonly isTTY?: boolean };
+  /** A `--json-schema` object already read and checked by the caller, before it connected anywhere. */
+  readonly structuredOutputSchema?: JsonObject;
 }
 
 /**
@@ -164,6 +174,10 @@ export async function prepareAgentExec(
   progress?: ProgressSink,
   options?: PrepareAgentExecOptions,
 ): Promise<PreparedRun> {
+  // The schema is read and checked before anything else — before any
+  // client call — so a bad file refuses the run with nothing sent.
+  const structuredOutputSchema =
+    options?.structuredOutputSchema ?? (await readJsonSchema(flags.jsonSchema, options?.stdin));
   const approveDefault = parseApproveDefault(flags.approveDefault);
   validateMode(flags.mode);
   validateServiceTier(flags.serviceTier);
@@ -240,6 +254,7 @@ export async function prepareAgentExec(
     serviceTier: flags.serviceTier,
     thinking: flags.thinking,
     harness,
+    ...(structuredOutputSchema === undefined ? {} : { structuredOutputSchema }),
   };
 }
 
@@ -351,4 +366,65 @@ export function validateHarness(
       `invalid --harness value "${harness}": must be ${ENGINE_WORD_LIST}`,
     );
   }
+}
+
+/** The largest `--json-schema` input read; a schema past this is a mistake, not a schema. */
+export const JSON_SCHEMA_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Read and check the `--json-schema` value: a file path, or `-` for stdin.
+ * Returns the parsed schema object, or undefined when the flag was not
+ * given; `-` on a terminal stdin is refused rather than read. Anything
+ * unreadable, unparseable, or not a JSON object is a
+ * {@link UsageError} naming the source, thrown before the run is created
+ * so nothing reaches the server.
+ */
+export async function readJsonSchema(
+  path: string,
+  stdin: AsyncIterable<string | Uint8Array> & { readonly isTTY?: boolean } = process.stdin,
+): Promise<JsonObject | undefined> {
+  if (path === "") return undefined;
+  // A terminal has no schema piped into it, and reading it to EOF would
+  // take the keyboard away from the run that follows (approvals, Ctrl-C).
+  if (path === "-" && stdin.isTTY === true) {
+    throw new UsageError("--json-schema -: stdin is a terminal; pipe the schema in, or name a file");
+  }
+  const source = path === "-" ? "stdin" : path;
+  let text: string;
+  if (path === "-") {
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    for await (const chunk of stdin) {
+      const buf = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
+      bytes += buf.length;
+      if (bytes > JSON_SCHEMA_MAX_BYTES) {
+        throw new UsageError(`--json-schema ${source}: schema is larger than ${JSON_SCHEMA_MAX_BYTES} bytes`);
+      }
+      chunks.push(buf);
+    }
+    text = Buffer.concat(chunks).toString("utf8");
+  } else {
+    let raw: Buffer;
+    try {
+      // Size first: an oversized file is refused without reading it whole.
+      if (statSync(path).size > JSON_SCHEMA_MAX_BYTES) {
+        throw new UsageError(`--json-schema ${path}: schema is larger than ${JSON_SCHEMA_MAX_BYTES} bytes`);
+      }
+      raw = readFileSync(path);
+    } catch (err) {
+      if (err instanceof UsageError) throw err;
+      throw new UsageError(`--json-schema ${path}: cannot read the schema file (${err instanceof Error ? err.message : String(err)})`);
+    }
+    text = raw.toString("utf8");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
+  } catch (err) {
+    throw new UsageError(`--json-schema ${source}: not valid JSON (${err instanceof Error ? err.message : String(err)})`);
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new UsageError(`--json-schema ${source}: the schema must be a JSON object`);
+  }
+  return parsed as JsonObject;
 }

@@ -6,9 +6,10 @@
 // hook's own event and tool as Claude Code names them, so the entry that
 // binds is never hidden behind the words. A plugin's hooks come with the
 // plugin: they are counted and named by plugin, and each plugin's page
-// shows them. Every hook here is a command: a ready-made answer the rule
-// form wrote reads as what it does ("stops it", "asks a person first", with
-// its reason), and any other command is shown whole. An agent with none is
+// shows them. A ready-made answer the rule form wrote reads as what it does
+// ("stops it", "asks a person first", with its reason), whether saved as a
+// decision or, before that field, as the command printing it; any other
+// command is shown whole. An agent with none is
 // the overview's to say. Pinned by `__tests__/AgentDetailView.hooks.test.tsx`.
 
 import type { ReactNode } from "react";
@@ -19,7 +20,7 @@ import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { cn } from "@stigmer/design-tokens";
 import { Section } from "../resource-detail/Section.js";
 import { plural } from "./overview/anatomy-words.js";
-import { agentHookRules, hookRuleSentence, readyAnswerOf } from "./editors/hook-model.js";
+import { agentHookRules, hookRuleSentence } from "./editors/hook-model.js";
 
 export { agentHookRules };
 
@@ -52,7 +53,7 @@ export function AgentHooksSection({ hooks, pluginHooks = [], onEdit, editor }: A
         <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")} aria-label="Hooks written in this agent">
           {rules.map((rule, index) => {
             const tool = rule.condition !== "" ? rule.condition : rule.matcher;
-            const ready = rule.event === "PreToolUse" ? readyAnswerOf(rule.command) : null;
+            const ready = rule.answer;
             return (
               <li key={`${rule.event}:${index}`} className="stg:flex stg:items-start stg:gap-2">
                 <ShieldCheck aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />

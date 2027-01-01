@@ -7,7 +7,8 @@
 // half-up tenth and the working-time formatter's units. They also pin the
 // TOKENS and SHARE columns (share of the report's tokens), the total and
 // per-run average in tokens, the "estimated" marks on a session and its
-// runner-reported runs, the served-by line (a plain name for one known
+// runner-reported runs, the STATUS word for each run phase,
+// the served-by line (a plain name for one known
 // source, a split only when more than one known source served tokens,
 // nothing when none is known, a source this build does not know by its
 // number), the org report's top agents, harness split
@@ -111,6 +112,27 @@ describe("renderSessionUsage", () => {
     expect(out).toContain("Tokens:  900\n");
     expect(out).not.toContain("estimated");
     expect(out).not.toContain("~");
+  });
+});
+
+describe("the session report's STATUS column", () => {
+  it.each([
+    [RunPhase.RUN_PENDING, "pending"],
+    [RunPhase.RUN_IN_PROGRESS, "in_progress"],
+    [RunPhase.RUN_WAITING_FOR_APPROVAL, "waiting_for_approval"],
+    [RunPhase.RUN_PAUSED, "paused"],
+    [RunPhase.RUN_COMPLETED, "completed"],
+    [RunPhase.RUN_FAILED, "failed"],
+    [RunPhase.RUN_CANCELLED, "cancelled"],
+    [RunPhase.RUN_TERMINATED, "terminated"],
+    [RunPhase.RUN_PHASE_UNSPECIFIED, "unknown"],
+  ])("phase %s reads %s", (phase, word) => {
+    const report = create(GetSessionUsageReportOutputSchema, {
+      sessionId: "ses_3",
+      runCount: 1,
+      runs: [{ totalTokens: 900n, primaryModel: "claude-sonnet-4", phase }],
+    });
+    expect(renderSessionUsage(report, "table")).toMatch(new RegExp(`claude-sonnet-4\\s+${word}\\s`));
   });
 });
 

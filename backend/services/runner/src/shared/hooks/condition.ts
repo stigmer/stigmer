@@ -27,6 +27,15 @@
  *    be anything, so only the words before it decide: a command they rule
  *    out does not match, and any other might. Wider than Claude's rule is
  *    the safe side here (see below).
+ *    A line whose every command surely matches is a `match`. A line where
+ *    some command surely matches and another does not is a `part`: the
+ *    handler runs, as Claude's `if` runs it, but an answer the handler
+ *    declares without reading the call (`declared.ts`) cannot allow it,
+ *    as Claude Code's own permission allow rules hold a rule to every
+ *    command of a `&&` line. `Bash(git status *)` with a declared allow
+ *    lets `git status` run and leaves `git status && rm -rf build` to the
+ *    default; a command's allow there keeps Claude Code's meaning, since
+ *    its script reads the whole line.
  *  - `Read(path)` and `Edit(path)` are gitignore-style paths, matched
  *    against the real absolute path: `//abs` from the filesystem root, `~/p`
  *    from home, `/p` from the workspace root, `p` or `./p` from the
@@ -79,15 +88,19 @@ const PATH_RULE_TOOLS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 /** Claude Code's older name for `Agent`. */
 const TOOL_ALIASES: ReadonlyMap<string, string> = new Map([["Task", "Agent"]]);
 
-/** How an `if` reads a call: it matches, it might (the matcher cannot be sure), or it does not. */
-export type ConditionVerdict = "match" | "unsure" | "no";
+/**
+ * How an `if` reads a call: it matches; on a shell line, it surely matches
+ * some commands but not every one (`part`); it might (the matcher cannot be
+ * sure); or it does not.
+ */
+export type ConditionVerdict = "match" | "part" | "unsure" | "no";
 
 /** Whether a handler with this `if` runs for this call. */
 export function conditionMatches(rule: string, view: ToolView, ctx: ConditionContext): boolean {
   return conditionVerdict(rule, view, ctx) !== "no";
 }
 
-/** How a handler's `if` reads this call; an `unsure` handler runs, and its allow is not honoured. */
+/** How a handler's `if` reads this call; every verdict but `no` runs the handler, and `evaluate.ts` decides which allows hold. */
 export function conditionVerdict(rule: string, view: ToolView, ctx: ConditionContext): ConditionVerdict {
   const parsed = RULE.exec(rule.trim());
   if (parsed === null) return "unsure";
@@ -104,7 +117,7 @@ export function conditionVerdict(rule: string, view: ToolView, ctx: ConditionCon
   return argumentVerdict(spec, view.toolInput);
 }
 
-/** The strongest of several readings: one sure match is a match. */
+/** The strongest of several readings of one command: one sure match is a match. */
 function strongest(verdicts: Iterable<ConditionVerdict>): ConditionVerdict {
   let best: ConditionVerdict = "no";
   for (const verdict of verdicts) {
@@ -146,7 +159,7 @@ function bashVerdict(spec: string, command: unknown): ConditionVerdict {
   const commands = splitShellCommands(command);
   if (commands === null) return "unsure";
   const patterns = bashPatterns(spec);
-  return strongest(
+  return lineVerdict(
     commands.map(({ words, asWritten }) => {
       const forms = commandForms(words);
       if (forms === null) return "unsure";
@@ -166,6 +179,17 @@ function bashVerdict(spec: string, command: unknown): ConditionVerdict {
       return folded.some((form) => formVerdict(lower, form) !== "no") ? "unsure" : "no";
     }),
   );
+}
+
+/**
+ * A line's verdict from its commands': a match when every one surely
+ * matches, a part when some do and some do not, else the strongest of the
+ * rest (`unsure` or `no`; an empty line is `no`).
+ */
+function lineVerdict(verdicts: readonly ConditionVerdict[]): ConditionVerdict {
+  const sureMatches = verdicts.filter((verdict) => verdict === "match").length;
+  if (sureMatches === 0) return strongest(verdicts);
+  return sureMatches === verdicts.length ? "match" : "part";
 }
 
 /**

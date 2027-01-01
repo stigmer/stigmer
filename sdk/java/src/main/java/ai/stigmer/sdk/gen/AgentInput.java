@@ -390,6 +390,8 @@ public final class AgentInput {
         private final int timeoutSeconds;
         private final String condition;
         private final boolean failClosed;
+        private final String decision;
+        private final String reason;
 
         private HookHandlerInput(Builder builder) {
             this.command = builder.command;
@@ -397,6 +399,8 @@ public final class AgentInput {
             this.timeoutSeconds = builder.timeoutSeconds;
             this.condition = builder.condition;
             this.failClosed = builder.failClosed;
+            this.decision = builder.decision;
+            this.reason = builder.reason;
         }
 
         HookHandler toProto() {
@@ -412,6 +416,12 @@ public final class AgentInput {
                 builder.setCondition(this.condition);
             }
             builder.setFailClosed(this.failClosed);
+            if (this.decision != null) {
+                builder.setDecision(this.decision);
+            }
+            if (this.reason != null) {
+                builder.setReason(this.reason);
+            }
             return builder.build();
         }
 
@@ -423,6 +433,8 @@ public final class AgentInput {
             private int timeoutSeconds;
             private String condition;
             private boolean failClosed;
+            private String decision;
+            private String reason;
 
             private Builder() {}
 
@@ -431,6 +443,8 @@ public final class AgentInput {
             public Builder timeoutSeconds(int timeoutSeconds) { this.timeoutSeconds = timeoutSeconds; return this; }
             public Builder condition(String condition) { this.condition = condition; return this; }
             public Builder failClosed(boolean failClosed) { this.failClosed = failClosed; return this; }
+            public Builder decision(String decision) { this.decision = decision; return this; }
+            public Builder reason(String reason) { this.reason = reason; return this; }
 
             public HookHandlerInput build() { return new HookHandlerInput(this); }
         }

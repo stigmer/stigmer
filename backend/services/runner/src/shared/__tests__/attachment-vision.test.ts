@@ -659,6 +659,13 @@ describe("visionDisclosureLines", () => {
     expect(visionDisclosureLines([], [gif, big])[1]).toContain("ask the user to resend it as a smaller ");
   });
 
+  it("asks for the types the session's model reads, all four where it is not known", () => {
+    const big: NotViewableEntry[] = [{ path: ".stigmer/inputs/big.webp", reason: "too_large" }];
+    expect(visionDisclosureLines([], big)[1]).toContain("resend it as a smaller PNG, JPEG, WebP or GIF.");
+    const { types } = new VisionBudget(DEEP_AGENT_VISION_PROFILE, { providerTypes: ALL_BUT_GIF });
+    expect(visionDisclosureLines([], big, types)[1]).toContain("resend it as a smaller PNG, JPEG or WebP.");
+  });
+
   it("gives blind-model entries honest advice instead of the resend suggestion", () => {
     const lines = visionDisclosureLines(
       [],
@@ -674,7 +681,7 @@ describe("visionDisclosureLines", () => {
     expect(lines[1]).toContain("does not support image input");
     expect(lines[1]).toContain("no resend will help");
     // The resend-smaller suggestion must never appear for a blind model.
-    expect(lines.join("\n")).not.toContain("resend it as a smaller PNG or JPEG");
+    expect(lines.join("\n")).not.toContain("resend it as a");
     expect(lines).toHaveLength(2);
   });
 

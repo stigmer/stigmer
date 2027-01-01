@@ -53,14 +53,15 @@ export function ConversationsArea() {
   const handleListChange = useCallback((next: ConversationsList) => navigate(`/conversations?list=${next}`), [navigate]);
 
   // Rows and New session navigate imperatively (buttons): the desktop shell
-  // has no meaning for "open in a new tab".
+  // has no meaning for "open in a new tab". Each keeps the kit's classes as
+  // given: a row spans the column by its own, New session is a button.
   const renderLink = useCallback(
     ({ href, className, children, entry, "aria-current": ariaCurrent }: NavLinkRenderProps) => (
       <button
         type="button"
         onClick={() => navigate(entry ? `/sessions/${entry.id}` : href)}
         aria-current={ariaCurrent}
-        className={cn("w-full text-left", className)}
+        className={className}
       >
         {children}
       </button>

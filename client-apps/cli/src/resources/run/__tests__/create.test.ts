@@ -88,6 +88,32 @@ describe("createAgentRun", () => {
     if (ref !== undefined) expect(ref.kind).toBe(ApiResourceKind.environment);
   });
 
+  it.each([
+    [{ type: "object", properties: { answer: { type: "number" } } }, { type: "object", properties: { answer: { type: "number" } } }],
+    [undefined, undefined],
+  ] as const)("carries the --json-schema object on the spec (%o), and none when none is", async (structuredOutputSchema, sent) => {
+    const { fn } = fakeController();
+    const exec = await createAgentRun(fn, {
+      agentRef: AGENT_REF,
+      orgId: "acme",
+      message: "hi",
+      vaults: [],
+      includeMyVault: true,
+      plugins: [],
+      fileIds: [],
+      workspaceFileRefs: [],
+      resources: [],
+      model: "",
+      mode: "",
+      serviceTier: "",
+      thinking: "",
+      autoApproveAll: false,
+      harness: "",
+      ...(structuredOutputSchema === undefined ? {} : { structuredOutputSchema }),
+    });
+    expect(exec.spec?.structuredOutputSchema).toEqual(sent);
+  });
+
   it("maps the full spec and defaults an empty message to 'execute'", async () => {
     const { fn } = fakeController();
     const exec = await createAgentRun(fn, {

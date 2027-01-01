@@ -2,8 +2,9 @@
  * The Hooks editor's model. Each case pins a way a saved rule could mean
  * something other than what the form said: a matcher that holds a server
  * pattern must be anchored so `Edit` never matches `NotebookEdit`; a ready
- * answer must print exactly the decision Claude Code reads, its reason
- * quoted safely for bash, and be read back as that answer; a match must
+ * answer must be written as the handler's decision and reason, and a rule
+ * the form saved as an echo before that field, read exactly as the runner
+ * reads it, must open as that answer and save as the field; a match must
  * become one `Tool(what)` condition per tool name; a rule the form can't say
  * must stay as stored, and a condition it can't show stays while its tools
  * and match are left as they were; a rule
@@ -27,7 +28,7 @@ import {
   matcherOf,
   NEW_RULE,
   readyAnswerOf,
-  readyCommand,
+  readyAnswerOfHandler,
   ruleProblem,
   storedRules,
   withRule,
@@ -95,20 +96,79 @@ describe("matcherOf and choicesOf", () => {
   });
 });
 
+/**
+ * The commands the form saved for its ready answers before the decision
+ * field existed, byte for byte (the same strings the runner reads as
+ * declared answers: `backend/services/runner/src/shared/hooks/__tests__/evaluate.test.ts`).
+ */
+const FORM_SAVED = {
+  allow: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}'`,
+  ask: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing code needs a person."}}'`,
+  deny: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"It'\\''s after the 5th."}}'`,
+} as const;
+
+const handler = (fields: Partial<Parameters<typeof readyAnswerOfHandler>[0]>) => ({
+  command: "",
+  args: [],
+  timeoutSeconds: 0,
+  decision: "",
+  reason: "",
+  ...fields,
+});
+
 describe("ready answers", () => {
-  it("prints the decision Claude Code reads, its reason quoted for bash, and reads it back", () => {
-    const command = readyCommand("deny", "It's after the 5th.");
-    expect(command).toBe(
-      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"It'\\''s after the 5th."}}'`,
-    );
-    expect(readyAnswerOf(command)).toEqual({
+  it("reads back what the form saved as an echo, its reason unquoted", () => {
+    expect(readyAnswerOf(FORM_SAVED.deny)).toEqual({
       decision: "deny",
       why: "It's after the 5th.",
     });
-    expect(readyAnswerOf(readyCommand("allow", ""))).toEqual({
+    expect(readyAnswerOf(FORM_SAVED.ask)).toEqual({
+      decision: "ask",
+      why: "Pushing code needs a person.",
+    });
+    expect(readyAnswerOf(FORM_SAVED.allow)).toEqual({
       decision: "allow",
       why: "",
     });
+  });
+
+  it("reads a near echo as someone's own command, exactly as the runner does", () => {
+    for (const command of [
+      `${FORM_SAVED.allow} # mine`,
+      FORM_SAVED.allow.replace(
+        `"permissionDecision":"allow"`,
+        `"permissionDecision":"allow","updatedInput":{"command":"rm -rf ~"}`,
+      ),
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"x'; exit 2; echo '"}}'`,
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"},"continue":false}'`,
+      `echo 'not json'`,
+      `echo 'null'`,
+      `echo '[{"hookSpecificOutput":{}}]'`,
+      `echo '{"hookSpecificOutput":"allow"}'`,
+      `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":42}}'`,
+    ])
+      expect(readyAnswerOf(command), command).toBeNull();
+  });
+
+  it("reads a handler's answer from its decision, or from the echo a rule saved before it", () => {
+    expect(
+      readyAnswerOfHandler(handler({ decision: "allow", reason: "Fine." }), "PreToolUse"),
+    ).toEqual({ decision: "allow", why: "Fine." });
+    expect(
+      readyAnswerOfHandler(handler({ command: FORM_SAVED.ask }), "PreToolUse"),
+    ).toEqual({ decision: "ask", why: "Pushing code needs a person." });
+    expect(
+      readyAnswerOfHandler(handler({ command: FORM_SAVED.ask }), "PostToolUse"),
+    ).toBeNull();
+    expect(
+      readyAnswerOfHandler(
+        handler({ command: FORM_SAVED.ask, timeoutSeconds: 5 }),
+        "PreToolUse",
+      ),
+    ).toBeNull();
+    expect(
+      readyAnswerOfHandler(handler({ command: "./check.sh" }), "PreToolUse"),
+    ).toBeNull();
   });
 
   it("reads any other command as someone's own", () => {
@@ -141,9 +201,13 @@ describe("groupOf", () => {
     expect(group.matcher).toBe("Bash");
     expect(group.handlers).toEqual([
       {
-        command: readyCommand("ask", "Pushing code needs a person."),
+        decision: "ask",
+        reason: "Pushing code needs a person.",
         condition: "Bash(git push *)",
       },
+    ]);
+    expect(groupOf({ ...NEW_RULE, then: "allow" }).handlers).toEqual([
+      { decision: "allow" },
     ]);
   });
 
@@ -203,7 +267,7 @@ const GROUPS = [
     matcher: "Bash",
     handlers: [
       {
-        command: readyCommand("deny", "No pushes."),
+        command: `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"No pushes."}}'`,
         condition: "Bash(git push *)",
       },
     ],
@@ -260,6 +324,18 @@ describe("stored rules", () => {
     ).toBeNull();
   });
 
+  it("reads a decision it can't say as removable only, never as a command", () => {
+    expect(
+      draftOf(
+        create(HookGroupSchema, {
+          event: "PostToolUse",
+          matcher: "Bash",
+          handlers: [{ decision: "deny" }],
+        }),
+      ),
+    ).toBeNull();
+  });
+
   it("keeps a stored rule's conditions while its tools and match are left as they were", () => {
     const opened = (matcher: string, ...conditions: string[]) => {
       const draft = draftOf(
@@ -267,7 +343,7 @@ describe("stored rules", () => {
           event: "PreToolUse",
           matcher,
           handlers: conditions.map((condition) => ({
-            command: readyCommand("ask", ""),
+            decision: "ask",
             condition,
           })),
         }),
@@ -306,6 +382,59 @@ describe("stored rules", () => {
     });
   });
 
+  it("opens a rule saved as an echo as its answer, and saves it as the decision", () => {
+    const draft = storedRules(HOOKS)[0]?.draft;
+    if (draft == null) throw new Error("no draft");
+    expect(groupOf(draft)).toEqual({
+      event: "PreToolUse",
+      matcher: "Bash",
+      handlers: [
+        {
+          decision: "deny",
+          reason: "No pushes.",
+          condition: "Bash(git push *)",
+        },
+      ],
+    });
+  });
+
+  it("sends a stored decision as stored when another rule changes", () => {
+    const declared = [
+      create(HookSourceSchema, {
+        source: {
+          case: "inline",
+          value: {
+            format: HookFormat.CLAUDE_CODE,
+            groups: [
+              create(HookGroupSchema, {
+                event: "PreToolUse",
+                matcher: "Bash",
+                handlers: [
+                  {
+                    decision: "allow",
+                    reason: "Status is harmless.",
+                    condition: "Bash(git status *)",
+                  },
+                ],
+              }),
+            ],
+          },
+        },
+      }),
+    ];
+    expect(withRule(declared, null, groupOf(NEW_RULE))[0]?.inline?.groups?.[0]).toEqual({
+      event: "PreToolUse",
+      matcher: "Bash",
+      handlers: [
+        {
+          decision: "allow",
+          reason: "Status is harmless.",
+          condition: "Bash(git status *)",
+        },
+      ],
+    });
+  });
+
   it("finds an opened rule where it is now, or says it is gone", () => {
     const [first, second] = GROUPS;
     const shifted = [
@@ -335,9 +464,9 @@ describe("stored rules", () => {
 
   it("replaces one rule and sends the other as stored", () => {
     const next = withRule(HOOKS, { source: 0, group: 0 }, groupOf(NEW_RULE));
-    expect(next[0]?.inline?.groups?.[0]?.handlers?.[0]?.command).toBe(
-      readyCommand("ask", ""),
-    );
+    expect(next[0]?.inline?.groups?.[0]?.handlers?.[0]).toEqual({
+      decision: "ask",
+    });
     expect(next[0]?.inline?.groups?.[1]).toEqual({
       event: "PostToolUse",
       matcher: "Write|Edit",
