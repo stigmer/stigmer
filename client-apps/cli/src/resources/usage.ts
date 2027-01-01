@@ -448,6 +448,8 @@ function mapPhaseToString(phase: RunPhase): string {
       return "cancelled";
     case RunPhase.RUN_WAITING_FOR_APPROVAL:
       return "waiting_for_approval";
+    case RunPhase.RUN_PAUSED:
+      return "paused";
     case RunPhase.RUN_TERMINATED:
       return "terminated";
     default:
