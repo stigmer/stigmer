@@ -9,7 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { NavLinkRenderProps } from "@stigmer/react-sdk/console";
 import { renderRouterLink } from "../router-link";
@@ -87,7 +87,9 @@ describe("desktop TopBar", () => {
   it("lands on Home when the organization switches", async () => {
     renderAt("/library/agents/acme/ledger-reviewer");
     bar.props?.onOrgChanged();
-    expect((await screen.findByLabelText("location")).textContent).toBe("/dashboard");
+    await waitFor(() =>
+      expect(screen.getByLabelText("location").textContent).toBe("/dashboard"),
+    );
   });
 
   it("draws the bar's links with the app's one react-router link renderer", () => {
