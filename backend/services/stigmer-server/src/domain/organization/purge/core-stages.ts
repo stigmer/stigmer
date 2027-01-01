@@ -265,11 +265,15 @@ export function newChildrenStage(store: Store): OrganizationPurgeStage {
       // after its row landed, or its own delete's mark was cleared as
       // stale). It cannot outlive its parent, so it is deleted with it, as
       // the create's re-read would have done; a child whose own delete is
-      // pending is left to that delete.
+      // pending is left to that delete, also when that delete marks it
+      // between the check and the mark here: only a mark this stage wrote is
+      // its to accept.
       const now = new Date().toISOString();
       for (const child of children) {
-        if (!(await store.organizationDeletions.isDeleting(child.id))) {
-          await store.organizationDeletions.mark(child.id, now);
+        if (await store.organizationDeletions.isDeleting(child.id)) {
+          continue;
+        }
+        if (await store.organizationDeletions.mark(child.id, now)) {
           await store.organizationDeletions.accept(child.id, now);
         }
       }
