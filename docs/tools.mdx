@@ -121,9 +121,14 @@ spec:
 | Mode      | When to use                                                                      | Configuration                                                            |
 | --------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | **stdio** | The tool must run on your own machine: **conversations on your own runner only** | `command` and `args`: the runner launches it and talks over stdin/stdout |
-| **HTTP**  | The tool server is a remote service: works in every conversation, local or cloud | `url` and optional `headers`, with `${VAR}` substitution                 |
+| **HTTP**  | The tool server is a remote service: works in every conversation, local or cloud | `url`, and optional `headers` with `${VAR}` substitution                 |
 
 An Agent's own server is HTTP only; a local program comes in a plugin.
+
+`${VAR}` is substituted in header values (and a plugin's stdio `args`), not in
+`url`: a server whose `url` names a variable as `${NAME}` is refused when the
+Agent is saved (or the plugin is installed) — the address is fixed, so write it
+out.
 
 A local program (stdio) runs where the person's own runner runs: the desktop app
 or the CLI. A conversation hosted in a cloud sandbox, whose runner runs in cloud
@@ -144,7 +149,11 @@ An Agent's own server follows the same rule from the Agent: a `${NAME}` in one
 of its headers is a required secret unless the Agent's `env` declares it. Its
 value is sent to that server only, never to the Agent's shell. Header values are
 stored in the Agent and shown to everyone who can read it, so a secret goes in a
-vault and the header names it.
+vault and the header names it. Only headers (and a plugin's stdio `args`) are
+substituted: a server whose `url` names a variable as `${NAME}` is refused when
+the Agent is saved (or the plugin is installed), so the address must be written
+out — and a server that takes its key in the address cannot keep that key in a
+vault; if the server accepts a header, put the key there.
 
 The platform fills four optional variables itself, so a server can know who is
 calling without a vault: `STIGMER_CALLER_IDENTITY_KIND`,
