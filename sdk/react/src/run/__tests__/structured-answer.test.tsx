@@ -113,6 +113,7 @@ describe("structured answers in MessageThread", () => {
     ["holds the JSON in a fence", `I **skipped** the tests; two findings below.\n\n\`\`\`json\n${formatted}\n\`\`\``],
     ["is plain prose the data was extracted from", "I **skipped** the tests; `invoiceTotal` is not approved."],
     ["is JSON with other values", JSON.stringify({ ...output, options: [1], note: "**skipped**" })],
+    ["is a JSON list where the data is an object", JSON.stringify(["**skipped**", output])],
   ])("keeps a closing message that %s, with the data under it, and copies both", (_name, text) => {
     const clipboard = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText: clipboard } });
