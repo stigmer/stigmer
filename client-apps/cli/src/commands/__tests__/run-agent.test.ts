@@ -11,11 +11,21 @@
 // --download with --detach is refused, since a detached run never waits for
 // its turn.
 //
+// --json-schema is read before connecting: a schema file's object reaches
+// the prepared run, a piped `-` is read exactly once (the object read
+// before connecting is the one handed to the prelude, never re-read from
+// the drained stdin), and a file that is not a JSON object (or `-` on a
+// terminal stdin) refuses the command with exit 2 before connectBackend is
+// ever called, so nothing is sent anywhere.
+//
 // The backend client, the agent lookup and the execute step are replaced at
 // their modules (the command imports them lazily), so the test is offline and
 // deterministic. The fake server serves no account preferences, so the only
 // seed in play is the agent's.
 
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -33,6 +43,7 @@ const CONFIG: Config = {
 
 const prepared: PreparedRun[] = [];
 const executed: Array<{ readonly until?: string; readonly downloadDir: string; readonly outputMode: string }> = [];
+const connections: string[] = [];
 
 vi.mock("../../config/index.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../config/index.js")>();
@@ -40,12 +51,14 @@ vi.mock("../../config/index.js", async (importOriginal) => {
 });
 
 vi.mock("../../backend.js", () => ({
-  connectBackend: (): BackendClient =>
-    ({
+  connectBackend: (): BackendClient => {
+    connections.push("connect");
+    return {
       stigmer: { run: {} },
       config: CONFIG,
       isResourceAvailable: () => Promise.resolve(false),
-    }) as unknown as BackendClient,
+    } as unknown as BackendClient;
+  },
 }));
 
 vi.mock("../../resources/run/resolve.js", async (importOriginal) => {
@@ -148,6 +161,87 @@ describe("CLI-11 stigmer run takes how it ends from --until", () => {
         ),
       });
     }
+    expect(executed).toEqual([]);
+  });
+});
+
+describe("stigmer run --json-schema is read before connecting", () => {
+  const SCHEMA = { type: "object", properties: { answer: { type: "number" } }, required: ["answer"] };
+  let dir: string;
+
+  function schemaFile(content: string): string {
+    const path = join(dir, "schema.json");
+    writeFileSync(path, content);
+    return path;
+  }
+
+  beforeEach(() => {
+    prepared.length = 0;
+    executed.length = 0;
+    connections.length = 0;
+    dir = mkdtempSync(join(tmpdir(), "stigmer-run-schema-"));
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  it("puts the schema file's object on the prepared run", async () => {
+    const started = await run("reviewer", "-m", "review this", "--json-schema", schemaFile(JSON.stringify(SCHEMA)));
+    expect(started?.structuredOutputSchema).toEqual(SCHEMA);
+    expect(connections).toEqual(["connect"]);
+  });
+
+  it("reads a piped --json-schema - exactly once and hands that object to the prepared run", async () => {
+    // A pipe yields its schema once: a second read of stdin (the prelude
+    // re-reading flags.jsonSchema instead of taking the object the command
+    // already read) would see an empty, drained stdin and refuse the run.
+    let yields = 0;
+    const stdin = {
+      isTTY: false,
+      async *[Symbol.asyncIterator]() {
+        if (yields > 0) return;
+        yields += 1;
+        yield JSON.stringify(SCHEMA);
+      },
+    };
+    const saved = Object.getOwnPropertyDescriptor(process, "stdin");
+    Object.defineProperty(process, "stdin", { value: stdin, configurable: true });
+    try {
+      const started = await run("reviewer", "-m", "review this", "--json-schema", "-");
+      expect(started?.structuredOutputSchema).toEqual(SCHEMA);
+    } finally {
+      if (saved === undefined) delete (process as { stdin?: unknown }).stdin;
+      else Object.defineProperty(process, "stdin", saved);
+    }
+    expect(yields).toBe(1);
+    expect(connections).toEqual(["connect"]);
+  });
+
+  it("refuses a schema that is not a JSON object with exit 2, before connecting", async () => {
+    await expect(run("reviewer", "-m", "x", "--json-schema", schemaFile("[]"))).rejects.toMatchObject({
+      exitCode: 2,
+      message: expect.stringMatching(/--json-schema .*the schema must be a JSON object/),
+    });
+    expect(connections).toEqual([]);
+    expect(executed).toEqual([]);
+  });
+
+  it("refuses --json-schema - on a terminal stdin with exit 2, before connecting", async () => {
+    const saved = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+    Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true });
+    try {
+      await expect(run("reviewer", "-m", "x", "--json-schema", "-")).rejects.toMatchObject({
+        exitCode: 2,
+        message: "--json-schema -: stdin is a terminal; pipe the schema in, or name a file",
+      });
+    } finally {
+      if (saved === undefined) delete (process.stdin as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stdin, "isTTY", saved);
+    }
+    expect(connections).toEqual([]);
     expect(executed).toEqual([]);
   });
 });

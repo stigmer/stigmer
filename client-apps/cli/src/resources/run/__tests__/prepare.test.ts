@@ -17,7 +17,7 @@ import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { Stigmer } from "@stigmer/client";
-import { type AgentExecFlags, prepareAgentExec, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
+import { type AgentExecFlags, JSON_SCHEMA_MAX_BYTES, prepareAgentExec, readJsonSchema, validateHarness, validateMode, validateServiceTier, validateThinking } from "../prepare.js";
 
 describe("validateMode", () => {
   it("accepts empty, agent, and plan", () => {
@@ -99,6 +99,7 @@ const BASE_FLAGS: AgentExecFlags = {
   serviceTier: "",
   thinking: "",
   harness: "",
+  jsonSchema: "",
 };
 
 // prepareAgentExec asks the client only for what a flag names by id or by
@@ -592,5 +593,100 @@ describe("prepareAgentExec harness-aware model fill (oss#293)", () => {
     expect(explicit.harness).toBe("stigmer");
     expect(explicit.model).toBe("gpt-5.3");
     expect(skipped.calls(), "explicit flags leave nothing to fill — no round trip").toBe(0);
+  });
+});
+
+describe("readJsonSchema (--json-schema)", () => {
+  const SCHEMA = { type: "object", properties: { answer: { type: "number" } }, required: ["answer"] };
+
+  function schemaFile(content: string): string {
+    const dir = mkdtempSync(join(tmpdir(), "stigmer-schema-"));
+    const path = join(dir, "schema.json");
+    writeFileSync(path, content);
+    return path;
+  }
+
+  it("is undefined when the flag was not given", async () => {
+    await expect(readJsonSchema("")).resolves.toBeUndefined();
+    const prepared = await prepareAgentExec(BASE_FLAGS, STUB_CLIENT);
+    expect(prepared.structuredOutputSchema).toBeUndefined();
+  });
+
+  it("reads a schema object from a file onto the prepared run", async () => {
+    const path = schemaFile(JSON.stringify(SCHEMA));
+    await expect(readJsonSchema(path)).resolves.toEqual(SCHEMA);
+    const prepared = await prepareAgentExec({ ...BASE_FLAGS, jsonSchema: path }, STUB_CLIENT);
+    expect(prepared.structuredOutputSchema).toEqual(SCHEMA);
+  });
+
+  it("reads the schema from stdin for -", async () => {
+    async function* stdin(): AsyncGenerator<string> {
+      yield '{"type":"object",';
+      yield '"properties":{"answer":{"type":"number"}}}';
+    }
+    await expect(readJsonSchema("-", stdin())).resolves.toEqual({
+      type: "object",
+      properties: { answer: { type: "number" } },
+    });
+  });
+
+  it("accepts a BOM, CRLF, nested values and an empty object", async () => {
+    await expect(readJsonSchema(schemaFile("\uFEFF{\r\n  \"type\": \"object\"\r\n}"))).resolves.toEqual({ type: "object" });
+    await expect(readJsonSchema(schemaFile("{}"))).resolves.toEqual({});
+    await expect(
+      readJsonSchema(schemaFile('{"$defs":{"A":{"type":"array","items":[{"type":"string"}]}},"$ref":"#/$defs/A"}')),
+    ).resolves.toMatchObject({ $ref: "#/$defs/A" });
+  });
+
+  it.each([
+    ["not json at all", /not valid JSON/],
+    ["", /not valid JSON/],
+    ["   \n ", /not valid JSON/],
+    ["[]", /must be a JSON object/],
+    ['"x"', /must be a JSON object/],
+    ["3", /must be a JSON object/],
+    ["null", /must be a JSON object/],
+    ["true", /must be a JSON object/],
+  ])("rejects %j naming the file, before any client call", async (content, message) => {
+    const path = schemaFile(content);
+    await expect(readJsonSchema(path)).rejects.toThrow(new RegExp(`--json-schema ${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`));
+    await expect(readJsonSchema(path)).rejects.toThrow(message);
+    // prepareAgentExec refuses the same way, so no run is created.
+    await expect(prepareAgentExec({ ...BASE_FLAGS, jsonSchema: path }, STUB_CLIENT)).rejects.toThrow(message);
+  });
+
+  it("rejects a missing file and a directory, naming the path", async () => {
+    const missing = join(tmpdir(), "stigmer-schema-does-not-exist.json");
+    await expect(readJsonSchema(missing)).rejects.toThrow(/cannot read the schema file/);
+    await expect(readJsonSchema(tmpdir())).rejects.toThrow(/cannot read the schema file/);
+  });
+
+  it("refuses - on a terminal stdin instead of reading the keyboard away", async () => {
+    let read = false;
+    const tty = Object.assign(
+      (async function* (): AsyncGenerator<string> {
+        read = true;
+        yield "{}";
+      })(),
+      { isTTY: true },
+    );
+    await expect(readJsonSchema("-", tty)).rejects.toThrow(
+      "--json-schema -: stdin is a terminal; pipe the schema in, or name a file",
+    );
+    expect(read).toBe(false);
+    await expect(prepareAgentExec({ ...BASE_FLAGS, jsonSchema: "-" }, STUB_CLIENT, undefined, { stdin: tty })).rejects.toThrow(
+      /pipe the schema in, or name a file/,
+    );
+  });
+
+  it("rejects empty stdin and an oversized schema", async () => {
+    async function* empty(): AsyncGenerator<string> {}
+    await expect(readJsonSchema("-", empty())).rejects.toThrow(/--json-schema stdin: not valid JSON/);
+    const big = schemaFile(`{"type":"object","description":"${"x".repeat(10 * 1024 * 1024)}"}`);
+    await expect(readJsonSchema(big)).rejects.toThrow(/larger than/);
+    async function* oversized(): AsyncGenerator<string> {
+      yield "x".repeat(JSON_SCHEMA_MAX_BYTES + 1);
+    }
+    await expect(readJsonSchema("-", oversized())).rejects.toThrow(/--json-schema stdin: schema is larger than/);
   });
 });

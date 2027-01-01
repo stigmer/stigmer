@@ -11,7 +11,9 @@
 // downloaded only when a download directory was given. Attached files are uploaded as the person's
 // own before the create, named on it (the message's by id, a folder's as the
 // new conversation's resources), and the originals are deleted once the
-// create has answered, whether or not it succeeded.
+// create has answered, whether or not it succeeded. A --json-schema object
+// on the prepared run rides the create and tells the stream the turn's
+// structured output is the answer stdout is reserved for.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -240,6 +242,25 @@ describe("executeResolvedAgent, attached", () => {
       expect.objectContaining({ sessionId: "ses_srv", org: "acme", mode: "plan", outputMode: "json" }),
     );
     expect(download.downloadRunOutputs).not.toHaveBeenCalled();
+  });
+
+  it("carries the --json-schema object on the create and tells the stream structured output is coming", async () => {
+    stream.streamAgentRun.mockResolvedValue(finalRun());
+    const { client, creates } = fakeBackend();
+    const schema = { type: "object", properties: { answer: { type: "number" } }, required: ["answer"] };
+
+    await executeResolvedAgent({
+      agent: makeAgent(),
+      prepared: makePrepared({ detach: false, structuredOutputSchema: schema }),
+      org: "acme",
+      downloadDir: "",
+      outputMode: "inline",
+      client,
+    });
+
+    expect(creates()).toHaveLength(1);
+    expect(creates()[0]?.spec?.structuredOutputSchema).toEqual(schema);
+    expect(stream.streamAgentRun).toHaveBeenCalledWith(expect.objectContaining({ structuredOutput: true }));
   });
 
   it("hands the download directory, ending mode and bell setting to the stream, then exits by the turn it returns", async () => {

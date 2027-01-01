@@ -130,7 +130,7 @@ describe("streamAgentRun", () => {
 
     expect(driverDeps().renderer).toBeInstanceOf(NdjsonRenderer);
     expect(driverDeps().sessionId).toBe("ses_1");
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)" });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)", printStructuredOutput: false });
     expect(result).toBe(FINAL);
     expect(ink.runInkSession).not.toHaveBeenCalled();
   });
@@ -161,7 +161,7 @@ describe("streamAgentRun", () => {
       denyReason: NO_ONE_COULD_ANSWER,
     });
     expect(headless.runHeadlessStream).not.toHaveBeenCalled();
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", printStructuredOutput: false, readTurn: true });
     expect(result).toBe(FINAL);
   });
 
@@ -186,11 +186,11 @@ describe("streamAgentRun", () => {
       },
     } as unknown as Stigmer;
     await streamAgentRun(deps({ client: listed }));
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(listed, "ses_1", "run_2", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", printStructuredOutput: false, readTurn: true });
     // A list that cannot be read, or holds nothing, keeps the run the command started.
     const empty = { ...client, run: { listBySession: async () => ({ entries: [], nextPageToken: "" }) } } as unknown as Stigmer;
     await streamAgentRun(deps({ client: empty }));
-    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", readTurn: true });
+    expect(epilogue.runEpilogue).toHaveBeenLastCalledWith(empty, "ses_1", "run_1", { phase: "", error: "", turn: undefined, waitingOnHost: [] }, { allowHint: "add --approve-default allow (or allow-all)", printStructuredOutput: false, readTurn: true });
   });
 
   it.each([
@@ -212,6 +212,7 @@ describe("streamAgentRun", () => {
     expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ approveSetting: "stigmer run --approve-default allow" }));
     expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", expect.anything(), {
       allowHint: "start the run with stigmer run --approve-default allow",
+      printStructuredOutput: false,
       readTurn: true,
     });
   });
@@ -222,11 +223,25 @@ describe("streamAgentRun", () => {
     expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ mode: "agent" }));
   });
 
+  it.each([
+    ["inline", true],
+    ["json", false],
+  ] as const)("prints structured output after %s, never into the NDJSON stream", async (outputMode, printStructuredOutput) => {
+    await streamAgentRun(deps({ outputMode, structuredOutput: true }));
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(
+      client,
+      "ses_1",
+      "run_1",
+      DONE,
+      expect.objectContaining({ printStructuredOutput }),
+    );
+  });
+
   it("drives the plaintext renderer for an inline run off a terminal", async () => {
     const result = await streamAgentRun(deps());
 
     expect(driverDeps().renderer).toBeInstanceOf(PlaintextRenderer);
-    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)" });
+    expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE, { allowHint: "add --approve-default allow (or allow-all)", printStructuredOutput: false });
     expect(result).toBe(FINAL);
     expect(ink.runInkSession).not.toHaveBeenCalled();
   });
