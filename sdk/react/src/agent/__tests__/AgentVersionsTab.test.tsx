@@ -33,7 +33,7 @@
  * - Current again after a going back; a guest's words;
  * - no versions, a failed first read, a failed next page.
  */
-import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -54,7 +54,15 @@ vi.mock("../../models/ModelSelector.js", () => ({
   ModelSelector: () => <span>model picker</span>,
 }));
 
-afterEach(cleanup);
+beforeEach(() => {
+  // A date shows its year once the year is over, so the clock stays in the fixtures' year.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-07-31T12:00:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
     (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
