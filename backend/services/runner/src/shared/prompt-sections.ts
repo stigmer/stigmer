@@ -35,7 +35,7 @@
  * does so at its own call site).
  */
 
-import { visionDisclosureLines, type NotViewableEntry } from "./attachment-vision.js";
+import { visionDisclosureLines, type NotViewableEntry, type VisionMimeType } from "./attachment-vision.js";
 import type { ListedFile } from "./file-mount.js";
 import { formatContextBridgeText } from "./context-bridge.js";
 import { formatDeclaredPreferencesText, type DeclaredPreferencesContent } from "./declared-preferences.js";
@@ -132,6 +132,8 @@ export function standingContextSections(standing: StandingPromptContext): readon
 export interface VisionPromptInfo {
   readonly inlineFilenames: readonly string[];
   readonly notViewable: readonly NotViewableEntry[];
+  /** The image types the turn's model reads; all, where it is not known. */
+  readonly types?: readonly VisionMimeType[];
 }
 
 /**
@@ -143,11 +145,13 @@ export interface VisionPromptInfo {
 export function visionPromptInfoOf(files: {
   readonly visionImages: readonly { readonly filename: string }[];
   readonly visionNotViewable: readonly NotViewableEntry[];
+  readonly visionTypes?: readonly VisionMimeType[];
 }): VisionPromptInfo | undefined {
   if (files.visionImages.length === 0 && files.visionNotViewable.length === 0) return undefined;
   return {
     inlineFilenames: files.visionImages.map((v) => v.filename),
     notViewable: files.visionNotViewable,
+    types: files.visionTypes,
   };
 }
 
@@ -228,6 +232,6 @@ export function inputFileLines(groups: InputFileGroups, vision: VisionPromptInfo
   }
   return {
     entries,
-    vision: vision ? visionDisclosureLines(vision.inlineFilenames, vision.notViewable) : [],
+    vision: vision ? visionDisclosureLines(vision.inlineFilenames, vision.notViewable, vision.types) : [],
   };
 }

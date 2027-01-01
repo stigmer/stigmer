@@ -51,6 +51,7 @@ vi.mock("../../shared/model-registry.js", async (importOriginal) => ({
 import { getDefaultModel, getModelVisionCapability } from "../../shared/model-registry.js";
 import { DEEP_AGENT_VISION_PROFILE, type VisionProfile } from "../../shared/attachment-vision.js";
 import { TimingRecorder } from "../../shared/cold-start-timing.js";
+import { inputFileLines, visionPromptInfoOf } from "../../shared/prompt-sections.js";
 import { getPlatformDir } from "../../shared/workspace/platform-dir.js";
 import { newTurnInputs } from "../../shared/inputs-reader.js";
 import type { StigmerClient } from "../../client/stigmer-client.js";
@@ -310,6 +311,7 @@ describe("mountTurnFiles", () => {
       const files = await on(model);
       expect(files.visionImages.map((v) => v.mimeType), model).toEqual(others);
       expect(files.visionNotViewable, model).toEqual([{ path: ".stigmer/uploads/party.gif", reason: "unsupported_format" }]);
+      expect(inputFileLines(files, visionPromptInfoOf(files)).vision.join("\n"), model).toContain("resend it as a PNG, JPEG or WebP.");
     }
     for (const model of ["claude-haiku-4.5", "gpt-5.6", "a-model-of-no-known-provider"]) {
       const files = await on(model);
