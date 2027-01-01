@@ -36,7 +36,7 @@ import {
 } from "./library-detail.tsx";
 import { fromHooksBusyScene, fromHooksFileReviewScene, fromHooksScene, fromHooksWaitingOnAppScene } from "./from-hooks.tsx";
 import { varianceReporterQualityScene, varianceReporterScene } from "./agent-pages.tsx";
-import { skillDetailScene, skillFilesScene } from "./skill.tsx";
+import { skillDetailScene, skillFilesScene, skillPageReadScene, skillUnusedScene } from "./skill.tsx";
 import { dashboardPageScene, dashboardScene } from "./dashboard.tsx";
 import { marketplaceScene } from "./marketplace.tsx";
 import {
@@ -417,6 +417,12 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "skill-files-script": () => skillFilesScene(),
   "skill-files-versions": () => skillFilesScene("versions"),
   "skill-files-failed": () => skillFilesScene("failed"),
+  "skill-unused": skillUnusedScene,
+  "skill-delete": () => skillFilesScene(),
+  "skill-delete-unused": skillUnusedScene,
+  "skill-page-loading": () => skillPageReadScene("loading"),
+  "skill-page-failed": () => skillPageReadScene("failed"),
+  "skill-page-not-found": () => skillPageReadScene("not-found"),
   "library-landing": () => libraryLandingScene("owner"),
   "library-landing-add": () => libraryLandingScene("owner"),
   "library-landing-member": () => libraryLandingScene("member"),

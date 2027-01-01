@@ -1,12 +1,12 @@
 /**
- * The skill page's acts for an owner and a reader (CON-01), with the acts
- * a console host declares (Copy ID; Delete requiring `can_delete`): the
- * view checks them on the skill it loaded, so an owner is offered Delete
- * and the editable metadata fields, and a reader is offered Copy ID alone
- * and sees a read-only page, from its first frame while the server has not
- * answered. A `stigmer.ai/plugin` label on the skill locks nothing, even
- * while the labelled plugin exists: the server accepts that edit
- * (stigmer/stigmer#2818), so the owner is offered it.
+ * The skill page's acts for an owner and a reader (CON-01), with the act a
+ * console host declares (Copy ID) and the page's own Delete (given
+ * `onDeleted`, requiring `can_delete`): the view checks them on the skill
+ * it loaded, so an owner is offered Delete and a reader Copy ID alone,
+ * from the first frame while the server has not answered. Nothing on the
+ * page edits the skill in place, whoever looks: a skill changes only by a
+ * new upload. A `stigmer.ai/plugin` label on the skill locks nothing, even
+ * while the labelled plugin exists (stigmer/stigmer#2818).
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -28,7 +28,6 @@ afterEach(cleanup);
 
 const HOST_ACTS: readonly DetailAction[] = [
   { id: "copy-id", label: "Copy ID", group: "clipboard", onAction: () => {} },
-  { id: "delete", label: "Delete", group: "danger", variant: "destructive", requires: "can_delete", onAction: () => {} },
 ];
 
 /** Who is looking: the owner holds every relation, a reader none, and "asking" is never answered. */
@@ -61,25 +60,29 @@ function renderView(viewer: Viewer, labels: Record<string, string> = {}) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <StigmerContext.Provider value={client}>{children}</StigmerContext.Provider>
   );
-  render(<SkillDetailView org="acme" slug="triage" editable actions={HOST_ACTS} />, { wrapper });
+  render(<SkillDetailView org="acme" slug="triage" editable actions={HOST_ACTS} onDeleted={() => {}} />, { wrapper });
   return { asked };
 }
 
 describe("SkillDetailView: the acts each person is offered", () => {
-  it("CON-01 offers the owner Delete and the editable metadata", async () => {
+  it("CON-01 offers the owner Delete, and nothing that edits in place", async () => {
     const { asked } = renderView("owner");
 
-    expect(await screen.findByText("Tag")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What every agent sees" })).toBeTruthy();
+    expect(screen.queryByText("Tag")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add a description/ })).toBeNull();
     await openMenu(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
     expect(asked).toContainEqual({ relation: "can_delete", kind: "skill", id: "skl_1" });
   });
 
-  it("offers the owner the editable metadata of a labelled skill, while its labelled plugin exists", async () => {
+  it("locks nothing on a labelled skill, while its labelled plugin exists", async () => {
     renderView("owner", { "stigmer.ai/plugin": "plg_1" });
 
-    expect(await screen.findByText("Tag")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What every agent sees" })).toBeTruthy();
     expect(screen.queryByText(/Installed by the plugin/)).toBeNull();
+    await openMenu(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
   });
 
   it("CON-01 offers a reader Copy ID alone, and a read-only page", async () => {
@@ -88,7 +91,6 @@ describe("SkillDetailView: the acts each person is offered", () => {
     await openMenu(await screen.findByRole("button", { name: "More actions" }));
     expect(screen.getByRole("menuitem", { name: "Copy ID" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
-    expect(screen.queryByText("Tag")).toBeNull();
   });
 
   it("CON-01 is read-only from the first frame, with no Delete, while the server has not answered", async () => {
@@ -96,6 +98,5 @@ describe("SkillDetailView: the acts each person is offered", () => {
 
     await openMenu(await screen.findByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
-    expect(screen.queryByText("Tag")).toBeNull();
   });
 });

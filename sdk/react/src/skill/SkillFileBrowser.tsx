@@ -223,7 +223,13 @@ function FileContentViewer({
           <span className="stg:text-xs stg:text-muted-foreground">{count(lines, "line")}</span>
         )}
       </div>
-      <div className="stg:max-h-[480px] stg:min-w-0 stg:overflow-auto stg:p-4">
+      {/* A long file scrolls inside its box, so the box takes focus for the keys that scroll it. */}
+      <div
+        role="region"
+        aria-label={path}
+        tabIndex={0}
+        className="stg:max-h-[480px] stg:min-w-0 stg:overflow-auto stg:p-4 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
+      >
         {isMarkdown && view === "rendered" ? (
           <Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
             {stripFrontmatter(content)}

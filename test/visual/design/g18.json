@@ -1,11 +1,11 @@
 {
-  "screen": "G18",
+  "screen": "g18",
   "title": "A skill",
-  "source": "the Library page, version 5",
+  "source": "the Skills page, version 1798811295-5ee4",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "A skill: Content: a package of several files, SKILL.md open",
+      "caption": "A skill's page: chart-of-accounts, every part",
       "narrow": false,
       "built": [
         {
@@ -15,11 +15,35 @@
       ],
       "words": [
         {
-          "text": "month-end-close",
+          "text": "chart-of-accounts",
           "type": [
             20,
             28,
             600
+          ]
+        },
+        {
+          "text": "Ready",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper",
+          "type": [
+            12,
+            16,
+            400
           ]
         },
         {
@@ -31,15 +55,23 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Every agent sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "its one line",
           "type": [
             14,
             20,
-            400
+            500
           ]
         },
         {
-          "text": "acme",
+          "text": "Teaches",
           "type": [
             12,
             16,
@@ -47,7 +79,15 @@
           ]
         },
         {
-          "text": "Uploaded by Ada Lovelace",
+          "text": "SKILL.md · 45 lines",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Files",
           "type": [
             12,
             16,
@@ -55,7 +95,15 @@
           ]
         },
         {
-          "text": "Updated Jul 18, 2026",
+          "text": "4 in 2 folders",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Used by",
           "type": [
             12,
             16,
@@ -63,7 +111,31 @@
           ]
         },
         {
-          "text": "Content",
+          "text": "3 agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3 · stable",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Overview",
           "type": [
             14,
             20,
@@ -79,9 +151,305 @@
           ]
         },
         {
-          "text": "4 files in 2 folders \u00b7 SKILL.md is what the agent reads first",
+          "text": "What every agent sees",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The one line from SKILL.md's header",
           "type": [
             12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            16,
+            24,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line; it reads the rest when a task matches. Change it in SKILL.md and upload a new version.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Used by",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Who gets a new version, and when",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "newest",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "held",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "1 follows the newest and gets a new version at its next message; 2 keep the version they're on. A tag or a held version is written in the agent's own definition, so it changes on the agent's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Agents in Acme that name this skill; another organization's agents are never named here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it teaches",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md and the files it points to",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "4 files in 2 folders · 86 KB",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Compare with…",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Search all files",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Download .zip",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Go to file",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "read when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "code it runs, only with a computer",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "none: templates or files it hands back",
+          "type": [
+            11,
             16,
             400
           ]
@@ -95,7 +463,7 @@
           ]
         },
         {
-          "text": "references",
+          "text": "45 lines · Markdown",
           "type": [
             12,
             16,
@@ -103,47 +471,7 @@
           ]
         },
         {
-          "text": "chart-of-accounts.csv",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "report-template.md",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "scripts",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "variance.py",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "SKILL.md",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Rendered",
+          "text": "Preview",
           "type": [
             12,
             16,
@@ -159,7 +487,63 @@
           ]
         },
         {
-          "text": "Month-end close",
+          "text": "name",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "description",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Chart of accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts. Use it whenever you code an expense, check a coding, or propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The ranges",
           "type": [
             16,
             24,
@@ -167,87 +551,303 @@
           ]
         },
         {
-          "text": "Close the books in this order. Don't move to a step until the one before it is signed off. Lay the report out like references/report-template.md; scripts/variance.py works out each account's variance.",
+          "text": "Range",
           "type": [
-            14,
-            20,
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What belongs there",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "1000 to 1999",
+          "type": [
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "Reconcile every bank account to its statement.",
+          "text": "Assets: cash, receivables, equipment",
           "type": [
-            14,
-            20,
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "Post the accruals the controller approved.",
+          "text": "2000 to 2999",
           "type": [
-            14,
-            20,
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "Run the variance report and explain anything over 10%.",
+          "text": "Liabilities: payables, accruals, loans",
           "type": [
-            14,
-            20,
+            12,
+            16,
             400
           ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Upload a new version",
-          "height": 32
         },
         {
-          "name": "More actions",
-          "height": 32
-        }
-      ],
-      "sample": {
-        "word month-end-close": "the scene's data differs (skill-files)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's data differs (skill-files)",
-        "word Uploaded by Ada Lovelace": "the scene's data differs (skill-files)",
-        "word Updated Jul 18, 2026": "the scene's data differs (skill-files)",
-        "word Month-end close": "the scene's data differs (skill-files)",
-        "word Close the books in this order. Don't move to a step until the one before it is signed off. Lay the report out like references/report-template.md; scripts/variance.py works out each account's variance.": "the scene's data differs (skill-files)",
-        "word Reconcile every bank account to its statement.": "the scene's data differs (skill-files)",
-        "word Post the accruals the controller approved.": "the scene's data differs (skill-files)",
-        "word Run the variance report and explain anything over 10%.": "the scene's data differs (skill-files)"
-      },
-      "ruled": {
-        "word Content": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Versions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type references": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type scripts": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
-      },
-      "pending": {}
-    },
-    {
-      "caption": "A skill: Content: a script open (no Rendered and Source for code)",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "skill-files-script",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "month-end-close",
+          "text": "3000 to 3999",
           "type": [
-            20,
-            28,
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equity",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4000 to 4999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Revenue",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "5000 to 5999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cost of sales",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6000 to 6999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Operating expenses, by department",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel and meals",
+          "type": [
+            16,
+            24,
             600
           ]
         },
         {
-          "text": "Upload a new version",
+          "text": "Travel and meals are coded apart:",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel: fares, hotels, mileage.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6420 Meals: meals while travelling or with customers.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A receipt with both is split by line, never coded whole.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Finding an account",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Look the vendor up in references/accounts.csv.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If the vendor isn't there, run scripts/lookup_account.py with a word from the invoice.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If two accounts fit equally well, ask; don't guess.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Examples",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "references/examples.md holds eighteen worked codings, one for each common expense.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Never code to 9999 (suspense) without saying why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never change a posted entry; propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "This version",
           "type": [
             14,
             20,
@@ -255,7 +855,15 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Numbered by the server, like an agent's",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version",
           "type": [
             14,
             20,
@@ -263,31 +871,7 @@
           ]
         },
         {
-          "text": "acme",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Uploaded by Ada Lovelace",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Updated Jul 18, 2026",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Content",
+          "text": "Version 3",
           "type": [
             14,
             20,
@@ -295,63 +879,7 @@
           ]
         },
         {
-          "text": "Versions",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "4 files in 2 folders \u00b7 SKILL.md is what the agent reads first",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "SKILL.md",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "references",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "chart-of-accounts.csv",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "report-template.md",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "scripts",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "variance.py",
+          "text": "tag stable",
           "type": [
             12,
             16,
@@ -359,26 +887,66 @@
           ]
         },
         {
-          "text": "scripts/variance.py",
+          "text": "What changed",
           "type": [
-            12,
-            16,
+            14,
+            20,
             400
           ]
         },
         {
-          "text": "Python \u00b7 10 lines",
+          "text": "Splits travel from meals; adds the account-lookup script.",
           "type": [
-            12,
-            16,
+            14,
+            20,
             400
           ]
         },
         {
-          "text": "import csv def variance(row): budget = float(row[\"budget\"]) actual = float(row[\"actual\"]) return actual - budget, (actual - budget) / budget if budget else None with open(\"ledger.csv\") as f: for row in csv.DictReader(f): print(row[\"account\"], *variance(row))",
+          "text": "Uploaded",
           "type": [
-            12,
-            16,
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "28 Dec 2026 by Grace Hopper",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "From",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hash",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "9f2c41d07ab3",
+          "type": [
+            14,
+            20,
             400
           ]
         }
@@ -386,30 +954,47 @@
       "buttons": [
         {
           "name": "Upload a new version",
-          "height": 32
+          "height": 34
         },
         {
           "name": "More actions",
           "height": 32
+        },
+        {
+          "name": "Compare with…",
+          "height": 22
+        },
+        {
+          "name": "Search all files",
+          "height": 22
+        },
+        {
+          "name": "Download .zip",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy the file",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
         }
       ],
-      "sample": {
-        "word month-end-close": "the scene's data differs (skill-files-script)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's data differs (skill-files-script)",
-        "word Uploaded by Ada Lovelace": "the scene's data differs (skill-files-script)",
-        "word Updated Jul 18, 2026": "the scene's data differs (skill-files-script)",
-        "word Python \u00b7 10 lines": "the scene's data differs (skill-files-script)"
-      },
-      "ruled": {
-        "word Content": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Versions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type references": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type scripts": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
-      },
+      "sample": {},
+      "ruled": {},
       "pending": {}
     },
     {
-      "caption": "A skill: Versions",
+      "caption": "A skill's page: the Versions tab",
       "narrow": false,
       "built": [
         {
@@ -419,11 +1004,35 @@
       ],
       "words": [
         {
-          "text": "month-end-close",
+          "text": "chart-of-accounts",
           "type": [
             20,
             28,
             600
+          ]
+        },
+        {
+          "text": "Ready",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper",
+          "type": [
+            12,
+            16,
+            400
           ]
         },
         {
@@ -435,39 +1044,7 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "acme",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Uploaded by Ada Lovelace",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Updated Jul 18, 2026",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Content",
+          "text": "Overview",
           "type": [
             14,
             20,
@@ -483,19 +1060,27 @@
           ]
         },
         {
-          "text": "Version 2",
+          "text": "Newest first. Each version says what changed and which agents are on it.",
           "type": [
             14,
             20,
+            400
+          ]
+        },
+        {
+          "text": "Compare Version 2 and Version 3",
+          "type": [
+            12,
+            16,
             500
           ]
         },
         {
-          "text": "Uploaded by Ada Lovelace \u00b7 Jul 18",
+          "text": "Version 3",
           "type": [
-            12,
-            16,
-            400
+            14,
+            20,
+            500
           ]
         },
         {
@@ -507,6 +1092,86 @@
           ]
         },
         {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "9f2c41d07ab3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Splits travel from meals; adds the account-lookup script.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "28 Dec 2026 · Grace Hopper · Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer: follows the newest",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter: tag stable",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 2",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "7d0c2f19a4e1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Adds the 6000s: operating expenses by department.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "19 Dec 2026 · Ada Lovelace · Pushed from github.com/acme/finance-skills, branch main, commit 4a1c9e2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
           "text": "Version 1",
           "type": [
             14,
@@ -515,7 +1180,31 @@
           ]
         },
         {
-          "text": "Uploaded by Ada Lovelace \u00b7 Jul 2",
+          "text": "3b81e6a2c95d",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Nothing said about what changed",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "12 Dec 2026 · Ada Lovelace · Uploaded in the console",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close: held here",
           "type": [
             12,
             16,
@@ -526,47 +1215,61 @@
       "buttons": [
         {
           "name": "Upload a new version",
-          "height": 32
+          "height": 34
         },
         {
           "name": "More actions",
           "height": 32
+        },
+        {
+          "name": "Compare Version 2 and Version 3",
+          "height": 22
         }
       ],
-      "sample": {
-        "word month-end-close": "the scene's data differs (skill-files-versions)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's data differs (skill-files-versions)"
-      },
-      "ruled": {
-        "word Version 2": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Current": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Version 1": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Uploaded by Ada Lovelace": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Updated Jul 18, 2026": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Uploaded by Ada Lovelace · Jul 18": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Uploaded by Ada Lovelace · Jul 2": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
-      "pending": {
-        "type Version 2": "The skills' approved drawing replaces this one, read again with the skill page's other drawings in the next change; the row is the shared version row the agent's Versions tab draws.",
-        "type Version 1": "The skills' approved drawing replaces this one, read again with the skill page's other drawings in the next change; the row is the shared version row the agent's Versions tab draws."
-      }
+      "sample": {},
+      "ruled": {},
+      "pending": {}
     },
     {
-      "caption": "A skill: Content, didn't load",
+      "caption": "A skill's page: no agent uses it (tax-codes)",
       "narrow": false,
       "built": [
         {
-          "scene": "skill-files-failed",
+          "scene": "skill-unused",
           "width": "desktop"
         }
       ],
       "words": [
         {
-          "text": "month-end-close",
+          "text": "tax-codes",
           "type": [
             20,
             28,
             600
+          ]
+        },
+        {
+          "text": "Ready",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "acme/tax-codes · Version 1 · updated 29 Dec by Ada Lovelace",
+          "type": [
+            12,
+            16,
+            400
           ]
         },
         {
@@ -578,15 +1281,23 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Every agent sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "its one line",
           "type": [
             14,
             20,
-            400
+            500
           ]
         },
         {
-          "text": "acme",
+          "text": "Teaches",
           "type": [
             12,
             16,
@@ -594,7 +1305,15 @@
           ]
         },
         {
-          "text": "Uploaded by Ada Lovelace",
+          "text": "SKILL.md",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Files",
           "type": [
             12,
             16,
@@ -602,7 +1321,15 @@
           ]
         },
         {
-          "text": "Updated Jul 18, 2026",
+          "text": "1 file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Used by",
           "type": [
             12,
             16,
@@ -610,7 +1337,31 @@
           ]
         },
         {
-          "text": "Content",
+          "text": "no agent yet",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 1",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Overview",
           "type": [
             14,
             20,
@@ -626,23 +1377,7 @@
           ]
         },
         {
-          "text": "Couldn't load the skill package.",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "the file store did not answer",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Try again",
+          "text": "What every agent sees",
           "type": [
             14,
             20,
@@ -650,73 +1385,31 @@
           ]
         },
         {
-          "text": "Copy details",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Stuck? Ask IT on Slack",
+          "text": "The one line from SKILL.md's header",
           "type": [
             12,
             16,
             400
           ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Upload a new version",
-          "height": 32
         },
         {
-          "name": "More actions",
-          "height": 32
-        },
-        {
-          "name": "Try again",
-          "height": 32
-        },
-        {
-          "name": "Copy details",
-          "height": 28
-        }
-      ],
-      "sample": {
-        "word month-end-close": "the scene's data differs (skill-files-failed)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's data differs (skill-files-failed)"
-      },
-      "ruled": {
-        "word Content": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Versions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Stuck? Ask IT on Slack": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Uploaded by Ada Lovelace": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Updated Jul 18, 2026": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
-      "pending": {}
-    },
-    {
-      "caption": "A skill: At 390 wide: the file picked from a list above it",
-      "narrow": true,
-      "built": [
-        {
-          "scene": "skill-files",
-          "width": "narrow"
-        }
-      ],
-      "words": [
-        {
-          "text": "month-end-close",
+          "text": "Acme's tax codes by country.",
           "type": [
-            20,
-            28,
-            600
+            16,
+            24,
+            400
           ]
         },
         {
-          "text": "Upload a new version",
+          "text": "Every agent that names this skill always has this line; it reads the rest when a task matches. Change it in SKILL.md and upload a new version.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Used by",
           "type": [
             14,
             20,
@@ -724,7 +1417,15 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Who gets a new version, and when",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "No agent in Acme uses this skill yet. Add it from an agent's Skills.",
           "type": [
             14,
             20,
@@ -732,7 +1433,7 @@
           ]
         },
         {
-          "text": "acme",
+          "text": "Agents in other organizations are never named here.",
           "type": [
             12,
             16,
@@ -740,23 +1441,7 @@
           ]
         },
         {
-          "text": "Uploaded by Ada Lovelace",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Updated Jul 18, 2026",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Content",
+          "text": "What it teaches",
           "type": [
             14,
             20,
@@ -764,15 +1449,7 @@
           ]
         },
         {
-          "text": "Versions",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "4 files in 2 folders \u00b7 SKILL.md is what the agent reads first",
+          "text": "SKILL.md and the files it points to",
           "type": [
             12,
             16,
@@ -780,7 +1457,7 @@
           ]
         },
         {
-          "text": "File",
+          "text": "tax-codes",
           "type": [
             14,
             20,
@@ -788,10 +1465,42 @@
           ]
         },
         {
-          "text": "SKILL.md",
+          "text": "Version 1",
           "type": [
-            14,
-            20,
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "1 file · 1 KB",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Download .zip",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Go to file",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
             400
           ]
         },
@@ -804,7 +1513,79 @@
           ]
         },
         {
-          "text": "Rendered",
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "none: documents it reads when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "none: code it runs, only with a computer",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "none: templates or files it hands back",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "8 lines · Markdown",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Preview",
           "type": [
             12,
             16,
@@ -820,15 +1601,55 @@
           ]
         },
         {
-          "text": "Month-end close",
+          "text": "name",
           "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "tax-codes",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "description",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Acme's tax codes by country.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line.",
+          "type": [
+            12,
             16,
-            24,
+            400
+          ]
+        },
+        {
+          "text": "tax-codes",
+          "type": [
+            18,
+            28,
             600
           ]
         },
         {
-          "text": "Close the books in this order. Don't move to a step until the one before it is signed off. Lay the report out like references/report-template.md; scripts/variance.py works out each account's variance.",
+          "text": "Acme's tax codes by country.",
           "type": [
             14,
             20,
@@ -836,7 +1657,87 @@
           ]
         },
         {
-          "text": "Reconcile every bank account to its statement.",
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Version",
           "type": [
             14,
             20,
@@ -844,7 +1745,15 @@
           ]
         },
         {
-          "text": "Post the accruals the controller approved.",
+          "text": "Version 1",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What changed",
           "type": [
             14,
             20,
@@ -852,7 +1761,55 @@
           ]
         },
         {
-          "text": "Run the variance report and explain anything over 10%.",
+          "text": "Nothing said: the console didn't ask when it was uploaded.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Uploaded",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "29 Dec 2026 by Ada Lovelace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "From",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Uploaded in the console",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hash",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "52e0a9d41b7c",
           "type": [
             14,
             20,
@@ -863,28 +1820,2002 @@
       "buttons": [
         {
           "name": "Upload a new version",
-          "height": 32
+          "height": 34
         },
         {
           "name": "More actions",
           "height": 32
+        },
+        {
+          "name": "Download .zip",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy the file",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
         }
       ],
-      "sample": {
-        "word month-end-close": "the scene's data differs (skill-files)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's data differs (skill-files)",
-        "word Uploaded by Ada Lovelace": "the scene's data differs (skill-files)",
-        "word Updated Jul 18, 2026": "the scene's data differs (skill-files)",
-        "word Month-end close": "the scene's data differs (skill-files)",
-        "word Close the books in this order. Don't move to a step until the one before it is signed off. Lay the report out like references/report-template.md; scripts/variance.py works out each account's variance.": "the scene's data differs (skill-files)",
-        "word Reconcile every bank account to its statement.": "the scene's data differs (skill-files)",
-        "word Post the accruals the controller approved.": "the scene's data differs (skill-files)",
-        "word Run the variance report and explain anything over 10%.": "the scene's data differs (skill-files)"
-      },
-      "ruled": {
-        "word Content": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Versions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "A skill's page: Delete",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-delete",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Ready",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Upload a new version",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Every agent sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "its one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md · 45 lines",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4 in 2 folders",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Used by",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3 agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3 · stable",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Overview",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Versions",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What every agent sees",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The one line from SKILL.md's header",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            16,
+            24,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line; it reads the rest when a task matches. Change it in SKILL.md and upload a new version.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Used by",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Who gets a new version, and when",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "newest",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "held",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "1 follows the newest and gets a new version at its next message; 2 keep the version they're on. A tag or a held version is written in the agent's own definition, so it changes on the agent's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Agents in Acme that name this skill; another organization's agents are never named here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it teaches",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md and the files it points to",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "4 files in 2 folders · 86 KB",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Compare with…",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Search all files",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Download .zip",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Go to file",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "read when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "code it runs, only with a computer",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "none: templates or files it hands back",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "45 lines · Markdown",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Preview",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Source",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "name",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "description",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Chart of accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts. Use it whenever you code an expense, check a coding, or propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The ranges",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Range",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What belongs there",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "1000 to 1999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Assets: cash, receivables, equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "2000 to 2999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Liabilities: payables, accruals, loans",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3000 to 3999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equity",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4000 to 4999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Revenue",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "5000 to 5999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cost of sales",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6000 to 6999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Operating expenses, by department",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel and meals",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Travel and meals are coded apart:",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel: fares, hotels, mileage.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6420 Meals: meals while travelling or with customers.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A receipt with both is split by line, never coded whole.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Finding an account",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Look the vendor up in references/accounts.csv.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If the vendor isn't there, run scripts/lookup_account.py with a word from the invoice.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If two accounts fit equally well, ask; don't guess.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Examples",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "references/examples.md holds eighteen worked codings, one for each common expense.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Never code to 9999 (suspense) without saying why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never change a posted entry; propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Numbered by the server, like an agent's",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What changed",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Splits travel from meals; adds the account-lookup script.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Uploaded",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "28 Dec 2026 by Grace Hopper",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "From",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hash",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "9f2c41d07ab3",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Delete chart-of-accounts?",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "3 agents use chart-of-accounts: Ledger reviewer, Variance Reporter, Month-end close. Deleting it removes it from them at their next message.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every version goes with it, and it can't be undone.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Delete chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload a new version",
+          "height": 34
+        },
+        {
+          "name": "More actions",
+          "height": 32
+        },
+        {
+          "name": "Compare with…",
+          "height": 22
+        },
+        {
+          "name": "Search all files",
+          "height": 22
+        },
+        {
+          "name": "Download .zip",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy the file",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Delete chart-of-accounts",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "A skill's page: loading",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-page-loading",
+          "width": "desktop"
+        }
+      ],
+      "words": [],
+      "buttons": [],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "A skill's page: couldn't read",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-page-failed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Couldn't load chart-of-accounts.",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer: the skill service did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Copy details",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Copy details",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "A skill's page: not found",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-page-not-found",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "No skill acme/chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "It may have been deleted, renamed in its SKILL.md, or shared with an organization you're not in.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Back to Skills",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Back to Skills",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "A skill's page: at 390 wide",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "skill-files",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Ready",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "acme/chart-of-accounts · Version 3 · updated 28 Dec by Grace Hopper",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Upload a new version",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Every agent sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "its one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md · 45 lines",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Files",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4 in 2 folders",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Used by",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3 agents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3 · stable",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Overview",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Versions",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What every agent sees",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The one line from SKILL.md's header",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            16,
+            24,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line; it reads the rest when a task matches. Change it in SKILL.md and upload a new version.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Used by",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Who gets a new version, and when",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "newest",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: on Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "held",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "1 follows the newest and gets a new version at its next message; 2 keep the version they're on. A tag or a held version is written in the agent's own definition, so it changes on the agent's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Agents in Acme that name this skill; another organization's agents are never named here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it teaches",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md and the files it points to",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "4 files in 2 folders · 86 KB",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Compare with…",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Search all files",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Download .zip",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "45 lines · Markdown",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Preview",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Source",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "name",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "description",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every agent that names this skill always has this line.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Chart of accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts. Use it whenever you code an expense, check a coding, or propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The ranges",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Range",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What belongs there",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "1000 to 1999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Assets: cash, receivables, equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "2000 to 2999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Liabilities: payables, accruals, loans",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3000 to 3999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equity",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4000 to 4999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Revenue",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "5000 to 5999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cost of sales",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6000 to 6999",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Operating expenses, by department",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel and meals",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Travel and meals are coded apart:",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel: fares, hotels, mileage.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "6420 Meals: meals while travelling or with customers.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A receipt with both is split by line, never coded whole.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Finding an account",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Look the vendor up in references/accounts.csv.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If the vendor isn't there, run scripts/lookup_account.py with a word from the invoice.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "If two accounts fit equally well, ask; don't guess.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Examples",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "references/examples.md holds eighteen worked codings, one for each common expense.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Never code to 9999 (suspense) without saying why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Never change a posted entry; propose an adjustment.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "This version",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Numbered by the server, like an agent's",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "tag stable",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What changed",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Splits travel from meals; adds the account-lookup script.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Uploaded",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "28 Dec 2026 by Grace Hopper",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "From",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hash",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "9f2c41d07ab3",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload a new version",
+          "height": 34
+        },
+        {
+          "name": "Compare with…",
+          "height": 22
+        },
+        {
+          "name": "Search all files",
+          "height": 22
+        },
+        {
+          "name": "Download .zip",
+          "height": 22
+        },
+        {
+          "name": "Back to the files",
+          "height": 32
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy the file",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
+        }
+      ],
+      "sample": {},
+      "ruled": {},
       "pending": {}
     }
   ]

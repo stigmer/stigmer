@@ -5,7 +5,7 @@ import { StatusBadge } from "../status/StatusBadge.js";
 import { Tabs } from "../tabs/Tabs.js";
 import { ResourceActionBar } from "./ResourceActionBar.js";
 import type { ResourceDetailShellProps } from "./types.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useKnownOrgSlug } from "../organization/useOrgRefs.js";
 import { SectionHeadingLevelContext } from "./headingLevel.js";
 import { formatDate } from "../internal/format-date.js";
 
@@ -141,7 +141,8 @@ function Header({
 
   const showSlug = slug && slug !== name && !qualifiedSlug;
   const Heading = headingLevel === 1 ? "h1" : "h2";
-  const slugForOrg = useOrgSlugForId();
+  // An organization the viewer can't name is left out, never written as its id.
+  const orgSlug = useKnownOrgSlug()(org ?? "");
 
   return (
     // The icon and the name share one row; the facts line and the
@@ -186,17 +187,17 @@ function Header({
         </div>
       </div>
       <div className="stg:mt-1 stg:flex stg:flex-wrap stg:items-center stg:gap-x-1.5 stg:text-xs stg:text-muted-foreground">
-        {org && <span>{slugForOrg(org)}</span>}
+        {orgSlug !== undefined && <span>{orgSlug}</span>}
         {metaExtra}
         {createdAt && (
           <>
-            <Dot />
+            {(orgSlug !== undefined || metaExtra) && <Dot />}
             <span>Created {formatDate(createdAt)}</span>
           </>
         )}
         {updatedAt && (
           <>
-            <Dot />
+            {(orgSlug !== undefined || metaExtra || createdAt) && <Dot />}
             <span>Updated {formatDate(updatedAt)}</span>
           </>
         )}

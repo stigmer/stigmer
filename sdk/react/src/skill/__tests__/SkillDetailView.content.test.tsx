@@ -2,8 +2,8 @@
  * The skill page's Content tab for a skill with inline SKILL.md and git
  * provenance, against an in-memory Connect backend: the content opens as a
  * rendered preview and the view toggle switches it to the raw source, front
- * matter included; the Version section names the repository, the ref and the
- * commit shortened to seven characters.
+ * matter included; This version says where it was pushed from: the
+ * repository, the branch and the commit shortened to seven characters.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -67,13 +67,10 @@ describe("SkillDetailView: its content", () => {
     expect(screen.getByText(/name: triage/).textContent).toBe(SKILL_MD);
   });
 
-  it("names the repository, the ref and the short commit the skill came from", async () => {
+  it("says the repository, the branch and the short commit the skill was pushed from", async () => {
     renderView();
 
-    const repo = await screen.findByRole("link", { name: "acme/skills" });
-    expect(repo.getAttribute("href")).toBe("https://github.com/acme/skills");
-    expect(screen.getByText("main")).toBeTruthy();
-    expect(screen.getByText("1234567")).toBeTruthy();
-    expect(screen.queryByText("1234567890abcdef")).toBeNull();
+    expect(await screen.findByText("Pushed from github.com/acme/skills, branch main, commit 1234567")).toBeTruthy();
+    expect(screen.queryByText(/1234567890abcdef/)).toBeNull();
   });
 });

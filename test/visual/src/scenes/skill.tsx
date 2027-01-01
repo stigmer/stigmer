@@ -6,7 +6,14 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { strToU8, zipSync } from "fflate";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
+import type { SkillVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/io_pb";
+import type { MessageInitShape } from "@bufbuild/protobuf";
+import { SkillState } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb";
+import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
@@ -16,15 +23,18 @@ import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORT_SKILL } from "../docs-fixtures.ts";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
+import { skillPkg } from "./skill-record.ts";
 
 function skillRoutes(router: ConnectRouter): void {
   router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
   router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
   router.service(GrantQueryController, { checkMyPermission: () => ({ isAuthorized: true }) });
+  router.service(AgentQueryController, { listBySkill: () => ({ entries: [] }) });
   router.service(SkillQueryController, {
     getByReference: () => VARIANCE_REPORT_SKILL,
     get: () => VARIANCE_REPORT_SKILL,
     listVersions: () => ({ entries: [] }),
+    listFiles: () => ({ files: [{ path: "SKILL.md" }] }),
   });
 }
 
@@ -41,34 +51,50 @@ export function skillDetailScene(): Drawing {
   };
 }
 
-// The same Skill as an uploaded package: SKILL.md beside a reference and a
-// script, so its page reads as its files (folders on the left, the chosen
-// file on the right). The bytes are the zip the server would hand back.
-const PACKAGE_FILES: Readonly<Record<string, string>> = {
-  "SKILL.md": VARIANCE_REPORT_SKILL.spec?.skillMd ?? "",
-  "references/report-template.md": "# Variance report\n\nA two-sentence summary of the quarter, then one table of every account.\n",
-  "references/chart-of-accounts.csv": "account,name\n4000,Revenue\n6100,Marketing\n",
-  "scripts/variance.py": [
-    "import csv",
-    "",
-    "def variance(row):",
-    '    budget = float(row["budget"])',
-    '    actual = float(row["actual"])',
-    "    return actual - budget, (actual - budget) / budget if budget else None",
-    "",
-    'with open("ledger.csv") as f:',
-    "    for row in csv.DictReader(f):",
-    '        print(row["account"], *variance(row))',
-    "",
-  ].join("\n"),
-};
+// chart-of-accounts as the approved Skills drawing holds it (skill-record.ts):
+// three versions, the current one pushed by Grace from a repository with the
+// tag stable, and three agents of acme naming it, one following the newest,
+// one the tag, one held at Version 1. Its page reads as its files (the zip
+// the server would hand back, and the per-file listing), its agents
+// (`agent.listBySkill`) and its numbered history.
+const PACKAGE_FILES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(skillPkg(3)).map(([path, lines]) => [path, lines.join("\n")]),
+);
+
+const ORG_ID = ORGANIZATION.metadata?.id ?? "";
+const HASH_3 = "9f2c41d07ab3e5c86d14b2e7a0f19c3d8e6b5a4f7c2d1e0b9a8f7e6d5c4b3a29";
+const HASH_2 = "7d0c2f19a4e18b3c5f60d2e1a9b8c7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0";
+const HASH_1 = "3b81e6a2c95d07f4e128a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6";
+const PROVENANCE = { remoteUrl: "https://github.com/acme/finance-skills.git", ref: "main", commit: "9f2c41d07ab3e5c86d14b2e7" };
 
 const PACKAGED_SKILL = create(SkillSchema, {
   apiVersion: VARIANCE_REPORT_SKILL.apiVersion,
   kind: VARIANCE_REPORT_SKILL.kind,
-  metadata: VARIANCE_REPORT_SKILL.metadata,
-  spec: VARIANCE_REPORT_SKILL.spec,
-  status: { audit: VARIANCE_REPORT_SKILL.status?.audit, artifactStorageKey: "skills/variance-report/1.zip" },
+  metadata: { id: "skl_chart_of_accounts", org: ORG_ID, slug: "chart-of-accounts", name: "chart-of-accounts", visibility: ApiResourceVisibility.visibility_child_orgs },
+  spec: {
+    description: "How Acme numbers its accounts and what belongs in each.",
+    skillMd: PACKAGE_FILES["SKILL.md"] ?? "",
+    tag: "stable",
+  },
+  status: {
+    audit: VARIANCE_REPORT_SKILL.status?.audit,
+    state: SkillState.READY,
+    versionHash: HASH_3,
+    artifactStorageKey: "skills/chart-of-accounts/3.zip",
+    gitProvenance: PROVENANCE,
+  },
+});
+
+/** tax-codes: one SKILL.md, one version, no agent naming it. */
+const UNUSED_SKILL = create(SkillSchema, {
+  apiVersion: VARIANCE_REPORT_SKILL.apiVersion,
+  kind: VARIANCE_REPORT_SKILL.kind,
+  metadata: { id: "skl_tax_codes", org: ORG_ID, slug: "tax-codes", name: "tax-codes", visibility: ApiResourceVisibility.visibility_child_orgs },
+  spec: {
+    description: "Acme's tax codes by country.",
+    skillMd: "---\nname: tax-codes\ndescription: Acme's tax codes by country.\n---\n# Tax codes\n\nUse the code for the country the invoice names.\n",
+  },
+  status: { audit: VARIANCE_REPORT_SKILL.status?.audit, state: SkillState.READY, versionHash: "52e0a9d41b7c".padEnd(64, "0") },
 });
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -78,76 +104,144 @@ const DAY_MS = 24 * HOUR_MS;
 const ADA = { id: ACCOUNT.metadata?.id ?? "", displayName: "Ada Lovelace", email: "ada@acme.example" };
 const GRACE = { id: "ia-grace", displayName: "Grace Hopper", email: "grace@acme.example" };
 
-/**
- * The package's three uploads, newest first, numbered as the server counts
- * them: all the day the skill was made (docs-fixtures), the current one
- * pushed from a repository with the tag stable, the first with nothing said
- * about what changed. Grace pushed the current one, Ada the two before.
- */
-const PACKAGE_VERSIONS = [
+type VersionInit = MessageInitShape<typeof SkillVersionEntrySchema>;
+
+/** The package's three uploads, newest first, numbered as the server counts them. */
+const PACKAGE_VERSIONS: readonly VersionInit[] = [
   {
-    versionHash: "9f2c41d07ab3e5c86d14",
-    pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS)),
+    versionHash: HASH_3,
+    pushedAt: timestampFromDate(sampleDate(-2 * DAY_MS)),
     pushedBy: GRACE,
     isCurrent: true,
     tag: "stable",
     number: 3,
-    message: "Adds the chart of accounts and the variance script",
-    gitProvenance: { remoteUrl: "https://github.com/acme/finance-skills.git", ref: "main", commit: "9f2c41d07ab3e5c86d14b2e7" },
-    artifactStorageKey: "skills/variance-report/3.zip",
+    message: "Splits travel from meals; adds the account-lookup script.",
+    gitProvenance: PROVENANCE,
+    artifactStorageKey: "skills/chart-of-accounts/3.zip",
   },
   {
-    versionHash: "7d0c2f19a4e18b3c5f60",
-    pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS - 2 * HOUR_MS)),
+    versionHash: HASH_2,
+    pushedAt: timestampFromDate(sampleDate(-11 * DAY_MS)),
     pushedBy: ADA,
     number: 2,
-    message: "Says which variances to flag first",
-    artifactStorageKey: "skills/variance-report/2.zip",
+    message: "Adds the 6000s: operating expenses by department.",
+    gitProvenance: { ...PROVENANCE, commit: "4a1c9e2b7d3f" },
+    artifactStorageKey: "skills/chart-of-accounts/2.zip",
   },
   {
-    versionHash: "3b81e6a2c95d07f4e128",
-    pushedAt: timestampFromDate(sampleDate(-30 * DAY_MS - 4 * HOUR_MS)),
+    versionHash: HASH_1,
+    pushedAt: timestampFromDate(sampleDate(-18 * DAY_MS)),
     pushedBy: ADA,
     number: 1,
-    artifactStorageKey: "skills/variance-report/1.zip",
+    artifactStorageKey: "skills/chart-of-accounts/1.zip",
   },
 ];
 
-/** What the package read does: hands back the zip, or fails; and whether its uploads are listed. */
-function packagedSkillRoutes(router: ConnectRouter, readFails = false, withVersions = false): void {
+/** An agent of acme naming chart-of-accounts at `version` (empty: the newest). */
+function userAgent(id: string, slug: string, name: string, version: string) {
+  return create(AgentSchema, {
+    metadata: { id, org: ORG_ID, slug, name },
+    spec: { skillRefs: [{ kind: ApiResourceKind.skill, org: ORG_ID, id: PACKAGED_SKILL.metadata?.id ?? "", version }] },
+  });
+}
+
+/** The three agents of acme that name it: newest first, as the server lists them. */
+const PACKAGE_USERS = [
+  userAgent("agt_ledger_reviewer", "ledger-reviewer", "Ledger reviewer", ""),
+  userAgent("agt_variance_reporter", "variance-reporter", "Variance Reporter", "stable"),
+  userAgent("agt_month_end_close", "month-end-close", "Month-end close", HASH_1),
+];
+
+/** How the skill's read answers. */
+type SkillRead = "loaded" | "loading" | "failed" | "not-found";
+
+interface PackageBackend {
+  readonly skill?: typeof PACKAGED_SKILL;
+  readonly read?: SkillRead;
+  /** The package's zip won't read. */
+  readonly packageFails?: boolean;
+  readonly users?: readonly ReturnType<typeof userAgent>[];
+  readonly versions?: readonly VersionInit[];
+  readonly files?: Readonly<Record<string, string>>;
+}
+
+function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}): void {
+  const skill = backend.skill ?? PACKAGED_SKILL;
+  const files = backend.files ?? PACKAGE_FILES;
+  const answer = () => {
+    if (backend.read === "loading") return new Promise<never>(() => {});
+    if (backend.read === "failed") throw new ConnectError("the skill service did not answer", Code.Unavailable);
+    if (backend.read === "not-found") throw new ConnectError("skill not found", Code.NotFound);
+    return skill;
+  };
   router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
   router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
   router.service(GrantQueryController, { checkMyPermission: () => ({ isAuthorized: true }) });
+  router.service(AgentQueryController, { listBySkill: () => ({ entries: [...(backend.users ?? PACKAGE_USERS)] }) });
   router.service(SkillQueryController, {
-    getByReference: () => PACKAGED_SKILL,
-    get: () => PACKAGED_SKILL,
-    listVersions: () => ({ entries: withVersions ? PACKAGE_VERSIONS : [] }),
+    getByReference: answer,
+    get: answer,
+    listVersions: () => ({ entries: [...(backend.versions ?? PACKAGE_VERSIONS)] }),
+    listFiles: () => ({ files: Object.keys(files).map((path) => ({ path })) }),
     // No download address on this server: the page reads the bytes in one call.
     getArtifactDownloadUrl: () => {
       throw new ConnectError("no transfer lane", Code.Unimplemented);
     },
     getArtifact: () => {
-      if (readFails) throw new ConnectError("the file store did not answer", Code.Unavailable);
-      return { artifact: zipSync(Object.fromEntries(Object.entries(PACKAGE_FILES).map(([path, text]) => [path, strToU8(text)]))) };
+      if (backend.packageFails === true) throw new ConnectError("the file store did not answer", Code.Unavailable);
+      return { artifact: zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)]))) };
     },
   });
 }
 
-/** The variance-report Skill as an uploaded package of four files: its files (SKILL.md open), its Versions tab, or a package that won't read. */
+/** The page in the console's column, as Ada (acme's owner) sees it. */
+function packagePage(slug: string, tab?: "versions"): Drawing["render"] {
+  return () => (
+    <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
+      <SkillDetailView
+        headingLevel={1}
+        org={ORGANIZATION.metadata?.slug ?? ""}
+        slug={slug}
+        defaultTab={tab}
+        onUploadNewVersion={() => undefined}
+        onDeleted={() => undefined}
+        agentHref={({ org, slug: agentSlug }) => `/library/agents/${org ?? ""}/${agentSlug}`}
+        listHref="/library/skills"
+      />
+    </div>
+  );
+}
+
+/** chart-of-accounts: every part (SKILL.md open), its Versions tab, or a package that won't read. */
 export function skillFilesScene(state: "files" | "versions" | "failed" = "files"): Drawing {
   return {
     inOrganization: true,
-    routes: (router) => packagedSkillRoutes(router, state === "failed", state === "versions"),
-    render: () => (
-      <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
-        <SkillDetailView
-          headingLevel={1}
-          org={ORGANIZATION.metadata?.slug ?? ""}
-          slug={PACKAGED_SKILL.metadata?.slug ?? ""}
-          defaultTab={state === "versions" ? "versions" : undefined}
-          onUploadNewVersion={() => undefined}
-        />
-      </div>
-    ),
+    routes: (router) => packagedSkillRoutes(router, { packageFails: state === "failed" }),
+    render: packagePage(PACKAGED_SKILL.metadata?.slug ?? "", state === "versions" ? "versions" : undefined),
+  };
+}
+
+/** tax-codes: no agent names it, one file, one version. */
+export function skillUnusedScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: (router) =>
+      packagedSkillRoutes(router, {
+        skill: UNUSED_SKILL,
+        users: [],
+        files: { "SKILL.md": UNUSED_SKILL.spec?.skillMd ?? "" },
+        versions: [{ versionHash: UNUSED_SKILL.status?.versionHash ?? "", pushedAt: timestampFromDate(sampleDate(-2 * DAY_MS)), pushedBy: ADA, isCurrent: true, number: 1, artifactStorageKey: "" }],
+      }),
+    render: packagePage(UNUSED_SKILL.metadata?.slug ?? ""),
+  };
+}
+
+/** chart-of-accounts's page while its read is in flight, failed, or finds nothing. */
+export function skillPageReadScene(read: Exclude<SkillRead, "loaded">): Drawing {
+  return {
+    inOrganization: true,
+    uncounted: read === "loading" ? ["getByReference", "get"] : undefined,
+    routes: (router) => packagedSkillRoutes(router, { read }),
+    render: packagePage(PACKAGED_SKILL.metadata?.slug ?? ""),
   };
 }
