@@ -72,6 +72,17 @@ impl RunnerLog {
             .unwrap_or_else(|| panic!("the runner recorded no pid: {lines:?}"))
     }
 
+    /// The environment the runner recorded on its second line. It includes what the
+    /// runner inherited from the shell, so a test checks the keys it is about.
+    fn env(&self) -> serde_json::Value {
+        let lines = self.wait_for(2);
+        lines
+            .get(1)
+            .and_then(|line| line.strip_prefix("env "))
+            .and_then(|env| serde_json::from_str(env).ok())
+            .unwrap_or_else(|| panic!("the runner recorded no env: {lines:?}"))
+    }
+
     fn lines(&self) -> Vec<String> {
         std::fs::read_to_string(&self.0)
             .unwrap_or_default()
@@ -172,15 +183,10 @@ fn a_ready_runner_starts_in_manager_mode_with_the_hosts_environment() {
         host.stop().await.expect("stop");
     });
 
-    let env = log
-        .lines()
-        .into_iter()
-        .nth(1)
-        .expect("the runner recorded its env");
-    assert_eq!(
-        env,
-        r#"env {"mode":"manager","token":"tok-1","endpoint":"https://api.example.test"}"#
-    );
+    let env = log.env();
+    assert_eq!(env["mode"], "manager");
+    assert_eq!(env["token"], "tok-1");
+    assert_eq!(env["endpoint"], "https://api.example.test");
 }
 
 #[test]
@@ -199,14 +205,13 @@ fn a_runner_behind_an_https_proxy_keeps_certificate_checks_on() {
         host.stop().await.expect("stop");
     });
 
-    let env = log
-        .lines()
-        .into_iter()
-        .nth(1)
-        .expect("the runner recorded its env");
-    assert!(env.contains(r#""proxy":"https://localhost:8443""#), "{env}");
-    assert!(env.contains(&format!(r#""extraCa":"{ca}""#)), "{env}");
-    assert!(!env.contains("tlsChecks"), "{env}");
+    let env = log.env();
+    assert_eq!(env["proxy"], "https://localhost:8443");
+    assert_eq!(env["extraCa"], ca);
+    // The runner inherits this process's environment, so compare with what the
+    // shell exported (usually nothing): the host itself must add no value.
+    let inherited = std::env::var("NODE_TLS_REJECT_UNAUTHORIZED").ok();
+    assert_eq!(env["tlsChecks"].as_str(), inherited.as_deref());
 }
 
 #[test]
