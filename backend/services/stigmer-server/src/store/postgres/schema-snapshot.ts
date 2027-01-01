@@ -113,12 +113,24 @@ async function tableText(
   );
 
   // Storage parameters (`WITH (...)`, `ALTER TABLE ... SET`), as Postgres
-  // holds them in `reloptions`; a table with none gives no rows.
+  // holds them in `reloptions`: the table's own, and the `toast.`-prefixed
+  // ones Postgres keeps on the table's TOAST relation (`reltoastrelid`),
+  // printed the way `pg_dump` writes them and sorted together by parameter
+  // name. A table with none gives no rows.
   const parameters = await client.query<{ entry: string }>(
-    `SELECT o.entry
-       FROM pg_class c CROSS JOIN LATERAL unnest(c.reloptions) AS o(entry)
-      WHERE c.oid = $1
-      ORDER BY split_part(o.entry, '=', 1) COLLATE "C"`,
+    `SELECT p.entry
+       FROM (
+         SELECT o.entry AS entry
+           FROM pg_class c CROSS JOIN LATERAL unnest(c.reloptions) AS o(entry)
+          WHERE c.oid = $1
+         UNION ALL
+         SELECT 'toast.' || o.entry AS entry
+           FROM pg_class t
+           JOIN pg_class c ON c.oid = t.reltoastrelid
+           CROSS JOIN LATERAL unnest(c.reloptions) AS o(entry)
+          WHERE t.oid = $1
+       ) p
+      ORDER BY split_part(p.entry, '=', 1) COLLATE "C"`,
     [oid],
   );
 
