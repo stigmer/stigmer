@@ -58,6 +58,16 @@ describe("SkillFileBrowser", () => {
     expect(screen.queryByText(PLACEHOLDER)).toBeNull();
   });
 
+  it("draws SKILL.md's preview without its front matter", async () => {
+    const stigmer = makeStigmerServing({
+      "SKILL.md": strToU8("---\nname: docs\ndescription: Answers questions.\n---\n\n# Docs Skill\n\nBody."),
+    });
+    renderBrowser(stigmer);
+    expect(await screen.findByRole("heading", { name: "Docs Skill" })).toBeTruthy();
+    expect(screen.queryByText(/description: Answers questions/)).toBeNull();
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Docs Skill"]);
+  });
+
   it("prefers SKILL.md as the default in a multi-file package and switches on click", async () => {
     const stigmer = makeStigmerServing({
       "SKILL.md": strToU8("# Manifest"),

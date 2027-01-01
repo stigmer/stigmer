@@ -475,6 +475,7 @@ function LineNumberedPre({
         <button
           type="button"
           tabIndex={-1}
+          data-gutter=""
           aria-label={`Line ${i + 1}`}
           onClick={(event) => pick(onPickLines, i + 1, event)}
           className="stg:sticky stg:left-0 stg:shrink-0 stg:cursor-pointer stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:font-mono stg:text-muted-foreground stg:hover:text-foreground"
@@ -486,6 +487,7 @@ function LineNumberedPre({
         <span
           className="stg:sticky stg:left-0 stg:select-none stg:bg-background stg:pr-4 stg:text-right stg:text-muted-foreground"
           style={{ minWidth: `${gutterWidth + 2}ch` }}
+          data-gutter=""
           aria-hidden="true"
         >
           {i + 1}
@@ -500,7 +502,7 @@ function LineNumberedPre({
   if (windowed) {
     return (
       <Suspense fallback={null}>
-        <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line ?? picked?.from} targetKey={reveal?.nonce ?? picked?.from} />
+        <WindowedLines count={lines.length} row={row} label={label} target={reveal?.line} targetKey={reveal?.nonce} />
       </Suspense>
     );
   }

@@ -259,27 +259,41 @@ function useFindMarks(
       return;
     }
     const needle = query.toLowerCase();
-    const ranges: Range[] = [];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (
-      let node = walker.nextNode();
-      node !== null;
-      node = walker.nextNode()
-    ) {
-      const text = (node.textContent ?? "").toLowerCase();
+    // Drawn again as the rows change: a windowed file draws a screen at a
+    // time, and its body arrives after the find bar opens.
+    const draw = () => {
+      const ranges: Range[] = [];
+      // The line numbers are not the file's text.
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) =>
+          node.parentElement?.closest("[data-gutter]")
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT,
+      });
       for (
-        let at = text.indexOf(needle);
-        at !== -1;
-        at = text.indexOf(needle, at + needle.length)
+        let node = walker.nextNode();
+        node !== null;
+        node = walker.nextNode()
       ) {
-        const range = document.createRange();
-        range.setStart(node, at);
-        range.setEnd(node, at + needle.length);
-        ranges.push(range);
+        const text = (node.textContent ?? "").toLowerCase();
+        for (
+          let at = text.indexOf(needle);
+          at !== -1;
+          at = text.indexOf(needle, at + needle.length)
+        ) {
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + needle.length);
+          ranges.push(range);
+        }
       }
-    }
-    registry.set("stg-find", new Highlight(...ranges));
+      registry.set("stg-find", new Highlight(...ranges));
+    };
+    draw();
+    const rows = new MutationObserver(draw);
+    rows.observe(root, { childList: true, subtree: true, characterData: true });
     return () => {
+      rows.disconnect();
       registry.delete("stg-find");
     };
   }, [root, query, active, redraw]);
@@ -406,9 +420,14 @@ function LoadedViewer({
     undefined,
   );
   const wanted = open ?? ownAddress;
-  // A link to a file this version doesn't hold opens the first file.
+  const wantedNode =
+    wanted === undefined ? undefined : findNode(tree, wanted.path);
+  // A link to a file this version doesn't hold, or to a folder that holds
+  // files (only an empty folder opens as itself), opens the first file.
   const address: PackageFileAddress =
-    wanted !== undefined && findNode(tree, wanted.path) !== undefined
+    wanted !== undefined &&
+    wantedNode !== undefined &&
+    (wantedNode.children === undefined || wantedNode.children.length === 0)
       ? wanted
       : { path: defaultPath };
   const path = address.path;
@@ -463,11 +482,16 @@ function LoadedViewer({
   const [wrap, setWrap] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [showList, setShowList] = useState(false);
-  const [reveal, setReveal] = useState<RevealTarget | undefined>(undefined);
+  // A reveal belongs to the file it was made in: when the host moves the
+  // address to another file, the old line is not marked in the new one.
+  const [revealed, setReveal] = useState<
+    (RevealTarget & { readonly path: string }) | undefined
+  >(undefined);
+  const reveal = revealed?.path === path ? revealed : undefined;
   const nonce = useRef(0);
-  const revealLine = (line: number) => {
+  const revealLine = (line: number, at: string = path) => {
     nonce.current += 1;
-    setReveal({ line, nonce: nonce.current });
+    setReveal({ path: at, line, nonce: nonce.current });
   };
   const { copy } = useCopyFeedback();
 
@@ -477,11 +501,24 @@ function LoadedViewer({
     setPanel(null);
     if (line !== undefined) {
       setFaceFor({ path: next, face: "source" });
-      revealLine(line);
+      revealLine(line, next);
     } else {
       setReveal(undefined);
     }
   };
+
+  // A link to lines (the host's address, a same-page link) scrolls to them;
+  // a run picked here by hand is already in view, so it doesn't move.
+  const pickedHere = useRef<string | undefined>(undefined);
+  const linesFrom = address.lines?.from;
+  const linesKey =
+    address.lines === undefined
+      ? undefined
+      : `${path}#${address.lines.from}-${address.lines.to}`;
+  useEffect(() => {
+    if (linesFrom === undefined || linesKey === pickedHere.current) return;
+    revealLine(linesFrom);
+  }, [linesKey]);
 
   // Find in this file.
   const [findQuery, setFindQuery] = useState("");
@@ -748,9 +785,16 @@ function LoadedViewer({
           view={hasFaces ? face : undefined}
           wrap={wrap}
           picked={address.lines}
-          onPickLines={canPick ? (lines) => go({ path, lines }) : undefined}
+          onPickLines={
+            canPick
+              ? (lines) => {
+                  pickedHere.current = `${path}#${lines.from}-${lines.to}`;
+                  go({ path, lines });
+                }
+              : undefined
+          }
           windowed={windowed}
-          hideFrontmatter={front !== undefined}
+          hideFrontmatter
           reveal={reveal}
         />
       </>

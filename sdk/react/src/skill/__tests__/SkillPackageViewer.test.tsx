@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within, act } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { strToU8, zipSync } from "fflate";
 import { StigmerError, type Stigmer } from "@stigmer/client";
 import { StigmerContext } from "@stigmer/react-core";
@@ -493,5 +493,113 @@ describe("computerWords", () => {
     expect(computerWords([user("A", false)])).toBe("A, the one agent that uses it, doesn’t.");
     expect(computerWords([user("A", false), user("B", false)])).toBe("None of the agents that use it has one.");
     expect(computerWords([user("A", true), user("B", false), user("C", false)])).toBe("A has a computer; B and C don’t.");
+  });
+});
+
+describe("the address's lines and the find marks", () => {
+  const LONG = Array.from({ length: 30 }, (_, i) => `line_${i + 1} = ${i + 1}`).join("\n");
+  const LONG_FILES = { ...FILES, "scripts/long.py": LONG };
+
+  // jsdom draws no layout and has no scrollIntoView: a spy stands in, and its
+  // calls' `this` says which row was scrolled to.
+  function stubScroll() {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(Element.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true });
+    return scrollIntoView;
+  }
+  const scrolledTo = (spy: ReturnType<typeof vi.fn>) => spy.mock.contexts.map((row) => (row as Element).getAttribute("data-line"));
+  const rowMarked = (line: number) => document.querySelector(`[data-line="${line}"]`)?.className.includes("stg:bg-primary-subtle") === true;
+
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    vi.unstubAllGlobals();
+  });
+
+  it("scrolls a link to lines into view", async () => {
+    const scroll = stubScroll();
+    renderViewer({ openFile: { path: "scripts/long.py", lines: { from: 20, to: 22 } } }, { files: LONG_FILES });
+    await screen.findByRole("button", { name: "Line 20" });
+    await waitFor(() => expect(scrolledTo(scroll)).toContain("20"));
+  });
+
+  it("leaves a run picked by hand where it is", async () => {
+    const scroll = stubScroll();
+    renderViewer({}, { files: LONG_FILES });
+    await screen.findByRole("heading", { name: "Chart of accounts" });
+    fireEvent.click(treeButton(/long\.py/));
+    fireEvent.click(await screen.findByRole("button", { name: "Line 5" }));
+    expect(rowMarked(5)).toBe(true);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("scrolls to lines the host moves to, and never marks a line found in one file inside another", async () => {
+    const scroll = stubScroll();
+    const { stigmer } = client({ files: LONG_FILES });
+    function Host() {
+      const [open, setOpen] = useState<SkillFileAddress | undefined>(undefined);
+      return (
+        <StigmerContext.Provider value={stigmer}>
+          <button type="button" onClick={() => setOpen({ path: "scripts/long.py" })}>
+            to long.py
+          </button>
+          <button type="button" onClick={() => setOpen({ path: "scripts/long.py", lines: { from: 25, to: 25 } })}>
+            to line 25
+          </button>
+          <SkillPackageViewer
+            skillId="skl_1"
+            name="chart-of-accounts"
+            versionLabel="Version 3"
+            artifactStorageKey="skills/coa.zip"
+            users={USERS}
+            openFile={open}
+            onOpenFileChange={setOpen}
+          />
+        </StigmerContext.Provider>
+      );
+    }
+    render(<Host />);
+    await screen.findByRole("heading", { name: "Chart of accounts" });
+    fireEvent.click(screen.getByRole("button", { name: /find in this file/ }));
+    const input = screen.getByRole("textbox", { name: "Find in this file" });
+    fireEvent.change(input, { target: { value: "6410" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(rowMarked(12)).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: "to long.py" }));
+    await screen.findByRole("region", { name: "scripts/long.py" });
+    await screen.findByRole("button", { name: "Line 12" });
+    expect(rowMarked(12)).toBe(false);
+
+    scroll.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "to line 25" }));
+    await waitFor(() => expect(scrolledTo(scroll)).toContain("25"));
+  });
+
+  it("opens the first file for an address naming a folder that holds files", async () => {
+    renderViewer({ openFile: { path: "references/" } });
+    expect(await screen.findByRole("heading", { name: "Chart of accounts" })).toBeTruthy();
+    expect(screen.queryByText(/holds nothing in this version/)).toBeNull();
+  });
+
+  it("marks matches in the file's text, never in its line numbers", async () => {
+    const registry = new Map<string, unknown>();
+    vi.stubGlobal("CSS", { highlights: registry });
+    vi.stubGlobal(
+      "Highlight",
+      class {
+        readonly ranges: Range[];
+        constructor(...ranges: Range[]) {
+          this.ranges = ranges;
+        }
+      },
+    );
+    renderViewer({ openFile: { path: "scripts/long.py" } }, { files: LONG_FILES });
+    await screen.findByRole("button", { name: "Line 1" });
+    fireEvent.click(screen.getByRole("button", { name: /find in this file/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Find in this file" }), { target: { value: "2" } });
+    const ranges = () => (registry.get("stg-find") as { ranges: Range[] } | undefined)?.ranges ?? [];
+    await waitFor(() => expect(ranges().length).toBeGreaterThan(0));
+    expect(ranges().every((range) => range.startContainer.parentElement?.closest("[data-gutter]") === null)).toBe(true);
+    expect(ranges()).toHaveLength((LONG.match(/2/g) ?? []).length);
   });
 });

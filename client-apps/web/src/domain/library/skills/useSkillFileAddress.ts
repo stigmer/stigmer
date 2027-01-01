@@ -44,7 +44,10 @@ export function useSkillFileAddress(): SkillFileAddressBinding {
   const openFile = useMemo(() => readSkillFileAddress(file, hash), [file, hash]);
   const onOpenFileChange = useCallback((address: SkillFileAddress) => {
     const url = urlFor(address);
-    window.history.replaceState(window.history.state, "", url);
+    // No state of our own: Next copies its router's state into the entry, and
+    // a state already carrying Next's marker would skip the update, leaving
+    // `useSearchParams` on the old file.
+    window.history.replaceState(null, "", url);
     setHash(url.hash);
   }, []);
   const fileHref = useCallback((address: SkillFileAddress) => urlFor(address).toString(), []);

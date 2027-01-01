@@ -105,12 +105,18 @@ describe("web SkillDetailPageInner", () => {
   });
 
   it("opens the file and lines the address names, and keeps them there as they change", () => {
-    window.history.replaceState(null, "", "/library/skills/acme/triage?file=references%2Faccounts.csv#L2-L3");
+    // The entry as Next leaves it: its router's state, carrying its marker.
+    window.history.replaceState({ __NA: true }, "", "/library/skills/acme/triage?file=references%2Faccounts.csv#L2-L3");
     render(<SkillDetailPageInner org="acme" slug="triage" />);
 
     expect(view().openFile).toEqual({ path: "references/accounts.csv", lines: { from: 2, to: 3 } });
 
+    const replace = vi.spyOn(window.history, "replaceState");
     act(() => view().onOpenFileChange?.({ path: "SKILL.md", lines: { from: 7, to: 7 } }));
+    // Written with no state: Next's history patch passes a state carrying its
+    // own marker straight through, leaving useSearchParams on the old file.
+    expect(replace.mock.calls.at(-1)?.[0]).toBeNull();
+    replace.mockRestore();
     expect(window.location.search).toBe("?file=SKILL.md");
     expect(window.location.hash).toBe("#L7");
     expect(view().openFile).toEqual({ path: "SKILL.md", lines: { from: 7, to: 7 } });
