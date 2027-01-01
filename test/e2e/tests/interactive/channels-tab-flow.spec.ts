@@ -291,8 +291,9 @@ test.describe("Where it runs → Channels flow", () => {
     const dialog = page.getByRole("dialog", { name: /^Rename / });
     await dialog.getByLabel("Slug").fill(renamed);
     await dialog.getByRole("button", { name: "Rename" }).click();
+    // The address follows the slug in place while keeping the open ?tab= query.
     await expect(page).toHaveURL(
-      new RegExp(`/library/agents/[^/]+/${renamed}$`),
+      new RegExp(`/library/agents/[^/]+/${renamed}(?:\\?tab=[^#]*)?$`),
       { timeout: 15_000 },
     );
 
