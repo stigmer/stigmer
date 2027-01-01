@@ -121,6 +121,7 @@ import {
   newLoadTargetStep,
 } from "../../pipeline/steps/load-target.js";
 import { newGuardReservedLabelsStep } from "../../pipeline/steps/guard-reserved-labels.js";
+import { UNLISTED_SKILL, newGuardUnlistedStep } from "../../pipeline/steps/guard-unlisted.js";
 import { newValidateProtoStep, validator } from "../../pipeline/steps/validation.js";
 import { readOrgListPage } from "../../pipeline/steps/org-list-page.js";
 import { skillListIndex } from "./list-index.js";
@@ -644,9 +645,11 @@ function newIndexSkillAfterVisibilityUpdateStep(
 }
 
 /**
- * Delete — the 6-step chain; version-history archives are cleaned up
- * best-effort BEFORE the resource row (no FK cascade in the schema, by
- * design). Returns the deleted skill for the audit-trail convention.
+ * Delete — refused while an agent of the skill's own organization names it
+ * (GuardUnlisted, STILL_LISTED, naming those agents); otherwise
+ * version-history archives are cleaned up best-effort BEFORE the resource
+ * row (no FK cascade in the schema, by design). Returns the deleted skill
+ * for the audit-trail convention.
  */
 async function deleteSkill(
   deps: SkillControllerDeps,
@@ -669,6 +672,12 @@ async function deleteSkill(
     .addStep(newValidateProtoStep())
     .addStep(newExtractResourceIdStep())
     .addStep(newLoadExistingForDeleteStep(deps.store, SkillSchema))
+    .addStep(
+      newGuardUnlistedStep<typeof SkillCommandController.method.delete.input>(
+        deps.store,
+        UNLISTED_SKILL,
+      ),
+    )
     .addStep(newDeleteSkillArchivesStep(deps.store, deps.logger))
     .addStep(newDeleteResourceStep(deps.store))
     .addStep(newReleaseNamesStep(deps.store, deps.logger, ApiResourceKind.skill))

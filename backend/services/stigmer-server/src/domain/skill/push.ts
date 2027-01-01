@@ -9,9 +9,9 @@
  *   IndexSkillSearch
  *
  * Step names are frozen vocabulary. GuardReservedLabels runs because
- * PushSkillRequest carries `labels` (a plugin materialises its skills with
- * the plugin label through this chain, so the chain must run the same
- * reserved-namespace guard every other write boundary runs). The
+ * PushSkillRequest carries `labels`, so the chain runs the same
+ * reserved-namespace guard every other write boundary runs (a plugin's
+ * skills ride inside its archive and make no skill rows). The
  * load-bearing semantics:
  *   - exactly one artifact source (inline bytes XOR upload ref — proto
  *     CEL); a staged ref is consumed (retired) whatever happens downstream;

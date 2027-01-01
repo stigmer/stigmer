@@ -37,6 +37,7 @@ Rows read `| Service.method | <field>, <field>, … |`.
 | AgentQueryController.getByReference | `org` |
 | AgentQueryController.list | `org` |
 | AgentQueryController.listBySubagent | `org` |
+| AgentQueryController.listBySkill | `org` |
 | AgentQueryController.listVersions | `org` |
 | AgentQueryController.checkEmbeddingCoverage | `org`, `agent.org` |
 

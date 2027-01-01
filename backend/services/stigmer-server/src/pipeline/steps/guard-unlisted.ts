@@ -1,7 +1,8 @@
 /**
  * GuardUnlisted — one delete-chain step for the kinds an agent lists by
  * reference and must not lose under it: a plugin an agent lists in
- * spec.plugins, and an agent another agent lists in spec.subagents. While
+ * spec.plugins, a skill an agent names in spec.skills, and an agent
+ * another agent lists in spec.subagents. While
  * an agent of the target's own organization lists it, the delete is
  * refused naming those agents: an agent whose next turn is refused for a
  * dependency that is gone is the worse outcome.
@@ -12,7 +13,7 @@
  * links each agent without parsing the sentence; the sentence is unchanged.
  *
  * The scan covers the target's own organization (stigmer#1956): a child
- * organization's agent that lists a parent's shared plugin or agent is
+ * organization's agent that lists a parent's shared plugin, skill or agent is
  * that organization's to fix, and naming it would tell the parent what a
  * child holds. Organization purge does not run this step; it removes every
  * referrer with the target.
@@ -37,12 +38,19 @@ import { metadataOf } from "./shapes.js";
 /** The kinds the guard runs for, with the words of their refusal. */
 export type UnlistedKind =
   | { readonly kind: ApiResourceKind.plugin; readonly noun: "plugin"; readonly field: "plugins" }
+  | { readonly kind: ApiResourceKind.skill; readonly noun: "skill"; readonly field: "skills" }
   | { readonly kind: ApiResourceKind.agent; readonly noun: "agent"; readonly field: "subagents" };
 
 export const UNLISTED_PLUGIN: UnlistedKind = {
   kind: ApiResourceKind.plugin,
   noun: "plugin",
   field: "plugins",
+};
+
+export const UNLISTED_SKILL: UnlistedKind = {
+  kind: ApiResourceKind.skill,
+  noun: "skill",
+  field: "skills",
 };
 
 export const UNLISTED_AGENT: UnlistedKind = {

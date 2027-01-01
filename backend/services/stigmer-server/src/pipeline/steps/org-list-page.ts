@@ -5,7 +5,8 @@
  * request names an organization and, optionally, labels every row must
  * carry (an exact AND match, each row's keep inside the page loop). A list
  * that narrows the organization's rows further (an agent's listers,
- * `agent.listBySubagent`) names its own lane, the request fields its token
+ * `agent.listBySubagent`; the agents naming a skill, `agent.listBySkill`)
+ * names its own lane, the request fields its token
  * is bound to, and its per-row test, which runs before the read scope.
  *
  * A row that does not decode is skipped with a warning, as every list

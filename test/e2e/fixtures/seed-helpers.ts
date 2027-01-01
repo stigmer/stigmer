@@ -224,8 +224,12 @@ export async function createTestSkill(
       const updated = await push(body);
       return updated.status?.versionHash ?? "";
     },
+    // Only a skill already gone is ignored: a delete refused because an
+    // agent still names the skill must fail the spec, not leak the skill.
     cleanup: async () => {
-      await client.skill.delete(id).catch(() => {});
+      await client.skill.delete(id).catch((err: unknown) => {
+        if (!String(err).includes("not found")) throw err;
+      });
     },
   };
 }

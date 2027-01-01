@@ -38,6 +38,7 @@ Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Servi
 | AgentQueryController.getByReference | org |
 | AgentQueryController.list | org |
 | AgentQueryController.listBySubagent | org |
+| AgentQueryController.listBySkill | org |
 | AgentQueryController.listVersions | org |
 | AgentQueryController.checkEmbeddingCoverage | org |
 

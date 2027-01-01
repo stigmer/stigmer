@@ -66,6 +66,25 @@ service AgentQueryController {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
+  // List the agents of one organization that name this skill among their
+  // skills, newest first.
+  //
+  // Returns the agents of the input org whose spec names skill_id in its
+  // skills, limited to those the caller may view: the agents a new version
+  // of the skill reaches, and the ones that keep its delete refused. Each
+  // agent's own reference says how it follows the skill: the newest
+  // version, a tag, or one version held by its hash.
+  //
+  // @internal
+  // Authorization in-handler: the list read scope keeps the agents the
+  // caller could get by id, as every organization list does. Each row's
+  // spec names its skills anyway, so the list tells nobody anything new,
+  // and a skill id nobody holds lists nothing rather than answering
+  // NOT_FOUND.
+  rpc listBySkill(ListAgentsBySkillRequest) returns (AgentList) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
   // List version history for an agent.
   //
   // Returns all historical versions, newest first. Each entry carries the

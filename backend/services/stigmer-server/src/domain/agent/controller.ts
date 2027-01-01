@@ -23,8 +23,8 @@
  * Every chain opens with Authorize; create, delete and updateVisibility run
  * the shared tuple-lifecycle steps against the composed lifecycle;
  * getByReference loads, then authorizes the loaded agent exactly as `get`
- * would (AuthorizeResolvedTarget); list and listBySubagent narrow one
- * organization's agents through the list read scope; listVersions authorizes the resolved
+ * would (AuthorizeResolvedTarget); list, listBySubagent and listBySkill
+ * narrow one organization's agents through the list read scope; listVersions authorizes the resolved
  * agent as `get` would; getVersion evaluates its annotation through
  * authorizeDirect; checkEmbeddingCoverage loads and authorizes the agent
  * exactly as getByReference does, then asks the run's vault resolver what
@@ -63,6 +63,7 @@ import type {
   AgentList,
   CheckEmbeddingCoverageInput,
   EmbeddingCoverage,
+  ListAgentsBySkillRequest,
   ListAgentsBySubagentRequest,
   ListAgentsRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
@@ -276,6 +277,7 @@ export function registerAgentServices(
     getByReference: (ref, ctx) => getByReference(deps, ref, ctx),
     list: (req, ctx) => list(deps, req, ctx),
     listBySubagent: (req, ctx) => listBySubagent(deps, req, ctx),
+    listBySkill: (req, ctx) => listBySkill(deps, req, ctx),
     listVersions: (input, ctx) => listVersions(deps, input, ctx),
     getVersion: (input, ctx) => getVersion(deps, input, callerIdentityOf(ctx)),
     checkEmbeddingCoverage: (input, ctx) => checkEmbeddingCoverage(deps, input, ctx),
@@ -1118,6 +1120,74 @@ async function listBySubagent(
     .build()
     .execute(reqCtx);
   return reqCtx.get(AGENT_LIST_KEY) as AgentList;
+}
+
+/**
+ * ListBySkill — one page of an organization's agents that name the
+ * request's skill among their skills, newest first: the organization's
+ * agent list (the same index and read scope as `list`), narrowed per row to
+ * the agents whose spec names the skill. The test runs before the read
+ * scope, so the scope is asked only about the rows that name it. The skill
+ * delete's guard asks the same of the skill's own organization
+ * (guard-unlisted.ts).
+ */
+async function listBySkill(
+  deps: AgentControllerDeps,
+  req: ListAgentsBySkillRequest,
+  ctx: HandlerContext,
+): Promise<AgentList> {
+  const reqCtx = new RequestContext(
+    AgentQueryController.method.listBySkill.input,
+    req,
+    callerIdentityOf(ctx),
+    kindOf(ctx),
+  );
+  await newPipeline<typeof AgentQueryController.method.listBySkill.input>(
+    "agent-list-by-skill",
+    deps.logger,
+  )
+    .addStep(
+      newAuthorizeStep(AgentQueryController.method.listBySkill, deps.authorizer),
+    )
+    .addStep(newValidateProtoStep())
+    .addStep({
+      name: "ListBySkill",
+      async execute(step): Promise<void> {
+        const skillId = step.input.skillId;
+        const page = await readOrgListPage({
+          store: deps.store,
+          logger: deps.logger,
+          listReadScope: deps.listReadScope,
+          caller: step.callerIdentity,
+          kind: ApiResourceKind.agent,
+          schema: AgentSchema,
+          declaration: agentListIndex,
+          request: step.input,
+          narrowing: {
+            lane: "agent.listBySkill",
+            fields: { skillId },
+            keep: (agent) => namesSkill(agent, skillId),
+          },
+        });
+        step.set(
+          AGENT_LIST_KEY,
+          create(AgentListSchema, {
+            entries: page.entries,
+            nextPageToken: page.nextPageToken,
+          }),
+        );
+      },
+    })
+    .build()
+    .execute(reqCtx);
+  return reqCtx.get(AGENT_LIST_KEY) as AgentList;
+}
+
+/** Whether `agent` names the skill `skillId` among its skills. */
+function namesSkill(agent: Agent, skillId: string): boolean {
+  return collectSpecReferences(AgentSchema, agent).some(
+    (ref) => ref.kind === ApiResourceKind.skill && ref.id === skillId,
+  );
 }
 
 /** Whether `agent`, another agent than `agentId`, names it among its subagents. */

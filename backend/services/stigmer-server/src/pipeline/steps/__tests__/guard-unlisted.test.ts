@@ -1,7 +1,8 @@
 /**
  * Pins GuardUnlisted (../guard-unlisted.ts), the one delete-chain step for
- * a plugin an agent lists in spec.plugins and an agent another agent lists
- * in spec.subagents, over a real store:
+ * a plugin an agent lists in spec.plugins, a skill an agent names in
+ * spec.skill_refs and an agent another agent lists in spec.subagents, over
+ * a real store:
  *   - an agent of the target's own organization that lists it refuses the
  *     delete FAILED_PRECONDITION, naming every lister in sorted order and
  *     the field to remove it from, and carries them as data (STILL_LISTED,
@@ -13,6 +14,9 @@
  *     reference of another kind that holds the same id, nor an agent of
  *     the same slug in another organization, nor the target itself;
  *   - the plugin's refusal keeps the sentence the plugin guard always said;
+ *   - a skill's refusal names the agents that name it, whichever version
+ *     each reference holds, and a child organization's agent naming the
+ *     parent's shared skill never blocks;
  *   - a chain that reached the step without the loaded target, and a store
  *     that cannot list agents, are INTERNAL.
  */
@@ -23,6 +27,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceIdSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
@@ -36,6 +41,7 @@ import { RequestContext } from "../../request-context.js";
 import {
   UNLISTED_AGENT,
   UNLISTED_PLUGIN,
+  UNLISTED_SKILL,
   newGuardUnlistedStep,
   stillListedMessage,
 } from "../guard-unlisted.js";
@@ -203,5 +209,58 @@ describe("GuardUnlisted for a plugin", () => {
       "plugin 'tools' is still used by agent 'user'; remove it from their plugins first",
     );
     expect((error as ConnectError).findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({ listed_by: `${PARENT_ORG}/user` });
+  });
+});
+
+describe("GuardUnlisted for a skill", () => {
+  /** Runs the guard for the skill `chart-of-accounts` of the parent organization. */
+  async function deleteSkill(): Promise<unknown> {
+    const ctx = new RequestContext(
+      ApiResourceIdSchema,
+      create(ApiResourceIdSchema, { value: "skl_coa" }),
+      testCallerIdentity(),
+      ApiResourceKind.skill,
+    );
+    ctx.set(
+      EXISTING_RESOURCE_KEY,
+      create(SkillSchema, { metadata: { id: "skl_coa", slug: "chart-of-accounts", org: PARENT_ORG } }),
+    );
+    try {
+      await newGuardUnlistedStep<typeof ApiResourceIdSchema>(store, UNLISTED_SKILL).execute(ctx);
+      return undefined;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  it("refuses while agents of its organization name it, whichever version each holds", async () => {
+    await seedAgent("agt_close", PARENT_ORG, "month-end-close", {
+      skillRefs: [{ kind: ApiResourceKind.skill, org: PARENT_ORG, id: "skl_coa", version: "a".repeat(64) }],
+    });
+    await seedAgent("agt_variance", PARENT_ORG, "variance-reporter", {
+      skillRefs: [{ kind: ApiResourceKind.skill, org: PARENT_ORG, id: "skl_coa", version: "stable" }],
+    });
+    // A plugin listed under the skill's id is not the skill.
+    await seedAgent("agt_other", PARENT_ORG, "other", {
+      plugins: [{ kind: ApiResourceKind.plugin, org: PARENT_ORG, id: "skl_coa" }],
+    });
+
+    const error = await deleteSkill();
+    expect((error as ConnectError).code).toBe(Code.FailedPrecondition);
+    expect((error as ConnectError).rawMessage).toBe(
+      "skill 'chart-of-accounts' is still used by agent 'month-end-close', agent 'variance-reporter'; remove it from their skills first",
+    );
+    const [info] = (error as ConnectError).findDetails(ErrorInfoSchema);
+    expect(info?.reason).toBe("STILL_LISTED");
+    expect(info?.metadata).toEqual({
+      listed_by: `${PARENT_ORG}/month-end-close,${PARENT_ORG}/variance-reporter`,
+    });
+  });
+
+  it("is not blocked by a child organization's agent naming the parent's shared skill", async () => {
+    await seedAgent("agt_child", CHILD_ORG, "child-close", {
+      skillRefs: [{ kind: ApiResourceKind.skill, org: PARENT_ORG, id: "skl_coa" }],
+    });
+    expect(await deleteSkill()).toBeUndefined();
   });
 });
