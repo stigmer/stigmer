@@ -17,9 +17,9 @@ export interface SkillDiffDialogState {
   readonly fromArtifactKey: string;
   /** Artifact storage key for the "after" version. */
   readonly toArtifactKey: string;
-  /** Truncated hash label for the "before" version (display only). */
+  /** The "before" version's name, such as "Version 2" (display only). */
   readonly fromLabel: string;
-  /** Truncated hash label for the "after" version (display only). */
+  /** The "after" version's name, such as "Version 3" (display only). */
   readonly toLabel: string;
 }
 
@@ -83,15 +83,8 @@ export function SkillDiffDialog({ state, onClose }: SkillDiffDialogProps) {
       <div className="stg:flex stg:h-full stg:flex-col">
         <DialogHeader
           className="stg:shrink-0"
-          title="Skill version diff"
-          description={
-            <span className="stg:inline-flex stg:items-center stg:gap-2">
-              Comparing
-              <code className="stg:rounded stg:bg-muted stg:px-1.5 stg:py-0.5 stg:font-mono stg:text-xs">{state.fromLabel}</code>
-              <ArrowIcon className="stg:size-3.5" />
-              <code className="stg:rounded stg:bg-muted stg:px-1.5 stg:py-0.5 stg:font-mono stg:text-xs">{state.toLabel}</code>
-            </span>
-          }
+          title={`Compare ${state.fromLabel} and ${state.toLabel}`}
+          description="What changed in each file, from the first to the second."
           closeLabel="Close diff viewer"
           onClose={onClose}
         />
@@ -136,25 +129,3 @@ function DiffSkeleton() {
     </LoadingRegion>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Icons
-// ---------------------------------------------------------------------------
-
-function ArrowIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 8h10M9 4l4 4-4 4" />
-    </svg>
-  );
-}
-

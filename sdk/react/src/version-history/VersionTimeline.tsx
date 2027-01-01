@@ -89,8 +89,11 @@ export function VersionTimeline({
     );
   }
 
+  const compareEntry = compareSelection ? entries.find((e) => e.id === compareSelection) : undefined;
   const compareLabel = compareSelection
-    ? entries.find((e) => e.id === compareSelection)?.label ?? compareSelection.slice(0, 12)
+    ? compareEntry?.number !== undefined
+      ? `Version ${compareEntry.number}`
+      : compareEntry?.label ?? compareSelection.slice(0, 12)
     : null;
 
   return (
@@ -98,6 +101,7 @@ export function VersionTimeline({
       {compareSelection && (
         <CompareInfoBar
           selectedLabel={compareLabel!}
+          mono={compareEntry?.number === undefined}
           onCancel={cancelCompare}
         />
       )}
@@ -129,9 +133,12 @@ export function VersionTimeline({
 
 function CompareInfoBar({
   selectedLabel,
+  mono,
   onCancel,
 }: {
   readonly selectedLabel: string;
+  /** A short code reads as code; a version's name ("Version 2") as words. */
+  readonly mono: boolean;
   readonly onCancel: () => void;
 }) {
   return (
@@ -143,9 +150,13 @@ function CompareInfoBar({
       <CompareIcon className="stg:size-3.5 stg:shrink-0 stg:text-primary" />
       <span className="stg:flex-1 stg:text-foreground">
         Select another version to compare with{" "}
-        <code className="stg:rounded stg:bg-muted stg:px-1 stg:py-0.5 stg:font-mono stg:text-2xs stg:font-medium">
-          {selectedLabel}
-        </code>
+        {mono ? (
+          <code className="stg:rounded stg:bg-muted stg:px-1 stg:py-0.5 stg:font-mono stg:text-2xs stg:font-medium">
+            {selectedLabel}
+          </code>
+        ) : (
+          <span className="stg:font-medium">{selectedLabel}</span>
+        )}
       </span>
       <Button variant="ghost" size="xs" onClick={onCancel}>
         Cancel
