@@ -170,6 +170,7 @@ Rows read `| \`Message.field\` | class |`.
 | `ai.stigmer.agentic.run.v1.RecalledMemoryFact.memory_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunSpec.file_ids` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunSpec.session_id` | stamped id |
+| `ai.stigmer.agentic.run.v1.RunSpec.subagent_plugin_pins` | stamped reference |
 | `ai.stigmer.agentic.run.v1.RunStatus.agent_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunUpdateStatusInput.run_id` | stamped id |
 | `ai.stigmer.agentic.run.v1.RunUsageSummary.run_id` | stamped id |

@@ -26,7 +26,10 @@
  *     the version its parent pinned; a plugin of a subagent's that the
  *     conversation already lists is the conversation's object, at its
  *     version; a plugin only subagents list is read once, the first
- *     subagent's reference winning; a subagent that cannot be read fails
+ *     subagent's reference winning; a run's subagent_plugin_pins resolve a
+ *     pinned subagent-only plugin at the pin's version, by its id or slug,
+ *     and keep it out of the turn's own plugins; a subagent that cannot be
+ *     read fails
  *     the turn naming it; a subagent or plugin reference with no slug is
  *     passed over unread.
  *   - excluded plugins: a plugin the run excludes is read but left out of
@@ -47,6 +50,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { mockStigmerClient } from "../../__test-utils__/mock-client.js";
 import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -431,6 +435,84 @@ describe("resolveBlueprint: subagents", () => {
     expect(blueprint.subagents[1]?.plugins[0]).toBe(blueprint.subagents[0]?.plugins[0]);
     expect(blueprint.plugins, "a subagent's plugin is not the conversation's").toEqual([]);
     expect(blueprint.pluginAgents, "nor are its plugin's agents offered to the main agent").toEqual([]);
+  });
+
+  it("resolves a plugin the run pins for subagents at the pinned version, leaving the turn's own plugins without it", async () => {
+    const STAMP = "e".repeat(64);
+    const getPluginByReference = vi.fn(async (ref: ApiResourceReference) => pluginNamed(ref.slug, [], ref.org));
+    const client = mockStigmerClient({
+      getAgentVersion: vi.fn().mockResolvedValue(parentVersion([], [{ org: "acme", slug: "release-notes", version: PIN }])),
+      getAgentByReference: vi.fn(async (ref: ApiResourceReference) => savedAgent(ref.slug, [{ org: "acme", slug: "changelog" }])),
+      getPluginByReference,
+    });
+    const session = create(SessionSchema, { metadata: { id: "ses_pinned", org: "acme" }, spec: {} });
+    const pins = [
+      create(ApiResourceReferenceSchema, {
+        org: "acme",
+        kind: ApiResourceKind.plugin,
+        id: "plg_changelog",
+        slug: "changelog",
+        version: STAMP,
+      }),
+    ];
+
+    const blueprint = await resolveBlueprint(client, session, { agentId: "agt_1", agentVersionHash: HASH }, {}, [], pins);
+
+    expect(getPluginByReference.mock.calls.map(([ref]) => `${ref.org}/${ref.slug}@${ref.version}`)).toEqual([
+      `acme/changelog@${STAMP}`,
+    ]);
+    expect(blueprint.plugins, "the main turn's plugins leave a pinned subagent-only plugin out").toEqual([]);
+    expect(blueprint.pluginAgents).toEqual([]);
+    expect(blueprint.subagents[0]?.plugins.map((p) => p.metadata?.slug)).toEqual(["changelog"]);
+  });
+
+  it("pins a subagent's plugin by its slug alone and under the subagent's organization", async () => {
+    const STAMP = "f".repeat(64);
+    const getPluginByReference = vi.fn(async (ref: ApiResourceReference) => pluginNamed(ref.slug, [], ref.org));
+    const client = mockStigmerClient({
+      getAgentVersion: vi.fn().mockResolvedValue(parentVersion([], [{ org: "acme", slug: "triage", version: OTHER_PIN }])),
+      getAgentByReference: vi.fn(async (ref: ApiResourceReference) => savedAgent(ref.slug, [{ slug: "changelog" }])),
+      getPluginByReference,
+    });
+    const session = create(SessionSchema, { metadata: { id: "ses_pinned_slug", org: "acme" }, spec: {} });
+    const pins = [
+      create(ApiResourceReferenceSchema, {
+        org: "acme",
+        kind: ApiResourceKind.plugin,
+        id: "plg_changelog",
+        slug: "changelog",
+        version: STAMP,
+      }),
+    ];
+
+    await resolveBlueprint(client, session, { agentId: "agt_1", agentVersionHash: HASH }, {}, [], pins);
+
+    expect(getPluginByReference.mock.calls.map(([ref]) => `${ref.org}/${ref.slug}@${ref.version}`)).toEqual([
+      `acme/changelog@${STAMP}`,
+    ]);
+  });
+
+  it("keeps a plugin the turn already lists at the turn's own version, pins or not", async () => {
+    const STAMP = "e".repeat(64);
+    const getPluginByReference = vi.fn(async (ref: ApiResourceReference) => pluginNamed(ref.slug));
+    const client = mockStigmerClient({
+      getAgentVersion: vi.fn().mockResolvedValue(
+        parentVersion([{ org: "acme", slug: "github", version: "parent-pin" }], [{ org: "acme", slug: "release-notes", version: PIN }]),
+      ),
+      getAgentByReference: vi.fn(async (ref: ApiResourceReference) => savedAgent(ref.slug, [{ slug: "github", version: "own-pin" }])),
+      getPluginByReference,
+    });
+    const session = create(SessionSchema, { metadata: { id: "ses_pin_shared", org: "acme" }, spec: {} });
+    const pins = [
+      create(ApiResourceReferenceSchema, { org: "acme", kind: ApiResourceKind.plugin, id: "plg_github", slug: "github", version: STAMP }),
+    ];
+
+    const blueprint = await resolveBlueprint(client, session, { agentId: "agt_1", agentVersionHash: HASH }, {}, [], pins);
+
+    expect(getPluginByReference.mock.calls.map(([ref]) => `${ref.org}/${ref.slug}@${ref.version}`)).toEqual([
+      `acme/github@parent-pin`,
+    ]);
+    expect(blueprint.subagents[0]?.plugins[0]).toBe(blueprint.plugins[0]);
   });
 
   it("passes over a subagent reference, and a subagent's plugin reference, that names no slug", async () => {

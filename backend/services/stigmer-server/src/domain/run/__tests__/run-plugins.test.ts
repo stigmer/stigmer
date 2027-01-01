@@ -7,7 +7,10 @@
  * winning where both name one, so its chosen version is the one planned;
  * then each subagent's, only for a plugin neither already names, the
  * first subagent's winning, a subagent's reference naming no organization
- * filed under the subagent's own; a reference with no slug is dropped.
+ * filed under the subagent's own; a reference with no slug is dropped. A
+ * run's subagent_plugin_pins pin the subagent references they match, by
+ * id or slug, at the pin's version — the agent's and the conversation's
+ * references are not the subagents'.
  *
  * loadRunPlugins: each reference resolves like a skill reference, the
  * installed plugin for no version, an archived one by its digest or its
@@ -165,6 +168,32 @@ describe("runPluginReferences", () => {
       [subagent("theirs", OTHER_ORG, [ref("", "linear"), ref("", "")])],
     );
     expect(refs.map((r) => `${r.org}/${r.slug}`)).toEqual([`/linear`, `${OTHER_ORG}/linear`]);
+  });
+
+  it("pins a subagent-only plugin at the run's pin, by its id or its slug, and leaves the agent's and the conversation's alone", () => {
+    const refs = runPluginReferences(
+      create(AgentSpecSchema, { plugins: [ref(ORG, "docs", "1.0.0")] }),
+      undefined,
+      ORG,
+      [
+        subagent("researcher", ORG, [
+          create(ApiResourceReferenceSchema, { org: ORG, id: "plg_diagrams", slug: "diagrams" }),
+          ref(ORG, "notes"),
+          ref(ORG, "loose"),
+        ]),
+      ],
+      [
+        create(ApiResourceReferenceSchema, { org: ORG, id: "plg_notes", slug: "notes", version: "n".repeat(64) }),
+        create(ApiResourceReferenceSchema, { org: ORG, id: "plg_diagrams", version: "d".repeat(64) }),
+        create(ApiResourceReferenceSchema, { org: ORG, id: "plg_loose", slug: "loose", version: "" }),
+      ],
+    );
+    expect(refs.map((r) => [r.slug, r.version])).toEqual([
+      ["docs", "1.0.0"],
+      ["diagrams", "d".repeat(64)],
+      ["notes", "n".repeat(64)],
+      ["loose", ""],
+    ]);
   });
 
   it("lists the agent's references then the conversation's, once each, the conversation's reference winning", () => {
