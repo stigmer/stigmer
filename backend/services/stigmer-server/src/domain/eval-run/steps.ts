@@ -17,14 +17,15 @@
  *     loadPluginByReference: the reference's version when it names one,
  *     else the version installed now); a compared plugin the agent does not
  *     attach is read at its current version, after can_view on it, since
- *     every one of them is stamped on the status, in
+ *     every try reads it; every one of them is stamped on the status, in
  *     the agent's order, the compared one last when unattached, whether its
  *     cases run or not: every try lists every one of them, pinned, so the
  *     agent runs as it would in a conversation, at fixed versions (arm.ts);
  *     each plugin only the version's subagents list that none of them is
  *     (seen by loaded id) is resolved the same way and stamped apart on the
- *     status (subagent_plugins), so every try's session lists it at that
- *     digest and its servers stay out of every case's mocks;
+ *     status (subagent_plugins), so every try's run pins it for its
+ *     subagents (RunSpec.subagent_plugin_pins) and its servers stay out of
+ *     every case's mocks;
  *   - on a plugin, the version (a digest or a tag; empty and "latest" are
  *     the current version) is resolved through the plugin's version ladder
  *     and stamped as its digest, the status's one plugin, compared: its
