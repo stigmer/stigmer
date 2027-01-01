@@ -491,6 +491,22 @@
   font-weight: 600;
 }
 
+/* A rendered Markdown diff's blocks (version-history/MarkdownDiff.tsx): an
+   added block tinted with a bar, a removed one struck through. */
+.stgm [data-diff="ins"],
+.stgm [data-diff="del"] {
+  padding-left: 0.375rem;
+}
+.stgm [data-diff="ins"] {
+  background-color: var(--stgm-diff-added-bg);
+  box-shadow: inset 2px 0 0 var(--stgm-diff-added-fg);
+}
+.stgm [data-diff="del"] {
+  background-color: var(--stgm-diff-removed-bg);
+  box-shadow: inset 2px 0 0 var(--stgm-diff-removed-fg);
+  text-decoration: line-through;
+}
+
 /* A host's bare element rules stay off the kit's own controls
    (stigmer/stigmer#3491). An app's stylesheet may style every `button` or
    `input` (`create-vite`'s template did until 9.0: a radius, a border, a

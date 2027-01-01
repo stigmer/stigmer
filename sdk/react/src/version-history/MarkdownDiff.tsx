@@ -8,7 +8,6 @@
  */
 import { createElement, useMemo, type ComponentType, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
-import { cn } from "@stigmer/design-tokens";
 import { MARKDOWN_COMPONENTS, REMARK_PLUGINS, stripFrontmatter } from "../internal/markdown-components.js";
 import { lineRows } from "./diff-rows.js";
 
@@ -71,13 +70,8 @@ export function MarkdownDiff({ before, after, className }: MarkdownDiffProps) {
   const { text, marks } = useMemo(() => mergedMarkdown(before, after), [before, after]);
   const components = useMemo(() => markedComponents(marks), [marks]);
   return (
-    <div
-      className={cn(
-        "stg:[&_[data-diff=ins]]:bg-diff-added-bg stg:[&_[data-diff=ins]]:shadow-[inset_2px_0_0_var(--stgm-diff-added-fg)] stg:[&_[data-diff=ins]]:pl-1.5",
-        "stg:[&_[data-diff=del]]:bg-diff-removed-bg stg:[&_[data-diff=del]]:shadow-[inset_2px_0_0_var(--stgm-diff-removed-fg)] stg:[&_[data-diff=del]]:pl-1.5 stg:[&_[data-diff=del]]:line-through",
-        className,
-      )}
-    >
+    // The blocks' marks are drawn by the kit's stylesheet (`[data-diff]` in styles.css).
+    <div className={className}>
       <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
         {text}
       </Markdown>
