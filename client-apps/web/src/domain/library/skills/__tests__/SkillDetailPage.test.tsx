@@ -7,13 +7,15 @@
  * to its page at its organization's slug; "Upload a new version" goes to
  * Upload skill (the view offers it only to who may upload to the
  * organization). The open file lives in the page's address (`?file=` and
- * `#L2-L3`): read from it, written back in place, and linked to. The view
+ * `#L2-L3`): read from it, written back in place, and linked to. So does
+ * the comparison (`?compare=1..2`): opening or closing it is a step in the
+ * history and starts the file over; picking other versions replaces it. The view
  * is pinned in @stigmer/react-sdk; here it is stubbed to capture its props.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
 import type { ResourceRef } from "@stigmer/client";
-import type { DetailAction, SkillFileAddress } from "@stigmer/react-sdk";
+import type { DetailAction, SkillCompareAddress, SkillFileAddress } from "@stigmer/react-sdk";
 
 interface ViewProps {
   org: string;
@@ -25,11 +27,14 @@ interface ViewProps {
   openFile?: SkillFileAddress;
   onOpenFileChange?: (address: SkillFileAddress) => void;
   fileHref?: (address: SkillFileAddress) => string;
+  compare?: SkillCompareAddress | null;
+  onCompareChange?: (compare: SkillCompareAddress | null) => void;
 }
 
 const page = vi.hoisted(() => ({
   view: [] as ViewProps[],
   pushed: [] as string[],
+  replaced: [] as string[],
 }));
 
 vi.mock("@stigmer/react-sdk", async (importOriginal) => {
@@ -38,6 +43,8 @@ vi.mock("@stigmer/react-sdk", async (importOriginal) => {
   return {
     readSkillFileAddress: real.readSkillFileAddress,
     skillFileAddressHash: real.skillFileAddressHash,
+    readSkillCompareAddress: real.readSkillCompareAddress,
+    skillCompareParam: real.skillCompareParam,
     SkillDetailView: (props: ViewProps) => {
       page.view.push(props);
       return null;
@@ -49,8 +56,9 @@ vi.mock("@stigmer/react-sdk", async (importOriginal) => {
 });
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
+  useRouter: () => ({ push: (url: string) => page.pushed.push(url), replace: (url: string) => page.replaced.push(url) }),
   useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => window.location.pathname,
 }));
 
 vi.mock("@/domain/library/library-navigation", () => ({
@@ -69,6 +77,7 @@ function view(): ViewProps {
 beforeEach(() => {
   page.view.length = 0;
   page.pushed.length = 0;
+  page.replaced.length = 0;
   window.history.replaceState(null, "", "/library/skills/acme/triage");
 });
 
@@ -135,5 +144,25 @@ describe("web SkillDetailPageInner", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     expect(view().openFile).toEqual({ path: "SKILL.md", lines: { from: 4, to: 5 } });
+  });
+
+  it("opens the comparison the address names, and steps the history to open, change and close it", () => {
+    window.history.replaceState(null, "", "/library/skills/acme/triage");
+    render(<SkillDetailPageInner org="acme" slug="triage" />);
+    expect(view().compare).toBeNull();
+
+    window.history.replaceState(null, "", "/library/skills/acme/triage?file=SKILL.md");
+    act(() => view().onCompareChange?.({ from: "1", to: "2" }));
+    // Opening is a step in the history, and the file starts over.
+    expect(page.pushed.at(-1)).toBe("/library/skills/acme/triage?compare=1..2");
+
+    window.history.replaceState(null, "", "/library/skills/acme/triage?compare=1..2&file=SKILL.md");
+    render(<SkillDetailPageInner org="acme" slug="triage" />);
+    expect(view().compare).toEqual({ from: "1", to: "2" });
+    act(() => view().onCompareChange?.({ from: "1", to: "3" }));
+    // Other versions replace the step and keep the file.
+    expect(page.replaced.at(-1)).toBe("/library/skills/acme/triage?compare=1..3&file=SKILL.md");
+    act(() => view().onCompareChange?.(null));
+    expect(page.pushed.at(-1)).toBe("/library/skills/acme/triage");
   });
 });

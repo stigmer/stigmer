@@ -1,9 +1,10 @@
 // A skill file's place in an address reads back as it was written: the file
 // from `?file=`, the lines from `#L12-L20`, a single line, lines out of order
-// put in order, and anything else naming the file alone or nothing.
+// put in order, and anything else naming the file alone or nothing; and two
+// versions compared, from `?compare=2..3`.
 
 import { describe, expect, it } from "vitest";
-import { readSkillFileAddress, skillFileAddressHash } from "../skill-file-address.js";
+import { readSkillCompareAddress, readSkillFileAddress, skillCompareParam, skillFileAddressHash } from "../skill-file-address.js";
 
 describe("readSkillFileAddress", () => {
   it("names no file without a file value", () => {
@@ -32,5 +33,21 @@ describe("skillFileAddressHash", () => {
     expect(skillFileAddressHash({ path: "a", lines: { from: 2, to: 3 } })).toBe("#L2-L3");
     expect(skillFileAddressHash({ path: "a", lines: { from: 4, to: 4 } })).toBe("#L4");
     expect(skillFileAddressHash({ path: "a" })).toBe("");
+  });
+});
+
+describe("the compare address", () => {
+  it("reads two versions by number or hash, and writes them back the same", () => {
+    expect(readSkillCompareAddress("2..3")).toEqual({ from: "2", to: "3" });
+    expect(readSkillCompareAddress("9F2C41D..3")).toEqual({ from: "9f2c41d", to: "3" });
+    expect(skillCompareParam({ from: "2", to: "3" })).toBe("2..3");
+  });
+
+  it("names no comparison for a value that isn't two versions", () => {
+    expect(readSkillCompareAddress(null)).toBeNull();
+    expect(readSkillCompareAddress("")).toBeNull();
+    expect(readSkillCompareAddress("2")).toBeNull();
+    expect(readSkillCompareAddress("2...3")).toBeNull();
+    expect(readSkillCompareAddress("v2..v3")).toBeNull();
   });
 });

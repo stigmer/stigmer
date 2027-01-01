@@ -136,16 +136,16 @@ const KBD =
   "stg:rounded stg:border stg:border-border stg:bg-muted stg:px-1 stg:font-mono stg:text-2xs stg:leading-4 stg:text-foreground";
 const MARK = "stg:rounded-sm stg:bg-foreground stg:text-background";
 
-function Kbd({ children }: { readonly children: ReactNode }) {
+export function Kbd({ children }: { readonly children: ReactNode }) {
   return <kbd className={KBD}>{children}</kbd>;
 }
 
-function isFolderPath(path: string): boolean {
+export function isFolderPath(path: string): boolean {
   return path.endsWith("/");
 }
 
 /** The tree: the first file, then root files, then folders in the host's order, then the rest. */
-function packageTree(
+export function packageTree(
   files: readonly PackageFile[],
   folders: readonly PackageFolder[],
   first: string | undefined,
@@ -172,13 +172,13 @@ function packageTree(
     .map(({ node }) => node);
 }
 
-function countFiles(node: TreeNode): number {
+export function countFiles(node: TreeNode): number {
   return node.children === undefined
     ? 1
     : node.children.reduce((total, child) => total + countFiles(child), 0);
 }
 
-function findNode(
+export function findNode(
   nodes: readonly TreeNode[],
   path: string,
 ): TreeNode | undefined {
@@ -191,7 +191,7 @@ function findNode(
 }
 
 /** Every file's path in the tree's order, top to bottom. */
-function treeOrder(nodes: readonly TreeNode[]): string[] {
+export function treeOrder(nodes: readonly TreeNode[]): string[] {
   return nodes.flatMap((node) =>
     node.children === undefined ? [node.path] : treeOrder(node.children),
   );
@@ -1014,7 +1014,7 @@ function LoadedViewer({
   );
 }
 
-function KeyButton({
+export function KeyButton({
   keys,
   words,
   onClick,

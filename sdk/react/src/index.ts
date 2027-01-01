@@ -264,6 +264,9 @@ export {
   SkillPackageViewer,
   readSkillFileAddress,
   skillFileAddressHash,
+  readSkillCompareAddress,
+  skillCompareParam,
+  SkillCompareView,
   SkillDiffDialog,
   useCanCreateSkill,
   SkillCreationDenied,
@@ -279,6 +282,10 @@ export type {
   SkillPackageViewerProps,
   SkillFileAddress,
   SkillCompareChoice,
+  SkillCompareAddress,
+  SkillCompareViewProps,
+  SkillCompareVersion,
+  SkillComparePair,
 } from "./skill/index.js";
 
 // Plugin — the installed kind's data hooks, the marketplace layer a browser reads, install, "Add MCP server", detail view, a server's sign-in and tools, and the picker

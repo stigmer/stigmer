@@ -506,6 +506,9 @@ export {
   useSkillDuplicateCheck,
   readSkillFileAddress,
   skillFileAddressHash,
+  readSkillCompareAddress,
+  skillCompareParam,
+  useSkillCompare,
 } from "./skill/index.js";
 export type {
   UseSkillReturn,
@@ -527,6 +530,9 @@ export type {
   UseSkillDiffReturn,
   UseSkillDuplicateCheckReturn,
   SkillDiffDialogState,
+  SkillCompareAddress,
+  UseSkillCompareReturn,
+  CompareSide,
 } from "./skill/index.js";
 
 // Plugin — the installed kind's data hooks, the marketplace layer a browser reads, install, "Add MCP server", detail view, a server's sign-in and tools, and the picker

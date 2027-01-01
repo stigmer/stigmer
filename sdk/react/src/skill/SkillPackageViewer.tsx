@@ -57,10 +57,10 @@ export interface SkillPackageViewerProps {
   readonly className?: string;
 }
 
-const MANIFEST = "SKILL.md";
+export const MANIFEST = "SKILL.md";
 
 /** The folders a skill keeps by convention, each saying what it is for (the Agent Skills layout). */
-const SKILL_FOLDERS: readonly PackageFolder[] = [
+export const SKILL_FOLDERS: readonly PackageFolder[] = [
   {
     path: "references/",
     note: "read when SKILL.md points to them",
@@ -110,11 +110,11 @@ export function computerWords(users: readonly SkillUser[]): string {
   return `${namesOf(have)} ${have.length === 1 ? "has" : "have"} a computer; ${namesOf(lack)} ${lack.length === 1 ? "doesn\u2019t" : "don\u2019t"}.`;
 }
 
-function isScript(path: string): boolean {
+export function isScript(path: string): boolean {
   return path.startsWith("scripts/");
 }
 
-const NOTE_ICON = "stg:mt-0.5 stg:size-3.5 stg:shrink-0";
+export const NOTE_ICON = "stg:mt-0.5 stg:size-3.5 stg:shrink-0";
 
 /**
  * A skill version's files, as the agent gets them: SKILL.md first and open,

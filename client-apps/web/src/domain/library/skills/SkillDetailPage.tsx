@@ -14,6 +14,7 @@ import { useRouteDetailYieldsToOverlay } from "@/domain/library/library-navigati
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { renderJourneyLink } from "@/domain/journey/journey-links";
 import { useSkillFileAddress } from "./useSkillFileAddress";
+import { useSkillCompareAddress } from "./useSkillCompareAddress";
 
 interface SkillDetailPageInnerProps {
   readonly org: string;
@@ -23,6 +24,7 @@ interface SkillDetailPageInnerProps {
 export function SkillDetailPageInner({ org, slug }: SkillDetailPageInnerProps) {
   const router = useRouter();
   const fileAddress = useSkillFileAddress();
+  const compareAddress = useSkillCompareAddress();
   const { setLabel } = useBreadcrumbOverride();
   const [resourceId, setResourceId] = useState<string | null>(null);
   const { copyId, copyQualifiedSlug } = useCopyResource();
@@ -77,6 +79,8 @@ export function SkillDetailPageInner({ org, slug }: SkillDetailPageInnerProps) {
       openFile={fileAddress.openFile}
       onOpenFileChange={fileAddress.onOpenFileChange}
       fileHref={fileAddress.fileHref}
+      compare={compareAddress.compare}
+      onCompareChange={compareAddress.onCompareChange}
     />
   );
 }
