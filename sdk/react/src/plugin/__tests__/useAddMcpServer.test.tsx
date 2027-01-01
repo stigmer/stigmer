@@ -72,6 +72,7 @@ describe("useAddMcpServer", () => {
       service(PluginQueryController, {
         getByReference: (ref) => {
           if (ref.slug === "unreachable") throw new ConnectError("the plugin store is down", Code.Unavailable);
+          if (ref.slug.includes(".")) throw new ConnectError("slug cannot contain dots", Code.InvalidArgument);
           if (!installed.includes(ref.slug)) throw new ConnectError("no plugin", Code.NotFound);
           return create(PluginSchema, { metadata: create(ApiResourceMetadataSchema, { org: "acme", slug: ref.slug, name: ref.slug }) });
         },
@@ -107,6 +108,29 @@ describe("useAddMcpServer", () => {
     });
     expect(pushes).toEqual([]);
     expect(hook.result.current.error?.message).toMatch(/installed already/);
+  });
+
+  it("adds a server whose name contains a dot by checking the generated slug", async () => {
+    const dotted = { ...LINEAR, name: "linear.app" };
+    const { hook, pushes } = setup([]);
+    await act(async () => {
+      await hook.result.current.add(dotted, { org: "acme" });
+    });
+    expect(pushes).toHaveLength(1);
+    expect(await digestArchive(pushes[0]!)).toBe((await prepareMcpServerPlugin(dotted)).digest);
+    expect(hook.result.current.error).toBeNull();
+  });
+
+  it("refuses a dotted name when its generated slug is already installed without pushing", async () => {
+    const dotted = { ...LINEAR, name: "linear.app" };
+    const { hook, pushes } = setup(["linear-app"]);
+    await act(async () => {
+      await expect(hook.result.current.add(dotted, { org: "acme" })).rejects.toThrow(
+        /a plugin named 'linear-app' is installed already/,
+      );
+    });
+    expect(pushes).toEqual([]);
+    expect(hook.result.current.error?.message).toMatch(/linear-app/);
   });
 
   it("holds the reader's refusal without pushing", async () => {
