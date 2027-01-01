@@ -84,7 +84,7 @@ const search = vi.hoisted(() => {
       window.history.pushState(null, "", url);
       for (const listener of [...listeners]) listener();
     },
-    /** Route replace syncing the address without waking external listeners, as Next's replace does. */
+    /** Apply a query replacement inside a transition, as Next 16's router.replace does. */
     replace: (url: string) => {
       window.history.replaceState(null, "", url);
       for (const listener of [...listeners]) listener();
@@ -262,14 +262,14 @@ describe("web AgentDetailPageInner", () => {
     // Picking Overview writes the address back (dropping ?tab=) so a second click of the same link moves again.
     act(() => (page.view.at(-1) as { onTabChange: (tab: string) => void }).onTabChange("overview"));
     expect(page.view.at(-1)?.activeTab).toBe("overview");
-    expect(page.replaced.at(-1)).toBe("/library/agents/acme/variance-reporter");
+    expect(window.location.search).toBe("");
 
     act(() => search.move("/library/agents/acme/variance-reporter?tab=in-app"));
     expect(page.view.at(-1)?.activeTab).toBe("in-app");
 
     // Picking another tab updates the address, and Back to no ?tab= returns to overview.
     act(() => (page.view.at(-1) as { onTabChange: (tab: string) => void }).onTabChange("versions"));
-    expect(page.replaced.at(-1)).toBe("/library/agents/acme/variance-reporter?tab=versions");
+    expect(window.location.search).toBe("?tab=versions");
     act(() => search.replace("/library/agents/acme/variance-reporter"));
     expect(page.view.at(-1)?.activeTab).toBe("overview");
     window.history.replaceState({}, "", "/");

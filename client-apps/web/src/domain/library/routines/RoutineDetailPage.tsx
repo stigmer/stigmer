@@ -65,16 +65,16 @@ function RoutineDetailPageContent({
   const handleTabChange = useCallback(
     (tab: string) => {
       setActiveTab(tab);
-      setSeenLinkedTab(tab === "overview" ? undefined : tab);
       const next = new URLSearchParams(searchParams.toString());
       if (tab === "overview") next.delete("tab");
       else next.set("tab", tab);
       const qs = next.toString();
-      router.replace(qs ? `${window.location.pathname}?${qs}` : window.location.pathname, {
-        scroll: false,
-      });
+      const url = qs
+        ? `${window.location.pathname}?${qs}`
+        : window.location.pathname;
+      window.history.replaceState(null, "", url);
     },
-    [router, searchParams],
+    [searchParams],
   );
 
   useEffect(() => () => setLabel(null), [setLabel]);

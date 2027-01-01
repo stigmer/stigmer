@@ -152,7 +152,7 @@ describe("web RoutineDetailPageInner", () => {
     rerender(<RoutineDetailPageInner org="acme" slug="nightly" />);
 
     expect(view()?.activeTab).toBe("overview");
-    expect(page.replaced.at(-1)).toBe("/library/routines/acme/nightly");
+    expect(window.location.search).toBe("");
 
     // Clicking a same ?tab= link after switching back still moves to it.
     act(() => search.move("/library/routines/acme/nightly?tab=history"));
