@@ -10,7 +10,7 @@
  * server that cannot see its runners, a provider served through the parent
  * organization, and the words for the save's check with the provider.
  */
-import { describe, it, expect, afterEach, beforeAll } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProviderAvailability } from "@stigmer/apis/ai/stigmer/platform/v1/model_readiness_pb";
 import { ProviderKeyCheck } from "@stigmer/apis/ai/stigmer/billing/providerkey/v1/api_pb";
@@ -43,7 +43,15 @@ beforeAll(() => {
   }
 });
 
-afterEach(cleanup);
+beforeEach(() => {
+  // A date shows its year once the year is over, so the clock stays in the fixtures' year.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderHub(fake: FakeServer, mode: DeploymentMode = "cloud") {
   const calls = fakeClient(fake);
