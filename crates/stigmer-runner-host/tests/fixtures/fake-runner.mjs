@@ -20,6 +20,9 @@ record(
     mode: process.env.STIGMER_RUNNER_MODE,
     token: process.env.STIGMER_TOKEN,
     endpoint: process.env.STIGMER_BACKEND_ENDPOINT,
+    proxy: process.env.STIGMER_PROXY_ENDPOINT,
+    tlsChecks: process.env.NODE_TLS_REJECT_UNAUTHORIZED,
+    extraCa: process.env.NODE_EXTRA_CA_CERTS,
   })}`,
 );
 

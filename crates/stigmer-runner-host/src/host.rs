@@ -410,9 +410,14 @@ fn negotiate_ready(line: &str) -> Result<u32, RunnerHostError> {
     }
 }
 
-/// Env keys `extra_env` may not set: every key [`build_env`] can emit. Each has a typed
-/// `RunnerConfig` field (or, for `STIGMER_RUNNER_MODE` / `NODE_TLS_REJECT_UNAUTHORIZED` /
-/// `STIGMER_MCP_PUBLIC_ENDPOINT`, is derived by the host), so an `extra_env` entry could only shadow or contradict it.
+/// Env keys `extra_env` may not set: every key [`build_env`] can emit, and
+/// `NODE_TLS_REJECT_UNAUTHORIZED`. Each emitted key has a typed `RunnerConfig` field (or, for
+/// `STIGMER_RUNNER_MODE` / `STIGMER_MCP_PUBLIC_ENDPOINT`, is derived by the host), so an
+/// `extra_env` entry could only shadow or contradict it. `NODE_TLS_REJECT_UNAUTHORIZED` is
+/// never emitted: it would turn certificate checks off for the runner, which sends its
+/// credential to the proxy, and for every Node process its agents start. An embedder trusts
+/// a certificate Node does not know by naming it in `NODE_EXTRA_CA_CERTS`, which is not
+/// reserved.
 /// The `reserved_env_covers_everything_build_env_emits` test keeps this list and
 /// `build_env` from drifting apart.
 const RESERVED_ENV_KEYS: &[&str] = &[
@@ -443,6 +448,8 @@ const RESERVED_ENV_KEYS: &[&str] = &[
 /// the server there, so it is the address a remote MCP server that declares
 /// `STIGMER_SERVER_ADDRESS` is given too (stigmer/stigmer#1447). The runner fills
 /// that key from it and never overrides a value the user saved.
+///
+/// Nothing here relaxes TLS, whatever the proxy's endpoint is (stigmer/stigmer#2953).
 ///
 /// Assumes `extra_env` passed [`validate_extra_env`], so appending it cannot
 /// duplicate a key emitted above.
@@ -488,11 +495,6 @@ fn build_env(config: &RunnerConfig) -> Vec<(String, String)> {
     }
     if let Some(proxy) = &config.proxy_endpoint {
         env.push(("STIGMER_PROXY_ENDPOINT".to_string(), proxy.clone()));
-        // The runner talks to the proxy over TLS; a self-signed local proxy would
-        // otherwise fail the TLS handshake.
-        if proxy.starts_with("https://") {
-            env.push(("NODE_TLS_REJECT_UNAUTHORIZED".to_string(), "0".to_string()));
-        }
     }
 
     // Sorted so the child env is deterministic (HashMap iteration order is not).
@@ -513,6 +515,7 @@ fn build_env(config: &RunnerConfig) -> Vec<(String, String)> {
 /// (e.g. `STIGMER_TOKEN` with `stigmer_token: None`) — because each has a typed field
 /// that is the one discoverable way to set it. Silently accepting the env spelling would
 /// recreate the undocumented side channel this crate exists to replace (issue #250).
+/// `NODE_TLS_REJECT_UNAUTHORIZED` has no field: nothing may set it.
 fn validate_extra_env(config: &RunnerConfig) -> Result<(), RunnerHostError> {
     for key in config.extra_env.keys() {
         if RESERVED_ENV_KEYS.contains(&key.as_str()) {
@@ -834,7 +837,6 @@ mod tests {
             openai_api_key: Some("ok".to_string()),
             gemini_api_key: Some("gk".to_string()),
             workspace_root_dir: Some("/tmp/ws".to_string()),
-            // https so the derived NODE_TLS_REJECT_UNAUTHORIZED is emitted too.
             proxy_endpoint: Some("https://proxy.example".to_string()),
             local_artifact_path: Some("/tmp/artifacts".to_string()),
             extra_env: std::collections::HashMap::new(),
@@ -850,15 +852,52 @@ mod tests {
     }
 
     #[test]
-    fn build_env_relaxes_tls_only_for_https_proxy() {
-        let mut config = minimal_config();
-        config.proxy_endpoint = Some("https://proxy.example".to_string());
-        let env = build_env(&config);
-        assert_eq!(env_value(&env, "NODE_TLS_REJECT_UNAUTHORIZED"), Some("0"));
+    fn build_env_never_turns_certificate_checks_off() {
+        // The runner sends its credential to the proxy, and every Node process its agents
+        // start inherits this environment, so no endpoint may relax verification: not a
+        // remote one, and not a loopback one that serves a self-signed certificate.
+        for proxy in [
+            "https://proxy.example",
+            "https://localhost:8443",
+            "https://127.0.0.1:8443",
+            "https://[::1]:8443",
+            "http://proxy:8080",
+        ] {
+            let mut config = minimal_config();
+            config.proxy_endpoint = Some(proxy.to_string());
+            let env = build_env(&config);
+            assert_eq!(env_value(&env, "STIGMER_PROXY_ENDPOINT"), Some(proxy));
+            assert_eq!(
+                env_value(&env, "NODE_TLS_REJECT_UNAUTHORIZED"),
+                None,
+                "verification must stay on for {proxy}"
+            );
+        }
+    }
 
-        config.proxy_endpoint = Some("http://proxy:8080".to_string());
-        let env = build_env(&config);
-        assert_eq!(env_value(&env, "NODE_TLS_REJECT_UNAUTHORIZED"), None);
+    #[test]
+    fn extra_env_may_trust_a_certificate_but_not_turn_checks_off() {
+        let mut config = minimal_config();
+        config.extra_env = [(
+            "NODE_EXTRA_CA_CERTS".to_string(),
+            "/etc/ssl/local-proxy.pem".to_string(),
+        )]
+        .into_iter()
+        .collect();
+        assert!(validate_extra_env(&config).is_ok());
+        assert_eq!(
+            env_value(&build_env(&config), "NODE_EXTRA_CA_CERTS"),
+            Some("/etc/ssl/local-proxy.pem")
+        );
+
+        config.extra_env = [("NODE_TLS_REJECT_UNAUTHORIZED".to_string(), "0".to_string())]
+            .into_iter()
+            .collect();
+        let message = validate_extra_env(&config).unwrap_err().to_string();
+        assert!(
+            message.contains("NODE_EXTRA_CA_CERTS"),
+            "the refusal must name the way to trust a certificate: {message}"
+        );
     }
 
     #[test]

@@ -80,6 +80,20 @@ replicas). Keys the host owns — everything the crate composes itself, includin
 credential vars above — are **reserved**: `start()` rejects them with
 `ReservedEnvKey`, pointing at the typed field to use instead.
 
+## TLS to the proxy
+
+The runner verifies the certificate of every `https://` endpoint, loopback ones included.
+The host never sets `NODE_TLS_REJECT_UNAUTHORIZED`, and `extra_env` refuses it: the runner
+sends its credential to the proxy, and every Node process its agents start inherits the
+runner's environment. To reach a server whose certificate Node does not know, trust that
+certificate through `extra_env`:
+
+- `NODE_EXTRA_CA_CERTS`: the path of a PEM file with the certificate, or the CA that signed
+  it. This is the way to use a local proxy with a self-signed certificate.
+- `NODE_USE_SYSTEM_CA=1`: also trust what the operating system trusts, for a company's own
+  CA. It needs Node 22.19 or newer in the 22 line, or 24.6 or newer. The Stigmer desktop app
+  sets it.
+
 ## Tauri binding
 
 ```toml

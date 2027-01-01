@@ -37,6 +37,9 @@ pub struct RunnerConfig {
     // Resolved working directory for the runner. The core forwards it as-is; deriving a
     // default (e.g. a desktop's ~/.stigmer path) is host policy and lives in the binding.
     pub workspace_root_dir: Option<String>,
+    /// The server's model proxy. Its certificate is always verified; one Node does not know,
+    /// such as a local proxy's self-signed one, is trusted by naming it in `extra_env` as
+    /// `NODE_EXTRA_CA_CERTS`.
     pub proxy_endpoint: Option<String>,
     /// Local artifact store directory for OSS/local mode (no `proxy_endpoint`). When the
     /// runner reads and writes artifacts on the local filesystem, this must be the SAME
