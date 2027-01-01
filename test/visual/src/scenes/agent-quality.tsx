@@ -1276,9 +1276,6 @@ function evalRunOf(
       const why = ran.unjudged?.[id];
       if (why !== undefined) return unjudgedCaseOf(nameOf(id), why);
       const made = caseOf(nameOf(id), ran.r[id], ran.part?.[id], ran.without?.[id]);
-      if (ran.r[id] === undefined && ran.going === undefined && ran.ended !== undefined && ran.ended !== "failed") {
-        made.notRunReason = ran.ended === "cost" ? "the run stopped at its cost limit first" : "the run was cancelled first";
-      }
       return made;
     });
   const ownIds = asked.filter((id) => w.tests[id]?.set === "own");

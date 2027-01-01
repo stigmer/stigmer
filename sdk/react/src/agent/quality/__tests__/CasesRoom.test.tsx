@@ -249,6 +249,24 @@ function withNotRun(run: EvalRun, caseName: string, reason = "the cost limit was
   return run;
 }
 
+/** `run` with `caseName` listed among its own cases as the server leaves a case a stopped run never reached: every try pending, no not-run reason. */
+function withUnreached(run: EvalRun, caseName: string): EvalRun {
+  run.status?.evals[0]?.cases.push(
+    create(EvalRunCaseSchema, {
+      caseName,
+      targets: [
+        {
+          withPlugin: {
+            gradedTries: 0,
+            tries: [1, 2, 3].map((index) => ({ index, state: EvalRunTryState.pending })),
+          },
+        },
+      ],
+    }),
+  );
+  return run;
+}
+
 const HEAD_DIGEST = "d".repeat(64);
 const JUDGE = "---\ntype: llm\n---\n\nPASS if the reply follows the refund policy.\n";
 
@@ -802,6 +820,16 @@ describe("the Cases room", () => {
 
     it("says a run stopped at its limit, that what finished counts, and offers to run the others", () => {
       const stopped = withNotRun(ranOn("evr_4", V3, { phase: EvalRunPhase.partial }), "accrual-reversal");
+      if (stopped.status !== undefined) stopped.status.partialReason = EvalRunPartialReason.cost_ceiling;
+      const { onRunEvals } = renderRoom({ latest: stopped });
+      const banner = screen.getByRole("status");
+      expect(banner.textContent).toContain("Stopped at the $5 limit. 2 of 3 cases ran, and what they found counts. 1 didn\u2019t run.");
+      fireEvent.click(within(banner).getByRole("button", { name: "Run the other 1" }));
+      expect(onRunEvals).toHaveBeenCalledWith(["accrual-reversal"]);
+    });
+
+    it("counts a case the run never reached, every try pending and no reason, as not run", () => {
+      const stopped = withUnreached(ranOn("evr_4", V3, { phase: EvalRunPhase.partial }), "accrual-reversal");
       if (stopped.status !== undefined) stopped.status.partialReason = EvalRunPartialReason.cost_ceiling;
       const { onRunEvals } = renderRoom({ latest: stopped });
       const banner = screen.getByRole("status");

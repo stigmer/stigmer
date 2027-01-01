@@ -60,6 +60,7 @@ import {
   caseTitleOf,
   ownCaseFromWords,
   pluginCaseFromWords,
+  ranIn,
   resultWordsOf,
   sentenceOf,
   tryProgressOf,
@@ -768,11 +769,9 @@ function RunBanner({
   if (latest === undefined || evalRunVersionOf(latest) !== current) return null;
   const phase = latest.status?.phase;
   const id = latest.metadata?.id ?? "";
-  const ran = (latest.status?.evals ?? []).flatMap((source) => source.cases).filter((test) => test.notRunReason === "" && test.targets.length > 0);
-  const notRun = (latest.status?.evals ?? [])
-    .flatMap((source) => source.cases)
-    .filter((test) => test.notRunReason !== "" || test.targets.length === 0)
-    .map((test) => test.caseName);
+  const runCases = (latest.status?.evals ?? []).flatMap((source) => source.cases);
+  const ran = runCases.filter((test) => test.notRunReason === "" && ranIn(test));
+  const notRun = runCases.filter((test) => test.notRunReason !== "" || !ranIn(test)).map((test) => test.caseName);
   let tone: "spin" | "warn" | "fail" | "plain";
   let title: string;
   let line: string;
