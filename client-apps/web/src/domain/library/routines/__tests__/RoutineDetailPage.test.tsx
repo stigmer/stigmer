@@ -9,6 +9,7 @@
  * @stigmer/react-sdk; here it is stubbed to capture its props.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { startTransition } from "react";
 import { act, render } from "@testing-library/react";
 import type { Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 
@@ -45,20 +46,45 @@ vi.mock("@stigmer/react-sdk", () => ({
 /** The router's query: the address the tests set, and the listeners a query-only navigation wakes. */
 const search = vi.hoisted(() => {
   const listeners = new Set<() => void>();
+  let held: string | null = null;
+  const pending: Array<() => void> = [];
+  const notify = () => {
+    for (const listener of [...listeners]) listener();
+  };
   return {
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    /** The router's query: the address, or the query a pending replace holds back until its transition lands. */
+    snapshot: () => held ?? window.location.search,
     /** A same-page navigation that changes only the query: the address moves, and the page re-renders. */
     move: (url: string) => {
       window.history.pushState(null, "", url);
-      for (const listener of [...listeners]) listener();
+      notify();
     },
-    /** Route replace syncing the address, as Next's replace does. */
+    /**
+     * Next 16 runs `router.replace` inside `startTransition`: the address
+     * moves now and the router's query commits later, when the transition
+     * lands (`land`), so a render before that still reads the old query.
+     */
     replace: (url: string) => {
+      const before = held ?? window.location.search;
       window.history.replaceState(null, "", url);
-      for (const listener of [...listeners]) listener();
+      held = before;
+      pending.push(() => {
+        held = null;
+        notify();
+      });
+    },
+    /** Lands the pending replacements in a transition, as React commits one. */
+    land: () => {
+      for (const commit of pending.splice(0)) startTransition(commit);
+    },
+    /** Drops pending replacements between tests. */
+    reset: () => {
+      pending.length = 0;
+      held = null;
     },
   };
 });
@@ -81,7 +107,7 @@ vi.mock("next/navigation", async () => {
     // navigation re-renders the page, as Next's router does.
     useSearchParams: () =>
       new URLSearchParams(
-        useSyncExternalStore(search.subscribe, () => window.location.search),
+        useSyncExternalStore(search.subscribe, search.snapshot),
       ),
   };
 });
@@ -106,6 +132,7 @@ function view(): ViewProps | undefined {
 }
 
 beforeEach(() => {
+  search.reset();
   page.view.length = 0;
   page.labels.length = 0;
   page.openedRuns.length = 0;
@@ -163,6 +190,18 @@ describe("web RoutineDetailPageInner", () => {
     act(() => view()?.onTabChange?.("overview"));
     act(() => search.move("/library/routines/acme/nightly?tab=history"));
     expect(view()?.activeTab).toBe("history");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps the tab the person picks while the router's query lands in a transition", () => {
+    window.history.replaceState(null, "", "/library/routines/acme/nightly");
+    render(<RoutineDetailPageInner org="acme" slug="nightly" />);
+    expect(view()?.activeTab).toBe("overview");
+
+    act(() => view()?.onTabChange?.("history"));
+
+    expect(view()?.activeTab, "no snap back to the old tab before the query lands").toBe("history");
+    expect(window.location.search).toBe("?tab=history");
     window.history.replaceState(null, "", "/");
   });
 
