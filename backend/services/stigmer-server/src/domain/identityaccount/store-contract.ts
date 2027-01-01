@@ -57,7 +57,11 @@ import type {
   PortContractDeclaration,
   PortContractFixture,
 } from "../../store/port-contract.js";
-import { accountIdFor, federatedAccountIdFor } from "./constants.js";
+import {
+  accountIdFor,
+  federatedAccountIdFor,
+  localIdpIdFor,
+} from "./constants.js";
 import { DuplicateAccountError } from "./store.js";
 import type { IdentityAccountStore } from "./store.js";
 
@@ -618,6 +622,41 @@ const CASES: ReadonlyArray<PortContractDeclaration<IdentityAccountStore>> = [
         (await store.findDirectByEmail(email))?.metadata?.id,
         tied.map(idOf).sort()[0],
         "the oldest account must be answered, never whichever row is read first",
+      );
+    },
+  ],
+  [
+    "findDirectByEmail answers an account a person can sign in to ahead of an older local one, and the local one alone",
+    async ({ store }) => {
+      const email = "ada@example.com";
+      const local = directAccount({
+        idpId: localIdpIdFor(email),
+        email,
+        createdAt: new Date("2026-10-01T09:00:00.000Z"),
+      });
+      await store.save(local);
+      assert.equal(
+        (await store.findDirectByEmail(email))?.metadata?.id,
+        idOf(local),
+        "a server with no sign-in has only its operator's account, and that is the email's account",
+      );
+      const first = directAccount({
+        idpId: "auth0|ada",
+        email,
+        createdAt: new Date("2026-11-24T09:00:00.000Z"),
+      });
+      const second = directAccount({
+        idpId: "google-oauth2|ada",
+        email,
+        createdAt: new Date("2026-12-22T09:00:00.000Z"),
+      });
+      // The newer one first, so the order of the writes cannot pass for the rule.
+      await store.save(second);
+      await store.save(first);
+      assert.equal(
+        (await store.findDirectByEmail(email))?.metadata?.id,
+        idOf(first),
+        "an account from before sign-in must never hide the one its person signs in to",
       );
     },
   ],

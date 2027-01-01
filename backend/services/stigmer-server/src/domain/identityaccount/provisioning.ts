@@ -29,8 +29,10 @@
  *      question must not catch:
  *        - an unconfirmed email, or none: answering would tell a stranger
  *          that an address has an account;
- *        - an older account that is a laptop's own (`local|`), which
- *          nobody can sign in to;
+ *        - an account that is a laptop's own (`local|`), which nobody can
+ *          sign in to. The store answers one only when the email has no
+ *          other (store.ts), so an account from before sign-in was turned
+ *          on never hides the real one;
  *        - an account that already holds a role on an organization before
  *          it exists, as an accepted invitation gives: sending that person
  *          to their other account would strand the role.
