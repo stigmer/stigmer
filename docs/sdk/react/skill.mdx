@@ -509,16 +509,15 @@ offers the way there to such a person.
 
 ### SkillDetailView
 
-Operational detail hub for a Skill knowledge package.
+A skill's page, drawn as the skill's anatomy.
 
-Fetches the skill via [`useSkill`](#useskill) internally and renders its
-content inside a [`ResourceDetailShell`](/docs/sdk/react/resource-detail#resourcedetailshell): a standardized header
-with action bar, the SKILL.md content with a source/rendered toggle,
-and version/provenance information.
-
-The SKILL.md content is the primary value of this view — it IS the
-skill. Users can toggle between rendered markdown and raw source
-(like GitHub's Preview/Code toggle).
+Fetches the skill via [`useSkill`](#useskill) internally and renders it inside
+a [`ResourceDetailShell`](/docs/sdk/react/resource-detail#resourcedetailshell): the header (its address, its version and
+who last updated it), five facts, then what every agent sees of it (its
+one line), which agents of its organization use it and how each gets a
+new version (`agent.listBySkill`), what it teaches (SKILL.md and its
+files), and this version. The Versions tab numbers every version, says
+what changed and which agents are on it, and compares two.
 
 Handles loading, error, and not-found states automatically.
 Zero Console dependencies — safe for platform builder embedding.
@@ -531,13 +530,15 @@ All visual properties flow through `--stgm-*` design tokens.
     actions: { type: "readonly DetailAction[]", description: "Secondary actions rendered in the kebab overflow menu." },
     activeTab: { type: "string", description: "Controlled active tab ID. When provided together with `onTabChange`, the component operates in controlled mode — the consumer owns tab state. When omitted, the component manages its own internal tab state." },
     additionalTabs: { type: "readonly AdditionalTab[]", description: "Additional tabs to render alongside the built-in \"Content\" tab. When provided (with at least one entry), a tab bar appears. When omitted or empty, no tab bar is shown (single-tab suppression).  Each entry provides both the tab metadata and the content to render. The SDK manages the tab switching logic internally." },
-    className: { type: "string", description: "" },
+    agentHref: { type: "(ref: ResourceRef) => string", description: "An agent's page, for Used by and Delete's rows: each agent's name then links there. Plain names without it." },
+    className: { type: "string", description: "Additional CSS classes for the root container." },
     defaultTab: { type: "string", description: "Default active tab ID when in uncontrolled mode." },
-    editable: { type: "boolean", description: "When `true`, this host allows editing: metadata fields (description, tag) become click-to-edit for a person the server lets edit the skill (`can_edit`, asked by the view; a reader sees a read-only page from the first frame). Skill content (SKILL.md / artifact) is NOT editable inline — use the upload flow." },
+    editable: { type: "boolean", description: "Accepted for hosts that pass it; draws nothing. A skill changes only by a new upload (its description is SKILL.md's header, its tag the push's), so nothing on its page edits in place." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
     listHref: { type: "string", description: "Where the host lists skills (the console passes `/library/skills`), for the not-here page's \"Back to skills\". Absent, that page offers no way back of its own." },
+    onDeleted: { type: "(skill: Skill) => void", description: "Called once the skill is deleted from its own page. Given, the page offers Delete to someone the server lets delete it (`can_delete`, asked fail closed): a confirmation that names the agents of its organization still using it and holds Delete until none does, as the server refuses the delete until then." },
     onResourceLoad: { type: "(meta: { id: string; name: string }) => void", description: "Called once when the skill resource has been fetched successfully. Provides the resource display name for use cases like breadcrumbs, document titles, or analytics — without requiring the consumer to also call useSkill.  Not called on error or not-found states." },
-    onResourceUpdated: { type: "(skill: Skill) => void", description: "Called after a successful inline field save with the updated skill. Consumers can use this to refresh breadcrumbs, sync URL state, etc." },
+    onResourceUpdated: { type: "(skill: Skill) => void", description: "Accepted for hosts that pass it; never called, since nothing on the page edits the skill in place." },
     onTabChange: { type: "(tabId: string) => void", description: "Controlled tab change handler. When provided together with `activeTab`, the component operates in controlled mode." },
     onUploadNewVersion: { type: "() => void", description: "Called when the person chooses \"Upload a new version\"; the host owns the route to its Upload skill page, where a skill of the same name is a new version. Given, the header offers the act to someone the server lets upload to the organization (`can_create_skill`, asked fail closed), and only when no `primaryAction` is passed." },
     onVersionSelect: { type: "(versionHash: string) => void", description: "Called when the user selects a version in the Versions tab timeline. Provides the version hash for use cases like navigation to a version-specific detail view or triggering a diff comparison." },

@@ -1,0 +1,37 @@
+/**
+ * Pins which version an agent naming a skill is on, the way the server
+ * resolves its reference: an empty version follows the skill's live head,
+ * which a push of content the skill already had moves back to that older
+ * version without adding one, so "the newest" is the current version, not
+ * the newest row; a tag is the version holding it; a hash is that version.
+ */
+import { describe, it, expect } from "vitest";
+import type { VersionEntry } from "@stigmer/react-core";
+import { followedVersion, followOf, followWords } from "../skill-users.js";
+
+const H1 = "1".repeat(64);
+const H2 = "2".repeat(64);
+
+function entry(id: string, number: number, extra: Partial<VersionEntry> = {}): VersionEntry {
+  return { id, number, label: `Version ${number}`, timestamp: new Date("2026-12-28T10:00:00Z"), ...extra };
+}
+
+describe("followedVersion", () => {
+  it("follows the newest onto the current version after a push of older content made Version 1 current again", () => {
+    const versions = [entry(H2, 2), entry(H1, 1, { isCurrent: true })];
+
+    expect(followedVersion(followOf(""), versions)?.id).toBe(H1);
+    expect(followWords(followOf("latest"), versions)).toBe("follows the newest: on Version 1");
+  });
+
+  it("follows the newest onto the newest row when no version is marked current", () => {
+    expect(followedVersion(followOf(""), [entry(H2, 2), entry(H1, 1)])?.id).toBe(H2);
+  });
+
+  it("finds a tag's version and a held hash's version", () => {
+    const versions = [entry(H2, 2, { isCurrent: true }), entry(H1, 1, { tag: "stable" })];
+
+    expect(followWords(followOf("stable"), versions)).toBe("follows the tag stable: on Version 1");
+    expect(followWords(followOf(H1), versions)).toBe("held at Version 1");
+  });
+});

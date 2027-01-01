@@ -54,13 +54,16 @@ export function skillUsersOf(agents: readonly Agent[], skillId: string): SkillUs
 
 /**
  * The version `follow` gets today, among the history read so far (newest
- * first): the newest, the one holding the tag, the one with the hash.
- * `undefined` when it is not among them.
+ * first): the current one for "the newest" (the server hands such an agent
+ * the live head, which a push of content the skill already had moves back
+ * to that older version without adding one), else the newest row; the one
+ * holding the tag; the one with the hash. `undefined` when it is not among
+ * them.
  */
 export function followedVersion(follow: SkillFollow, versions: readonly VersionEntry[]): VersionEntry | undefined {
   switch (follow.kind) {
     case "newest":
-      return versions[0];
+      return versions.find((entry) => entry.isCurrent === true) ?? versions[0];
     case "tag":
       return versions.find((entry) => entry.tag === follow.tag);
     case "held":

@@ -5,7 +5,9 @@
  * organization by id; the page opens it at a URL carrying that
  * organization's slug. A plugin's "Start a chat" opens the launcher with
  * the plugin named. A skill's "Upload a new version" goes to Upload
- * skill. The views are pinned in @stigmer/react-sdk.
+ * skill; its Delete is the view's own, and the page returns to the skills
+ * list once the skill is gone; the agents it names link at their
+ * organization's slug. The views are pinned in @stigmer/react-sdk.
  */
 import type { ComponentType } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -112,16 +114,23 @@ describe("desktop PluginDetailPage — organizations", () => {
 });
 
 describe("desktop SkillDetailPage — who is offered each act", () => {
-  it("CON-01 allows editing and declares can_delete on Delete, and nothing on the copies", () => {
+  it("CON-01 leaves Delete to the view, and its own copies declare nothing", () => {
     renderDetail(SkillDetailPage);
 
-    const view = last<{ editable?: boolean; actions: Array<{ id: string; requires?: string }> }>("SkillDetailView");
-    expect(view.editable).toBe(true);
+    const view = last<{ actions: Array<{ id: string; requires?: string }>; onDeleted?: () => void }>("SkillDetailView");
     expect(Object.fromEntries(view.actions.map((action) => [action.id, action.requires ?? null]))).toEqual({
       "copy-id": null,
       "copy-slug": null,
-      delete: "can_delete",
     });
+    expect(view.onDeleted).toBeTypeOf("function");
+  });
+
+  it("returns to the skills list once the view has deleted the skill", () => {
+    renderDetail(SkillDetailPage);
+
+    act(() => last<{ onDeleted: () => void }>("SkillDetailView").onDeleted());
+
+    expect(location()).toBe("/library/skills");
   });
 });
 
@@ -132,6 +141,13 @@ describe("desktop SkillDetailPage — organizations", () => {
     act(() => last<{ onUploadNewVersion: () => void }>("SkillDetailView").onUploadNewVersion());
 
     expect(location()).toBe("/library/skills/new");
+  });
+
+  it("links each agent the skill names at its organization's slug", () => {
+    renderDetail(SkillDetailPage);
+
+    const agentHref = last<{ agentHref: (ref: Ref) => string }>("SkillDetailView").agentHref;
+    expect(agentHref({ org: "org_shared", slug: "variance-reporter" })).toBe("/library/agents/shared-team/variance-reporter");
   });
 });
 

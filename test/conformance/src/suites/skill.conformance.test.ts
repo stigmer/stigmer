@@ -1084,7 +1084,7 @@ describe("[rpc:SkillCommandController.delete] Skill conformance — delete", () 
 
 describe("[rpc:AgentQueryController.listBySkill] Skill conformance — the agents that name one", () => {
   /** An agent of `org` naming `refs` among its skills, deleted before them. */
-  async function reader(org: string, refs: ApiResourceReference[] | string[], labels: Record<string, string> = {}) {
+  async function reader(org: string, refs: readonly (ApiResourceReference | string)[], labels: Record<string, string> = {}) {
     const input = makeAgent({ org, name: uniqueName("reader"), labels });
     input.spec = {
       ...makeAgentSpec(),

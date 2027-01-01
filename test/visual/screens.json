@@ -358,7 +358,13 @@
       "scenes": [
         "skill-files",
         "skill-files-versions",
-        "skill-files-failed"
+        "skill-files-failed",
+        "skill-unused",
+        "skill-delete",
+        "skill-delete-unused",
+        "skill-page-loading",
+        "skill-page-failed",
+        "skill-page-not-found"
       ]
     },
     "/library/skills/new": {
