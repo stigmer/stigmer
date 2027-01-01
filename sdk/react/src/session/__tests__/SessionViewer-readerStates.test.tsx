@@ -12,6 +12,8 @@
  *   - a session that did not open says so and reloads the page on Try
  *     again, under the host's own header actions; a stream that broke under an open conversation offers
  *     Reconnect, which reconnects it;
+ *   - a session the reader may not open says they don't have access, with no
+ *     Try again, since asking again answers the same way;
  *   - every reader without a composer (an observer, and anyone reading a
  *     channel conversation) gets the footer saying they are reading it and
  *     only its members reply; a member gets the composer and no footer.
@@ -214,6 +216,24 @@ describe("SessionViewer — what a reader is told around the conversation", () =
     render(<SessionViewer sessionId="ses_1" org="demo" />);
     expect(screen.getByText("Stigmer's server didn't answer. The session itself is safe; nothing in it was lost.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" }).className).toContain("stg:bg-primary");
+  });
+
+  it("says a reader has no access to a session they may not open, with no Try again", () => {
+    conversation({ loadError: new ConnectError("unauthorized to get session", Code.PermissionDenied) });
+    render(<SessionViewer sessionId="ses_1" org="demo" />);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("You don't have access to this.");
+    expect(alert.textContent).toContain("unauthorized to get session");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText("This session didn’t open")).toBeNull();
+    expect(screen.queryByTestId("thread-probe")).toBeNull();
+  });
+
+  it("keeps the host's header actions over a session the reader may not open", () => {
+    conversation({ loadError: new ConnectError("unauthorized to get session", Code.PermissionDenied) });
+    render(<SessionViewer sessionId="ses_1" org="demo" headerActions={<button type="button">New conversation</button>} />);
+    expect(screen.getByRole("alert").textContent).toContain("You don't have access to this.");
+    expect(screen.getByRole("button", { name: "New conversation" })).toBeTruthy();
   });
 
   it("says a broken stream beside the conversation, and reconnects on Reconnect", () => {
