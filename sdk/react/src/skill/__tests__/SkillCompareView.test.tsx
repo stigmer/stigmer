@@ -278,6 +278,9 @@ describe("SkillCompareView", () => {
     await waitFor(() => expect(screen.getByText(/0 of 4 files changed/)).toBeTruthy());
     // Nothing changed: every file is listed and the first is shown whole.
     expect(await screen.findByText("No change from Version 3. Shown whole below.")).toBeTruthy();
+    // N has no changed file to go to.
+    fireEvent.keyDown(screen.getByRole("region", { name: /compared$/ }), { key: "n" });
+    expect(screen.getByRole("region", { name: "SKILL.md, its changes" })).toBeTruthy();
   });
 
   it("says when the changed files are too large to read at once, offering both archives", async () => {

@@ -327,11 +327,7 @@ export function SkillDetailView({
     (fromId: string, toId: string) => {
       const one = versions.find((entry) => entry.id === fromId);
       const two = versions.find((entry) => entry.id === toId);
-      if (one === undefined || two === undefined) return;
-      const oneFirst =
-        one.number !== undefined && two.number !== undefined ? one.number <= two.number : one.timestamp.getTime() <= two.timestamp.getTime();
-      const [older, newer] = oneFirst ? [one, two] : [two, one];
-      moveCompare({ from: compareRef(older), to: compareRef(newer) });
+      if (one !== undefined && two !== undefined) moveCompare(olderFirst(one, two));
     },
     [versions, moveCompare],
   );
@@ -678,6 +674,14 @@ function ContentViewToggle({
       ]}
     />
   );
+}
+
+/** Two versions as an address names them, the older first: by number where both have one, else by day. */
+function olderFirst(one: VersionEntry, two: VersionEntry): SkillCompareAddress {
+  const oneFirst =
+    one.number !== undefined && two.number !== undefined ? one.number <= two.number : one.timestamp.getTime() <= two.timestamp.getTime();
+  const [older, newer] = oneFirst ? [one, two] : [two, one];
+  return { from: compareRef(older), to: compareRef(newer) };
 }
 
 /** How an address names a version: its number, else the start of its hash. */

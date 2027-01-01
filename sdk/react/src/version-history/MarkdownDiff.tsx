@@ -38,7 +38,7 @@ export function mergedMarkdown(before: string, after: string): { readonly text: 
 }
 
 /** A block's mark: added when it holds an added line, removed only when every changed line in it was removed. */
-function blockMark(marks: ReadonlyMap<number, Mark>, from: number | undefined, to: number | undefined): Mark | undefined {
+export function blockMark(marks: ReadonlyMap<number, Mark>, from: number | undefined, to: number | undefined): Mark | undefined {
   if (from === undefined) return undefined;
   const found = new Set<Mark>();
   for (let line = from; line <= (to ?? from); line++) {

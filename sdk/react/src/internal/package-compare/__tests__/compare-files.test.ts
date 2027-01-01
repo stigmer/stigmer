@@ -2,10 +2,11 @@
 // order, said added, removed, changed or unchanged by its SHA-256 alone (a
 // size or the executable bit never decides), and what reading the changed
 // ones costs; and the diff layout remembered in this browser, any storage
-// failure reading as one column.
+// failure reading as one column; and a rendered block's mark.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { changedFiles, compareFiles, type ListedFile } from "../compare-files.js";
+import { blockMark } from "../../../version-history/MarkdownDiff.js";
 import { DIFF_LAYOUT_STORAGE_KEY, readRememberedLayout, rememberLayout } from "../remembered-layout.js";
 
 const file = (path: string, sha256: string, sizeBytes = 10, executable = false): ListedFile => ({ path, sha256, sizeBytes, executable });
@@ -41,8 +42,8 @@ describe("compareFiles", () => {
 
 describe("the remembered diff layout", () => {
   afterEach(() => {
-    window.localStorage.clear();
     vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
   it("reads one column until side by side is chosen, then side by side", () => {
@@ -58,13 +59,17 @@ describe("the remembered diff layout", () => {
   });
 
   it("reads one column and writes nothing when storage is refused", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new Error("blocked");
     });
     expect(readRememberedLayout()).toBe("unified");
     expect(() => rememberLayout("split")).not.toThrow();
+  });
+});
+
+describe("a Markdown block's mark", () => {
+  it("marks nothing for a block with no place in the text", () => {
+    expect(blockMark(new Map([[1, "ins"]]), undefined, undefined)).toBeUndefined();
+    expect(blockMark(new Map([[1, "ins"]]), 1, undefined)).toBe("ins");
   });
 });

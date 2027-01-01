@@ -99,9 +99,17 @@ describe("SkillDetailView: its versions", () => {
 
   it("opens the comparison the host's address names, by number or hash, and moves the address", async () => {
     const onCompareChange = vi.fn();
-    renderView(true, { compare: { from: "1", to: "9f2c41d" }, onCompareChange });
+    const onOpenFileChange = vi.fn();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderView(true, { compare: { from: "1", to: "9f2c41d" }, onCompareChange, onOpenFileChange, fileHref: ({ path }) => `https://x/triage?compare=1..2&file=${path}` });
     // The older version is on the second page: the page reads on until both are found.
     expect(await screen.findByRole("heading", { name: "Compare Version 1 and Version 2" })).toBeTruthy();
+    // The open file and its link are the host's, as the page's viewer's are.
+    fireEvent.click((await screen.findByRole("treeitem", { name: /^SKILL\.md/ })).querySelector("button")!);
+    expect(onOpenFileChange).toHaveBeenCalledWith({ path: "SKILL.md" });
+    fireEvent.click(await screen.findByRole("button", { name: "Copy a link to this file's changes" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://x/triage?compare=1..2&file=SKILL.md"));
 
     fireEvent.change(await screen.findByRole("combobox", { name: "Compare to" }), { target: { value: "3b81e6a2c95d07f4e128" } });
     expect(onCompareChange).toHaveBeenLastCalledWith({ from: "1", to: "1" });
