@@ -41,7 +41,8 @@
  *
  * A turn may END the model call instead of finishing the message
  * ({@link TurnEnding}): `fail` throws after its chunks (a provider error
- * mid-stream); `hang` parks on the call's abort signal after its chunks and
+ * mid-stream, after the turn's `usage` when it has one, as a provider that
+ * counts while it streams does); `hang` parks on the call's abort signal after its chunks and
  * throws the abort when it fires (a provider stream that stalls and is then
  * cancelled). A hang never parks on a timer: `@langchain/core` hands the
  * graph run's signal to `_streamResponseChunks` as `options.signal`
@@ -599,7 +600,8 @@ function textBlock(text: string, index?: number): ContentBlock.Text {
 /**
  * The chunk sequence `convertChunksToEvents` turns into the production event
  * stream (see the header). An ending turn gets NO closing chunk: its message
- * never finishes — the ending takes the call after these chunks.
+ * never finishes — the ending takes the call after these chunks. Usage on such
+ * a turn is a chunk of its own, which the converter streams as a running count.
  */
 function renderTurnChunks(turn: ScriptedTurn): AIMessageChunk[] {
   const chunks: AIMessageChunk[] = [];
@@ -632,9 +634,12 @@ function renderTurnChunks(turn: ScriptedTurn): AIMessageChunk[] {
     );
   }
 
-  if (turn.ends) return chunks;
-
   const usage = usageMetadataOf(turn.usage);
+  if (turn.ends) {
+    if (usage) chunks.push(new AIMessageChunk({ content: "", usage_metadata: usage }));
+    return chunks;
+  }
+
   // The closing chunk: carries usage onto message-finish, and guarantees at
   // least one chunk so an empty turn is still a message.
   chunks.push(new AIMessageChunk({ content: "", ...(usage ? { usage_metadata: usage } : {}) }));

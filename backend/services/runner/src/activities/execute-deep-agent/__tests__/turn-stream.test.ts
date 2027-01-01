@@ -234,6 +234,23 @@ describe("consumeDeepAgentStream — what each event becomes", () => {
     expect(deltas.map((delta) => delta.model)).toEqual([PRICING.model, PRICING.model, PRICING.model, PRICING.model]);
   });
 
+  it("reports a call the provider cut off at its own model's rates, and only while the turn streams (#3524)", async () => {
+    const h = harness();
+    const usage = { input_tokens: 1_000, output_tokens: 100, total_tokens: 1_100 };
+    const cutOff = (runId: string): void => {
+      const recorder = h.engine.modelCalls.recorderFor(HELPER_PRICING.model);
+      recorder.handleChatModelStreamEvent?.({ event: "usage", usage }, runId);
+      recorder.handleLLMError?.(new Error("terminated"), runId);
+    };
+    await h.run(scriptedRun(textTurn("run-2", "the retry", usage), { between: (yielded) => yielded === 1 && cutOff("run-1") }));
+    cutOff("run-late");
+
+    const deltas = h.sink.usageDeltas;
+    // 1,000 in and 100 out: $0.015 at the helper's $10 and $50 per million, $0.0015 at the turn's rates.
+    expect(deltas.map((delta) => delta.estimatedCostUsd?.toFixed(6))).toEqual(["0.015000", "0.001500"]);
+    expect(deltas.map((delta) => delta.model)).toEqual([PRICING.model, PRICING.model]);
+  });
+
   it("requests a persist on the shared cadence rule — a tool start forces one — and clears the force flag", async () => {
     const h = harness();
     await h.run(scriptedRun([...textTurn("run-1", "x"), makeToolStarted("toolu_1", "read_file", { path: "/x" }), makeToolFinished("toolu_1", "ok")]));
