@@ -40,7 +40,7 @@ export type RowData =
  */
 export const ROW_DATA = {
   message: {
-    reads: ["useSessionConversation.turns", "Turn.userMessage", "Turn.items", "Turn.answer"],
+    reads: ["useSessionConversation.turns", "Turn.userMessage", "Turn.items", "Turn.answer", "Turn.structuredOutput"],
     words: ["syntheticUserPrompt"],
   },
   "queued-message": { reads: ["useSessionConversation.queued", "useSessionConversation.pendingUserMessage"] },

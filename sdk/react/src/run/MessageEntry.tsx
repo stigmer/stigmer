@@ -1,9 +1,12 @@
 "use client";
 
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import { Streamdown } from "streamdown";
 import type { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { ThreadMessage } from "@stigmer/react-core";
+import type { Turn } from "@stigmer/client";
+import { CodeBlock } from "../internal/CodeBlock.js";
+import { highlightToReact } from "../internal/code-highlight.js";
 import { cn } from "@stigmer/design-tokens";
 import { QUIET_ROW_GROUP, QUIET_ROW_REVEAL } from "../internal/quiet-reveal.js";
 import { InQuietRowContext } from "../internal/quiet-row-context.js";
@@ -31,6 +34,10 @@ export type { ThreadMessage, UserMessageItem } from "@stigmer/react-core";
 export interface MessageEntryProps {
   /** The message to render. */
   readonly message: ThreadMessage;
+  /** Validated data for a finished turn's final answer, when requested by
+   * the app. Rendered as JSON rather than interpreting its strings as Markdown:
+   * in place of the message when its text is only that data, under it otherwise. */
+  readonly structuredOutput?: Turn["structuredOutput"];
   /** Additional CSS class names for the root container. */
   readonly className?: string;
   /**
@@ -129,6 +136,7 @@ export interface MessageEntryProps {
  */
 export const MessageEntry = memo(function MessageEntry({
   message,
+  structuredOutput,
   className,
   onEdit,
   isPlanDocument,
@@ -168,6 +176,7 @@ export const MessageEntry = memo(function MessageEntry({
       return (
         <AiMessage
           content={message.text}
+          structuredOutput={structuredOutput}
           isStreaming={message.live}
           className={className}
           actions={actions}
@@ -278,12 +287,14 @@ function EditIcon() {
 
 function AiMessage({
   content,
+  structuredOutput,
   isStreaming,
   className,
   actions,
   messageActions,
 }: {
   content: string;
+  structuredOutput?: Turn["structuredOutput"];
   isStreaming: boolean;
   className?: string;
   actions?: ReactNode;
@@ -294,10 +305,19 @@ function AiMessage({
   // A model that wraps its whole reply in a ```markdown fence (Plan-mode plans
   // most often) would otherwise render as one flat code block. Unwrap it here,
   // at the render seam, so the transcript stays faithful to what the agent sent.
-  const markdown = useMemo(
-    () => unwrapEnclosingMarkdownFence(content),
-    [content],
+  // A message that is only the structured output is drawn once, as the JSON
+  // block; any other text stays, with the block under it.
+  const prose = useMemo(
+    () => (structuredOutput !== undefined && isOnlyJson(content, structuredOutput) ? "" : unwrapEnclosingMarkdownFence(content)),
+    [content, structuredOutput],
   );
+  const json = useMemo(
+    () => (structuredOutput === undefined ? undefined : JSON.stringify(structuredOutput, null, 2)),
+    [structuredOutput],
+  );
+  // What the reader sees, for Copy: under prose the JSON is fenced, so the
+  // whole stays valid Markdown.
+  const shown = json === undefined ? prose : prose === "" ? json : `${prose}\n\n\`\`\`json\n${json}\n\`\`\``;
 
   return (
     <div
@@ -306,15 +326,18 @@ function AiMessage({
       aria-busy={isStreaming}
       className={cn("stg:group stg:relative stg:pt-3 stg:pb-4", className)}
     >
-      <div className="stgm-prose">
-        <Streamdown
-          components={MARKDOWN_COMPONENTS}
-          isAnimating={isStreaming}
-          caret="block"
-        >
-          {markdown}
-        </Streamdown>
-      </div>
+      {(json === undefined || prose !== "") && (
+        <div className="stgm-prose">
+          <Streamdown
+            components={MARKDOWN_COMPONENTS}
+            isAnimating={isStreaming}
+            caret="block"
+          >
+            {prose}
+          </Streamdown>
+        </div>
+      )}
+      {json !== undefined && <StructuredAnswer json={json} className={prose !== "" ? "stg:mt-3" : undefined} />}
       {/* The quiet per-message actions (issue #278), at the answer's foot in
           the room the answer's own bottom padding and the thread's gap
           already leave, so they reserve no row and the next part sits where
@@ -331,13 +354,13 @@ function AiMessage({
           where there is no hover (a touch screen). They appear only once the
           message settles — a streaming message's text is still changing, so
           a copy would race the content. Copies the display markdown
-          (fence-unwrapped), i.e. what the reader sees. The host's own
-          actions follow Copy and the scores; while one of the row's menus
-          is open (its trigger marked open), the row stays shown, since the
-          menu takes the focus out of the row. */}
-      {!isStreaming && markdown.trim().length > 0 && (
+          (fence-unwrapped) and the structured output, i.e. what the reader
+          sees. The host's own actions follow Copy and the scores; while one
+          of the row's menus is open (its trigger marked open), the row stays
+          shown, since the menu takes the focus out of the row. */}
+      {!isStreaming && shown.trim().length > 0 && (
         <div className={QUIET_ROW_CLASSES}>
-          <CopyMessageButton text={markdown} variant="quiet" />
+          <CopyMessageButton text={shown} variant="quiet" />
           <InQuietRowContext.Provider value={true}>{actions}</InQuietRowContext.Provider>
           <MessageActionBar actions={messageActions} variant="quiet" controlClassName={QUIET_ACTION_CLASSES} />
         </div>
@@ -393,6 +416,58 @@ const BUBBLE_ACTION_CLASSES = cn(
 // row's 24px, the size the scores' buttons are (RunScores.tsx), so none
 // reaches past the row into the room kept clear above and below it.
 const QUIET_ACTION_CLASSES = cn("stg:size-6 stg:text-muted-foreground-subtle stg:transition", "stg:hover:text-muted-foreground");
+
+/** A whole message that is one fenced block, whatever its language tag; group 2 is the body. */
+const ONLY_FENCE_RE = /^(`{3,})[^`\n]*\n([\s\S]*?)\n\1$/;
+
+/** Whether a message's text is nothing but `value` as JSON, bare or in one fence. */
+function isOnlyJson(text: string, value: unknown): boolean {
+  const trimmed = text.trim();
+  try {
+    return sameJson(JSON.parse(ONLY_FENCE_RE.exec(trimmed)?.[2] ?? trimmed), value);
+  } catch {
+    return false;
+  }
+}
+
+/** Equal as JSON values: the order of an object's keys does not matter, a list's order does. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return a === b;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = Object.entries(a);
+  const right = new Map<string, unknown>(Object.entries(b));
+  return left.length === right.size && left.every(([key, item]) => right.has(key) && sameJson(item, right.get(key)));
+}
+
+/** The structured output as a block that folds. `json` is the turn's data
+ * written out with an indent, not the agent's own text, and is never read as
+ * Markdown; the kit's highlighter and keyboard-scrollable block draw it. */
+function StructuredAnswer({ json, className }: { readonly json: string; readonly className?: string }) {
+  const [open, setOpen] = useState(true);
+  const regionId = useId();
+  const highlighted = useMemo(() => highlightToReact(json, "json") ?? json, [json]);
+  return (
+    <div className={cn("stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:bg-card", className)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={regionId}
+        onClick={() => setOpen((was) => !was)}
+        className="stg:flex stg:w-full stg:items-center stg:gap-2 stg:px-3 stg:py-2 stg:text-left stg:text-sm stg:hover:bg-muted-subtle stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={cn("stg:h-3 stg:w-3 stg:shrink-0 stg:text-muted-foreground stg:transition-transform", open && "stg:rotate-90")}>
+          <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Structured output
+      </button>
+      <div id={regionId} hidden={!open}>
+        <CodeBlock label="Structured output JSON" className="stg:max-h-96 stg:overflow-y-auto stg:border-t stg:border-border-muted stg:px-3 stg:py-2">
+          {highlighted}
+        </CodeBlock>
+      </div>
+    </div>
+  );
+}
 
 /**
  * The per-message copy control: writes the message's text to the clipboard
