@@ -78,8 +78,8 @@ const FENCE_LINE = /^\s*`{3,}/;
 /** What ends a block outside Markdown, where there are no fences: a blank line, or a comment with no text. */
 const BLANK_LINE = /^\s*#?\s*$/;
 const API_KEY_FLAG_LITERAL = /--api-key[ =]+["']?(?:sk-|stk_)/;
-const BEARER_HEADER_CLI_LITERAL = /(?:--header|add-json)\b[^\n]*Authorization["']?\s*:\s*["']?Bearer\s+(?:sk-|stk_)/;
-const FINGERPRINT_ARG_LITERAL = /\bstigmer\s+apikey\s+fingerprint\s+["']?(?:sk-|stk_)/;
+const BEARER_HEADER_CLI_LITERAL = /(?:--header|-H|add-json)\b[^\n]*Authorization\\?["']?\s*:\s*\\?["']?Bearer\s+(?:sk-|stk_)/;
+const FINGERPRINT_ARG_LITERAL = /\bstigmer\b[^\n]*\bapikey\s+fingerprint\b[^\n]*?\s["']?(?:sk-|stk_)/;
 
 const scanned = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0")

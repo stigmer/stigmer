@@ -31,20 +31,26 @@ afterEach(() => {
 interface RunOutcome {
   readonly exitCode: number;
   readonly message: string;
+  readonly stdout: string;
 }
 
 async function run(...args: string[]): Promise<RunOutcome> {
   const program = buildProgram();
   program.exitOverride();
-  const outSpy = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  let stdout = "";
+  const outSpy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    stdout += String(chunk);
+    return true;
+  });
   const errSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
   try {
     await program.parseAsync(["node", "stigmer", "config", "backend", ...args]);
-    return { exitCode: ExitCode.Success, message: "" };
+    return { exitCode: ExitCode.Success, message: "", stdout };
   } catch (err) {
     return {
       exitCode: classify(err)?.exitCode ?? -1,
       message: err instanceof Error ? err.message : String(err),
+      stdout,
     };
   } finally {
     outSpy.mockRestore();
@@ -90,6 +96,24 @@ describe("config backend add/use/list/remove", () => {
     const entry = load().backends?.["staging"];
     expect(entry?.endpoint).toBe("new:7234");
     expect(entry?.api_key).toBe("stk_x");
+  });
+
+  it("add prints the no-credential hint when stored api_key is empty", async () => {
+    const { save } = await import("../../../config/index.js");
+    save({
+      backend: {},
+      current_backend: "local",
+      backends: {
+        legacy: {
+          type: "selfhost",
+          endpoint: "legacy.example.com:7234",
+          api_key: "",
+        },
+      },
+    });
+    const outcome = await run("add", "legacy", "--endpoint", "legacy.example.com:7234");
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    expect(outcome.stdout).toContain("No credential stored");
   });
 
   it("add re-pointing an entry drops its sign-in, so the token never reaches the new server", async () => {

@@ -23,8 +23,8 @@ stigmer apikey create --service-account ci-deploy --name "github-actions"
 # Save a key for your app's backend to its env file, never printing it
 stigmer apikey create --service-account app-backend --name my-app --save-to-env .env.local
 
-# Look up which key matches a raw token (after `read -rs STIGMER_API_KEY`)
-stigmer apikey fingerprint "$STIGMER_API_KEY"
+# Look up which key matches a raw token (after `read -rs RAW_KEY`)
+stigmer apikey fingerprint "$RAW_KEY"
 
 # List all keys (via unified verb)
 stigmer list apikey
@@ -86,13 +86,13 @@ stigmer apikey create --name "temp-access" --expires-in 6h
 Read the raw token without putting it in shell history:
 
 ```bash
-read -rs STIGMER_API_KEY
+read -rs RAW_KEY
 ```
 
 Then look up the matching key record:
 
 ```bash
-stigmer apikey fingerprint "$STIGMER_API_KEY"
+stigmer apikey fingerprint "$RAW_KEY"
 ```
 
 Computes a SHA-256 hash and looks up the matching key record.
