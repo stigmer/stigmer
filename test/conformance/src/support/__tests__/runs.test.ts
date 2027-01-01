@@ -128,6 +128,19 @@ describe("pollExecution", () => {
       'did not satisfy the predicate within 1ms (observed phases: RUN_PHASE_UNSPECIFIED; status.error: ""; stop_cause: "")',
     );
   });
+
+  it("keeps the phase of a first poll whose answer lands after the deadline", async () => {
+    const answered = atPhase(RunPhase.RUN_IN_PROGRESS);
+    const get = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return answered;
+    });
+    const clients = { agentExecutionQuery: { get } } as unknown as ConformanceClients;
+    await expect(pollExecution(clients, "run_unit", () => false, { timeoutMs: 0, pollMs: 1 })).rejects.toThrow(
+      'did not satisfy the predicate within 0ms (observed phases: RUN_IN_PROGRESS; status.error: ""; stop_cause: "")',
+    );
+    expect(get).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("awaitPhase", () => {

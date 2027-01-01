@@ -22,6 +22,9 @@ export interface PollCoreOptions {
 // timeout it throws an Error whose message is built by `describeTimeout` from the
 // last observed resource — keeping all phase/enum/id formatting in the typed
 // caller, so diagnostics stay precise without the core knowing any enum.
+// The first poll always runs before the deadline is checked: a timeout shorter
+// than the first call's own round trip must still observe (and report) the
+// resource it got, rather than an empty trace (stigmer/stigmer#4454).
 export async function pollUntil<T>(
   getFn: () => Promise<T>,
   predicate: (resource: T) => boolean,
@@ -32,12 +35,15 @@ export async function pollUntil<T>(
   const pollMs = opts.pollMs ?? DEFAULT_POLL_MS;
   const deadline = Date.now() + timeoutMs;
   let last: T | undefined;
-  while (Date.now() < deadline) {
+  do {
     last = await getFn();
     if (predicate(last)) {
       return last;
     }
+    if (Date.now() >= deadline) {
+      break;
+    }
     await delay(pollMs);
-  }
+  } while (Date.now() < deadline);
   throw new Error(describeTimeout(last, timeoutMs));
 }
