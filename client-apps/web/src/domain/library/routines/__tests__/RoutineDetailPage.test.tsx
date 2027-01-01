@@ -48,8 +48,12 @@ const search = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   let held: string | null = null;
   const pending: Array<() => void> = [];
+  let rawReplaceState: History["replaceState"] | undefined;
   const notify = () => {
     for (const listener of [...listeners]) listener();
+  };
+  const write = (url: string) => {
+    (rawReplaceState ?? window.history.replaceState).call(window.history, null, "", url);
   };
   return {
     subscribe: (listener: () => void) => {
@@ -60,6 +64,8 @@ const search = vi.hoisted(() => {
     snapshot: () => held ?? window.location.search,
     /** A same-page navigation that changes only the query: the address moves, and the page re-renders. */
     move: (url: string) => {
+      pending.length = 0;
+      held = null;
       window.history.pushState(null, "", url);
       notify();
     },
@@ -70,12 +76,40 @@ const search = vi.hoisted(() => {
      */
     replace: (url: string) => {
       const before = held ?? window.location.search;
-      window.history.replaceState(null, "", url);
+      write(url);
       held = before;
       pending.push(() => {
         held = null;
         notify();
       });
+    },
+    /**
+     * Lets the page's own `window.history.replaceState` calls (the way the
+     * detail pages write `?tab=`) behave as Next's patched replaceState
+     * does: the address moves now and the router's query lands in a
+     * transition, as `replace` above. A call made while nothing is
+     * subscribed (a test's own setup) writes the address as it is.
+     */
+    interceptReplaceState: () => {
+      rawReplaceState = window.history.replaceState.bind(window.history);
+      window.history.replaceState = function (
+        this: History,
+        data: unknown,
+        unused: string,
+        url?: string | URL | null,
+      ) {
+        if (listeners.size === 0 || url === undefined || url === null) {
+          rawReplaceState!.call(window.history, data, unused, url);
+          return;
+        }
+        const before = held ?? window.location.search;
+        rawReplaceState!.call(window.history, data, unused, url);
+        held = before;
+        pending.push(() => {
+          held = null;
+          notify();
+        });
+      } as History["replaceState"];
     },
     /** Lands the pending replacements in a transition, as React commits one. */
     land: () => {
@@ -127,9 +161,12 @@ vi.mock("@/domain/runs/run-navigation", () => ({
 
 import { RoutineDetailPage, RoutineDetailPageInner } from "../RoutineDetailPage";
 
+
 function view(): ViewProps | undefined {
   return page.view.at(-1);
 }
+
+search.interceptReplaceState();
 
 beforeEach(() => {
   search.reset();
@@ -176,6 +213,7 @@ describe("web RoutineDetailPageInner", () => {
     expect(view()?.activeTab).toBe("history");
 
     act(() => view()?.onTabChange?.("overview"));
+    act(() => search.land());
     rerender(<RoutineDetailPageInner org="acme" slug="nightly" />);
 
     expect(view()?.activeTab).toBe("overview");
@@ -183,11 +221,13 @@ describe("web RoutineDetailPageInner", () => {
 
     // Picking a non-overview tab writes ?tab= into the address too.
     act(() => view()?.onTabChange?.("history"));
+    act(() => search.land());
     expect(window.location.search).toBe("?tab=history");
     expect(view()?.activeTab).toBe("history");
 
     // Clicking a same ?tab= link after switching back still moves to it.
     act(() => view()?.onTabChange?.("overview"));
+    act(() => search.land());
     act(() => search.move("/library/routines/acme/nightly?tab=history"));
     expect(view()?.activeTab).toBe("history");
     window.history.replaceState(null, "", "/");
@@ -202,6 +242,8 @@ describe("web RoutineDetailPageInner", () => {
 
     expect(view()?.activeTab, "no snap back to the old tab before the query lands").toBe("history");
     expect(window.location.search).toBe("?tab=history");
+    act(() => search.land());
+    expect(view()?.activeTab).toBe("history");
     window.history.replaceState(null, "", "/");
   });
 
