@@ -1,7 +1,7 @@
 "use client";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { cn } from "@stigmer/design-tokens";
-import { getUserMessage, type DisplayFileChange, type ResourceRef, type Turn } from "@stigmer/client";
+import { classifyError, getUserMessage, type DisplayFileChange, type ResourceRef, type Turn } from "@stigmer/client";
 import { isUnreachable } from "../internal/unreachable.js";
 import { create } from "@bufbuild/protobuf";
 import { FileSchema, type File as StigmerFile } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
@@ -69,6 +69,7 @@ import type { ComposerControls, SessionAudience } from "./audience.js";
 import { composerControls, sessionChrome, showsRunScores } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { Button } from "../button/Button.js";
+import { PageFrame } from "../page-frame/PageFrame.js";
 import { FailureHelpLine } from "../help/HelpLink.js";
 
 /**
@@ -1605,9 +1606,18 @@ const UNREACHABLE_WORDS = "Stigmer's server didn't answer. The session itself is
 /**
  * A session that didn't open: what happened, in the client's words for the
  * error's kind (the drawing's words when the server never answered), a
- * quiet mark, and one act.
+ * quiet mark, and one act. A session the reader may not open is drawn as the
+ * other pages draw a refusal: they don't have access, and no Try again, since
+ * the server answers the same way every time.
  */
 function SessionLoadError({ error }: { error: Error }) {
+  if (classifyError(error) === "permission") {
+    return (
+      <PageFrame>
+        <ErrorMessage error={error} />
+      </PageFrame>
+    );
+  }
   const unreachable = isUnreachable(error);
   return (
     <div className="stg:flex stg:min-h-[60vh] stg:flex-col stg:items-center stg:justify-center stg:px-4">
