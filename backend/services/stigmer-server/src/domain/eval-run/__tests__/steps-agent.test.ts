@@ -384,6 +384,9 @@ describe("ResolveEvalRunDefaults on an agent", () => {
     const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
     expect(load.plugins.map(({ plugin }) => plugin.metadata?.id)).toEqual(["plg_1"]);
     expect([...load.selected]).toEqual(["plg_1"]);
+    expect(load.subagentPlugins.map(({ plugin, digest }) => [plugin.metadata?.id, digest])).toEqual([
+      ["plg_notes", OTHER_DIGEST],
+    ]);
   });
 
   it("keeps an entry naming an attached plugin's own server, stamps the version's hash and mints the id", async () => {
@@ -801,6 +804,7 @@ describe("PlanEvalRun on an agent", () => {
     plugins: ReadonlyArray<Plugin>,
     selected?: ReadonlyArray<string>,
     evals: EvaluatedLoad["evals"] = [],
+    subagentPlugins: EvaluatedLoad["subagentPlugins"] = [],
   ) {
     const ctx = createCtx(row);
     ctx.set(EVAL_RUN_LOAD_KEY, {
@@ -808,6 +812,7 @@ describe("PlanEvalRun on an agent", () => {
       plugins: plugins.map((entry) => ({ plugin: entry, digest: entry.status?.digest ?? "", attached: true, compared: false })),
       selected: new Set(selected ?? plugins.map((entry) => entry.metadata?.id ?? "")),
       evals,
+      subagentPlugins,
     } satisfies EvaluatedLoad);
     return ctx;
   }
@@ -857,6 +862,21 @@ describe("PlanEvalRun on an agent", () => {
     expect(status?.phase).toBe(EvalRunPhase.pending);
     expect(status?.agentVersionHash).toBe(AGENT_HASH);
     expect(status?.triesTotal).toBe(2);
+  });
+
+  it("stamps each plugin only a subagent lists apart, from the plugins a try runs cases for", async () => {
+    const files = source({ [DIGEST]: suiteOf(1) });
+    const ctx = planCtx(planRow(), [plugin("plg_1", "thermos", DIGEST)], undefined, [], [
+      { plugin: plugin("plg_notes", "notes", OTHER_DIGEST), digest: OTHER_DIGEST },
+    ]);
+    await newPlanEvalRunStep(files, catalog).execute(ctx);
+    const status = ctx.newState.status;
+    expect(status?.plugins.map((entry) => entry.pluginId)).toEqual(["plg_1"]);
+    expect(status?.subagentPlugins.map((entry) => [entry.pluginId, entry.pluginSlug, entry.pluginDigest])).toEqual([
+      ["plg_notes", "notes", OTHER_DIGEST],
+    ]);
+    expect(status?.triesTotal).toBe(1);
+    expect(files.reads).toEqual([DIGEST]);
   });
 
   it("passes a suite source's own refusal through, and makes any other fault INTERNAL", async () => {

@@ -12,10 +12,15 @@
  * subject is the case's name, so no titling call is made; its harness is
  * the target's; it runs the eval run's agent at its stamped version, or the
  * built-in assistant on an eval run of a plugin, with every plugin a try
- * loads listed, the same in both arms (arm.ts). The run:
+ * lists listed, the same in both arms (arm.ts), and the plugins only the
+ * agent's subagents list pinned on the run. The run:
  *
  *   - `excluded_plugin_ids`: the compared plugin in the without arm, so the
  *     turn runs without it wherever it comes from (arm.ts);
+ *   - `subagent_plugin_pins`: the plugins only the agent's subagents list,
+ *     each at the digest the eval run stamped, so a subagent's own
+ *     reference resolves at that version while the turn's plugins leave
+ *     them out (arm.ts);
  *   - the target's model (none on an agent's default target, so the
  *     agent's own model, tier and thinking apply), and as its own cap the
  *     budget the suite workflow
@@ -576,6 +581,7 @@ export function tryRunRequest(input: {
       appendSystemPrompt: input.evalCase.appendSystemPrompt ?? "",
       ...(caseContext === undefined ? {} : { evalCase: caseContext }),
       excludedPluginIds: [...input.attachment.excludedPluginIds],
+      subagentPluginPins: [...input.attachment.subagentPluginPins],
     }),
   });
 }

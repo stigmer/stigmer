@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/evalrun/v1/status.proto.
  */
 export const file_ai_stigmer_agentic_evalrun_v1_status: GenFile = /*@__PURE__*/
-  fileDesc("CiphaS9zdGlnbWVyL2FnZW50aWMvZXZhbHJ1bi92MS9zdGF0dXMucHJvdG8SHWFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxIvYFCg1FdmFsUnVuU3RhdHVzEjoKBXBoYXNlGAEgASgOMisuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blBoYXNlEksKDnBhcnRpYWxfcmVhc29uGAIgASgOMjMuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blBhcnRpYWxSZWFzb24SDQoFZXJyb3IYAyABKAkSGgoSYWdlbnRfdmVyc2lvbl9oYXNoGAQgASgJEj0KB3BsdWdpbnMYBSADKAsyLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuUGx1Z2luEkQKCmFnZ3JlZ2F0ZXMYBiABKAsyMC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQWdncmVnYXRlcxIQCghjb3N0X3VzZBgHIAEoARITCgt0cmllc190b3RhbBgIIAEoBRIWCg50cmllc19maW5pc2hlZBgJIAEoBRIuCgpzdGFydGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtmaW5pc2hlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASWQoPdmF1bHRfYXR0YWNoZXJzGAwgAygLMkAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blN0YXR1cy5WYXVsdEF0dGFjaGVyc0VudHJ5EjkKBWV2YWxzGA0gAygLMiouYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkV2YWwSPwoFYXVkaXQYYyABKAsyMC5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VBdWRpdBo1ChNWYXVsdEF0dGFjaGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiiwIKDUV2YWxSdW5QbHVnaW4SEQoJcGx1Z2luX2lkGAEgASgJEhMKC3BsdWdpbl9zbHVnGAIgASgJEhUKDXBsdWdpbl9kaWdlc3QYAyABKAkSEAoIYXR0YWNoZWQYBCABKAgSEAoIY29tcGFyZWQYBSABKAgSFgoObm90X3J1bl9yZWFzb24YBiABKAkSOQoFY2FzZXMYByADKAsyKi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQ2FzZRJECgphZ2dyZWdhdGVzGAggASgLMjAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkFnZ3JlZ2F0ZXMi+QEKC0V2YWxSdW5FdmFsEg8KB2V2YWxfaWQYASABKAkSEwoLZXZhbF9kaWdlc3QYAyABKAkSFgoObm90X3J1bl9yZWFzb24YBCABKAkSOQoFY2FzZXMYBSADKAsyKi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQ2FzZRJECgphZ2dyZWdhdGVzGAYgASgLMjAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkFnZ3JlZ2F0ZXMSGgoSY2FzZV90b29sc19ncmFudGVkGAcgASgISgQIAhADUglldmFsX3NsdWci9wEKC0V2YWxSdW5DYXNlEhEKCWNhc2VfbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEhEKCWNhc2VfdGFncxgDIAMoCRIWCg5ub3RfcnVuX3JlYXNvbhgEIAEoCRJBCgd0YXJnZXRzGAUgAygLMjAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkNhc2VUYXJnZXQSDQoFbm90ZXMYBiADKAkSSgoObW9ja2VkX3NlcnZlcnMYByADKAsyMi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuTW9ja2VkU2VydmVyIk4KE0V2YWxSdW5Nb2NrZWRTZXJ2ZXISDAoEbmFtZRgBIAEoCRINCgV0b29scxgCIAMoCRIaChJub3Rfc3RhcnRlZF9yZWFzb24YAyABKAkiqgIKEUV2YWxSdW5DYXNlVGFyZ2V0EjwKBnRhcmdldBgBIAEoCzIsLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5UYXJnZXQSFgoObm90X3J1bl9yZWFzb24YAiABKAkSPgoLd2l0aF9wbHVnaW4YAyABKAsyKS5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQXJtEkEKDndpdGhvdXRfcGx1Z2luGAQgASgLMikuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkFybRISCgVkZWx0YRgFIAEoAUgAiAEBEg4KBnBhc3NlZBgGIAEoCBIOCgZwYXNzX2sYByABKAhCCAoGX2RlbHRhIpABCgpFdmFsUnVuQXJtEhIKBXNjb3JlGAEgASgBSACIAQESFAoMcGVyZmVjdF9ydW5zGAIgASgFEhQKDGdyYWRlZF90cmllcxgDIAEoBRI4CgV0cmllcxgEIAMoCzIpLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5UcnlCCAoGX3Njb3JlIrICCgpFdmFsUnVuVHJ5Eg0KBWluZGV4GAEgASgFEhIKCnNlc3Npb25faWQYAiABKAkSDgoGcnVuX2lkGAMgASgJEj0KBXN0YXRlGAQgASgOMi4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blRyeVN0YXRlEg0KBXNjb3JlGAUgASgBEhkKEW5vdF9ncmFkZWRfcmVhc29uGAYgASgJEg0KBWVycm9yGAcgASgJEhAKCGNvc3RfdXNkGAggASgBEhgKEGR1cmF0aW9uX3NlY29uZHMYCSABKAESPAoHYWJvcnRlZBgKIAEoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5BYm9ydBIPCgdmYWlsdXJlGAsgASgJIjwKDEV2YWxSdW5BYm9ydBIOCgZzZXJ2ZXIYASABKAkSDAoEdG9vbBgCIAEoCRIOCgZyZWFzb24YAyABKAkilAEKEUV2YWxSdW5BZ2dyZWdhdGVzEhUKDW92ZXJhbGxfc2NvcmUYASABKAESFAoMY2FzZXNfcGFzc2VkGAIgASgFEhMKC2Nhc2VzX3RvdGFsGAMgASgFEhcKCm1lYW5fZGVsdGEYBCABKAFIAIgBARIVCg1jYXNlc19ub3RfcnVuGAUgASgFQg0KC19tZWFuX2RlbHRhKrsBCgxFdmFsUnVuUGhhc2USHgoaZXZhbF9ydW5fcGhhc2VfdW5zcGVjaWZpZWQQABIaChZldmFsX3J1bl9waGFzZV9wZW5kaW5nEAESGgoWZXZhbF9ydW5fcGhhc2VfcnVubmluZxACEhwKGGV2YWxfcnVuX3BoYXNlX2NvbXBsZXRlZBADEhoKFmV2YWxfcnVuX3BoYXNlX3BhcnRpYWwQBBIZChVldmFsX3J1bl9waGFzZV9mYWlsZWQQBSqQAQoURXZhbFJ1blBhcnRpYWxSZWFzb24SJwojZXZhbF9ydW5fcGFydGlhbF9yZWFzb25fdW5zcGVjaWZpZWQQABIoCiRldmFsX3J1bl9wYXJ0aWFsX3JlYXNvbl9jb3N0X2NlaWxpbmcQARIlCiFldmFsX3J1bl9wYXJ0aWFsX3JlYXNvbl9jYW5jZWxsZWQQAiq3AQoPRXZhbFJ1blRyeVN0YXRlEiIKHmV2YWxfcnVuX3RyeV9zdGF0ZV91bnNwZWNpZmllZBAAEh4KGmV2YWxfcnVuX3RyeV9zdGF0ZV9wZW5kaW5nEAESHgoaZXZhbF9ydW5fdHJ5X3N0YXRlX3J1bm5pbmcQAhIdChlldmFsX3J1bl90cnlfc3RhdGVfZ3JhZGVkEAMSIQodZXZhbF9ydW5fdHJ5X3N0YXRlX25vdF9ncmFkZWQQBGIGcHJvdG8z", [file_ai_stigmer_agentic_evalrun_v1_spec, file_ai_stigmer_commons_apiresource_status, file_google_protobuf_timestamp]);
+  fileDesc("CiphaS9zdGlnbWVyL2FnZW50aWMvZXZhbHJ1bi92MS9zdGF0dXMucHJvdG8SHWFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxIsYGCg1FdmFsUnVuU3RhdHVzEjoKBXBoYXNlGAEgASgOMisuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blBoYXNlEksKDnBhcnRpYWxfcmVhc29uGAIgASgOMjMuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blBhcnRpYWxSZWFzb24SDQoFZXJyb3IYAyABKAkSGgoSYWdlbnRfdmVyc2lvbl9oYXNoGAQgASgJEj0KB3BsdWdpbnMYBSADKAsyLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuUGx1Z2luEkQKCmFnZ3JlZ2F0ZXMYBiABKAsyMC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQWdncmVnYXRlcxIQCghjb3N0X3VzZBgHIAEoARITCgt0cmllc190b3RhbBgIIAEoBRIWCg50cmllc19maW5pc2hlZBgJIAEoBRIuCgpzdGFydGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtmaW5pc2hlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASWQoPdmF1bHRfYXR0YWNoZXJzGAwgAygLMkAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blN0YXR1cy5WYXVsdEF0dGFjaGVyc0VudHJ5EjkKBWV2YWxzGA0gAygLMiouYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkV2YWwSTgoQc3ViYWdlbnRfcGx1Z2lucxgOIAMoCzI0LmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5TdWJhZ2VudFBsdWdpbhI/CgVhdWRpdBhjIAEoCzIwLmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0GjUKE1ZhdWx0QXR0YWNoZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKLAgoNRXZhbFJ1blBsdWdpbhIRCglwbHVnaW5faWQYASABKAkSEwoLcGx1Z2luX3NsdWcYAiABKAkSFQoNcGx1Z2luX2RpZ2VzdBgDIAEoCRIQCghhdHRhY2hlZBgEIAEoCBIQCghjb21wYXJlZBgFIAEoCBIWCg5ub3RfcnVuX3JlYXNvbhgGIAEoCRI5CgVjYXNlcxgHIAMoCzIqLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5DYXNlEkQKCmFnZ3JlZ2F0ZXMYCCABKAsyMC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQWdncmVnYXRlcyJWChVFdmFsUnVuU3ViYWdlbnRQbHVnaW4SEQoJcGx1Z2luX2lkGAEgASgJEhMKC3BsdWdpbl9zbHVnGAIgASgJEhUKDXBsdWdpbl9kaWdlc3QYAyABKAki+QEKC0V2YWxSdW5FdmFsEg8KB2V2YWxfaWQYASABKAkSEwoLZXZhbF9kaWdlc3QYAyABKAkSFgoObm90X3J1bl9yZWFzb24YBCABKAkSOQoFY2FzZXMYBSADKAsyKi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQ2FzZRJECgphZ2dyZWdhdGVzGAYgASgLMjAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkFnZ3JlZ2F0ZXMSGgoSY2FzZV90b29sc19ncmFudGVkGAcgASgISgQIAhADUglldmFsX3NsdWci9wEKC0V2YWxSdW5DYXNlEhEKCWNhc2VfbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEhEKCWNhc2VfdGFncxgDIAMoCRIWCg5ub3RfcnVuX3JlYXNvbhgEIAEoCRJBCgd0YXJnZXRzGAUgAygLMjAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkNhc2VUYXJnZXQSDQoFbm90ZXMYBiADKAkSSgoObW9ja2VkX3NlcnZlcnMYByADKAsyMi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuTW9ja2VkU2VydmVyIk4KE0V2YWxSdW5Nb2NrZWRTZXJ2ZXISDAoEbmFtZRgBIAEoCRINCgV0b29scxgCIAMoCRIaChJub3Rfc3RhcnRlZF9yZWFzb24YAyABKAkiqgIKEUV2YWxSdW5DYXNlVGFyZ2V0EjwKBnRhcmdldBgBIAEoCzIsLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5UYXJnZXQSFgoObm90X3J1bl9yZWFzb24YAiABKAkSPgoLd2l0aF9wbHVnaW4YAyABKAsyKS5haS5zdGlnbWVyLmFnZW50aWMuZXZhbHJ1bi52MS5FdmFsUnVuQXJtEkEKDndpdGhvdXRfcGx1Z2luGAQgASgLMikuYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1bkFybRISCgVkZWx0YRgFIAEoAUgAiAEBEg4KBnBhc3NlZBgGIAEoCBIOCgZwYXNzX2sYByABKAhCCAoGX2RlbHRhIpABCgpFdmFsUnVuQXJtEhIKBXNjb3JlGAEgASgBSACIAQESFAoMcGVyZmVjdF9ydW5zGAIgASgFEhQKDGdyYWRlZF90cmllcxgDIAEoBRI4CgV0cmllcxgEIAMoCzIpLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5UcnlCCAoGX3Njb3JlIrICCgpFdmFsUnVuVHJ5Eg0KBWluZGV4GAEgASgFEhIKCnNlc3Npb25faWQYAiABKAkSDgoGcnVuX2lkGAMgASgJEj0KBXN0YXRlGAQgASgOMi4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWxydW4udjEuRXZhbFJ1blRyeVN0YXRlEg0KBXNjb3JlGAUgASgBEhkKEW5vdF9ncmFkZWRfcmVhc29uGAYgASgJEg0KBWVycm9yGAcgASgJEhAKCGNvc3RfdXNkGAggASgBEhgKEGR1cmF0aW9uX3NlY29uZHMYCSABKAESPAoHYWJvcnRlZBgKIAEoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFscnVuLnYxLkV2YWxSdW5BYm9ydBIPCgdmYWlsdXJlGAsgASgJIjwKDEV2YWxSdW5BYm9ydBIOCgZzZXJ2ZXIYASABKAkSDAoEdG9vbBgCIAEoCRIOCgZyZWFzb24YAyABKAkilAEKEUV2YWxSdW5BZ2dyZWdhdGVzEhUKDW92ZXJhbGxfc2NvcmUYASABKAESFAoMY2FzZXNfcGFzc2VkGAIgASgFEhMKC2Nhc2VzX3RvdGFsGAMgASgFEhcKCm1lYW5fZGVsdGEYBCABKAFIAIgBARIVCg1jYXNlc19ub3RfcnVuGAUgASgFQg0KC19tZWFuX2RlbHRhKrsBCgxFdmFsUnVuUGhhc2USHgoaZXZhbF9ydW5fcGhhc2VfdW5zcGVjaWZpZWQQABIaChZldmFsX3J1bl9waGFzZV9wZW5kaW5nEAESGgoWZXZhbF9ydW5fcGhhc2VfcnVubmluZxACEhwKGGV2YWxfcnVuX3BoYXNlX2NvbXBsZXRlZBADEhoKFmV2YWxfcnVuX3BoYXNlX3BhcnRpYWwQBBIZChVldmFsX3J1bl9waGFzZV9mYWlsZWQQBSqQAQoURXZhbFJ1blBhcnRpYWxSZWFzb24SJwojZXZhbF9ydW5fcGFydGlhbF9yZWFzb25fdW5zcGVjaWZpZWQQABIoCiRldmFsX3J1bl9wYXJ0aWFsX3JlYXNvbl9jb3N0X2NlaWxpbmcQARIlCiFldmFsX3J1bl9wYXJ0aWFsX3JlYXNvbl9jYW5jZWxsZWQQAiq3AQoPRXZhbFJ1blRyeVN0YXRlEiIKHmV2YWxfcnVuX3RyeV9zdGF0ZV91bnNwZWNpZmllZBAAEh4KGmV2YWxfcnVuX3RyeV9zdGF0ZV9wZW5kaW5nEAESHgoaZXZhbF9ydW5fdHJ5X3N0YXRlX3J1bm5pbmcQAhIdChlldmFsX3J1bl90cnlfc3RhdGVfZ3JhZGVkEAMSIQodZXZhbF9ydW5fdHJ5X3N0YXRlX25vdF9ncmFkZWQQBGIGcHJvdG8z", [file_ai_stigmer_agentic_evalrun_v1_spec, file_ai_stigmer_commons_apiresource_status, file_google_protobuf_timestamp]);
 
 /**
  * EvalRunStatus holds an eval run's progress and results: per plugin, per
@@ -57,10 +57,12 @@ export type EvalRunStatus = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunStatus
   agentVersionHash: string;
 
   /**
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    *
    * @generated from field: repeated ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5;
    */
@@ -122,6 +124,17 @@ export type EvalRunStatus = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunStatus
    * @generated from field: repeated ai.stigmer.agentic.evalrun.v1.EvalRunEval evals = 13;
    */
   evals: EvalRunEval[];
+
+  /**
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   *
+   * @generated from field: repeated ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14;
+   */
+  subagentPlugins: EvalRunSubagentPlugin[];
 
   /**
    * Standard audit information (created_at, updated_at, created_by, etc.)
@@ -212,6 +225,43 @@ export const EvalRunPluginSchema: GenMessage<EvalRunPlugin> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 1);
 
 /**
+ * EvalRunSubagentPlugin is one plugin only the evaluated agent's subagents
+ * list, as the eval run pinned it: the version every try's turn resolves
+ * the subagent's reference to.
+ *
+ * @generated from message ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin
+ */
+export type EvalRunSubagentPlugin = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin"> & {
+  /**
+   * The plugin's ID and slug.
+   *
+   * @generated from field: string plugin_id = 1;
+   */
+  pluginId: string;
+
+  /**
+   * @generated from field: string plugin_slug = 2;
+   */
+  pluginSlug: string;
+
+  /**
+   * The plugin version (archive digest) every try runs: the version the
+   * subagent's reference names, or the one installed when the eval run was
+   * created.
+   *
+   * @generated from field: string plugin_digest = 3;
+   */
+  pluginDigest: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.
+ * Use `create(EvalRunSubagentPluginSchema)` to create a new message.
+ */
+export const EvalRunSubagentPluginSchema: GenMessage<EvalRunSubagentPlugin> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 2);
+
+/**
  * EvalRunEval is the agent's own evals as an eval run ran them.
  *
  * @generated from message ai.stigmer.agentic.evalrun.v1.EvalRunEval
@@ -272,7 +322,7 @@ export type EvalRunEval = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunEval"> &
  * Use `create(EvalRunEvalSchema)` to create a new message.
  */
 export const EvalRunEvalSchema: GenMessage<EvalRunEval> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 2);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 3);
 
 /**
  * EvalRunCase is one case of the suite and its results.
@@ -342,7 +392,7 @@ export type EvalRunCase = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunCase"> &
  * Use `create(EvalRunCaseSchema)` to create a new message.
  */
 export const EvalRunCaseSchema: GenMessage<EvalRunCase> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 3);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 4);
 
 /**
  * EvalRunMockedServer is one MCP server as a case's tries see it.
@@ -380,7 +430,7 @@ export type EvalRunMockedServer = Message<"ai.stigmer.agentic.evalrun.v1.EvalRun
  * Use `create(EvalRunMockedServerSchema)` to create a new message.
  */
 export const EvalRunMockedServerSchema: GenMessage<EvalRunMockedServer> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 4);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 5);
 
 /**
  * EvalRunCaseTarget is one case's results on one target.
@@ -447,7 +497,7 @@ export type EvalRunCaseTarget = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunCa
  * Use `create(EvalRunCaseTargetSchema)` to create a new message.
  */
 export const EvalRunCaseTargetSchema: GenMessage<EvalRunCaseTarget> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 5);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 6);
 
 /**
  * EvalRunArm is one arm's tries and their summary.
@@ -489,7 +539,7 @@ export type EvalRunArm = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunArm"> & {
  * Use `create(EvalRunArmSchema)` to create a new message.
  */
 export const EvalRunArmSchema: GenMessage<EvalRunArm> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 6);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 7);
 
 /**
  * EvalRunTry is one try: one run in a fresh conversation.
@@ -586,7 +636,7 @@ export type EvalRunTry = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunTry"> & {
  * Use `create(EvalRunTrySchema)` to create a new message.
  */
 export const EvalRunTrySchema: GenMessage<EvalRunTry> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 7);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 8);
 
 /**
  * EvalRunAbort says which mock stopped a try, and why.
@@ -621,7 +671,7 @@ export type EvalRunAbort = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunAbort">
  * Use `create(EvalRunAbortSchema)` to create a new message.
  */
 export const EvalRunAbortSchema: GenMessage<EvalRunAbort> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 8);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 9);
 
 /**
  * EvalRunAggregates are the suite's totals, in Claude Code's names.
@@ -671,7 +721,7 @@ export type EvalRunAggregates = Message<"ai.stigmer.agentic.evalrun.v1.EvalRunAg
  * Use `create(EvalRunAggregatesSchema)` to create a new message.
  */
 export const EvalRunAggregatesSchema: GenMessage<EvalRunAggregates> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 9);
+  messageDesc(file_ai_stigmer_agentic_evalrun_v1_status, 10);
 
 /**
  * EvalRunPhase is where an eval run is.

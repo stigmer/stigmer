@@ -255,6 +255,21 @@
       "validation": {
         "maxItems": 1000
       }
+    },
+    {
+      "name": "SubagentPluginPins",
+      "jsonName": "subagentPluginPins",
+      "protoField": "subagent_plugin_pins",
+      "type": {
+        "kind": "array",
+        "elementType": {
+          "kind": "message",
+          "messageType": "ApiResourceReference"
+        }
+      },
+      "description": "The versions of the plugins only subagents list that this turn's\n subagents resolve them at: each a plugin reference with its version set\n to the digest an eval run stamped. A subagent names these plugins\n itself, unpinned; on this turn its reference resolves at the pinned\n version instead of the installed one, and the plugin stays out of the\n turn's own plugins.",
+      "required": false,
+      "referenceKind": 58
     }
   ]
 }

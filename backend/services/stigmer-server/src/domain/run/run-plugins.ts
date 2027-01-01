@@ -23,6 +23,13 @@
  * subagent's copy, so a plugin left out is left out of the whole run; the
  * runner leaves the same plugins out of the turn (blueprint-resolver.ts).
  *
+ * A run's `subagent_plugin_pins` (set only by the server's evals; the
+ * create guard GuardSubagentPluginPins) pins a plugin only subagents list
+ * at the digest the eval run stamped: the subagent's own reference to it
+ * is taken at the pinned version instead of the installed one, as the
+ * runner's blueprint resolver resolves it. The turn's own plugins are not
+ * affected: the pin applies to the subagent's reference alone.
+ *
  * Tests: __tests__/run-plugins.test.ts.
  */
 import { create } from "@bufbuild/protobuf";
@@ -47,6 +54,7 @@ export function runPluginReferences(
   session: Session | undefined,
   executionOrg: string,
   subagents: readonly RunSubagent[] = [],
+  subagentPluginPins: readonly ApiResourceReference[] = [],
 ): ApiResourceReference[] {
   const merged = new Map<string, ApiResourceReference>();
   const keyOf = (ref: ApiResourceReference): string =>
@@ -58,6 +66,18 @@ export function runPluginReferences(
       merged.set(keyOf(ref), ref);
     }
   };
+  const pinned = new Map<string, string>();
+  for (const pin of subagentPluginPins) {
+    const org = pin.org || executionOrg;
+    if (pin.version === "") continue;
+    if (pin.id !== "") pinned.set(`${org}/#${pin.id}`, pin.version);
+    if (pin.slug !== "") pinned.set(`${org}/${pin.slug}`, pin.version);
+  }
+  const pinnedRef = (ref: ApiResourceReference): ApiResourceReference => {
+    const key = keyOf(ref);
+    const version = pinned.get(key) ?? (ref.slug !== "" ? pinned.get(`${ref.org || executionOrg}/${ref.slug}`) : undefined);
+    return version === undefined || version === ref.version ? ref : { ...ref, version };
+  };
   for (const ref of agentSpec?.plugins ?? []) add(ref);
   // The conversation's reference wins: it is the version the conversation chose.
   for (const ref of session?.spec?.plugins ?? []) add(ref);
@@ -66,7 +86,7 @@ export function runPluginReferences(
       // A subagent's own plugin reference names its organization's plugin.
       const own = ref.org === "" ? { ...ref, org: subagent.org } : ref;
       if (named(own) && !merged.has(keyOf(own))) {
-        merged.set(keyOf(own), own);
+        merged.set(keyOf(own), pinnedRef(own));
       }
     }
   }
