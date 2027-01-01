@@ -181,14 +181,14 @@ function applyAdd(name: string, options: AddOptions): CommandResult {
       : {}),
     type: type as NamedBackendType,
     endpoint,
-    ...(options.apiKey !== undefined ? { api_key: options.apiKey } : {}),
+    ...(options.apiKey ? { api_key: options.apiKey } : {}),
   };
   save(config);
 
   const result = CommandResult.success(
     `Backend "${name}" ${existing !== undefined ? "updated" : "added"} (${type}, ${endpoint})`,
   ).hint(`Switch to it:  stigmer config backend use ${name}`);
-  if (type === "selfhost" && backends[name].api_key === undefined) {
+  if (type === "selfhost" && !backends[name].api_key) {
     result.hint(
       "No credential stored. For a server that signs people in, switch to it and sign in:",
     );
