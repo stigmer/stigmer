@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import type { ResourceRef } from "@stigmer/client";
 import {
   SkillDetailView,
   useCopyResource,
-  useConfirmAction,
-  useDeleteResource,
-  ConfirmDialog,
   useBreadcrumbOverride,
+  useOrgSlugForId,
   type DetailAction,
 } from "@stigmer/react-sdk";
 import { renderJourneyLink } from "../../journey/journey-links";
@@ -16,15 +15,8 @@ export default function SkillDetailPage() {
   const navigate = useNavigate();
   const { setLabel } = useBreadcrumbOverride();
   const [resourceId, setResourceId] = useState<string | null>(null);
-  const [resourceName, setResourceName] = useState<string>("Skill");
   const { copyId, copyQualifiedSlug } = useCopyResource();
-  const { confirmState, confirm, handleConfirm, handleCancel } =
-    useConfirmAction();
-  const { deleteResource, isDeleting } = useDeleteResource(
-    "skill",
-    resourceId,
-    resourceName,
-  );
+  const slugForOrg = useOrgSlugForId();
 
   useEffect(() => () => setLabel(null), [setLabel]);
 
@@ -32,28 +24,16 @@ export default function SkillDetailPage() {
     ({ name, id }: { name: string; id: string }) => {
       setLabel(name);
       setResourceId(id);
-      setResourceName(name);
     },
     [setLabel],
   );
 
-  const handleDelete = useCallback(async () => {
-    const confirmed = await confirm({
-      title: `Delete ${resourceName}?`,
-      description:
-        "This action cannot be undone. The skill and its content will be permanently removed.",
-      confirmLabel: "Delete",
-      variant: "destructive",
-    });
-    if (confirmed) {
-      try {
-        await deleteResource();
-        navigate("/library/skills");
-      } catch {
-        // error toast handled by useDeleteResource
-      }
-    }
-  }, [confirm, deleteResource, navigate, resourceName]);
+  // An agent's page, for the skill page's Used by and its Delete.
+  const agentHref = useCallback(
+    ({ org: owner, slug: agentSlug }: ResourceRef) =>
+      `/library/agents/${slugForOrg(owner ?? org ?? "")}/${agentSlug}`,
+    [slugForOrg, org],
+  );
 
   const actions: DetailAction[] = useMemo(
     () => [
@@ -72,46 +52,24 @@ export default function SkillDetailPage() {
         group: "clipboard",
         onAction: () => copyQualifiedSlug(org ?? "", slug ?? ""),
       },
-      {
-        id: "delete",
-        requires: "can_delete",
-        label: "Delete",
-        variant: "destructive" as const,
-        group: "danger",
-        onAction: handleDelete,
-        disabled: isDeleting,
-      },
     ],
-    [
-      resourceId,
-      copyId,
-      copyQualifiedSlug,
-      org,
-      slug,
-      handleDelete,
-      isDeleting,
-    ],
+    [resourceId, copyId, copyQualifiedSlug, org, slug],
   );
 
   if (!org || !slug) return null;
 
   return (
-    <>
-      <SkillDetailView headingLevel={1}
-        listHref="/library/skills"
-        renderLink={renderJourneyLink}
-        org={org}
-        slug={slug}
-        editable
-        onResourceLoad={handleResourceLoad}
-        onUploadNewVersion={() => navigate("/library/skills/new")}
-        actions={actions}
-      />
-      <ConfirmDialog
-        state={confirmState}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
-    </>
+    <SkillDetailView
+      headingLevel={1}
+      listHref="/library/skills"
+      renderLink={renderJourneyLink}
+      org={org}
+      slug={slug}
+      onResourceLoad={handleResourceLoad}
+      onUploadNewVersion={() => navigate("/library/skills/new")}
+      onDeleted={() => navigate("/library/skills")}
+      agentHref={agentHref}
+      actions={actions}
+    />
   );
 }

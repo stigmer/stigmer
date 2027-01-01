@@ -24,6 +24,7 @@ const (
 	AgentQueryController_GetByReference_FullMethodName         = "/ai.stigmer.agentic.agent.v1.AgentQueryController/getByReference"
 	AgentQueryController_List_FullMethodName                   = "/ai.stigmer.agentic.agent.v1.AgentQueryController/list"
 	AgentQueryController_ListBySubagent_FullMethodName         = "/ai.stigmer.agentic.agent.v1.AgentQueryController/listBySubagent"
+	AgentQueryController_ListBySkill_FullMethodName            = "/ai.stigmer.agentic.agent.v1.AgentQueryController/listBySkill"
 	AgentQueryController_ListVersions_FullMethodName           = "/ai.stigmer.agentic.agent.v1.AgentQueryController/listVersions"
 	AgentQueryController_GetVersion_FullMethodName             = "/ai.stigmer.agentic.agent.v1.AgentQueryController/getVersion"
 	AgentQueryController_CheckEmbeddingCoverage_FullMethodName = "/ai.stigmer.agentic.agent.v1.AgentQueryController/checkEmbeddingCoverage"
@@ -58,6 +59,15 @@ type AgentQueryControllerClient interface {
 	// this one reaches only when someone presses Update on them, and the ones
 	// that keep its delete refused. Each keeps the version it was saved with.
 	ListBySubagent(ctx context.Context, in *ListAgentsBySubagentRequest, opts ...grpc.CallOption) (*AgentList, error)
+	// List the agents of one organization that name this skill among their
+	// skills, newest first.
+	//
+	// Returns the agents of the input org whose spec names skill_id in its
+	// skills, limited to those the caller may view: the agents a new version
+	// of the skill reaches, and the ones that keep its delete refused. Each
+	// agent's own reference says how it follows the skill: the newest
+	// version, a tag, or one version held by its hash.
+	ListBySkill(ctx context.Context, in *ListAgentsBySkillRequest, opts ...grpc.CallOption) (*AgentList, error)
 	// List version history for an agent.
 	//
 	// Returns all historical versions, newest first. Each entry carries the
@@ -131,6 +141,16 @@ func (c *agentQueryControllerClient) ListBySubagent(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *agentQueryControllerClient) ListBySkill(ctx context.Context, in *ListAgentsBySkillRequest, opts ...grpc.CallOption) (*AgentList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AgentList)
+	err := c.cc.Invoke(ctx, AgentQueryController_ListBySkill_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentQueryControllerClient) ListVersions(ctx context.Context, in *ListAgentVersionsInput, opts ...grpc.CallOption) (*ListAgentVersionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListAgentVersionsResponse)
@@ -190,6 +210,15 @@ type AgentQueryControllerServer interface {
 	// this one reaches only when someone presses Update on them, and the ones
 	// that keep its delete refused. Each keeps the version it was saved with.
 	ListBySubagent(context.Context, *ListAgentsBySubagentRequest) (*AgentList, error)
+	// List the agents of one organization that name this skill among their
+	// skills, newest first.
+	//
+	// Returns the agents of the input org whose spec names skill_id in its
+	// skills, limited to those the caller may view: the agents a new version
+	// of the skill reaches, and the ones that keep its delete refused. Each
+	// agent's own reference says how it follows the skill: the newest
+	// version, a tag, or one version held by its hash.
+	ListBySkill(context.Context, *ListAgentsBySkillRequest) (*AgentList, error)
 	// List version history for an agent.
 	//
 	// Returns all historical versions, newest first. Each entry carries the
@@ -233,6 +262,9 @@ func (UnimplementedAgentQueryControllerServer) List(context.Context, *ListAgents
 }
 func (UnimplementedAgentQueryControllerServer) ListBySubagent(context.Context, *ListAgentsBySubagentRequest) (*AgentList, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListBySubagent not implemented")
+}
+func (UnimplementedAgentQueryControllerServer) ListBySkill(context.Context, *ListAgentsBySkillRequest) (*AgentList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBySkill not implemented")
 }
 func (UnimplementedAgentQueryControllerServer) ListVersions(context.Context, *ListAgentVersionsInput) (*ListAgentVersionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListVersions not implemented")
@@ -335,6 +367,24 @@ func _AgentQueryController_ListBySubagent_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentQueryController_ListBySkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAgentsBySkillRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentQueryControllerServer).ListBySkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentQueryController_ListBySkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentQueryControllerServer).ListBySkill(ctx, req.(*ListAgentsBySkillRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentQueryController_ListVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListAgentVersionsInput)
 	if err := dec(in); err != nil {
@@ -411,6 +461,10 @@ var AgentQueryController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "listBySubagent",
 			Handler:    _AgentQueryController_ListBySubagent_Handler,
+		},
+		{
+			MethodName: "listBySkill",
+			Handler:    _AgentQueryController_ListBySkill_Handler,
 		},
 		{
 			MethodName: "listVersions",

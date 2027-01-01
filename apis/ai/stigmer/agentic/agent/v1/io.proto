@@ -79,6 +79,32 @@ message ListAgentsBySubagentRequest {
   map<string, string> labels = 5;
 }
 
+// Input for listing the agents of one organization that name a given skill
+// among their skills, newest first.
+message ListAgentsBySkillRequest {
+  // Identifier of the skill the listed agents name. An id no skill holds
+  // lists nothing.
+  string skill_id = 1 [(buf.validate.field).required = true];
+
+  // Organization whose agents are scanned, by its slug: the skill's own
+  // organization, or one it is shared with. Agents of any other
+  // organization are never named.
+  string org = 2 [(buf.validate.field).string.min_len = 1];
+
+  // The most entries to return: 0 asks for the default page of 50, and a
+  // size above 100 is read as 100.
+  int32 page_size = 3 [(buf.validate.field).int32.gte = 0];
+
+  // The previous response's next_page_token, to continue that list; every
+  // other field must equal that request's, or the call is refused.
+  string page_token = 4 [(buf.validate.field).string.max_len = 1024];
+
+  // Only resources carrying every label given, each matched exactly (AND).
+  // A selective filter may answer short pages, even empty ones, that still
+  // carry a token.
+  map<string, string> labels = 5;
+}
+
 // One page of an organization's agents.
 message AgentList {
   // The agents in this page, newest first.

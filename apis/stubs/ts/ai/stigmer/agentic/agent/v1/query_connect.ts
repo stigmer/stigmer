@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AgentId, AgentList, CheckEmbeddingCoverageInput, EmbeddingCoverage, ListAgentsBySubagentRequest, ListAgentsRequest } from "./io_pbjs";
+import { AgentId, AgentList, CheckEmbeddingCoverageInput, EmbeddingCoverage, ListAgentsBySkillRequest, ListAgentsBySubagentRequest, ListAgentsRequest } from "./io_pbjs";
 import { Agent } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
 import { ApiResourceReference } from "../../../commons/apiresource/io_pbjs";
@@ -73,6 +73,24 @@ export const AgentQueryController = {
     listBySubagent: {
       name: "listBySubagent",
       I: ListAgentsBySubagentRequest,
+      O: AgentList,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     *
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     *
+     * @generated from rpc ai.stigmer.agentic.agent.v1.AgentQueryController.listBySkill
+     */
+    listBySkill: {
+      name: "listBySkill",
+      I: ListAgentsBySkillRequest,
       O: AgentList,
       kind: MethodKind.Unary,
     },

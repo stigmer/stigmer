@@ -16,6 +16,10 @@
 //     version's artifact_storage_key, which getArtifact downloads.
 //   - listVersions numbers each version by its place in the history, the
 //     oldest 1, across pages, and a repoint moves no number.
+//   - delete is refused while an agent of the skill's organization names it
+//     (STILL_LISTED, naming the agents); agent.listBySkill answers those
+//     agents a page at a time, never another organization's, each with its
+//     own reference (the newest, a tag, or a held hash).
 //
 //   - pushFromFile pushes a skill from a File holding its archive: the
 //     server reads the bytes, so a File uploaded through the API becomes a
@@ -32,11 +36,14 @@ import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectGrpcCode } from "../contract/errors";
 import { assertResourceParity } from "../contract/parity";
 import type { ConformanceClients } from "../harness/clients";
 import { FixtureTracker } from "../harness/fixtures";
+import { makeAgent, makeAgentSpec } from "../support/agents";
 import { uniqueName } from "../support/naming";
 import {
   makeSkillArtifact,
@@ -1030,6 +1037,36 @@ describe("[rpc:SkillCommandController.delete] Skill conformance — delete", () 
     );
   });
 
+  it("delete is refused while an agent of the organization names the skill (FailedPrecondition, STILL_LISTED naming it), and goes once none does", async () => {
+    const { org } = await target.provisionTenancy();
+    const name = uniqueName("skill");
+    const pushed = await clients.skillCommand.push({ org, artifact: makeSkillArtifact({ name }) });
+    const { id } = pushed.metadata!;
+    const agent = await clients.agentCommand.create(makeAgent({ org, name: uniqueName("reader"), skillRefs: [name] }));
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+
+    const err = await expectGrpcCode(
+      () => clients.skillCommand.delete({ value: id }),
+      Code.FailedPrecondition,
+      "delete a skill an agent names",
+    );
+    expect(err.rawMessage).toContain(
+      `skill '${name}' is still used by agent '${agent.metadata!.slug}'; remove it from their skills first`,
+    );
+    const [info] = err.findDetails(ErrorInfoSchema);
+    expect(info?.reason).toBe("STILL_LISTED");
+    expect(info?.metadata).toEqual({ listed_by: `${agent.metadata!.org}/${agent.metadata!.slug}` });
+    await clients.skillQuery.get({ value: id });
+
+    const { slug, labels } = agent.metadata!;
+    await clients.agentCommand.update({
+      resource: { apiVersion: agent.apiVersion, kind: agent.kind, metadata: { id: agent.metadata!.id, name: agent.metadata!.name, slug, org, labels }, spec: makeAgentSpec({}) },
+      updateMask: { paths: ["*"] },
+    });
+    await clients.skillCommand.delete({ value: id });
+    await expectGrpcCode(() => clients.skillQuery.get({ value: id }), Code.NotFound, "the skill is gone");
+  });
+
   it("delete of a missing id returns NotFound", () =>
     expectGrpcCode(
       () => clients.skillCommand.delete({ value: "skl_doesnotexist" }),
@@ -1043,6 +1080,93 @@ describe("[rpc:SkillCommandController.delete] Skill conformance — delete", () 
       Code.InvalidArgument,
       "delete empty id",
     ));
+});
+
+describe("[rpc:AgentQueryController.listBySkill] Skill conformance — the agents that name one", () => {
+  /** An agent of `org` naming `refs` among its skills, deleted before them. */
+  async function reader(org: string, refs: readonly (ApiResourceReference | string)[], labels: Record<string, string> = {}) {
+    const input = makeAgent({ org, name: uniqueName("reader"), labels });
+    input.spec = {
+      ...makeAgentSpec(),
+      skillRefs: refs.map((ref) => (typeof ref === "string" ? { kind: ApiResourceKind.skill, slug: ref } : ref)),
+    };
+    const agent = await clients.agentCommand.create(input);
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+    return agent;
+  }
+
+  /** Every id `listBySkill` answers, one entry a page, following tokens to the end. */
+  async function walkReaders(request: { skillId: string; org: string; labels?: Record<string, string> }) {
+    const ids: string[] = [];
+    let pageToken = "";
+    let pages = 0;
+    do {
+      const page = await clients.agentQuery.listBySkill({ ...request, pageSize: 1, pageToken });
+      expect(page.entries.length, "a page never exceeds page_size").toBeLessThanOrEqual(1);
+      ids.push(...page.entries.map((entry) => entry.metadata!.id));
+      pageToken = page.nextPageToken;
+      pages += 1;
+      expect(pages, "the walk ends").toBeLessThanOrEqual(50);
+    } while (pageToken !== "");
+    return ids;
+  }
+
+  it("lists the organization's agents that name it, newest first, each with its own reference: the newest, a tag, or a held version", async () => {
+    const { org } = await target.provisionTenancy();
+    const name = uniqueName("skill");
+    const other = uniqueName("other-skill");
+    const first = await pushSkill(org, makeSkillArtifact({ name, body: "# v1" }));
+    await pushSkill(org, makeSkillArtifact({ name, body: "# v2" }), { tag: "stable", track: false });
+    await pushSkill(org, makeSkillArtifact({ name: other }));
+
+    const newest = await reader(org, [name]);
+    await reader(org, [other]);
+    const tagged = await reader(org, [{ kind: ApiResourceKind.skill, slug: name, version: "stable" } as ApiResourceReference]);
+    const held = await reader(org, [
+      other,
+      { kind: ApiResourceKind.skill, slug: name, version: first.status!.versionHash } as ApiResourceReference,
+    ]);
+
+    expect(await walkReaders({ skillId: first.metadata!.id, org }), "the readers, newest first").toEqual([
+      held.metadata!.id,
+      tagged.metadata!.id,
+      newest.metadata!.id,
+    ]);
+    const page = await clients.agentQuery.listBySkill({ skillId: first.metadata!.id, org });
+    const versions = page.entries.map(
+      (agent) => agent.spec!.skillRefs.find((ref) => ref.id === first.metadata!.id)?.version,
+    );
+    expect(versions, "each agent's own reference says how it follows the skill").toEqual([
+      first.status!.versionHash,
+      "stable",
+      "",
+    ]);
+  });
+
+  it("narrows by every label named, names no agent of another organization, a skill id nobody holds lists nothing, and a token is bound to its request", async () => {
+    const { org } = await target.provisionTenancy();
+    const { org: otherOrg } = await target.provisionTenancy();
+    const name = uniqueName("skill");
+    const skill = await pushSkill(org, makeSkillArtifact({ name }));
+    const labels = { "reader-walk": uniqueName("walk") };
+    await reader(org, [name]);
+    const kept = [await reader(org, [name], labels), await reader(org, [name], labels)];
+    const skillId = skill.metadata!.id;
+
+    expect(await walkReaders({ skillId, org, labels }), "only the labelled readers").toEqual(
+      kept.map((agent) => agent.metadata!.id).reverse(),
+    );
+    expect(await walkReaders({ skillId, org: otherOrg }), "another organization's scan").toEqual([]);
+    expect(await walkReaders({ skillId: "skl_nobody", org }), "an unknown skill lists nothing").toEqual([]);
+
+    const firstPage = await clients.agentQuery.listBySkill({ skillId, org, pageSize: 1 });
+    expect(firstPage.nextPageToken).not.toBe("");
+    await expectGrpcCode(
+      () => clients.agentQuery.listBySkill({ skillId: "skl_other", org, pageSize: 1, pageToken: firstPage.nextPageToken }),
+      Code.InvalidArgument,
+      "a token reused for another skill's readers",
+    );
+  });
 });
 
 /** Uploads `bytes` as a File named `filename` into `org` through `as`'s clients. */

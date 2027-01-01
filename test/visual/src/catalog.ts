@@ -302,6 +302,12 @@ export type SceneId =
   | "skill-files-script"
   | "skill-files-versions"
   | "skill-files-failed"
+  | "skill-unused"
+  | "skill-delete"
+  | "skill-delete-unused"
+  | "skill-page-loading"
+  | "skill-page-failed"
+  | "skill-page-not-found"
   | "marketplace-admin"
   | "marketplace-member"
   | "marketplace-no-match"
@@ -3212,21 +3218,45 @@ const LISTED: readonly Scene[] = [
   { id: "skill-detail", title: "Skill page: the skills page's variance-report, its description over its rendered body", widths: ["desktop"] },
   {
     id: "skill-files",
-    title: "Skill page: an uploaded package of four files in two folders, SKILL.md open",
+    title: "Skill page: chart-of-accounts, every part: what every agent sees, the three agents that use it, its four files with SKILL.md open, this version",
     widths: ["desktop", "narrow"],
   },
   {
     id: "skill-files-script",
-    title: "Skill page: the same package with its script open, read as code",
+    title: "Skill page: chart-of-accounts with its script open, read as code",
     widths: ["desktop"],
-    opens: [{ press: "variance.py", role: "treeitem", exact: true }],
+    opens: [{ press: "lookup_account.py", role: "treeitem", exact: true }],
   },
   {
     id: "skill-files-versions",
-    title: "Skill page: the same package's Versions tab",
+    title: "Skill page: chart-of-accounts's Versions tab, each version marked with the agents on it",
     widths: ["desktop"],
   },
   { id: "skill-files-failed", title: "Skill page: the package could not be read", widths: ["desktop"] },
+  { id: "skill-unused", title: "Skill page: tax-codes, which no agent uses", widths: ["desktop"] },
+  {
+    id: "skill-delete",
+    title: "Skill page: Delete chart-of-accounts, held while the three agents that use it are named",
+    widths: ["desktop"],
+    opens: [
+      { see: "Ledger reviewer" },
+      { press: "More actions", role: "button", exact: true },
+      { press: "Delete", role: "menuitem", exact: true },
+    ],
+  },
+  {
+    id: "skill-delete-unused",
+    title: "Skill page: Delete tax-codes, which no agent uses",
+    widths: ["desktop"],
+    opens: [
+      { see: "No agent in Acme Corp uses this skill yet." },
+      { press: "More actions", role: "button", exact: true },
+      { press: "Delete", role: "menuitem", exact: true },
+    ],
+  },
+  { id: "skill-page-loading", title: "Skill page: chart-of-accounts while it is read", widths: ["desktop"] },
+  { id: "skill-page-failed", title: "Skill page: chart-of-accounts could not be read", widths: ["desktop"] },
+  { id: "skill-page-not-found", title: "Skill page: no skill acme/chart-of-accounts", widths: ["desktop"] },
   { id: "marketplace-admin", title: "Marketplace: the official catalogue, for an admin", widths: ["desktop", "narrow"] },
   { id: "marketplace-member", title: "Marketplace: the official catalogue, for a member", widths: ["desktop"] },
   {

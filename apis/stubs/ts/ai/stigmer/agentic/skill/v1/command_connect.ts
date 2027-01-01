@@ -77,6 +77,12 @@ export const SkillCommandController = {
     },
     /**
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "<org>/<slug>",
+     *     comma-separated, sorted).
      *
      * @generated from rpc ai.stigmer.agentic.skill.v1.SkillCommandController.delete
      */

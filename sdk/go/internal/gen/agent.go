@@ -161,6 +161,40 @@ func (a *AgentClient) ListBySubagentAll(ctx context.Context, input *agentv1.List
 	}
 }
 
+func (a *AgentClient) ListBySkill(ctx context.Context, input *agentv1.ListAgentsBySkillRequest) (*agentv1.AgentList, error) {
+	resp, err := a.query.ListBySkill(ctx, input)
+	return resp, wrapErr(err)
+}
+
+// ListBySkillAll returns every entry of ListBySkill, page after page: it follows
+// NextPageToken from the token input names until the list ends. The
+// sequence yields the first error and stops; breaking out of the loop
+// stops the reads.
+func (a *AgentClient) ListBySkillAll(ctx context.Context, input *agentv1.ListAgentsBySkillRequest) iter.Seq2[*agentv1.Agent, error] {
+	return func(yield func(*agentv1.Agent, error) bool) {
+		req := &agentv1.ListAgentsBySkillRequest{}
+		if input != nil {
+			req = proto.Clone(input).(*agentv1.ListAgentsBySkillRequest)
+		}
+		for {
+			page, err := a.ListBySkill(ctx, req)
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			for _, entry := range page.GetEntries() {
+				if !yield(entry, nil) {
+					return
+				}
+			}
+			if page.GetNextPageToken() == "" {
+				return
+			}
+			req.PageToken = page.GetNextPageToken()
+		}
+	}
+}
+
 func (a *AgentClient) ListVersions(ctx context.Context, input *agentv1.ListAgentVersionsInput) (*agentv1.ListAgentVersionsResponse, error) {
 	resp, err := a.query.ListVersions(ctx, input)
 	return resp, wrapErr(err)

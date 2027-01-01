@@ -57,6 +57,12 @@ type SkillCommandControllerClient interface {
 	// the skill.
 	UpdateVisibility(ctx context.Context, in *apiresource.UpdateVisibilityInput, opts ...grpc.CallOption) (*Skill, error)
 	// Delete a skill and all its versions.
+	// Refused while an agent of the organization names it; the error names the
+	// agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization name it in their skills.
+	//     Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
 	Delete(ctx context.Context, in *SkillId, opts ...grpc.CallOption) (*Skill, error)
 }
 
@@ -148,6 +154,12 @@ type SkillCommandControllerServer interface {
 	// the skill.
 	UpdateVisibility(context.Context, *apiresource.UpdateVisibilityInput) (*Skill, error)
 	// Delete a skill and all its versions.
+	// Refused while an agent of the organization names it; the error names the
+	// agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization name it in their skills.
+	//     Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
 	Delete(context.Context, *SkillId) (*Skill, error)
 }
 

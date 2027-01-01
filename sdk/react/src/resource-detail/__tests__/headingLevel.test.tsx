@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("../../organization/useOrgRefs", () => ({
-  useOrgSlugForId: () => (id: string) => id,
+  useKnownOrgSlug: () => (id: string) => id,
 }));
 // The acts beside the header ask the server what the viewer may do; the
 // outline is what this suite reads.

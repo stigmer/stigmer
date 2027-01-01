@@ -7,7 +7,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient, type Client, type Transport } from "@connectrpc/connect";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
-import { AgentIdSchema, UpdateAgentInputSchema, ListAgentServerToolsInputSchema, ListAgentServerToolsOutputSchema, ListAgentsRequestSchema, AgentListSchema, ListAgentsBySubagentRequestSchema, CheckEmbeddingCoverageInputSchema, EmbeddingCoverageSchema, type ListAgentServerToolsInput, type ListAgentServerToolsOutput, type ListAgentsRequest, type AgentList, type ListAgentsBySubagentRequest, type CheckEmbeddingCoverageInput, type EmbeddingCoverage } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
+import { AgentIdSchema, UpdateAgentInputSchema, ListAgentServerToolsInputSchema, ListAgentServerToolsOutputSchema, ListAgentsRequestSchema, AgentListSchema, ListAgentsBySubagentRequestSchema, ListAgentsBySkillRequestSchema, CheckEmbeddingCoverageInputSchema, EmbeddingCoverageSchema, type ListAgentServerToolsInput, type ListAgentServerToolsOutput, type ListAgentsRequest, type AgentList, type ListAgentsBySubagentRequest, type ListAgentsBySkillRequest, type CheckEmbeddingCoverageInput, type EmbeddingCoverage } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { AgentSpecSchema, HookSourceSchema, AgentMcpServerSchema, type HookSource, type AgentMcpServer } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { TagAgentVersionInputSchema, ListAgentVersionsInputSchema, ListAgentVersionsResponseSchema, GetAgentVersionInputSchema, AgentVersionEntrySchema, type TagAgentVersionInput, type ListAgentVersionsInput, type ListAgentVersionsResponse, type GetAgentVersionInput, type AgentVersionEntry } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
@@ -125,6 +125,26 @@ export class AgentClient {
     let pageToken = input.pageToken ?? "";
     for (;;) {
       const page = await this.listBySubagent(create(ListAgentsBySubagentRequestSchema, { ...input, pageToken }));
+      yield* page.entries;
+      if (page.nextPageToken === "") return;
+      pageToken = page.nextPageToken;
+    }
+  }
+
+  async listBySkill(input: MessageInitShape<typeof ListAgentsBySkillRequestSchema>): Promise<AgentList> {
+    try {
+      return await this.query.listBySkill(input);
+    } catch (e) { throw wrapError(e); }
+  }
+
+  /**
+   * Every entry of `listBySkill`, page after page: follows `nextPageToken`
+   * until the list ends. Breaking out of the loop stops the reads.
+   */
+  async *listBySkillAll(input: MessageInitShape<typeof ListAgentsBySkillRequestSchema>): AsyncGenerator<AgentList["entries"][number]> {
+    let pageToken = input.pageToken ?? "";
+    for (;;) {
+      const page = await this.listBySkill(create(ListAgentsBySkillRequestSchema, { ...input, pageToken }));
       yield* page.entries;
       if (page.nextPageToken === "") return;
       pageToken = page.nextPageToken;

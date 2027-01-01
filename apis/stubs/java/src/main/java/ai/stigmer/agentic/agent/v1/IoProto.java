@@ -57,6 +57,16 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySubagentRequest_LabelsEntry_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_LabelsEntry_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_LabelsEntry_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ai_stigmer_agentic_agent_v1_AgentList_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -121,6 +131,14 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "\010\272H\005r\003\030\200\010R\tpageToken\022\\\n\006labels\030\005 \003(\0132D.a" +
       "i.stigmer.agentic.agent.v1.ListAgentsByS" +
       "ubagentRequest.LabelsEntryR\006labels\0329\n\013La" +
+      "belsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001" +
+      "(\tR\005value:\0028\001\"\275\002\n\030ListAgentsBySkillReque" +
+      "st\022!\n\010skill_id\030\001 \001(\tB\006\272H\003\310\001\001R\007skillId\022\031\n" +
+      "\003org\030\002 \001(\tB\007\272H\004r\002\020\001R\003org\022$\n\tpage_size\030\003 " +
+      "\001(\005B\007\272H\004\032\002(\000R\010pageSize\022\'\n\npage_token\030\004 \001" +
+      "(\tB\010\272H\005r\003\030\200\010R\tpageToken\022Y\n\006labels\030\005 \003(\0132" +
+      "A.ai.stigmer.agentic.agent.v1.ListAgents" +
+      "BySkillRequest.LabelsEntryR\006labels\0329\n\013La" +
       "belsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001" +
       "(\tR\005value:\0028\001\"q\n\tAgentList\022<\n\007entries\030\001 " +
       "\003(\0132\".ai.stigmer.agentic.agent.v1.AgentR" +
@@ -188,32 +206,44 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySubagentRequest_LabelsEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
-    internal_static_ai_stigmer_agentic_agent_v1_AgentList_descriptor =
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_descriptor =
       getDescriptor().getMessageType(4);
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_descriptor,
+        new java.lang.String[] { "SkillId", "Org", "PageSize", "PageToken", "Labels", });
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_LabelsEntry_descriptor =
+      internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_descriptor.getNestedType(0);
+    internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_LabelsEntry_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_agent_v1_ListAgentsBySkillRequest_LabelsEntry_descriptor,
+        new java.lang.String[] { "Key", "Value", });
+    internal_static_ai_stigmer_agentic_agent_v1_AgentList_descriptor =
+      getDescriptor().getMessageType(5);
     internal_static_ai_stigmer_agentic_agent_v1_AgentList_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_AgentList_descriptor,
         new java.lang.String[] { "Entries", "NextPageToken", });
     internal_static_ai_stigmer_agentic_agent_v1_CheckEmbeddingCoverageInput_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(6);
     internal_static_ai_stigmer_agentic_agent_v1_CheckEmbeddingCoverageInput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_CheckEmbeddingCoverageInput_descriptor,
         new java.lang.String[] { "Agent", "Org", });
     internal_static_ai_stigmer_agentic_agent_v1_EmbeddingCoverage_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(7);
     internal_static_ai_stigmer_agentic_agent_v1_EmbeddingCoverage_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_EmbeddingCoverage_descriptor,
         new java.lang.String[] { "Keys", "SignInAddresses", });
     internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsInput_descriptor =
-      getDescriptor().getMessageType(7);
+      getDescriptor().getMessageType(8);
     internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsInput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsInput_descriptor,
         new java.lang.String[] { "AgentId", "Server", "Org", });
     internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsOutput_descriptor =
-      getDescriptor().getMessageType(8);
+      getDescriptor().getMessageType(9);
     internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsOutput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_agent_v1_ListAgentServerToolsOutput_descriptor,

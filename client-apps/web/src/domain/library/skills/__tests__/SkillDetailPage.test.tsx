@@ -1,30 +1,31 @@
 /**
  * Pins the web skill page's wiring around the SDK's SkillDetailView: the
- * page allows editing (the view narrows it to people the server lets
- * edit), and Delete declares `can_delete` (CON-01), so the view offers it
- * only on the server's yes, while the copies declare nothing; Delete asks
- * first and returns to the skills list once confirmed; "Upload a new
- * version" goes to Upload skill (the view offers it only to who may
- * upload to the organization). The view is pinned
- * in @stigmer/react-sdk; here it is stubbed to capture its props.
+ * view owns Delete (it names the agents that still use the skill and
+ * offers the delete only on the server's yes), and the page says where to
+ * go once it is gone, the skills list; the page's own menu holds only the
+ * copies, which declare nothing (CON-01); each agent the view names links
+ * to its page at its organization's slug; "Upload a new version" goes to
+ * Upload skill (the view offers it only to who may upload to the
+ * organization). The view is pinned in @stigmer/react-sdk; here it is
+ * stubbed to capture its props.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
+import type { ResourceRef } from "@stigmer/client";
 import type { DetailAction } from "@stigmer/react-sdk";
 
 interface ViewProps {
   org: string;
   slug: string;
-  editable?: boolean;
   actions: DetailAction[];
   onUploadNewVersion?: () => void;
+  onDeleted?: () => void;
+  agentHref?: (ref: ResourceRef) => string;
 }
 
 const page = vi.hoisted(() => ({
   view: [] as ViewProps[],
   pushed: [] as string[],
-  confirms: 0,
-  deletes: 0,
 }));
 
 vi.mock("@stigmer/react-sdk", () => {
@@ -34,24 +35,9 @@ vi.mock("@stigmer/react-sdk", () => {
       page.view.push(props);
       return null;
     },
-    ConfirmDialog: () => null,
     useCopyResource: () => ({ copyId: noop, copyQualifiedSlug: noop }),
-    useConfirmAction: () => ({
-      confirmState: null,
-      confirm: async () => {
-        page.confirms += 1;
-        return true;
-      },
-      handleConfirm: noop,
-      handleCancel: noop,
-    }),
-    useDeleteResource: () => ({
-      deleteResource: async () => {
-        page.deletes += 1;
-      },
-      isDeleting: false,
-    }),
     useBreadcrumbOverride: () => ({ setLabel: noop }),
+    useOrgSlugForId: () => (id: string) => ({ org_acme: "acme", org_shared: "shared-team" })[id] ?? id,
   };
 });
 
@@ -75,8 +61,6 @@ function view(): ViewProps {
 beforeEach(() => {
   page.view.length = 0;
   page.pushed.length = 0;
-  page.confirms = 0;
-  page.deletes = 0;
 });
 
 describe("web SkillDetailPageInner", () => {
@@ -87,24 +71,27 @@ describe("web SkillDetailPageInner", () => {
     expect(page.pushed).toEqual(["/library/skills/new"]);
   });
 
-  it("CON-01 allows editing and declares can_delete on Delete, and nothing on the copies", () => {
+  it("CON-01 leaves Delete to the view, and its own copies declare nothing", () => {
     render(<SkillDetailPageInner org="acme" slug="triage" />);
 
-    expect(view().editable).toBe(true);
     const declared = Object.fromEntries(view().actions.map((action) => [action.id, action.requires ?? null]));
-    expect(declared).toEqual({ "copy-id": null, "copy-slug": null, delete: "can_delete" });
+    expect(declared).toEqual({ "copy-id": null, "copy-slug": null });
+    expect(view().onDeleted).toBeTypeOf("function");
   });
 
-  it("asks before Delete and returns to the skills list once confirmed", async () => {
+  it("returns to the skills list once the view has deleted the skill", () => {
     render(<SkillDetailPageInner org="acme" slug="triage" />);
 
-    const remove = view().actions.find((action) => action.id === "delete");
-    await act(async () => {
-      await Promise.resolve(remove?.onAction());
-    });
-
-    expect(page.confirms).toBe(1);
-    expect(page.deletes).toBe(1);
+    act(() => view().onDeleted?.());
     expect(page.pushed).toEqual(["/library/skills"]);
+  });
+
+  it("links each agent the view names at its organization's slug", () => {
+    render(<SkillDetailPageInner org="acme" slug="triage" />);
+
+    expect(view().agentHref?.({ org: "org_shared", slug: "variance-reporter" } as ResourceRef)).toBe(
+      "/library/agents/shared-team/variance-reporter",
+    );
+    expect(view().agentHref?.({ slug: "ledger-reviewer" } as ResourceRef)).toBe("/library/agents/acme/ledger-reviewer");
   });
 });

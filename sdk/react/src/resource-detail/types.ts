@@ -113,8 +113,9 @@ export interface ResourceHeaderMeta {
   readonly id: string;
   /**
    * The organization that owns the resource, as its `metadata.org` names
-   * it (an id); the header shows the org's slug when it is one of the
-   * viewer's organizations.
+   * it (an id); the header shows the org's slug when the viewer can name
+   * it (one of theirs, the one they have open, or a parent of one), and
+   * leaves it out otherwise, never writing the id.
    */
   readonly org?: string;
   /** URL-friendly slug. */

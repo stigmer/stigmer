@@ -61,34 +61,51 @@ export function agentStillInUse(
   return {
     title: `${name} is still in use.`,
     description: `${handOffSentence(listers.length)} ${what}, then delete it here. Nothing was deleted.`,
-    content: (
-      <ul className="stg:m-0 stg:list-none stg:divide-y stg:divide-border-muted stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:p-0">
-        {listers.map((agent) => {
-          const label = agent.name || agent.slug;
-          const href = hrefOf?.(agent);
-          const link =
-            href !== undefined
-              ? { href, className: "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2", children: label }
-              : null;
-          return (
-            <li key={`${agent.org}/${agent.slug}`} className="stg:flex stg:items-center stg:gap-2 stg:px-3 stg:py-2">
-              <Bot className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" aria-hidden="true" />
-              {link === null ? (
-                <span className="stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground">{label}</span>
-              ) : renderLink ? (
-                renderLink(link)
-              ) : (
-                <a {...link} />
-              )}
-              {href !== undefined && (
-                <LinkButton href={href} renderLink={renderLink} variant="outline" size="xs">
-                  Open
-                </LinkButton>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    ),
+    content: <ListingAgentRows agents={listers} hrefOf={hrefOf} renderLink={renderLink} />,
   };
+}
+
+/**
+ * Each agent a refusal names, as a row: its name (else its slug) linking to
+ * its page with Open beside it, or a plain name without `hrefOf`. The
+ * agent's and the skill's still-in-use answers share it.
+ */
+export function ListingAgentRows({
+  agents,
+  hrefOf,
+  renderLink,
+}: {
+  readonly agents: readonly ListingAgent[];
+  readonly hrefOf?: (agent: ListingAgent) => string;
+  readonly renderLink?: RenderLink;
+}) {
+  return (
+    <ul className="stg:m-0 stg:list-none stg:divide-y stg:divide-border-muted stg:overflow-hidden stg:rounded-lg stg:border stg:border-border stg:p-0">
+      {agents.map((agent) => {
+        const label = agent.name || agent.slug;
+        const href = hrefOf?.(agent);
+        const link =
+          href !== undefined
+            ? { href, className: "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground stg:underline stg:underline-offset-2", children: label }
+            : null;
+        return (
+          <li key={`${agent.org}/${agent.slug}`} className="stg:flex stg:items-center stg:gap-2 stg:px-3 stg:py-2">
+            <Bot className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" aria-hidden="true" />
+            {link === null ? (
+              <span className="stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm stg:text-foreground">{label}</span>
+            ) : renderLink ? (
+              renderLink(link)
+            ) : (
+              <a {...link} />
+            )}
+            {href !== undefined && (
+              <LinkButton href={href} renderLink={renderLink} variant="outline" size="xs">
+                Open
+              </LinkButton>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }

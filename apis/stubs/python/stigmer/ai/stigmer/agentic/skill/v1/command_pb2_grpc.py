@@ -93,6 +93,12 @@ class SkillCommandControllerServicer(object):
 
     def delete(self, request, context):
         """Delete a skill and all its versions.
+        Refused while an agent of the organization names it; the error names the
+        agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+
+        - STILL_LISTED — agents of the organization name it in their skills.
+        Metadata: listed_by (each such agent as "<org>/<slug>",
+        comma-separated, sorted).
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

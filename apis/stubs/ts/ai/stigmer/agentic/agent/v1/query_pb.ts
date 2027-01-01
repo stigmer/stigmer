@@ -6,7 +6,7 @@ import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
 import type { AgentSchema } from "./api_pb.js";
 import { file_ai_stigmer_agentic_agent_v1_api } from "./api_pb.js";
-import type { AgentIdSchema, AgentListSchema, CheckEmbeddingCoverageInputSchema, EmbeddingCoverageSchema, ListAgentsBySubagentRequestSchema, ListAgentsRequestSchema } from "./io_pb.js";
+import type { AgentIdSchema, AgentListSchema, CheckEmbeddingCoverageInputSchema, EmbeddingCoverageSchema, ListAgentsBySkillRequestSchema, ListAgentsBySubagentRequestSchema, ListAgentsRequestSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_agent_v1_io } from "./io_pb.js";
 import type { AgentVersionEntrySchema, GetAgentVersionInputSchema, ListAgentVersionsInputSchema, ListAgentVersionsResponseSchema } from "./version_pb.js";
 import { file_ai_stigmer_agentic_agent_v1_version } from "./version_pb.js";
@@ -19,7 +19,7 @@ import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc
  * Describes the file ai/stigmer/agentic/agent/v1/query.proto.
  */
 export const file_ai_stigmer_agentic_agent_v1_query: GenFile = /*@__PURE__*/
-  fileDesc("CidhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvcXVlcnkucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MTKjBwoUQWdlbnRRdWVyeUNvbnRyb2xsZXISewoDZ2V0EiQuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50SWQaIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnQiKsK4GCYIARAoIgV2YWx1ZSoZdW5hdXRob3JpemVkIHRvIGdldCBhZ2VudBJwCg5nZXRCeVJlZmVyZW5jZRI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZRoiLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudCIE0LgYARJkCgRsaXN0Ei4uYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkxpc3RBZ2VudHNSZXF1ZXN0GiYuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50TGlzdCIE0LgYARJ4Cg5saXN0QnlTdWJhZ2VudBI4LmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5MaXN0QWdlbnRzQnlTdWJhZ2VudFJlcXVlc3QaJi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRMaXN0IgTQuBgBEoEBCgxsaXN0VmVyc2lvbnMSMy5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50VmVyc2lvbnNJbnB1dBo2LmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5MaXN0QWdlbnRWZXJzaW9uc1Jlc3BvbnNlIgTQuBgBEqYBCgpnZXRWZXJzaW9uEjEuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkdldEFnZW50VmVyc2lvbklucHV0Gi4uYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50VmVyc2lvbkVudHJ5IjXCuBgxCAEQKCIIYWdlbnRfaWQqIXVuYXV0aG9yaXplZCB0byBnZXQgYWdlbnQgdmVyc2lvbhKIAQoWY2hlY2tFbWJlZGRpbmdDb3ZlcmFnZRI4LmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5DaGVja0VtYmVkZGluZ0NvdmVyYWdlSW5wdXQaLi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuRW1iZWRkaW5nQ292ZXJhZ2UiBNC4GAEaBKD/KyhiBnByb3RvMw", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_agentic_agent_v1_io, file_ai_stigmer_agentic_agent_v1_version, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
+  fileDesc("CidhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvcXVlcnkucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MTKXCAoUQWdlbnRRdWVyeUNvbnRyb2xsZXISewoDZ2V0EiQuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50SWQaIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnQiKsK4GCYIARAoIgV2YWx1ZSoZdW5hdXRob3JpemVkIHRvIGdldCBhZ2VudBJwCg5nZXRCeVJlZmVyZW5jZRI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZRoiLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudCIE0LgYARJkCgRsaXN0Ei4uYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkxpc3RBZ2VudHNSZXF1ZXN0GiYuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50TGlzdCIE0LgYARJ4Cg5saXN0QnlTdWJhZ2VudBI4LmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5MaXN0QWdlbnRzQnlTdWJhZ2VudFJlcXVlc3QaJi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRMaXN0IgTQuBgBEnIKC2xpc3RCeVNraWxsEjUuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkxpc3RBZ2VudHNCeVNraWxsUmVxdWVzdBomLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudExpc3QiBNC4GAESgQEKDGxpc3RWZXJzaW9ucxIzLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5MaXN0QWdlbnRWZXJzaW9uc0lucHV0GjYuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkxpc3RBZ2VudFZlcnNpb25zUmVzcG9uc2UiBNC4GAESpgEKCmdldFZlcnNpb24SMS5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuR2V0QWdlbnRWZXJzaW9uSW5wdXQaLi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRWZXJzaW9uRW50cnkiNcK4GDEIARAoIghhZ2VudF9pZCohdW5hdXRob3JpemVkIHRvIGdldCBhZ2VudCB2ZXJzaW9uEogBChZjaGVja0VtYmVkZGluZ0NvdmVyYWdlEjguYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkNoZWNrRW1iZWRkaW5nQ292ZXJhZ2VJbnB1dBouLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5FbWJlZGRpbmdDb3ZlcmFnZSIE0LgYARoEoP8rKGIGcHJvdG8z", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_agentic_agent_v1_io, file_ai_stigmer_agentic_agent_v1_version, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
 
 /**
  * AgentQueryController handles read operations for AI agents.
@@ -80,6 +80,23 @@ export const AgentQueryController: GenService<{
   listBySubagent: {
     methodKind: "unary";
     input: typeof ListAgentsBySubagentRequestSchema;
+    output: typeof AgentListSchema;
+  },
+  /**
+   * List the agents of one organization that name this skill among their
+   * skills, newest first.
+   *
+   * Returns the agents of the input org whose spec names skill_id in its
+   * skills, limited to those the caller may view: the agents a new version
+   * of the skill reaches, and the ones that keep its delete refused. Each
+   * agent's own reference says how it follows the skill: the newest
+   * version, a tag, or one version held by its hash.
+   *
+   * @generated from rpc ai.stigmer.agentic.agent.v1.AgentQueryController.listBySkill
+   */
+  listBySkill: {
+    methodKind: "unary";
+    input: typeof ListAgentsBySkillRequestSchema;
     output: typeof AgentListSchema;
   },
   /**

@@ -43,7 +43,7 @@ public final class QueryProto extends com.google.protobuf.GeneratedFile {
       "er/commons/apiresource/io.proto\0328ai/stig" +
       "mer/commons/apiresource/rpc_service_opti" +
       "ons.proto\032+ai/stigmer/commons/rpc/method" +
-      "_options.proto2\243\007\n\024AgentQueryController\022" +
+      "_options.proto2\227\010\n\024AgentQueryController\022" +
       "{\n\003get\022$.ai.stigmer.agentic.agent.v1.Age" +
       "ntId\032\".ai.stigmer.agentic.agent.v1.Agent" +
       "\"*\302\270\030&\010\001\020(\"\005value*\031unauthorized to get a" +
@@ -55,22 +55,25 @@ public final class QueryProto extends com.google.protobuf.GeneratedFile {
       "t.v1.AgentList\"\004\320\270\030\001\022x\n\016listBySubagent\0228" +
       ".ai.stigmer.agentic.agent.v1.ListAgentsB" +
       "ySubagentRequest\032&.ai.stigmer.agentic.ag" +
-      "ent.v1.AgentList\"\004\320\270\030\001\022\201\001\n\014listVersions\022" +
-      "3.ai.stigmer.agentic.agent.v1.ListAgentV" +
-      "ersionsInput\0326.ai.stigmer.agentic.agent." +
-      "v1.ListAgentVersionsResponse\"\004\320\270\030\001\022\246\001\n\ng" +
-      "etVersion\0221.ai.stigmer.agentic.agent.v1." +
-      "GetAgentVersionInput\032..ai.stigmer.agenti" +
-      "c.agent.v1.AgentVersionEntry\"5\302\270\0301\010\001\020(\"\010" +
-      "agent_id*!unauthorized to get agent vers" +
-      "ion\022\210\001\n\026checkEmbeddingCoverage\0228.ai.stig" +
-      "mer.agentic.agent.v1.CheckEmbeddingCover" +
-      "ageInput\032..ai.stigmer.agentic.agent.v1.E" +
-      "mbeddingCoverage\"\004\320\270\030\001\032\004\240\377+(B\235\001B\nQueryPr" +
-      "otoP\001\242\002\004ASAA\252\002\033Ai.Stigmer.Agentic.Agent." +
-      "V1\312\002\033Ai\\Stigmer\\Agentic\\Agent\\V1\342\002\'Ai\\St" +
-      "igmer\\Agentic\\Agent\\V1\\GPBMetadata\352\002\037Ai:" +
-      ":Stigmer::Agentic::Agent::V1b\006proto3"
+      "ent.v1.AgentList\"\004\320\270\030\001\022r\n\013listBySkill\0225." +
+      "ai.stigmer.agentic.agent.v1.ListAgentsBy" +
+      "SkillRequest\032&.ai.stigmer.agentic.agent." +
+      "v1.AgentList\"\004\320\270\030\001\022\201\001\n\014listVersions\0223.ai" +
+      ".stigmer.agentic.agent.v1.ListAgentVersi" +
+      "onsInput\0326.ai.stigmer.agentic.agent.v1.L" +
+      "istAgentVersionsResponse\"\004\320\270\030\001\022\246\001\n\ngetVe" +
+      "rsion\0221.ai.stigmer.agentic.agent.v1.GetA" +
+      "gentVersionInput\032..ai.stigmer.agentic.ag" +
+      "ent.v1.AgentVersionEntry\"5\302\270\0301\010\001\020(\"\010agen" +
+      "t_id*!unauthorized to get agent version\022" +
+      "\210\001\n\026checkEmbeddingCoverage\0228.ai.stigmer." +
+      "agentic.agent.v1.CheckEmbeddingCoverageI" +
+      "nput\032..ai.stigmer.agentic.agent.v1.Embed" +
+      "dingCoverage\"\004\320\270\030\001\032\004\240\377+(B\235\001B\nQueryProtoP" +
+      "\001\242\002\004ASAA\252\002\033Ai.Stigmer.Agentic.Agent.V1\312\002" +
+      "\033Ai\\Stigmer\\Agentic\\Agent\\V1\342\002\'Ai\\Stigme" +
+      "r\\Agentic\\Agent\\V1\\GPBMetadata\352\002\037Ai::Sti" +
+      "gmer::Agentic::Agent::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
