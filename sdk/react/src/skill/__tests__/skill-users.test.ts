@@ -7,7 +7,10 @@
  */
 import { describe, it, expect } from "vitest";
 import type { VersionEntry } from "@stigmer/react-core";
-import { followedVersion, followOf, followWords } from "../skill-users.js";
+import { create } from "@bufbuild/protobuf";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { followedVersion, followOf, followWords, skillUsersOf } from "../skill-users.js";
 
 const H1 = "1".repeat(64);
 const H2 = "2".repeat(64);
@@ -33,5 +36,21 @@ describe("followedVersion", () => {
 
     expect(followWords(followOf("stable"), versions)).toBe("follows the tag stable: on Version 1");
     expect(followWords(followOf(H1), versions)).toBe("held at Version 1");
+  });
+});
+
+describe("skillUsersOf", () => {
+  it("keeps only the agents whose skills name this one, each with how it follows", () => {
+    const agent = (slug: string, skillId: string, version: string) =>
+      create(AgentSchema, {
+        metadata: { id: `agt_${slug}`, org: "org_acme", slug, name: slug },
+        spec: { skillRefs: [{ kind: ApiResourceKind.skill, org: "org_acme", id: skillId, version }] },
+      });
+
+    const users = skillUsersOf([agent("ledger", "skl_coa", ""), agent("tax", "skl_other", ""), agent("close", "skl_coa", H1)], "skl_coa");
+    expect(users.map((user) => [user.slug, user.follow.kind])).toEqual([
+      ["ledger", "newest"],
+      ["close", "held"],
+    ]);
   });
 });
