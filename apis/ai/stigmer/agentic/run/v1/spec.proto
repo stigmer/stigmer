@@ -6,6 +6,8 @@ import "ai/stigmer/agentic/run/v1/enum.proto";
 import "ai/stigmer/agentic/run/v1/eval_case.proto";
 import "ai/stigmer/agentic/run/v1/invocation.proto";
 import "ai/stigmer/agentic/session/v1/spec.proto";
+import "ai/stigmer/commons/apiresource/field_options.proto";
+import "ai/stigmer/commons/apiresource/io.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
@@ -392,6 +394,21 @@ message RunSpec {
       string: {min_len: 1}
     }
   }];
+
+  // The versions of the plugins only subagents list that this turn's
+  // subagents resolve them at: each a plugin reference with its version set
+  // to the digest an eval run stamped. A subagent names these plugins
+  // itself, unpinned; on this turn its reference resolves at the pinned
+  // version instead of the installed one, and the plugin stays out of the
+  // turn's own plugins.
+  //
+  // @internal
+  // Set only by the server's eval case workflow, for the plugins only an
+  // eval run's agent subagents list (EvalRunStatus.subagent_plugins); run
+  // create refuses it on a request that is not server-composed, as it
+  // refuses eval_case, and run update keeps what create stored. Top-level
+  // for the reason excluded_plugin_ids gives.
+  repeated ai.stigmer.commons.apiresource.ApiResourceReference subagent_plugin_pins = 31 [(ai.stigmer.commons.apiresource.reference_kind) = plugin];
 }
 
 // ConversationCatchup carries the channel-conversation events an agent

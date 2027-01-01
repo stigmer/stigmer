@@ -19,7 +19,7 @@ import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb"
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunSpecSchema, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import type { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase, EvalRunPluginSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunPhase, EvalRunPluginSchema, EvalRunSubagentPluginSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import {
   RunSchema,
   RunStatusSchema,
@@ -207,6 +207,11 @@ export async function seedEvalRunOnAgent(
     readonly threshold?: number;
     readonly phase?: EvalRunPhase;
     readonly compared?: boolean;
+    readonly subagentPlugins?: ReadonlyArray<{
+      readonly pluginId: string;
+      readonly pluginSlug: string;
+      readonly pluginDigest: string;
+    }>;
   } = {},
 ): Promise<void> {
   await store.saveResource(
@@ -236,6 +241,7 @@ export async function seedEvalRunOnAgent(
             compared: options.compared === true,
           }),
         ],
+        subagentPlugins: (options.subagentPlugins ?? []).map((plugin) => create(EvalRunSubagentPluginSchema, plugin)),
       },
     }),
   );

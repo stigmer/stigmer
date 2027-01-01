@@ -9,6 +9,7 @@ package runv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "go.stigmer.ai/sdk/proto/ai/stigmer/agentic/session/v1"
+	apiresource "go.stigmer.ai/sdk/proto/ai/stigmer/commons/apiresource"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	structpb "google.golang.org/protobuf/types/known/structpb"
@@ -183,10 +184,9 @@ type RunSpec struct {
 	//   - Web/Desktop: drag-to-reference from workspace file tree to composer
 	//
 	// Example CLI usage:
-	//
-	//	stigmer run agent reviewer --workspace . --attach ./src/config.yaml -m "Review"
-	//	# CLI detects src/config.yaml is inside workspace -> workspace_file_ref
-	//	# No upload, no injection; agent reads directly from src/config.yaml
+	//   stigmer run agent reviewer --workspace . --attach ./src/config.yaml -m "Review"
+	//   # CLI detects src/config.yaml is inside workspace -> workspace_file_ref
+	//   # No upload, no injection; agent reads directly from src/config.yaml
 	WorkspaceFileRefs []string `protobuf:"bytes,10,rep,name=workspace_file_refs,json=workspaceFileRefs,proto3" json:"workspace_file_refs,omitempty"`
 	// ID of the run this one supersedes via edit-and-resubmit (optional).
 	//
@@ -234,8 +234,15 @@ type RunSpec struct {
 	// messages still queued when its working turn ended
 	// (RunCommandController.sendMessage).
 	QueuedMessageIds []string `protobuf:"bytes,29,rep,name=queued_message_ids,json=queuedMessageIds,proto3" json:"queued_message_ids,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The versions of the plugins only subagents list that this turn's
+	// subagents resolve them at: each a plugin reference with its version set
+	// to the digest an eval run stamped. A subagent names these plugins
+	// itself, unpinned; on this turn its reference resolves at the pinned
+	// version instead of the installed one, and the plugin stays out of the
+	// turn's own plugins.
+	SubagentPluginPins []*apiresource.ApiResourceReference `protobuf:"bytes,31,rep,name=subagent_plugin_pins,json=subagentPluginPins,proto3" json:"subagent_plugin_pins,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *RunSpec) Reset() {
@@ -415,6 +422,13 @@ func (x *RunSpec) GetFileIds() []string {
 func (x *RunSpec) GetQueuedMessageIds() []string {
 	if x != nil {
 		return x.QueuedMessageIds
+	}
+	return nil
+}
+
+func (x *RunSpec) GetSubagentPluginPins() []*apiresource.ApiResourceReference {
+	if x != nil {
+		return x.SubagentPluginPins
 	}
 	return nil
 }
@@ -688,7 +702,7 @@ var File_ai_stigmer_agentic_run_v1_spec_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_run_v1_spec_proto_rawDesc = "" +
 	"\n" +
-	"$ai/stigmer/agentic/run/v1/spec.proto\x12\x19ai.stigmer.agentic.run.v1\x1a$ai/stigmer/agentic/run/v1/enum.proto\x1a)ai/stigmer/agentic/run/v1/eval_case.proto\x1a*ai/stigmer/agentic/run/v1/invocation.proto\x1a(ai/stigmer/agentic/session/v1/spec.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8a\r\n" +
+	"$ai/stigmer/agentic/run/v1/spec.proto\x12\x19ai.stigmer.agentic.run.v1\x1a$ai/stigmer/agentic/run/v1/enum.proto\x1a)ai/stigmer/agentic/run/v1/eval_case.proto\x1a*ai/stigmer/agentic/run/v1/invocation.proto\x1a(ai/stigmer/agentic/session/v1/spec.proto\x1a2ai/stigmer/commons/apiresource/field_options.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf8\r\n" +
 	"\aRunSpec\x12\x1f\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tH\x00R\tsessionId\x12O\n" +
@@ -714,7 +728,8 @@ const file_ai_stigmer_agentic_run_v1_spec_proto_rawDesc = "" +
 	"\x13excluded_plugin_ids\x18\x1b \x03(\tB\x13\xbaH\x10\x92\x01\r\x10\b\x18\x01\"\ar\x05\x10\x01\x18\x80\x01R\x11excludedPluginIds\x12+\n" +
 	"\bfile_ids\x18\x1c \x03(\tB\x10\xbaH\r\x92\x01\n" +
 	"\x10\x14\x18\x01\"\x04r\x02\x10\x01R\afileIds\x12?\n" +
-	"\x12queued_message_ids\x18\x1d \x03(\tB\x11\xbaH\x0e\x92\x01\v\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x10queuedMessageIds:\xa4\x01\xbaH\xa0\x01\x1a\x9d\x01\n" +
+	"\x12queued_message_ids\x18\x1d \x03(\tB\x11\xbaH\x0e\x92\x01\v\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x10queuedMessageIds\x12l\n" +
+	"\x14subagent_plugin_pins\x18\x1f \x03(\v24.ai.stigmer.commons.apiresource.ApiResourceReferenceB\x04\xe0\x85,:R\x12subagentPluginPins:\xa4\x01\xbaH\xa0\x01\x1a\x9d\x01\n" +
 	"\x14run.message_required\x124message is required unless the message carries files\x1aOthis.reconcile_file_review || size(this.message) > 0 || size(this.file_ids) > 0B\b\n" +
 	"\x06target\"h\n" +
 	"\x13ConversationCatchup\x12\x16\n" +
@@ -747,18 +762,19 @@ func file_ai_stigmer_agentic_run_v1_spec_proto_rawDescGZIP() []byte {
 
 var file_ai_stigmer_agentic_run_v1_spec_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_ai_stigmer_agentic_run_v1_spec_proto_goTypes = []any{
-	(*RunSpec)(nil),               // 0: ai.stigmer.agentic.run.v1.RunSpec
-	(*ConversationCatchup)(nil),   // 1: ai.stigmer.agentic.run.v1.ConversationCatchup
-	(*DeclaredPreferences)(nil),   // 2: ai.stigmer.agentic.run.v1.DeclaredPreferences
-	(*RecalledMemories)(nil),      // 3: ai.stigmer.agentic.run.v1.RecalledMemories
-	(*RecalledMemoryFact)(nil),    // 4: ai.stigmer.agentic.run.v1.RecalledMemoryFact
-	(*v1.SessionSpec)(nil),        // 5: ai.stigmer.agentic.session.v1.SessionSpec
-	(*RunConfig)(nil),             // 6: ai.stigmer.agentic.run.v1.RunConfig
-	(InteractionMode)(0),          // 7: ai.stigmer.agentic.run.v1.InteractionMode
-	(*structpb.Struct)(nil),       // 8: google.protobuf.Struct
-	(ApprovalMode)(0),             // 9: ai.stigmer.agentic.run.v1.ApprovalMode
-	(*EvalCaseContext)(nil),       // 10: ai.stigmer.agentic.run.v1.EvalCaseContext
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*RunSpec)(nil),                          // 0: ai.stigmer.agentic.run.v1.RunSpec
+	(*ConversationCatchup)(nil),              // 1: ai.stigmer.agentic.run.v1.ConversationCatchup
+	(*DeclaredPreferences)(nil),              // 2: ai.stigmer.agentic.run.v1.DeclaredPreferences
+	(*RecalledMemories)(nil),                 // 3: ai.stigmer.agentic.run.v1.RecalledMemories
+	(*RecalledMemoryFact)(nil),               // 4: ai.stigmer.agentic.run.v1.RecalledMemoryFact
+	(*v1.SessionSpec)(nil),                   // 5: ai.stigmer.agentic.session.v1.SessionSpec
+	(*RunConfig)(nil),                        // 6: ai.stigmer.agentic.run.v1.RunConfig
+	(InteractionMode)(0),                     // 7: ai.stigmer.agentic.run.v1.InteractionMode
+	(*structpb.Struct)(nil),                  // 8: google.protobuf.Struct
+	(ApprovalMode)(0),                        // 9: ai.stigmer.agentic.run.v1.ApprovalMode
+	(*EvalCaseContext)(nil),                  // 10: ai.stigmer.agentic.run.v1.EvalCaseContext
+	(*apiresource.ApiResourceReference)(nil), // 11: ai.stigmer.commons.apiresource.ApiResourceReference
+	(*timestamppb.Timestamp)(nil),            // 12: google.protobuf.Timestamp
 }
 var file_ai_stigmer_agentic_run_v1_spec_proto_depIdxs = []int32{
 	5,  // 0: ai.stigmer.agentic.run.v1.RunSpec.session_spec:type_name -> ai.stigmer.agentic.session.v1.SessionSpec
@@ -768,13 +784,14 @@ var file_ai_stigmer_agentic_run_v1_spec_proto_depIdxs = []int32{
 	9,  // 4: ai.stigmer.agentic.run.v1.RunSpec.approval_mode:type_name -> ai.stigmer.agentic.run.v1.ApprovalMode
 	1,  // 5: ai.stigmer.agentic.run.v1.RunSpec.conversation_catchup:type_name -> ai.stigmer.agentic.run.v1.ConversationCatchup
 	10, // 6: ai.stigmer.agentic.run.v1.RunSpec.eval_case:type_name -> ai.stigmer.agentic.run.v1.EvalCaseContext
-	11, // 7: ai.stigmer.agentic.run.v1.ConversationCatchup.window_end:type_name -> google.protobuf.Timestamp
-	4,  // 8: ai.stigmer.agentic.run.v1.RecalledMemories.facts:type_name -> ai.stigmer.agentic.run.v1.RecalledMemoryFact
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	11, // 7: ai.stigmer.agentic.run.v1.RunSpec.subagent_plugin_pins:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
+	12, // 8: ai.stigmer.agentic.run.v1.ConversationCatchup.window_end:type_name -> google.protobuf.Timestamp
+	4,  // 9: ai.stigmer.agentic.run.v1.RecalledMemories.facts:type_name -> ai.stigmer.agentic.run.v1.RecalledMemoryFact
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_agentic_run_v1_spec_proto_init() }

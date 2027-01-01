@@ -208,7 +208,7 @@ export async function planRunValues(
   const subagents = await runSubagents(deps.store, agentSpec, executionOrg);
   const plugins = await loadRunPlugins(
     deps.store,
-    runPluginReferences(agentSpec, session, executionOrg, subagents),
+    runPluginReferences(agentSpec, session, executionOrg, subagents, execution.spec?.subagentPluginPins),
     executionOrg,
     execution.spec?.excludedPluginIds,
   );

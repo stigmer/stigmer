@@ -8,7 +8,13 @@
  *   - comparing the attached plugin plans both arms, the without arm's
  *     try listing the plugin all the same and leaving it out;
  *   - a pinned subagent's plugins add servers a case cannot mock, keeping
- *     the agent's own attachment when a plugin appears in both lists;
+ *     the agent's own attachment when a plugin appears in both lists; a
+ *     subagent-only plugin is read at the digest the eval run stamped and
+ *     every try's run pins it for the subagents there, never listing it on
+ *     the session, though the plugin was pushed since, and its pushed
+ *     servers turn no try off; a run stored with no stamped list falls back
+ *     to the installed versions; a stamped subagent plugin whose version is
+ *     gone leaves the eval run nothing to run;
  *   - the servers the agent version writes itself are among the servers a
  *     try runs beside its case's plugin, so a try turns them off unless
  *     the eval runs real servers;
@@ -155,7 +161,9 @@ describe("an eval run's context about an agent", () => {
     const store = namingSaves(temp.store);
     await seedAgent(store);
     await seedPlugin(store);
-    await seedEvalRunOnAgent(store);
+    await seedEvalRunOnAgent(store, {
+      subagentPlugins: [{ pluginId: "plg_notes", pluginSlug: "notes", pluginDigest: DIGEST }],
+    });
     const metadata = { id: "agt_researcher", org: "research", slug: "researcher", name: "researcher" };
     const version = "b".repeat(64);
     const head = create(AgentSchema, { metadata, spec: {}, status: { versionHash: "c".repeat(64) } });
@@ -201,6 +209,92 @@ describe("an eval run's context about an agent", () => {
     expect(defaults.disallowedTools).toContain("mcp__plugin_notes_notion");
     expect(tools(true, false).disallowedTools).not.toContain("mcp__plugin_notes_notion");
     expect(tools(false, true).disallowedTools).not.toContain("mcp__plugin_notes_notion");
+  });
+
+  it("reads a subagent's plugin at the digest the eval run stamped, though the plugin was pushed since", async () => {
+    const store = namingSaves(temp.store);
+    await seedAgent(store);
+    await seedPlugin(store);
+    const stamp = "e".repeat(64);
+    const pushed = "f".repeat(64);
+    const metadata = { id: "plg_notes", org: "research", slug: "notes", name: "notes" };
+    const atStamp = create(PluginSchema, {
+      metadata,
+      spec: { name: "notes", version: "1.0.0" },
+      status: { digest: stamp, mcpServers: [{ name: "notion" }] },
+    });
+    const head = create(PluginSchema, {
+      metadata,
+      spec: { name: "notes", version: "2.0.0" },
+      status: { digest: pushed, mcpServers: [{ name: "notion" }, { name: "slack" }] },
+    });
+    await store.saveResource(ApiResourceKind.plugin, "plg_notes", PluginSchema, head);
+    await store.saveAudit(ApiResourceKind.plugin, "plg_notes", PluginSchema, atStamp, stamp, "1.0.0");
+    await seedEvalRunOnAgent(store, {
+      subagentPlugins: [{ pluginId: "plg_notes", pluginSlug: "notes", pluginDigest: stamp }],
+    });
+
+    const context = await loader(suiteSource(), store)(EVAL_RUN_ON_AGENT_ID);
+    if (context === undefined) throw new Error("no context");
+    expect(context.subagentPlugins.map((plugin) => [plugin.facts.id, plugin.facts.digest])).toEqual([
+      ["plg_notes", stamp],
+    ]);
+    expect(context.subagentPlugins.flatMap((plugin) => plugin.servers.map((server) => server.slug))).toEqual([
+      "plugin_notes_notion",
+    ]);
+    expect(otherServersOf(context, 0).map((server) => server.slug)).toEqual(["plugin_notes_notion"]);
+    const attachment = attachmentOf(context, "with");
+    expect(attachment.plugins.map((ref) => [ref.id, ref.version])).toEqual([[PLUGIN_ID, DIGEST]]);
+    expect(attachment.subagentPluginPins.map((ref) => [ref.org, ref.id, ref.slug, ref.version])).toEqual([
+      ["research", "plg_notes", "notes", stamp],
+    ]);
+    expect(caseServersOf(context, 0, "with")?.map((server) => server.slug)).toEqual([PLUGIN_SERVER_SEGMENT]);
+  });
+
+  it("falls back to a subagent's plugin at the installed version when the eval run carries no stamped list", async () => {
+    const store = namingSaves(temp.store);
+    await seedAgent(store);
+    await seedPlugin(store);
+    const metadata = { id: "agt_researcher", org: "research", slug: "researcher", name: "researcher" };
+    const version = "b".repeat(64);
+    const head = create(AgentSchema, { metadata, spec: {}, status: { versionHash: "c".repeat(64) } });
+    const pinned = create(AgentSchema, {
+      metadata,
+      spec: { plugins: [{ slug: "notes" }] },
+      status: { versionHash: version },
+    });
+    const notes = create(PluginSchema, {
+      metadata: { id: "plg_notes", org: metadata.org, slug: "notes", name: "notes" },
+      status: { digest: DIGEST, mcpServers: [{ name: "notion" }] },
+    });
+    await store.saveResource(ApiResourceKind.agent, metadata.id, AgentSchema, head);
+    await store.saveAudit(ApiResourceKind.agent, metadata.id, AgentSchema, pinned, version, "");
+    await store.saveResource(ApiResourceKind.plugin, "plg_notes", PluginSchema, notes);
+    await store.updateResource(ApiResourceKind.agent, AGENT_ID, AgentSchema, (agent) => {
+      agent.spec!.subagents.push(create(ApiResourceReferenceSchema, { org: metadata.org, id: metadata.id, version }));
+    });
+    await seedEvalRunOnAgent(store);
+
+    const context = await loader()(EVAL_RUN_ON_AGENT_ID);
+    if (context === undefined) throw new Error("no context");
+    expect(context.subagentPlugins.map((plugin) => [plugin.facts.id, plugin.facts.digest])).toEqual([
+      ["plg_notes", DIGEST],
+    ]);
+    expect(otherServersOf(context, 0).map((server) => server.slug)).toEqual(["plugin_notes_notion"]);
+    const attachment = attachmentOf(context, "with");
+    expect(attachment.plugins.map((ref) => ref.id)).toEqual([PLUGIN_ID]);
+    expect(attachment.subagentPluginPins.map((ref) => [ref.id, ref.version])).toEqual([["plg_notes", DIGEST]]);
+  });
+
+  it("is undefined when a stamped subagent plugin's version is gone, reading no suite", async () => {
+    await seedAgent(temp.store);
+    await seedPlugin(temp.store);
+    await seedEvalRunOnAgent(temp.store, {
+      subagentPlugins: [{ pluginId: "plg_gone", pluginSlug: "gone", pluginDigest: "9".repeat(64) }],
+    });
+    const source = suiteSource();
+    expect(await loader(source)(EVAL_RUN_ON_AGENT_ID)).toBeUndefined();
+    expect(source.reads).toBe(0);
   });
 
   it("is undefined for an eval run stored with no spec, reading no suite", async () => {

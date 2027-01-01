@@ -2953,6 +2953,7 @@ Props for [`MessageEntry`](#messageentry).
     messageInfo: { type: "MessageInfo", description: "What the thread knows about this message: whose it is, whether it is its turn's final answer, its run and session. Set on a person's message in the session's log and on every settled agent message; absent on thinking, notes, a plan document, a message still streaming, and a message not in the log yet (queued, sending or unsent). A slot that draws its own bubble reads it, for example to build its own right-click menu.", typeDescriptionLink: "#messageinfo" },
     onEdit: { type: "() => void", description: "When provided on a person's message, a hover-revealed \"Edit\" button appears on the bubble. Clicking it invokes this callback — the session chat uses it to stop the in-flight turn and pre-fill the composer with this message for editing. Ignored for other messages." },
     runId: { type: "string", description: "The run the files were sent with — enables their byte-backed affordances (image previews, document downloads), each link minted from the File when it is needed. Absent on the optimistic pending bubble, where the files render as inert chips until the real run record replaces it." },
+    structuredOutput: { type: "JsonObject", description: "Validated data for a finished turn's final answer, when requested by the app. Rendered as JSON rather than interpreting its strings as Markdown: in place of the message when its text is only that data, under it otherwise." },
   }}
 />
 

@@ -40,6 +40,7 @@ private static final long serialVersionUID = 0L;
     agentVersionHash_ = "";
     plugins_ = java.util.Collections.emptyList();
     evals_ = java.util.Collections.emptyList();
+    subagentPlugins_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -228,10 +229,12 @@ private static final long serialVersionUID = 0L;
   private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunPlugin> plugins_;
   /**
    * <pre>
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -242,10 +245,12 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -257,10 +262,12 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -271,10 +278,12 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -285,10 +294,12 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Every plugin a try loads: the plugins the agent version attaches, in
-   * the agent's order, then the compared plugin when the agent does not
-   * attach it; on an eval run of a plugin, that plugin alone. Each holds
-   * the version every try runs and its cases' results.
+   * Every plugin a try lists that brings cases or is compared: the plugins
+   * the agent version attaches, in the agent's order, then the compared
+   * plugin when the agent does not attach it; on an eval run of a plugin,
+   * that plugin alone. Each holds the version every try runs and its
+   * cases' results. A plugin only a subagent lists is stamped apart
+   * (subagent_plugins): it brings no cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -617,6 +628,87 @@ java.lang.String defaultValue) {
     return evals_.get(index);
   }
 
+  public static final int SUBAGENT_PLUGINS_FIELD_NUMBER = 14;
+  @SuppressWarnings("serial")
+  private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin> subagentPlugins_;
+  /**
+   * <pre>
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin> getSubagentPluginsList() {
+    return subagentPlugins_;
+  }
+  /**
+   * <pre>
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder> 
+      getSubagentPluginsOrBuilderList() {
+    return subagentPlugins_;
+  }
+  /**
+   * <pre>
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+   */
+  @java.lang.Override
+  public int getSubagentPluginsCount() {
+    return subagentPlugins_.size();
+  }
+  /**
+   * <pre>
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin getSubagentPlugins(int index) {
+    return subagentPlugins_.get(index);
+  }
+  /**
+   * <pre>
+   * Each plugin only the agent version's subagents list, which no entry in
+   * plugins names, as the eval run pinned it: every try's session lists it
+   * at this digest, so the turn resolves the subagent's reference to this
+   * version and a push during the eval run changes nothing. It brings no
+   * cases of its own.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder getSubagentPluginsOrBuilder(
+      int index) {
+    return subagentPlugins_.get(index);
+  }
+
   public static final int AUDIT_FIELD_NUMBER = 99;
   private ai.stigmer.commons.apiresource.ApiResourceAudit audit_;
   /**
@@ -711,6 +803,9 @@ java.lang.String defaultValue) {
     for (int i = 0; i < evals_.size(); i++) {
       output.writeMessage(13, evals_.get(i));
     }
+    for (int i = 0; i < subagentPlugins_.size(); i++) {
+      output.writeMessage(14, subagentPlugins_.get(i));
+    }
     if (((bitField0_ & 0x00000008) != 0)) {
       output.writeMessage(99, getAudit());
     }
@@ -789,6 +884,15 @@ java.lang.String defaultValue) {
           }
           size += 1 * count;
         }
+
+        {
+          final int count = subagentPlugins_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(subagentPlugins_.get(i));
+          }
+          size += 1 * count;
+        }
     if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(99, getAudit());
@@ -842,6 +946,8 @@ java.lang.String defaultValue) {
         other.internalGetVaultAttachers())) return false;
     if (!getEvalsList()
         .equals(other.getEvalsList())) return false;
+    if (!getSubagentPluginsList()
+        .equals(other.getSubagentPluginsList())) return false;
     if (hasAudit() != other.hasAudit()) return false;
     if (hasAudit()) {
       if (!getAudit()
@@ -896,6 +1002,10 @@ java.lang.String defaultValue) {
     if (getEvalsCount() > 0) {
       hash = (37 * hash) + EVALS_FIELD_NUMBER;
       hash = (53 * hash) + getEvalsList().hashCode();
+    }
+    if (getSubagentPluginsCount() > 0) {
+      hash = (37 * hash) + SUBAGENT_PLUGINS_FIELD_NUMBER;
+      hash = (53 * hash) + getSubagentPluginsList().hashCode();
     }
     if (hasAudit()) {
       hash = (37 * hash) + AUDIT_FIELD_NUMBER;
@@ -1064,6 +1174,7 @@ java.lang.String defaultValue) {
         internalGetStartedAtFieldBuilder();
         internalGetFinishedAtFieldBuilder();
         internalGetEvalsFieldBuilder();
+        internalGetSubagentPluginsFieldBuilder();
         internalGetAuditFieldBuilder();
       }
     }
@@ -1108,6 +1219,13 @@ java.lang.String defaultValue) {
         evalsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00001000);
+      if (subagentPluginsBuilder_ == null) {
+        subagentPlugins_ = java.util.Collections.emptyList();
+      } else {
+        subagentPlugins_ = null;
+        subagentPluginsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00002000);
       audit_ = null;
       if (auditBuilder_ != null) {
         auditBuilder_.dispose();
@@ -1164,6 +1282,15 @@ java.lang.String defaultValue) {
       } else {
         result.evals_ = evalsBuilder_.build();
       }
+      if (subagentPluginsBuilder_ == null) {
+        if (((bitField0_ & 0x00002000) != 0)) {
+          subagentPlugins_ = java.util.Collections.unmodifiableList(subagentPlugins_);
+          bitField0_ = (bitField0_ & ~0x00002000);
+        }
+        result.subagentPlugins_ = subagentPlugins_;
+      } else {
+        result.subagentPlugins_ = subagentPluginsBuilder_.build();
+      }
     }
 
     private void buildPartial0(ai.stigmer.agentic.evalrun.v1.EvalRunStatus result) {
@@ -1212,7 +1339,7 @@ java.lang.String defaultValue) {
         result.vaultAttachers_ = internalGetVaultAttachers();
         result.vaultAttachers_.makeImmutable();
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         result.audit_ = auditBuilder_ == null
             ? audit_
             : auditBuilder_.build();
@@ -1319,6 +1446,32 @@ java.lang.String defaultValue) {
                  internalGetEvalsFieldBuilder() : null;
           } else {
             evalsBuilder_.addAllMessages(other.evals_);
+          }
+        }
+      }
+      if (subagentPluginsBuilder_ == null) {
+        if (!other.subagentPlugins_.isEmpty()) {
+          if (subagentPlugins_.isEmpty()) {
+            subagentPlugins_ = other.subagentPlugins_;
+            bitField0_ = (bitField0_ & ~0x00002000);
+          } else {
+            ensureSubagentPluginsIsMutable();
+            subagentPlugins_.addAll(other.subagentPlugins_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.subagentPlugins_.isEmpty()) {
+          if (subagentPluginsBuilder_.isEmpty()) {
+            subagentPluginsBuilder_.dispose();
+            subagentPluginsBuilder_ = null;
+            subagentPlugins_ = other.subagentPlugins_;
+            bitField0_ = (bitField0_ & ~0x00002000);
+            subagentPluginsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetSubagentPluginsFieldBuilder() : null;
+          } else {
+            subagentPluginsBuilder_.addAllMessages(other.subagentPlugins_);
           }
         }
       }
@@ -1442,11 +1595,24 @@ java.lang.String defaultValue) {
               }
               break;
             } // case 106
+            case 114: {
+              ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin m =
+                  input.readMessage(
+                      ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.parser(),
+                      extensionRegistry);
+              if (subagentPluginsBuilder_ == null) {
+                ensureSubagentPluginsIsMutable();
+                subagentPlugins_.add(m);
+              } else {
+                subagentPluginsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 114
             case 794: {
               input.readMessage(
                   internalGetAuditFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00004000;
               break;
             } // case 794
             default: {
@@ -1818,10 +1984,12 @@ java.lang.String defaultValue) {
 
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1835,10 +2003,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1852,10 +2022,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1869,10 +2041,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1893,10 +2067,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1914,10 +2090,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1937,10 +2115,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1961,10 +2141,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -1982,10 +2164,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2003,10 +2187,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2025,10 +2211,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2045,10 +2233,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2065,10 +2255,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2079,10 +2271,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2096,10 +2290,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2114,10 +2310,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2128,10 +2326,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -2143,10 +2343,12 @@ java.lang.String defaultValue) {
     }
     /**
      * <pre>
-     * Every plugin a try loads: the plugins the agent version attaches, in
-     * the agent's order, then the compared plugin when the agent does not
-     * attach it; on an eval run of a plugin, that plugin alone. Each holds
-     * the version every try runs and its cases' results.
+     * Every plugin a try lists that brings cases or is compared: the plugins
+     * the agent version attaches, in the agent's order, then the compared
+     * plugin when the agent does not attach it; on an eval run of a plugin,
+     * that plugin alone. Each holds the version every try runs and its
+     * cases' results. A plugin only a subagent lists is stamped apart
+     * (subagent_plugins): it brings no cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunPlugin plugins = 5 [json_name = "plugins"];</code>
@@ -3245,6 +3447,390 @@ java.lang.String defaultValue) {
       return evalsBuilder_;
     }
 
+    private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin> subagentPlugins_ =
+      java.util.Collections.emptyList();
+    private void ensureSubagentPluginsIsMutable() {
+      if (!((bitField0_ & 0x00002000) != 0)) {
+        subagentPlugins_ = new java.util.ArrayList<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin>(subagentPlugins_);
+        bitField0_ |= 0x00002000;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder> subagentPluginsBuilder_;
+
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin> getSubagentPluginsList() {
+      if (subagentPluginsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(subagentPlugins_);
+      } else {
+        return subagentPluginsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public int getSubagentPluginsCount() {
+      if (subagentPluginsBuilder_ == null) {
+        return subagentPlugins_.size();
+      } else {
+        return subagentPluginsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin getSubagentPlugins(int index) {
+      if (subagentPluginsBuilder_ == null) {
+        return subagentPlugins_.get(index);
+      } else {
+        return subagentPluginsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder setSubagentPlugins(
+        int index, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin value) {
+      if (subagentPluginsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.set(index, value);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder setSubagentPlugins(
+        int index, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder builderForValue) {
+      if (subagentPluginsBuilder_ == null) {
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder addSubagentPlugins(ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin value) {
+      if (subagentPluginsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.add(value);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder addSubagentPlugins(
+        int index, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin value) {
+      if (subagentPluginsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.add(index, value);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder addSubagentPlugins(
+        ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder builderForValue) {
+      if (subagentPluginsBuilder_ == null) {
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.add(builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder addSubagentPlugins(
+        int index, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder builderForValue) {
+      if (subagentPluginsBuilder_ == null) {
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder addAllSubagentPlugins(
+        java.lang.Iterable<? extends ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin> values) {
+      if (subagentPluginsBuilder_ == null) {
+        ensureSubagentPluginsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, subagentPlugins_);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder clearSubagentPlugins() {
+      if (subagentPluginsBuilder_ == null) {
+        subagentPlugins_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00002000);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public Builder removeSubagentPlugins(int index) {
+      if (subagentPluginsBuilder_ == null) {
+        ensureSubagentPluginsIsMutable();
+        subagentPlugins_.remove(index);
+        onChanged();
+      } else {
+        subagentPluginsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder getSubagentPluginsBuilder(
+        int index) {
+      return internalGetSubagentPluginsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder getSubagentPluginsOrBuilder(
+        int index) {
+      if (subagentPluginsBuilder_ == null) {
+        return subagentPlugins_.get(index);  } else {
+        return subagentPluginsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public java.util.List<? extends ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder> 
+         getSubagentPluginsOrBuilderList() {
+      if (subagentPluginsBuilder_ != null) {
+        return subagentPluginsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(subagentPlugins_);
+      }
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder addSubagentPluginsBuilder() {
+      return internalGetSubagentPluginsFieldBuilder().addBuilder(
+          ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder addSubagentPluginsBuilder(
+        int index) {
+      return internalGetSubagentPluginsFieldBuilder().addBuilder(
+          index, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Each plugin only the agent version's subagents list, which no entry in
+     * plugins names, as the eval run pinned it: every try's session lists it
+     * at this digest, so the turn resolves the subagent's reference to this
+     * version and a push during the eval run changes nothing. It brings no
+     * cases of its own.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin subagent_plugins = 14 [json_name = "subagentPlugins"];</code>
+     */
+    public java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder> 
+         getSubagentPluginsBuilderList() {
+      return internalGetSubagentPluginsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder> 
+        internalGetSubagentPluginsFieldBuilder() {
+      if (subagentPluginsBuilder_ == null) {
+        subagentPluginsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPlugin.Builder, ai.stigmer.agentic.evalrun.v1.EvalRunSubagentPluginOrBuilder>(
+                subagentPlugins_,
+                ((bitField0_ & 0x00002000) != 0),
+                getParentForChildren(),
+                isClean());
+        subagentPlugins_ = null;
+      }
+      return subagentPluginsBuilder_;
+    }
+
     private ai.stigmer.commons.apiresource.ApiResourceAudit audit_;
     private com.google.protobuf.SingleFieldBuilder<
         ai.stigmer.commons.apiresource.ApiResourceAudit, ai.stigmer.commons.apiresource.ApiResourceAudit.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditOrBuilder> auditBuilder_;
@@ -3257,7 +3843,7 @@ java.lang.String defaultValue) {
      * @return Whether the audit field is set.
      */
     public boolean hasAudit() {
-      return ((bitField0_ & 0x00002000) != 0);
+      return ((bitField0_ & 0x00004000) != 0);
     }
     /**
      * <pre>
@@ -3290,7 +3876,7 @@ java.lang.String defaultValue) {
       } else {
         auditBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3308,7 +3894,7 @@ java.lang.String defaultValue) {
       } else {
         auditBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3321,7 +3907,7 @@ java.lang.String defaultValue) {
      */
     public Builder mergeAudit(ai.stigmer.commons.apiresource.ApiResourceAudit value) {
       if (auditBuilder_ == null) {
-        if (((bitField0_ & 0x00002000) != 0) &&
+        if (((bitField0_ & 0x00004000) != 0) &&
           audit_ != null &&
           audit_ != ai.stigmer.commons.apiresource.ApiResourceAudit.getDefaultInstance()) {
           getAuditBuilder().mergeFrom(value);
@@ -3332,7 +3918,7 @@ java.lang.String defaultValue) {
         auditBuilder_.mergeFrom(value);
       }
       if (audit_ != null) {
-        bitField0_ |= 0x00002000;
+        bitField0_ |= 0x00004000;
         onChanged();
       }
       return this;
@@ -3345,7 +3931,7 @@ java.lang.String defaultValue) {
      * <code>.ai.stigmer.commons.apiresource.ApiResourceAudit audit = 99 [json_name = "audit"];</code>
      */
     public Builder clearAudit() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00004000);
       audit_ = null;
       if (auditBuilder_ != null) {
         auditBuilder_.dispose();
@@ -3362,7 +3948,7 @@ java.lang.String defaultValue) {
      * <code>.ai.stigmer.commons.apiresource.ApiResourceAudit audit = 99 [json_name = "audit"];</code>
      */
     public ai.stigmer.commons.apiresource.ApiResourceAudit.Builder getAuditBuilder() {
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return internalGetAuditFieldBuilder().getBuilder();
     }

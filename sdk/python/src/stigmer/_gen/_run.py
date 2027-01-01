@@ -219,6 +219,7 @@ class RunInput:
     excluded_plugin_ids: list[str] = field(default_factory=list)
     file_ids: list[str] = field(default_factory=list)
     queued_message_ids: list[str] = field(default_factory=list)
+    subagent_plugin_pins: list[ResourceRef] = field(default_factory=list)
 
     def _to_proto(self) -> api_pb2.Run:
         spec = spec_pb2.RunSpec(
@@ -251,6 +252,10 @@ class RunInput:
             spec.file_ids.extend(self.file_ids)
         if self.queued_message_ids:
             spec.queued_message_ids.extend(self.queued_message_ids)
+        for ref in self.subagent_plugin_pins:
+            _ref = ref._to_proto()
+            _ref.kind = 58
+            spec.subagent_plugin_pins.append(_ref)
         if self.session_spec is not None:
             spec.session_spec.CopyFrom(self.session_spec._to_proto())
         if self.session_id:

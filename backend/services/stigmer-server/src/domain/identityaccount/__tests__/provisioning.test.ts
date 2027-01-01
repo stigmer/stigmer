@@ -2,7 +2,8 @@
  * Pins direct-account self-provisioning (provisioning.ts), the cloud's
  * `provisionDirectAccount` flow (its iam/account/provisioning.ts header,
  * steps 1 to 3) as OSS core, over a fake IdentityAccountStore and an
- * injected UserInfoClient — no network, no store driver:
+ * injected UserInfoClient — no network, and no store driver but for the one
+ * case whose answer is the store's choice between two accounts:
  *
  *   1. idempotent early return when the subject already has an account
  *      (no create, no userinfo call);
@@ -43,7 +44,8 @@ import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/id
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
 import type { CallerIdentity } from "../../../extensions/identity.js";
-import { accountIdFor } from "../constants.js";
+import { tempStore } from "../../../store/sqlite/__tests__/support.js";
+import { accountIdFor, localIdpIdFor } from "../constants.js";
 import {
   UserInfoFetchError,
   newDirectAccountProvisioner,
@@ -53,6 +55,7 @@ import type {
   UserInfoClient,
   UserProfile,
 } from "../provisioning.js";
+import { newResourceIdentityAccountStore } from "../resource-store.js";
 import type { IdentityAccountStore } from "../store.js";
 import { fakeIdentityAccountStore as fakeAccounts } from "./support.js";
 
@@ -371,6 +374,37 @@ describe("provisionDirectAccount, when the email already has an account", () => 
       metadata: { created_at: "2026-11-24T10:11:12.000Z" },
     });
     expect(path.calls).toEqual([]);
+  });
+
+  it("asks about the account the person signs in to when a local one from before sign-in is older", async () => {
+    // Over the real store: which of the two accounts answers is its choice.
+    const { store, cleanup } = tempStore();
+    try {
+      const accounts = newResourceIdentityAccountStore(store);
+      await accounts.save(
+        held(localIdpIdFor(PROFILE.email), "2026-10-01T09:00:00.000Z"),
+      );
+      await accounts.save(held("auth0|alice", "2026-11-24T10:11:12.000Z"));
+      const path = fakeCreatePath(accounts);
+      const provisioner = newDirectAccountProvisioner({
+        accounts,
+        createAccount: path.createAccount,
+        userInfo: fakeUserInfo(CONFIRMED),
+        holdsOrganizationRole: async () => false,
+      });
+      const refusal = ConnectError.from(
+        await provisioner
+          .provisionDirectAccount(NEW_SUB, oidcCaller(NEW_SUB))
+          .catch((e: unknown) => e),
+      );
+      expect(refusal.findDetails(ErrorInfoSchema)[0]).toMatchObject({
+        reason: "EMAIL_HAS_ACCOUNT",
+        metadata: { created_at: "2026-11-24T10:11:12.000Z" },
+      });
+      expect(path.calls).toEqual([]);
+    } finally {
+      await cleanup();
+    }
   });
 
   it("still refuses when the older account carries no creation stamp, naming no date", async () => {

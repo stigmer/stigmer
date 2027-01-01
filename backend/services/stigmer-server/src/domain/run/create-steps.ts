@@ -567,6 +567,50 @@ export function newKeepExcludedPluginsStep(): PipelineStep<CreateDesc> {
   };
 }
 
+/** The refusal of subagent plugin pins on a request the server did not compose. */
+export const SUBAGENT_PLUGIN_PINS_NOT_COMPOSED_MESSAGE =
+  "spec.subagent_plugin_pins is set only by the server's evals";
+
+/**
+ * GuardSubagentPluginPins: `spec.subagent_plugin_pins` makes a turn's
+ * subagents resolve the plugins only they list at the versions the run
+ * names (the runner's blueprint resolver, resolveSubagents). Only the
+ * server's eval case workflow composes it, for the plugins only the agent's
+ * subagents list at the digests the eval run stamped; any other request
+ * that carries it is refused, whoever sends it, so no caller pins another
+ * conversation's subagent plugins.
+ */
+export function newGuardSubagentPluginPinsStep(): PipelineStep<CreateDesc> {
+  return {
+    name: "GuardSubagentPluginPins",
+    async execute(ctx) {
+      if ((ctx.newState.spec?.subagentPluginPins.length ?? 0) === 0) {
+        return;
+      }
+      if (!isServerComposedRequest(ctx.callerIdentity)) {
+        throw permissionDeniedError(SUBAGENT_PLUGIN_PINS_NOT_COMPOSED_MESSAGE);
+      }
+    },
+  };
+}
+
+/**
+ * KeepSubagentPluginPins: on update, a run's `spec.subagent_plugin_pins`
+ * stays what the create stored, whatever the request carries, for the
+ * reason KeepExcludedPlugins gives: the runner reads the pins again at
+ * every turn's start, and run update replaces the spec whole.
+ */
+export function newKeepSubagentPluginPinsStep(): PipelineStep<CreateDesc> {
+  return {
+    name: "KeepSubagentPluginPins",
+    execute(ctx) {
+      const existing = ctx.get(EXISTING_RESOURCE_KEY) as Run | undefined;
+      ctx.newState.spec ??= create(RunSpecSchema);
+      ctx.newState.spec.subagentPluginPins = [...(existing?.spec?.subagentPluginPins ?? [])];
+    },
+  };
+}
+
 /**
  * KeepMessageFiles: a turn's files are its create's. An update keeps the
  * stored file_ids, which name the conversation's own Files the create
