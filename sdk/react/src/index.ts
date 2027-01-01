@@ -208,6 +208,8 @@ export type {
   FileRowProps,
   FileRowViewProps,
   TextContentRendererProps,
+  TextContentFace,
+  TextLineRange,
   FileBodyProps,
   FileDeleteActionProps,
   FileAddAsSkillActionProps,
@@ -259,6 +261,7 @@ export {
   SkillDetailView,
   SkillUploader,
   SkillFileBrowser,
+  SkillPackageViewer,
   SkillDiffDialog,
   useCanCreateSkill,
   SkillCreationDenied,
@@ -271,6 +274,9 @@ export type {
   SkillDiffDialogProps,
   SkillUploaderProps,
   SkillFileBrowserProps,
+  SkillPackageViewerProps,
+  SkillFileAddress,
+  SkillCompareChoice,
 } from "./skill/index.js";
 
 // Plugin — the installed kind's data hooks, the marketplace layer a browser reads, install, "Add MCP server", detail view, a server's sign-in and tools, and the picker

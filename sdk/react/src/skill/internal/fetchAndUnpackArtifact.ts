@@ -66,7 +66,7 @@ export async function fetchAndUnpackArtifact(
  *   status quo and still serves everything under the message cap, so
  *   degrading beats breaking the console; the warn keeps it observable.
  */
-async function fetchArtifactBytes(
+export async function fetchArtifactBytes(
   stigmer: Stigmer,
   artifactStorageKey: string,
 ): Promise<Uint8Array> {

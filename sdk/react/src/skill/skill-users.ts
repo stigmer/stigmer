@@ -7,6 +7,7 @@
 
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { VersionEntry } from "../version-history/types.js";
+import { agentHasComputer } from "../agent/computer.js";
 import { skillVersionName } from "./skill-version-words.js";
 
 /** How an agent follows a skill, as its reference writes it. */
@@ -23,6 +24,8 @@ export interface SkillUser {
   /** Its display name, else its slug. */
   readonly name: string;
   readonly follow: SkillFollow;
+  /** Whether its conversations have a computer, so the skill's scripts can run for it. */
+  readonly hasComputer: boolean;
 }
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -47,6 +50,7 @@ export function skillUsersOf(agents: readonly Agent[], skillId: string): SkillUs
       slug: meta?.slug ?? "",
       name: meta?.name || meta?.slug || "",
       follow: followOf(ref.version),
+      hasComputer: agentHasComputer(agent.spec),
     });
   }
   return users;

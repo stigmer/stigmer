@@ -18,7 +18,7 @@ import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { SkillDetailView } from "@stigmer/react-sdk";
+import { SkillDetailView, type SkillFileAddress } from "@stigmer/react-sdk";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORT_SKILL } from "../docs-fixtures.ts";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
@@ -158,8 +158,10 @@ type SkillRead = "loaded" | "loading" | "failed" | "not-found";
 interface PackageBackend {
   readonly skill?: typeof PACKAGED_SKILL;
   readonly read?: SkillRead;
-  /** The package's zip won't read. */
+  /** The package won't read: neither its file list nor its zip. */
   readonly packageFails?: boolean;
+  /** The package's file list never answers. */
+  readonly packageLoading?: boolean;
   readonly users?: readonly ReturnType<typeof userAgent>[];
   readonly versions?: readonly VersionInit[];
   readonly files?: Readonly<Record<string, string>>;
@@ -182,7 +184,18 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
     getByReference: answer,
     get: answer,
     listVersions: () => ({ entries: [...(backend.versions ?? PACKAGE_VERSIONS)] }),
-    listFiles: () => ({ files: Object.keys(files).map((path) => ({ path })) }),
+    listFiles: () => {
+      if (backend.packageLoading === true) return new Promise<never>(() => {});
+      if (backend.packageFails === true) throw new ConnectError("the file store did not answer", Code.Unavailable);
+      return {
+        files: Object.entries(files).map(([path, text]) => ({
+          path,
+          sizeBytes: BigInt(strToU8(text).length),
+          executable: path.startsWith("scripts/"),
+        })),
+      };
+    },
+    readFile: (input) => ({ content: strToU8(files[input.path] ?? "") }),
     // No download address on this server: the page reads the bytes in one call.
     getArtifactDownloadUrl: () => {
       throw new ConnectError("no transfer lane", Code.Unimplemented);
@@ -194,8 +207,8 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
   });
 }
 
-/** The page in the console's column, as Ada (acme's owner) sees it. */
-function packagePage(slug: string, tab?: "versions"): Drawing["render"] {
+/** The page in the console's column, as Ada (acme's owner) sees it, at a file (and its lines) when named. */
+function packagePage(slug: string, tab?: "versions", openFile?: SkillFileAddress): Drawing["render"] {
   return () => (
     <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
       <SkillDetailView
@@ -207,17 +220,30 @@ function packagePage(slug: string, tab?: "versions"): Drawing["render"] {
         onDeleted={() => undefined}
         agentHref={({ org, slug: agentSlug }) => `/library/agents/${org ?? ""}/${agentSlug}`}
         listHref="/library/skills"
+        openFile={openFile}
+        fileHref={({ path, lines }) =>
+          `https://console.stigmer.ai/library/skills/acme/${slug}?file=${encodeURIComponent(path)}${lines !== undefined ? `#L${lines.from}-L${lines.to}` : ""}`
+        }
       />
     </div>
   );
 }
 
-/** chart-of-accounts: every part (SKILL.md open), its Versions tab, or a package that won't read. */
-export function skillFilesScene(state: "files" | "versions" | "failed" = "files"): Drawing {
+/**
+ * chart-of-accounts: every part (SKILL.md open), its Versions tab, a
+ * package that won't read or is still being read, or SKILL.md's lines 2 to 3
+ * picked, as a link to them opens it.
+ */
+export function skillFilesScene(state: "files" | "versions" | "failed" | "loading" | "lines" = "files"): Drawing {
   return {
     inOrganization: true,
-    routes: (router) => packagedSkillRoutes(router, { packageFails: state === "failed" }),
-    render: packagePage(PACKAGED_SKILL.metadata?.slug ?? "", state === "versions" ? "versions" : undefined),
+    uncounted: state === "loading" ? ["listFiles"] : undefined,
+    routes: (router) => packagedSkillRoutes(router, { packageFails: state === "failed", packageLoading: state === "loading" }),
+    render: packagePage(
+      PACKAGED_SKILL.metadata?.slug ?? "",
+      state === "versions" ? "versions" : undefined,
+      state === "lines" ? { path: "SKILL.md", lines: { from: 2, to: 3 } } : undefined,
+    ),
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type DragEvent } from "react";
+import { useCallback, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { UNSTYLED_LIST } from "../element-resets.js";
 import { FileTypeIcon, FolderTypeIcon } from "../file-icons/index.js";
@@ -12,6 +12,14 @@ import type { TreeNode } from "./tree-node.js";
  * `path` is the workspace-relative file path.
  */
 export const FILE_REF_MIME = "application/x-stigmer-file-ref";
+
+/** A row's note: what a folder or file is for, drawn after its name. */
+export interface TreeRowNote {
+  /** The words, quiet, after the name. */
+  readonly text?: string;
+  /** A mark after the name (a file count, a kind's mark). */
+  readonly mark?: ReactNode;
+}
 
 export interface FileTreeNodeProps {
   readonly node: TreeNode;
@@ -52,6 +60,58 @@ export interface FileTreeNodeProps {
    * When `undefined`, all folders start expanded (original behavior).
    */
   readonly maxInitialDepth?: number;
+  /**
+   * A note for a row: a folder's purpose, a script's mark. Rows it answers
+   * `undefined` for draw as before. A folder with no children can then be
+   * picked like a file (its note says why it is empty).
+   */
+  readonly noteFor?: (node: TreeNode) => TreeRowNote | undefined;
+  /**
+   * When `true`, moving through the rows with the arrow keys also picks each
+   * file reached, as a file browser does. Without it the arrows only move
+   * focus and Enter picks.
+   */
+  readonly followFocus?: boolean;
+}
+
+/**
+ * Moves focus between a tree's rows with the arrow keys, Home and End; Left
+ * and Right close and open a folder. The rows are the visible buttons of the
+ * nearest `role="tree"`.
+ */
+function moveInTree(event: KeyboardEvent<HTMLButtonElement>, toggle: (open: boolean) => void, isFolder: boolean, expanded: boolean): HTMLButtonElement | null {
+  const tree = event.currentTarget.closest('[role="tree"]');
+  if (tree === null) return null;
+  const rows = [...tree.querySelectorAll<HTMLButtonElement>("button[data-tree-row]")];
+  const at = rows.indexOf(event.currentTarget);
+  let next: HTMLButtonElement | undefined;
+  switch (event.key) {
+    case "ArrowDown":
+      next = rows[at + 1];
+      break;
+    case "ArrowUp":
+      next = rows[at - 1];
+      break;
+    case "Home":
+      next = rows[0];
+      break;
+    case "End":
+      next = rows[rows.length - 1];
+      break;
+    case "ArrowRight":
+      if (isFolder && !expanded) toggle(true);
+      else next = isFolder ? rows[at + 1] : undefined;
+      break;
+    case "ArrowLeft":
+      if (isFolder && expanded) toggle(false);
+      break;
+    default:
+      return null;
+  }
+  event.preventDefault();
+  if (next === undefined) return null;
+  next.focus();
+  return next;
 }
 
 /**
@@ -74,21 +134,34 @@ export function FileTreeNode({
   showIcons = false,
   indentGuides = false,
   maxInitialDepth,
+  noteFor,
+  followFocus = false,
 }: FileTreeNodeProps) {
   const [expanded, setExpanded] = useState(
     maxInitialDepth === undefined ? true : depth < maxInitialDepth,
   );
   const isFolder = !!node.children;
+  const note = noteFor?.(node);
+  // An empty folder with a note is picked like a file: its note says why.
+  const pickable = !isFolder || (note !== undefined && node.children?.length === 0);
   const isSelected = node.path === selectedPath;
   const isDraggable = enableDrag && !isFolder;
 
   const handleClick = useCallback(() => {
-    if (isFolder) {
-      setExpanded((prev) => !prev);
-    } else {
+    if (pickable) {
       onSelect(node.path);
+    } else {
+      setExpanded((prev) => !prev);
     }
-  }, [isFolder, node.path, onSelect]);
+  }, [pickable, node.path, onSelect]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      const reached = moveInTree(event, setExpanded, isFolder && !pickable, expanded);
+      if (followFocus && reached?.dataset.treePick !== undefined) reached.click();
+    },
+    [isFolder, pickable, expanded, followFocus],
+  );
 
   const handleDoubleClick = useCallback(() => {
     if (!isFolder) onActivate?.(node.path);
@@ -114,7 +187,10 @@ export function FileTreeNode({
     >
       <button
         type="button"
+        data-tree-row=""
+        data-tree-pick={pickable ? "" : undefined}
         onClick={handleClick}
+        onKeyDown={handleKeyDown}
         onDoubleClick={onActivate ? handleDoubleClick : undefined}
         draggable={isDraggable}
         onDragStart={isDraggable ? handleDragStart : undefined}
@@ -122,7 +198,7 @@ export function FileTreeNode({
           "stg:flex stg:w-full stg:items-center stg:gap-1.5 stg:py-1 stg:text-left stg:text-xs stg:transition-colors",
           "stg:hover:bg-muted",
           "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-          isSelected && !isFolder && "stg:bg-muted stg:text-foreground stg:font-medium",
+          isSelected && pickable && "stg:bg-muted stg:text-foreground stg:font-medium",
           !isSelected && "stg:text-muted-foreground",
           isDraggable && "stg:cursor-grab stg:active:cursor-grabbing",
         )}
@@ -131,7 +207,7 @@ export function FileTreeNode({
         style={{ paddingLeft: indentGuides ? "8px" : `${12 + depth * 12}px`, paddingRight: "8px" }}
         aria-current={isSelected ? "true" : undefined}
       >
-        {isFolder && (
+        {isFolder && !pickable && (
           <span
             aria-hidden="true"
             className="stg:text-2xs stg:text-muted-foreground-subtle"
@@ -145,9 +221,13 @@ export function FileTreeNode({
           ) : (
             <FileTypeIcon fileName={node.name} />
           ))}
-        <span className={cn("stg:truncate", isFolder && "stg:font-medium stg:text-foreground")}>
-          {node.name}
+        <span className={cn("stg:truncate", isFolder && "stg:font-medium stg:text-foreground", pickable && isFolder && "stg:text-muted-foreground")}>
+          {isFolder && note !== undefined ? `${node.name}/` : node.name}
         </span>
+        {note?.mark}
+        {note?.text !== undefined && (
+          <span className="stg:ml-auto stg:min-w-0 stg:truncate stg:pl-2 stg:text-2xs stg:font-normal stg:text-muted-foreground">{note.text}</span>
+        )}
       </button>
       {isFolder && expanded && node.children && (
         <ul
@@ -166,6 +246,8 @@ export function FileTreeNode({
               showIcons={showIcons}
               indentGuides={indentGuides}
               maxInitialDepth={maxInitialDepth}
+              noteFor={noteFor}
+              followFocus={followFocus}
             />
           ))}
         </ul>
