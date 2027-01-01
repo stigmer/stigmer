@@ -1,3 +1,4 @@
+export { BeforeSendCheckError } from "./before-send.js";
 export type {
   BeforeSendAttachment,
   BeforeSendHandler,

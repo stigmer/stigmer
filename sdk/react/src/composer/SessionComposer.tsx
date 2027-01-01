@@ -4,7 +4,7 @@ import { forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, u
 import { cn } from "@stigmer/design-tokens";
 import { getUserMessage, type ResourceRef } from "@stigmer/client";
 import type { EnvVarInput } from "../vault/types.js";
-import type { BeforeSendAttachment, BeforeSendHandler, BeforeSendResult } from "./before-send.js";
+import { BeforeSendCheckError, type BeforeSendAttachment, type BeforeSendHandler, type BeforeSendResult } from "./before-send.js";
 import { useComposer } from "./useComposer.js";
 import { ComposerToolbar } from "./ComposerToolbar.js";
 import { type ConfigureMenuItem } from "./ConfigureMenu.js";
@@ -1550,7 +1550,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
       } catch (err) {
         const reason = "Message could not be checked before sending.";
         setBeforeSendReason(reason);
-        onError?.(reason, err instanceof Error ? err : new Error(String(err)));
+        onError?.(reason, new BeforeSendCheckError(reason, err));
         return false;
       }
 
@@ -1569,7 +1569,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
               if (!mountedRef.current) return;
               const reason = "Message could not be checked before sending.";
               setBeforeSendReason(reason);
-              onError?.(reason, err instanceof Error ? err : new Error(String(err)));
+              onError?.(reason, new BeforeSendCheckError(reason, err));
             },
           )
           .finally(() => {

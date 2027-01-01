@@ -46,7 +46,7 @@ import { Check, ChevronDown, LoaderCircle, MessageCircle, X } from "lucide-react
 import type { CustomToolInput, ResourceRef } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import { ToolTokensProvider, type ToolTokens } from "@stigmer/react-core";
-import type { BeforeSendHandler } from "../composer/before-send.js";
+import { BeforeSendCheckError, type BeforeSendHandler } from "../composer/before-send.js";
 import { useAgent } from "../agent/useAgent.js";
 import { DialogShell } from "../internal/DialogShell.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
@@ -454,10 +454,17 @@ export function AgentChat({
   const handleError = useCallback(
     (message: string, error: Error) => {
       // A chat that could not start already says why in its end user's
-      // words, and the launcher draws a refusal it explains (a missing
-      // model key, the month's agent hours) in place: the developer's
-      // words go to the host alone, so neither reads twice.
-      if (!(error instanceof AgentChatSetupError) && !shownInPlace(error)) setSubmitError(message);
+      // words, a failed pre-send check already shows beneath the composer,
+      // and the launcher draws a refusal it explains (a missing model key,
+      // the month's agent hours) in place: the developer's words go to the
+      // host alone, so neither reads twice.
+      if (
+        !(error instanceof AgentChatSetupError) &&
+        !(error instanceof BeforeSendCheckError) &&
+        !shownInPlace(error)
+      ) {
+        setSubmitError(message);
+      }
       onError?.(message, error);
     },
     [onError],

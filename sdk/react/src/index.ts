@@ -75,6 +75,7 @@ export type {
 export { AgentChat } from "./agent-chat/AgentChat.js";
 export type { AgentChatProps, AgentChatVariant } from "./agent-chat/AgentChat.js";
 export { AgentChatSetupError } from "./agent-chat/setup-error.js";
+export { BeforeSendCheckError } from "./composer/before-send.js";
 export type {
   BeforeSendAttachment,
   BeforeSendHandler,

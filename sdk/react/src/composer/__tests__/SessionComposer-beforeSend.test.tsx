@@ -25,7 +25,7 @@ import type { Stigmer } from "@stigmer/client";
 import { StigmerContext } from "@stigmer/react-core";
 import { noMyVaultClient } from "../../__tests__/helpers/no-my-vault";
 import { ModelRegistryContext } from "../../models/ModelRegistryContext";
-import type { BeforeSendHandler, BeforeSendResult } from "../before-send";
+import { BeforeSendCheckError, type BeforeSendHandler, type BeforeSendResult } from "../before-send";
 import { SessionComposer, type SessionComposerHandle } from "../SessionComposer";
 
 afterEach(cleanup);
@@ -169,7 +169,10 @@ describe("SessionComposer onBeforeSend", () => {
     expect(textarea.value).toBe("keep this draft");
     expect(screen.getByRole("alert").textContent).toBe("Message could not be checked before sending.");
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError).toHaveBeenCalledWith("Message could not be checked before sending.", boom);
+    const [message, error] = onError.mock.calls[0] as [string, BeforeSendCheckError];
+    expect(message).toBe("Message could not be checked before sending.");
+    expect(error).toBeInstanceOf(BeforeSendCheckError);
+    expect(error.cause).toBe(boom);
   });
 
   it("supports async checks, fails closed, and forwards the error to onError when a check rejects", async () => {
@@ -188,7 +191,10 @@ describe("SessionComposer onBeforeSend", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(textarea.value).toBe("my password is secret");
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError).toHaveBeenCalledWith("Message could not be checked before sending.", failure);
+    const [message, error] = onError.mock.calls[0] as [string, BeforeSendCheckError];
+    expect(message).toBe("Message could not be checked before sending.");
+    expect(error).toBeInstanceOf(BeforeSendCheckError);
+    expect(error.cause).toBe(failure);
   });
 
   it("sends and clears once an async check resolves to rewrite", async () => {

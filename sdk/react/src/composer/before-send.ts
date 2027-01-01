@@ -17,7 +17,7 @@ export interface BeforeSendAttachment {
   readonly size: number;
   /** The attached file's MIME type, when known. */
   readonly contentType?: string;
-  /** The underlying {@link File} handle so callers can inspect file contents. */
+  /** The underlying `File` handle so callers can inspect file contents. */
   readonly file: File;
 }
 
@@ -48,3 +48,16 @@ export type BeforeSendResult =
 export type BeforeSendHandler = (
   input: BeforeSendMessage,
 ) => BeforeSendResult | void | Promise<BeforeSendResult | void>;
+
+/**
+ * Error passed to `onError` when a {@link BeforeSendHandler} throws or
+ * rejects. The composer already shows the failure beneath the box, so
+ * `AgentChat` forwards it to the host without repeating it in the launcher
+ * footer.
+ */
+export class BeforeSendCheckError extends Error {
+  constructor(message: string, cause: unknown) {
+    super(message, { cause });
+    this.name = "BeforeSendCheckError";
+  }
+}

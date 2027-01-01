@@ -84,6 +84,7 @@ vi.mock("../../agent/useAgent", () => ({
 
 import { AgentChat } from "../AgentChat";
 import { AgentChatSetupError } from "../setup-error";
+import { BeforeSendCheckError } from "../../composer/before-send";
 import { refusal } from "../../billing/__tests__/fixtures";
 
 beforeEach(() => {
@@ -541,5 +542,35 @@ describe("AgentChat pre-send hook", () => {
     startConversation("ses_before_send");
     await screen.findByTestId("session-probe");
     expect(sessionViewerProps.at(-1)?.onBeforeSend).toBe(onBeforeSend);
+  });
+
+  it("forwards onError from the launcher and the conversation view to the host", async () => {
+    const onError = vi.fn();
+    render(<AgentChat agent="acme/billing-agent" onError={onError} />);
+    const launcherError = new Error("launcher failure");
+    act(() => (newSessionViewerProps.at(-1)!.onError as (m: string, e: Error) => void)("Launcher failed", launcherError));
+    expect(onError).toHaveBeenCalledWith("Launcher failed", launcherError);
+
+    startConversation("ses_on_error");
+    await screen.findByTestId("session-probe");
+    const followUpError = new Error("follow-up failure");
+    act(() => (sessionViewerProps.at(-1)!.onError as (m: string, e: Error) => void)("Follow-up failed", followUpError));
+    expect(onError).toHaveBeenCalledWith("Follow-up failed", followUpError);
+  });
+
+  it("leaves a BeforeSendCheckError to the composer so it does not render twice or leak into a new conversation", async () => {
+    const onError = vi.fn();
+    render(<AgentChat agent="acme/billing-agent" onError={onError} />);
+    const checkError = new BeforeSendCheckError("Message could not be checked before sending.", new Error("boom"));
+    act(() => (newSessionViewerProps.at(-1)!.onError as (m: string, e: Error) => void)(checkError.message, checkError));
+    expect(onError).toHaveBeenCalledWith(checkError.message, checkError);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    startConversation("ses_check_error");
+    await screen.findByTestId("session-probe");
+    const followUpCheckError = new BeforeSendCheckError("Message could not be checked before sending.", new Error("scanner down"));
+    act(() => (sessionViewerProps.at(-1)!.onError as (m: string, e: Error) => void)(followUpCheckError.message, followUpCheckError));
+    expect(onError).toHaveBeenCalledWith(followUpCheckError.message, followUpCheckError);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
