@@ -60,8 +60,22 @@ function RoutineDetailPageContent({
   const [seenLinkedTab, setSeenLinkedTab] = useState(linkedTab);
   if (linkedTab !== seenLinkedTab) {
     setSeenLinkedTab(linkedTab);
-    if (linkedTab !== undefined) setActiveTab(linkedTab);
+    setActiveTab(linkedTab ?? "overview");
   }
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      setSeenLinkedTab(tab === "overview" ? undefined : tab);
+      const next = new URLSearchParams(searchParams.toString());
+      if (tab === "overview") next.delete("tab");
+      else next.set("tab", tab);
+      const qs = next.toString();
+      router.replace(qs ? `${window.location.pathname}?${qs}` : window.location.pathname, {
+        scroll: false,
+      });
+    },
+    [router, searchParams],
+  );
 
   useEffect(() => () => setLabel(null), [setLabel]);
 
@@ -83,7 +97,7 @@ function RoutineDetailPageContent({
       slug={slug}
       editable
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       onResourceLoad={handleResourceLoad}
       onNavigateToAgent={(agentOrg, agentSlug) =>
         navigateToDetail("agents", agentOrg, agentSlug)

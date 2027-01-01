@@ -52,6 +52,7 @@ const page = vi.hoisted(() => ({
   view: [] as ViewProps[],
   canonical: [] as string[],
   pushed: [] as string[],
+  replaced: [] as string[],
   details: [] as string[],
 }));
 
@@ -83,13 +84,24 @@ const search = vi.hoisted(() => {
       window.history.pushState(null, "", url);
       for (const listener of [...listeners]) listener();
     },
+    /** Route replace syncing the address without waking external listeners, as Next's replace does. */
+    replace: (url: string) => {
+      window.history.replaceState(null, "", url);
+      for (const listener of [...listeners]) listener();
+    },
   };
 });
 
 vi.mock("next/navigation", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
-    useRouter: () => ({ push: (href: string) => page.pushed.push(href) }),
+    useRouter: () => ({
+      push: (href: string) => page.pushed.push(href),
+      replace: (href: string) => {
+        page.replaced.push(href);
+        search.replace(href);
+      },
+    }),
     // `useSearchParams` subscribes to the router's query, so a query-only
     // navigation re-renders the page, as Next's router does.
     useSearchParams: () =>
@@ -124,6 +136,7 @@ import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
 beforeEach(() => {
   page.view.length = 0;
   page.pushed.length = 0;
+  page.replaced.length = 0;
   page.canonical.length = 0;
   page.details.length = 0;
 });
@@ -236,6 +249,29 @@ describe("web AgentDetailPageInner", () => {
     act(() => search.move("/library/agents/acme/variance-reporter?tab=in-app"));
 
     expect(page.view.at(-1)?.activeTab).toBe("in-app");
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("follows the same ?tab= link twice and keeps address in step on tab change and Back", () => {
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter");
+    render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+
+    act(() => search.move("/library/agents/acme/variance-reporter?tab=in-app"));
+    expect(page.view.at(-1)?.activeTab).toBe("in-app");
+
+    // Picking Overview writes the address back (dropping ?tab=) so a second click of the same link moves again.
+    act(() => (page.view.at(-1) as { onTabChange: (tab: string) => void }).onTabChange("overview"));
+    expect(page.view.at(-1)?.activeTab).toBe("overview");
+    expect(page.replaced.at(-1)).toBe("/library/agents/acme/variance-reporter");
+
+    act(() => search.move("/library/agents/acme/variance-reporter?tab=in-app"));
+    expect(page.view.at(-1)?.activeTab).toBe("in-app");
+
+    // Picking another tab updates the address, and Back to no ?tab= returns to overview.
+    act(() => (page.view.at(-1) as { onTabChange: (tab: string) => void }).onTabChange("versions"));
+    expect(page.replaced.at(-1)).toBe("/library/agents/acme/variance-reporter?tab=versions");
+    act(() => search.replace("/library/agents/acme/variance-reporter"));
+    expect(page.view.at(-1)?.activeTab).toBe("overview");
     window.history.replaceState({}, "", "/");
   });
 

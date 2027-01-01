@@ -63,8 +63,22 @@ function AgentDetailPageContent({ org, slug }: AgentDetailPageInnerProps) {
   const [seenLinkedTab, setSeenLinkedTab] = useState(linkedTab);
   if (linkedTab !== seenLinkedTab) {
     setSeenLinkedTab(linkedTab);
-    if (linkedTab !== undefined) setActiveTab(linkedTab);
+    setActiveTab(linkedTab ?? "overview");
   }
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      setSeenLinkedTab(tab === "overview" ? undefined : tab);
+      const next = new URLSearchParams(searchParams.toString());
+      if (tab === "overview") next.delete("tab");
+      else next.set("tab", tab);
+      const qs = next.toString();
+      router.replace(qs ? `${window.location.pathname}?${qs}` : window.location.pathname, {
+        scroll: false,
+      });
+    },
+    [router, searchParams],
+  );
   const journeyLinks = useJourneyLinks();
   // The eval run a `?evalRun=` link names, beside `?tab=`: the run the
   // Quality tab opens at Runs, as a conversation's case links to its run
@@ -157,7 +171,7 @@ function AgentDetailPageContent({ org, slug }: AgentDetailPageInnerProps) {
       // SessionViewer renders them read-only (observer audience).
       sessionHref={(id) => `/sessions/${id}`}
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       initialEvalRunId={evalRunId}
       // The journey's tab, for an agent the journey made.
       makeItYours={journeyLinks}

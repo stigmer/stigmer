@@ -16,6 +16,7 @@ interface ViewProps {
   org: string;
   slug: string;
   activeTab: string;
+  onTabChange?: (tab: string) => void;
   onResourceLoad: (routine: Routine) => void;
   onNavigateToAgent: (org: string, slug: string) => void;
   onNavigateToRun: (id: string) => void;
@@ -29,6 +30,7 @@ const page = vi.hoisted(() => ({
   openedRuns: [] as string[],
   openedDetails: [] as Array<[string, string, string]>,
   pushed: [] as string[],
+  replaced: [] as string[],
   canonical: [] as string[],
 }));
 
@@ -53,13 +55,24 @@ const search = vi.hoisted(() => {
       window.history.pushState(null, "", url);
       for (const listener of [...listeners]) listener();
     },
+    /** Route replace syncing the address, as Next's replace does. */
+    replace: (url: string) => {
+      window.history.replaceState(null, "", url);
+      for (const listener of [...listeners]) listener();
+    },
   };
 });
 
 vi.mock("next/navigation", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
-    useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
+    useRouter: () => ({
+      push: (url: string) => page.pushed.push(url),
+      replace: (url: string) => {
+        page.replaced.push(url);
+        search.replace(url);
+      },
+    }),
     // The static export prerenders one placeholder page; the address names the routine.
     useParams: () => ({ org: "__placeholder__", slug: "__placeholder__" }),
     // The router's path, as the address the test sets.
@@ -98,6 +111,7 @@ beforeEach(() => {
   page.openedRuns.length = 0;
   page.openedDetails.length = 0;
   page.pushed.length = 0;
+  page.replaced.length = 0;
   page.canonical.length = 0;
 });
 
@@ -127,6 +141,23 @@ describe("web RoutineDetailPageInner", () => {
     act(() => search.move("/library/routines/acme/nightly?tab=history"));
 
     expect(view()?.activeTab).toBe("history");
+  });
+
+  it("keeps a tab picked since a ?tab= deep link, and syncs it into the address", () => {
+    window.history.replaceState(null, "", "/library/routines/acme/nightly?tab=history");
+    const { rerender } = render(<RoutineDetailPageInner org="acme" slug="nightly" />);
+    expect(view()?.activeTab).toBe("history");
+
+    act(() => view()?.onTabChange?.("overview"));
+    rerender(<RoutineDetailPageInner org="acme" slug="nightly" />);
+
+    expect(view()?.activeTab).toBe("overview");
+    expect(page.replaced.at(-1)).toBe("/library/routines/acme/nightly");
+
+    // Clicking a same ?tab= link after switching back still moves to it.
+    act(() => search.move("/library/routines/acme/nightly?tab=history"));
+    expect(view()?.activeTab).toBe("history");
+    window.history.replaceState(null, "", "/");
   });
 
   it("opens a run picked on the routine through run navigation", () => {
