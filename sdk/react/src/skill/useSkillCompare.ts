@@ -45,14 +45,18 @@ const DECODER = new TextDecoder();
  */
 export function useSkillCompare(skillId: string, fromHash: string, toHash: string): UseSkillCompareReturn {
   const stigmer = useStigmer();
-  const [files, setFiles] = useState<readonly PackageCompareFile[] | null>(null);
+  // The list with the versions it answers for: a list of other versions is
+  // never handed out, so nothing reads the last versions' files against these.
+  const [listed, setListed] = useState<{ readonly key: string; readonly files: readonly PackageCompareFile[] } | null>(null);
+  const key = `${skillId}\n${fromHash}\n${toHash}`;
+  const files = listed !== null && listed.key === key ? listed.files : null;
   const [isLoading, setIsLoading] = useState(skillId !== "");
   const [error, setError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (skillId === "") {
-      setFiles(null);
+      setListed(null);
       setIsLoading(false);
       return;
     }
@@ -71,11 +75,11 @@ export function useSkillCompare(skillId: string, fromHash: string, toHash: strin
     Promise.all([list(fromHash), list(toHash)])
       .then(
         ([before, after]) => {
-          if (live) setFiles(compareFiles(before, after));
+          if (live) setListed({ key: `${skillId}\n${fromHash}\n${toHash}`, files: compareFiles(before, after) });
         },
         (reason: unknown) => {
           if (!live) return;
-          setFiles(null);
+          setListed(null);
           setError(toError(reason));
         },
       )
@@ -95,5 +99,5 @@ export function useSkillCompare(skillId: string, fromHash: string, toHash: strin
     [stigmer, skillId, fromHash, toHash],
   );
 
-  return { files, isLoading, error, refetch: () => setAttempt((n) => n + 1), read };
+  return { files, isLoading: isLoading || (skillId !== "" && files === null && error === null), error, refetch: () => setAttempt((n) => n + 1), read };
 }

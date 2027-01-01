@@ -206,7 +206,7 @@ function FoldLine({ rows, columns, onOpen }: { readonly rows: readonly DiffRow[]
           className="stg:inline-flex stg:items-center stg:gap-2 stg:rounded-sm stg:font-mono stg:text-2xs stg:text-muted-foreground stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
         >
           <ChevronsUpDown className="stg:size-3" aria-hidden="true" />
-          {rows.length === 1 ? "1 unchanged line" : `${rows.length} unchanged lines`}
+          {`${rows.length} unchanged lines`}
         </button>
       </td>
     </tr>

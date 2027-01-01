@@ -25,9 +25,9 @@ import { getFileExtension, getTextRenderMode } from "../../run/text-content.js";
 import { baseName, fileFacts } from "../package-viewer/package-words.js";
 import { countFiles, findNode, Kbd, packageTree, treeOrder, type PackageFolder } from "../package-viewer/PackageViewer.js";
 import { DiffViewer } from "../../version-history/DiffViewer.js";
-import { CsvDiff, csvRows } from "../../version-history/CsvDiff.js";
+import { CsvDiff, csvHeadersMatch, csvRows } from "../../version-history/CsvDiff.js";
 import { MarkdownDiff } from "../../version-history/MarkdownDiff.js";
-import { lineRows, rowCounts } from "../../version-history/diff-rows.js";
+import { lineCounts } from "../../version-history/diff-rows.js";
 import { changedFiles, COMPARE_LIMIT_BYTES, type CompareSide, type FileChange, type PackageCompareFile } from "./compare-files.js";
 import { readRememberedLayout, rememberLayout, type DiffLayout } from "./remembered-layout.js";
 
@@ -73,7 +73,7 @@ export interface PackageCompareProps {
   /** A link to a file of the comparison, for Copy link; no link act without it. */
   readonly linkTo?: (path: string) => string;
   /** Drawn in place of the first diff when the changed files are too large to read at once; their size in bytes. */
-  readonly tooLarge?: (bytes: number) => ReactNode;
+  readonly tooLarge: (bytes: number) => ReactNode;
   /** How much text is read at once; past it, files are compared one at a time. */
   readonly limitBytes?: number;
   readonly className?: string;
@@ -91,13 +91,18 @@ function counted(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** Whether a file's changes are drawn as a CSV's rows: a CSV whose header stayed the same. */
+function byRows(path: string, texts: { readonly before: string; readonly after: string }): boolean {
+  return getTextRenderMode(path, null) === "csv" && csvHeadersMatch(texts.before, texts.after);
+}
+
 /** A file's lines (or a CSV's rows) added and removed. */
 function fileCounts(path: string, texts: { readonly before: string; readonly after: string }) {
-  if (getTextRenderMode(path, null) === "csv") {
+  if (byRows(path, texts)) {
     const { rows } = csvRows(texts.before, texts.after);
     return { added: rows.filter((row) => row.kind === "added").length, removed: rows.filter((row) => row.kind === "removed").length };
   }
-  return rowCounts(lineRows(texts.before, texts.after));
+  return lineCounts(texts.before, texts.after);
 }
 
 /** A pill switch: one of a few choices, the chosen one raised. */
@@ -185,8 +190,12 @@ function LoadedCompare({
 
   // What each file's two sides read, kept while the comparison is open.
   const [texts, setTexts] = useState<ReadonlyMap<string, Texts>>(new Map());
+  // The files being read, so a file asked for twice is read once.
+  const reading = useRef(new Set<string>());
   const load = useCallback(
     (file: PackageCompareFile) => {
+      if (reading.current.has(file.path)) return Promise.resolve();
+      reading.current.add(file.path);
       const side = (which: CompareSide) =>
         (which === "before" && file.change === "added") || (which === "after" && file.change === "removed")
           ? Promise.resolve("")
@@ -195,11 +204,13 @@ function LoadedCompare({
         file.change === "unchanged"
           ? side("after").then((text) => ({ before: text, after: text }))
           : Promise.all([side("before"), side("after")]).then(([before, after]) => ({ before, after }));
-      return sides.then(
-        (pair) => setTexts((was) => new Map(was).set(file.path, pair)),
-        (reason: unknown) =>
-          setTexts((was) => new Map(was).set(file.path, { error: reason instanceof Error ? reason : new Error(String(reason)) })),
-      );
+      return sides
+        .then(
+          (pair) => setTexts((was) => new Map(was).set(file.path, pair)),
+          (reason: unknown) =>
+            setTexts((was) => new Map(was).set(file.path, { error: reason instanceof Error ? reason : new Error(String(reason)) })),
+        )
+        .finally(() => reading.current.delete(file.path));
     },
     [read],
   );
@@ -264,7 +275,10 @@ function LoadedCompare({
   const [layoutChoice, setLayoutChoice] = useState<DiffLayout | "rendered">(readRememberedLayout);
   const [wrap, setWrap] = useState(true);
   const { copy } = useCopyFeedback();
-  const mode = getTextRenderMode(path, null);
+  const kind = getTextRenderMode(path, null);
+  const pairNow = texts.get(path);
+  // A CSV whose header changed is compared as lines, so the header's change shows.
+  const mode = kind === "csv" && pairNow !== undefined && !("error" in pairNow) && !byRows(path, pairNow) ? "text" : kind;
   const isMarkdown = mode === "markdown";
   const layouts: (readonly ["unified" | "split" | "rendered", string])[] =
     file?.change !== "modified" || mode === "csv" || (overLimit && !picked)
@@ -393,7 +407,7 @@ function LoadedCompare({
   );
 
   let body: ReactNode;
-  if (overLimit && !picked && tooLarge !== undefined) {
+  if (overLimit && !picked) {
     body = tooLarge(changed.bytes);
   } else if (pair !== undefined && "error" in pair) {
     body = (
@@ -431,12 +445,13 @@ function LoadedCompare({
       </>
     );
   } else if (mode === "csv" && file.change === "modified") {
-    body = <CsvDiff before={texted.before} after={texted.after} className="stg:pb-2" />;
+    body = <CsvDiff key={path} before={texted.before} after={texted.after} className="stg:pb-2" />;
   } else if (layout === "rendered") {
-    body = <MarkdownDiff before={texted.before} after={texted.after} className="stg:p-5" />;
+    body = <MarkdownDiff key={path} before={texted.before} after={texted.after} className="stg:p-5" />;
   } else {
     body = (
       <DiffViewer
+        key={path}
         source={texted}
         layout={layout === "split" ? "split" : "unified"}
         language={mode === "markdown" ? "md" : (getFileExtension(path) ?? undefined)}

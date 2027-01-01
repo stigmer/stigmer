@@ -34,13 +34,18 @@ const VERSIONS = { h2: V2, h3: V3 } as Record<string, Record<string, string>>;
 const CODE_UNIMPLEMENTED = 12;
 
 interface Backend {
+  /** Each version's files, in place of the drawn two. */
+  readonly versions?: Record<string, Record<string, string>>;
   readonly listFails?: boolean;
   readonly readFails?: string;
+  /** A file whose read answers only after the others. */
+  readonly slow?: string;
   /** Reported sizes, as a huge version reports them. */
   readonly sizeBytes?: number;
 }
 
 function client(backend: Backend = {}) {
+  const versions = backend.versions ?? VERSIONS;
   let listFailures = backend.listFails === true ? 1 : 0;
   let readFailures = backend.readFails !== undefined ? 2 : 0;
   const skill = {
@@ -50,7 +55,7 @@ function client(backend: Backend = {}) {
         throw new Error("the file list didn't answer");
       }
       return {
-        files: Object.entries(VERSIONS[versionHash]!).map(([path, text]) => ({
+        files: Object.entries(versions[versionHash]!).map(([path, text]) => ({
           path,
           sizeBytes: BigInt(backend.sizeBytes ?? text.length),
           executable: path.startsWith("scripts/"),
@@ -59,11 +64,12 @@ function client(backend: Backend = {}) {
       };
     }),
     readFile: vi.fn(async ({ versionHash, path }: { versionHash: string; path: string }) => {
+      if (path === backend.slow) await new Promise((resolve) => setTimeout(resolve, 50));
       if (path === backend.readFails && readFailures > 0) {
         readFailures -= 1;
         throw new Error("the file didn't answer");
       }
-      return { content: strToU8(VERSIONS[versionHash]![path] ?? "") };
+      return { content: strToU8(versions[versionHash]![path] ?? "") };
     }),
     getArtifactDownloadUrl: vi.fn().mockRejectedValue(new StigmerError("unknown", "unimplemented", CODE_UNIMPLEMENTED)),
     getArtifact: vi.fn(async ({ artifactStorageKey }: { artifactStorageKey: string }) => ({
@@ -315,5 +321,40 @@ describe("SkillCompareView", () => {
     fireEvent.click(screen.getByRole("button", { name: /Retry|Try again/ }));
     const changes = await screen.findByRole("region", { name: "SKILL.md, its changes" });
     await waitFor(() => expect(within(changes).getAllByText("Bills paid ahead are 1400.").length).toBeGreaterThan(0));
+  });
+
+  it("opens each file with its folds closed, whatever was opened in the last", async () => {
+    const long = (changed: string) => Array.from({ length: 30 }, (_, i) => (i === 25 ? changed : `line ${i + 1}`)).join("\n");
+    renderCompare({ versions: { h2: { "a.md": long("old a"), "b.md": long("old b") }, h3: { "a.md": long("new a"), "b.md": long("new b") } } });
+    const fold = await screen.findByRole("button", { name: "22 unchanged lines" });
+    fireEvent.click(fold);
+    expect(screen.queryByRole("button", { name: "22 unchanged lines" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("region", { name: /compared$/ }), { key: "n" });
+    await screen.findByRole("region", { name: "b.md, its changes" });
+    expect(await screen.findByRole("button", { name: "22 unchanged lines" })).toBeTruthy();
+  });
+
+  it("draws a CSV whose header changed as lines, so the header's change shows", async () => {
+    renderCompare({ versions: { h2: { "t.csv": "id,name\n1,a" }, h3: { "t.csv": "id,title\n1,a" } } });
+    const changes = await screen.findByRole("region", { name: "t.csv, its changes" });
+    await waitFor(() => expect(changes.textContent).toContain("id,title"));
+    expect(screen.getByText("lines")).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "How the changes are drawn" })).toBeTruthy();
+  });
+
+  it("reads nothing of the last versions' files once other versions are picked", async () => {
+    const { skill } = renderCompare();
+    await screen.findByRole("region", { name: "SKILL.md, its changes" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Compare from" }), { target: { value: "h3" } });
+    await screen.findByText("No change from Version 3. Shown whole below.");
+    // old_lookup.py is only Version 2's: nothing asks Version 3 for it.
+    expect(skill.readFile).not.toHaveBeenCalledWith({ skillId: "skl_1", versionHash: "h3", path: "scripts/old_lookup.py" });
+  });
+
+  it("reads an unchanged file a link opens once, however many other files arrive", async () => {
+    const { skill } = renderCompare({ slow: "references/policy.md" }, { openFile: "references/policy.md" });
+    expect(await screen.findByText("No change from Version 2. Shown whole below.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/4 of 5 files changed/).textContent).toBe("4 of 5 files changed · +6 −3"));
+    expect(skill.readFile.mock.calls.filter(([input]) => input.path === "references/policy.md")).toHaveLength(1);
   });
 });

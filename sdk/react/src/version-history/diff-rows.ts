@@ -45,6 +45,14 @@ export const DIFF_CONTEXT = 3;
 /** How alike two lines must be, by their words, to be drawn as one line changed rather than one removed and one added. */
 const ALIKE = 0.5;
 
+/**
+ * How many of a stretch's next added lines a removed line is weighed
+ * against: a rewrite of thousands of lines would otherwise weigh every pair
+ * (a rewritten 4,000-line file took seconds), and a line's partner sits near
+ * it in every change a reader follows.
+ */
+const PAIR_WINDOW = 32;
+
 function splitLines(value: string): string[] {
   const lines = value.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
@@ -66,6 +74,18 @@ export function lineRows(before: string, after: string): DiffRow[] {
   return markWords(rows);
 }
 
+/** How many lines two texts' diff adds and removes, without pairing them: what a file's counts need. */
+export function lineCounts(before: string, after: string): { readonly added: number; readonly removed: number } {
+  let added = 0;
+  let removed = 0;
+  for (const change of diffLines(before, after)) {
+    const lines = splitLines(change.value).length;
+    if (change.added) added += lines;
+    else if (change.removed) removed += lines;
+  }
+  return { added, removed };
+}
+
 /** The rows of a diff's hunks, numbered as the hunk numbers them. */
 export function hunkRows(lines: readonly DiffLine[]): DiffRow[] {
   return markWords(
@@ -85,8 +105,10 @@ function wordsOf(text: string): string[] {
 
 /** How alike two lines are: the share of the longer one's words the other also holds. */
 export function alike(one: string, other: string): number {
-  const mine = new Set(wordsOf(one));
-  const theirs = wordsOf(other);
+  return likeness(new Set(wordsOf(one)), wordsOf(other));
+}
+
+function likeness(mine: ReadonlySet<string>, theirs: readonly string[]): number {
   if (mine.size === 0 || theirs.length === 0) return 0;
   return theirs.filter((word) => mine.has(word)).length / Math.max(mine.size, theirs.length);
 }
@@ -116,12 +138,15 @@ function partners(rows: readonly DiffRow[]): Map<number, number> {
       (rows[at]!.kind === "removed" ? removed : added).push(at);
       at += 1;
     }
+    // Each line's words are read once, not once per pair weighed.
+    const addedWords = added.map((index) => wordsOf(rows[index]!.text));
     let from = 0;
     for (const gone of removed) {
       let best = -1;
       let score = ALIKE;
-      for (let k = from; k < added.length; k++) {
-        const it = alike(rows[gone]!.text, rows[added[k]!]!.text);
+      const mine = new Set(wordsOf(rows[gone]!.text));
+      for (let k = from; k < Math.min(added.length, from + PAIR_WINDOW); k++) {
+        const it = likeness(mine, addedWords[k]!);
         if (it > score) {
           score = it;
           best = k;
@@ -149,7 +174,7 @@ export function markWords(rows: readonly DiffRow[]): DiffRow[] {
   });
 }
 
-/** The rows with each unchanged run longer than twice the context folded, keeping the context beside each change. */
+/** The rows with each unchanged run beyond the context folded, keeping the context beside each change; a run of one line is drawn, as its fold would take the same room. */
 export function foldRows<T extends { readonly kind: string } = DiffRow>(
   rows: readonly T[],
   context = DIFF_CONTEXT,
@@ -164,15 +189,19 @@ export function foldRows<T extends { readonly kind: string } = DiffRow>(
   let run: T[] = [];
   rows.forEach((row, index) => {
     if (near[index]) {
-      if (run.length > 0) out.push({ kind: "fold", rows: run });
+      out.push(...folded(run));
       run = [];
       out.push(row);
     } else {
       run.push(row);
     }
   });
-  if (run.length > 0) out.push({ kind: "fold", rows: run });
+  out.push(...folded(run));
   return out;
+}
+
+function folded<T>(run: readonly T[]): (T | FoldRow<T>)[] {
+  return run.length > 1 ? [{ kind: "fold", rows: run }] : [...run];
 }
 
 /** Side by side: unchanged lines on both sides, a changed line beside its partner, the rest beside a filler. */

@@ -5,7 +5,7 @@
  * line beside its partner.
  */
 import { describe, it, expect } from "vitest";
-import { alike, foldRows, hunkRows, lineRows, rowCounts, splitRows, type DiffRow, type FoldRow } from "../diff-rows";
+import { alike, foldRows, hunkRows, lineCounts, lineRows, rowCounts, splitRows, type DiffRow, type FoldRow } from "../diff-rows";
 
 const BEFORE = ["# Finding an account", "", "1. Look the vendor up.", "2. If two accounts fit equally well, ask; don't guess.", ""].join("\n");
 const AFTER = [
@@ -92,6 +92,30 @@ describe("foldRows", () => {
     // Three lines of context kept before and after the change.
     const shown = folded.filter((row): row is DiffRow => row.kind !== "fold");
     expect(shown.map((row) => row.before ?? row.after)).toEqual([7, 8, 9, 10, 10, 11, 12, 13]);
+  });
+});
+
+describe("folding a single line", () => {
+  it("draws a lone unchanged line outside the context instead of folding it", () => {
+    const before = Array.from({ length: 8 }, (_, i) => `line ${i + 1}`).join("\n");
+    const after = before.replace("line 5", "line five");
+    expect(foldRows(lineRows(before, after)).some((row) => row.kind === "fold")).toBe(false);
+  });
+});
+
+describe("pairing changed lines", () => {
+  it("looks for a partner only among the next added lines of its stretch", () => {
+    // The removed line's twin is the 40th added line: past the window, it isn't paired.
+    const added = [...Array.from({ length: 39 }, (_, i) => `unrelated ${i} zzz`), "alpha beta gamma delta epsilon"];
+    const rows = lineRows("alpha beta gamma delta", added.join("\n"));
+    expect(rows.every((row) => row.words === undefined)).toBe(true);
+    const near = lineRows("alpha beta gamma delta", ["unrelated zzz", "alpha beta gamma delta epsilon"].join("\n"));
+    expect(near.some((row) => row.words !== undefined)).toBe(true);
+  });
+
+  it("counts a file's lines added and removed without pairing them", () => {
+    expect(lineCounts("a\nb\nc\n", "a\nB\nc\nd\n")).toEqual({ added: 2, removed: 1 });
+    expect(lineCounts("a", "a")).toEqual({ added: 0, removed: 0 });
   });
 });
 

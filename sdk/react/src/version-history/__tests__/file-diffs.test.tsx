@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { CsvDiff, csvRows } from "../CsvDiff";
+import { CsvDiff, csvHeadersMatch, csvRows } from "../CsvDiff";
 import { MarkdownDiff, mergedMarkdown } from "../MarkdownDiff";
 
 afterEach(cleanup);
@@ -45,9 +45,17 @@ describe("CsvDiff", () => {
     expect(screen.queryByRole("button", { name: /unchanged row/ })).toBeNull();
   });
 
-  it("names a single hidden row in the singular", () => {
+  it("draws a single unchanged row outside the context rather than folding it", () => {
     render(<CsvDiff before={"a,b\n1,x\n2,x\n3,x\n4,x\n5,x"} after={"a,b\n1,x\n2,x\n3,x\n4,x\n5,y"} />);
-    expect(screen.getByRole("button", { name: "1 unchanged row" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /unchanged row/ })).toBeNull();
+    // The header, the five rows' unchanged four and the changed one drawn twice.
+    expect(screen.getAllByRole("row")).toHaveLength(7);
+  });
+
+  it("says whether two versions' headers match, so a changed header is drawn as lines", () => {
+    expect(csvHeadersMatch("id,name\n1,a", "id,name\n1,b")).toBe(true);
+    expect(csvHeadersMatch("id,name\n1,a", "id,title\n1,a")).toBe(false);
+    expect(csvHeadersMatch("id,name\n1,a", "id,age,name\n1,30,a")).toBe(false);
   });
 });
 

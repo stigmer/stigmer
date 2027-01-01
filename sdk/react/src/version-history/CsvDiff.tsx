@@ -32,6 +32,11 @@ interface CsvRow {
   readonly mate?: readonly string[];
 }
 
+/** Whether two versions of a CSV have the same header: only then are their rows compared as rows. */
+export function csvHeadersMatch(before: string, after: string): boolean {
+  return JSON.stringify(parseCsv(before)[0] ?? []) === JSON.stringify(parseCsv(after)[0] ?? []);
+}
+
 /** Each data row of two CSVs in order, a removed row paired with the added row that shares its first cell. */
 export function csvRows(before: string, after: string): { readonly head: readonly string[]; readonly rows: readonly CsvRow[] } {
   const [headBefore = [], ...gone] = parseCsv(before);
@@ -131,7 +136,7 @@ export function CsvDiff({ before, after, className }: CsvDiffProps) {
                     className="stg:inline-flex stg:items-center stg:gap-2 stg:rounded-sm stg:text-xs stg:text-muted-foreground stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                   >
                     <ChevronsUpDown className="stg:size-3" aria-hidden="true" />
-                    {row.rows.length === 1 ? "1 unchanged row" : `${row.rows.length} unchanged rows`}
+                    {`${row.rows.length} unchanged rows`}
                   </button>
                 </td>
               </tr>

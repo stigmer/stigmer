@@ -4,6 +4,7 @@
 // versions compared, from `?compare=2..3`.
 
 import { describe, expect, it } from "vitest";
+import { resolvePair } from "../SkillDetailView.js";
 import { readSkillCompareAddress, readSkillFileAddress, skillCompareParam, skillFileAddressHash } from "../skill-file-address.js";
 
 describe("readSkillFileAddress", () => {
@@ -51,3 +52,19 @@ describe("the compare address", () => {
     expect(readSkillCompareAddress("v2..v3")).toBeNull();
   });
 });
+
+describe("resolving a compare address", () => {
+  const entry = (id: string, number?: number) => ({ id, label: id.slice(0, 12), timestamp: new Date(0), ...(number !== undefined ? { number } : {}) });
+  const versions = [entry("9f2c41d07ab3e5c8", 2), entry("48291330057198ab")];
+
+  it("finds a version by its number, or by the start of its hash, digits or not", () => {
+    expect(resolvePair(versions, { from: "482913300571", to: "2" })).toEqual({ from: "48291330057198ab", to: "9f2c41d07ab3e5c8" });
+    expect(resolvePair(versions, { from: "9f2c41d", to: "2" })).toEqual({ from: "9f2c41d07ab3e5c8", to: "9f2c41d07ab3e5c8" });
+  });
+
+  it("finds nothing for a short run that is no version's number", () => {
+    expect(resolvePair(versions, { from: "7", to: "2" })).toBeNull();
+    expect(resolvePair(versions, { from: "9f2c", to: "2" })).toBeNull();
+  });
+});
+

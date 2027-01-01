@@ -690,13 +690,12 @@ function compareRef(entry: VersionEntry): string {
 }
 
 /** The versions an address names, by hash; `null` while either isn't among the versions read. */
-function resolvePair(versions: readonly VersionEntry[], address: SkillCompareAddress): SkillComparePair | null {
+export function resolvePair(versions: readonly VersionEntry[], address: SkillCompareAddress): SkillComparePair | null {
+  // A number names a version by its number; a longer run, all digits or not,
+  // may be the start of a hash (a version saved before versions were numbered).
   const find = (ref: string) =>
-    /^\d+$/.test(ref)
-      ? versions.find((entry) => entry.number === Number(ref))
-      : ref.length >= 7
-        ? versions.find((entry) => entry.id.startsWith(ref))
-        : undefined;
+    (/^\d+$/.test(ref) ? versions.find((entry) => entry.number === Number(ref)) : undefined) ??
+    (ref.length >= 7 ? versions.find((entry) => entry.id.startsWith(ref)) : undefined);
   const from = find(address.from);
   const to = find(address.to);
   return from !== undefined && to !== undefined ? { from: from.id, to: to.id } : null;
