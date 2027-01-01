@@ -692,7 +692,9 @@ version's archive, once.
 />
 
 ```tsx
-<SkillPackageViewer skillId={skill.metadata.id} name="chart-of-accounts" versionLabel="Version 3" />
+function Files({ skillId }: { skillId: string }) {
+  return <SkillPackageViewer skillId={skillId} name="chart-of-accounts" versionLabel="Version 3" />;
+}
 ```
 
 

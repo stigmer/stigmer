@@ -129,7 +129,9 @@ const NOTE_ICON = "stg:mt-0.5 stg:size-3.5 stg:shrink-0";
  *
  * @example
  * ```tsx
- * <SkillPackageViewer skillId={skill.metadata.id} name="chart-of-accounts" versionLabel="Version 3" />
+ * function Files({ skillId }: { skillId: string }) {
+ *   return <SkillPackageViewer skillId={skillId} name="chart-of-accounts" versionLabel="Version 3" />;
+ * }
  * ```
  */
 export function SkillPackageViewer({
