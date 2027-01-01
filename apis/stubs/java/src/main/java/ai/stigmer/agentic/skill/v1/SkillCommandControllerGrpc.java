@@ -292,6 +292,11 @@ public final class SkillCommandControllerGrpc {
     /**
      * <pre>
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     default void delete(ai.stigmer.agentic.skill.v1.SkillId request,
@@ -393,6 +398,11 @@ public final class SkillCommandControllerGrpc {
     /**
      * <pre>
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public void delete(ai.stigmer.agentic.skill.v1.SkillId request,
@@ -477,6 +487,11 @@ public final class SkillCommandControllerGrpc {
     /**
      * <pre>
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public ai.stigmer.agentic.skill.v1.Skill delete(ai.stigmer.agentic.skill.v1.SkillId request) throws io.grpc.StatusException {
@@ -560,6 +575,11 @@ public final class SkillCommandControllerGrpc {
     /**
      * <pre>
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public ai.stigmer.agentic.skill.v1.Skill delete(ai.stigmer.agentic.skill.v1.SkillId request) {
@@ -647,6 +667,11 @@ public final class SkillCommandControllerGrpc {
     /**
      * <pre>
      * Delete a skill and all its versions.
+     * Refused while an agent of the organization names it; the error names the
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization name it in their skills.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.skill.v1.Skill> delete(

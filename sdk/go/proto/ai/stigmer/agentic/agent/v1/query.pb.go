@@ -26,12 +26,13 @@ var File_ai_stigmer_agentic_agent_v1_query_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_agent_v1_query_proto_rawDesc = "" +
 	"\n" +
-	"'ai/stigmer/agentic/agent/v1/query.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a$ai/stigmer/agentic/agent/v1/io.proto\x1a)ai/stigmer/agentic/agent/v1/version.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\xa3\a\n" +
+	"'ai/stigmer/agentic/agent/v1/query.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a$ai/stigmer/agentic/agent/v1/io.proto\x1a)ai/stigmer/agentic/agent/v1/version.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\x97\b\n" +
 	"\x14AgentQueryController\x12{\n" +
 	"\x03get\x12$.ai.stigmer.agentic.agent.v1.AgentId\x1a\".ai.stigmer.agentic.agent.v1.Agent\"*¸\x18&\b\x01\x10(\"\x05value*\x19unauthorized to get agent\x12p\n" +
 	"\x0egetByReference\x124.ai.stigmer.commons.apiresource.ApiResourceReference\x1a\".ai.stigmer.agentic.agent.v1.Agent\"\x04и\x18\x01\x12d\n" +
 	"\x04list\x12..ai.stigmer.agentic.agent.v1.ListAgentsRequest\x1a&.ai.stigmer.agentic.agent.v1.AgentList\"\x04и\x18\x01\x12x\n" +
-	"\x0elistBySubagent\x128.ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest\x1a&.ai.stigmer.agentic.agent.v1.AgentList\"\x04и\x18\x01\x12\x81\x01\n" +
+	"\x0elistBySubagent\x128.ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest\x1a&.ai.stigmer.agentic.agent.v1.AgentList\"\x04и\x18\x01\x12r\n" +
+	"\vlistBySkill\x125.ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest\x1a&.ai.stigmer.agentic.agent.v1.AgentList\"\x04и\x18\x01\x12\x81\x01\n" +
 	"\flistVersions\x123.ai.stigmer.agentic.agent.v1.ListAgentVersionsInput\x1a6.ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse\"\x04и\x18\x01\x12\xa6\x01\n" +
 	"\n" +
 	"getVersion\x121.ai.stigmer.agentic.agent.v1.GetAgentVersionInput\x1a..ai.stigmer.agentic.agent.v1.AgentVersionEntry\"5¸\x181\b\x01\x10(\"\bagent_id*!unauthorized to get agent version\x12\x88\x01\n" +
@@ -44,32 +45,35 @@ var file_ai_stigmer_agentic_agent_v1_query_proto_goTypes = []any{
 	(*apiresource.ApiResourceReference)(nil), // 1: ai.stigmer.commons.apiresource.ApiResourceReference
 	(*ListAgentsRequest)(nil),                // 2: ai.stigmer.agentic.agent.v1.ListAgentsRequest
 	(*ListAgentsBySubagentRequest)(nil),      // 3: ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest
-	(*ListAgentVersionsInput)(nil),           // 4: ai.stigmer.agentic.agent.v1.ListAgentVersionsInput
-	(*GetAgentVersionInput)(nil),             // 5: ai.stigmer.agentic.agent.v1.GetAgentVersionInput
-	(*CheckEmbeddingCoverageInput)(nil),      // 6: ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput
-	(*Agent)(nil),                            // 7: ai.stigmer.agentic.agent.v1.Agent
-	(*AgentList)(nil),                        // 8: ai.stigmer.agentic.agent.v1.AgentList
-	(*ListAgentVersionsResponse)(nil),        // 9: ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse
-	(*AgentVersionEntry)(nil),                // 10: ai.stigmer.agentic.agent.v1.AgentVersionEntry
-	(*EmbeddingCoverage)(nil),                // 11: ai.stigmer.agentic.agent.v1.EmbeddingCoverage
+	(*ListAgentsBySkillRequest)(nil),         // 4: ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest
+	(*ListAgentVersionsInput)(nil),           // 5: ai.stigmer.agentic.agent.v1.ListAgentVersionsInput
+	(*GetAgentVersionInput)(nil),             // 6: ai.stigmer.agentic.agent.v1.GetAgentVersionInput
+	(*CheckEmbeddingCoverageInput)(nil),      // 7: ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput
+	(*Agent)(nil),                            // 8: ai.stigmer.agentic.agent.v1.Agent
+	(*AgentList)(nil),                        // 9: ai.stigmer.agentic.agent.v1.AgentList
+	(*ListAgentVersionsResponse)(nil),        // 10: ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse
+	(*AgentVersionEntry)(nil),                // 11: ai.stigmer.agentic.agent.v1.AgentVersionEntry
+	(*EmbeddingCoverage)(nil),                // 12: ai.stigmer.agentic.agent.v1.EmbeddingCoverage
 }
 var file_ai_stigmer_agentic_agent_v1_query_proto_depIdxs = []int32{
 	0,  // 0: ai.stigmer.agentic.agent.v1.AgentQueryController.get:input_type -> ai.stigmer.agentic.agent.v1.AgentId
 	1,  // 1: ai.stigmer.agentic.agent.v1.AgentQueryController.getByReference:input_type -> ai.stigmer.commons.apiresource.ApiResourceReference
 	2,  // 2: ai.stigmer.agentic.agent.v1.AgentQueryController.list:input_type -> ai.stigmer.agentic.agent.v1.ListAgentsRequest
 	3,  // 3: ai.stigmer.agentic.agent.v1.AgentQueryController.listBySubagent:input_type -> ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest
-	4,  // 4: ai.stigmer.agentic.agent.v1.AgentQueryController.listVersions:input_type -> ai.stigmer.agentic.agent.v1.ListAgentVersionsInput
-	5,  // 5: ai.stigmer.agentic.agent.v1.AgentQueryController.getVersion:input_type -> ai.stigmer.agentic.agent.v1.GetAgentVersionInput
-	6,  // 6: ai.stigmer.agentic.agent.v1.AgentQueryController.checkEmbeddingCoverage:input_type -> ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput
-	7,  // 7: ai.stigmer.agentic.agent.v1.AgentQueryController.get:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	7,  // 8: ai.stigmer.agentic.agent.v1.AgentQueryController.getByReference:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	8,  // 9: ai.stigmer.agentic.agent.v1.AgentQueryController.list:output_type -> ai.stigmer.agentic.agent.v1.AgentList
-	8,  // 10: ai.stigmer.agentic.agent.v1.AgentQueryController.listBySubagent:output_type -> ai.stigmer.agentic.agent.v1.AgentList
-	9,  // 11: ai.stigmer.agentic.agent.v1.AgentQueryController.listVersions:output_type -> ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse
-	10, // 12: ai.stigmer.agentic.agent.v1.AgentQueryController.getVersion:output_type -> ai.stigmer.agentic.agent.v1.AgentVersionEntry
-	11, // 13: ai.stigmer.agentic.agent.v1.AgentQueryController.checkEmbeddingCoverage:output_type -> ai.stigmer.agentic.agent.v1.EmbeddingCoverage
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	4,  // 4: ai.stigmer.agentic.agent.v1.AgentQueryController.listBySkill:input_type -> ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest
+	5,  // 5: ai.stigmer.agentic.agent.v1.AgentQueryController.listVersions:input_type -> ai.stigmer.agentic.agent.v1.ListAgentVersionsInput
+	6,  // 6: ai.stigmer.agentic.agent.v1.AgentQueryController.getVersion:input_type -> ai.stigmer.agentic.agent.v1.GetAgentVersionInput
+	7,  // 7: ai.stigmer.agentic.agent.v1.AgentQueryController.checkEmbeddingCoverage:input_type -> ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput
+	8,  // 8: ai.stigmer.agentic.agent.v1.AgentQueryController.get:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	8,  // 9: ai.stigmer.agentic.agent.v1.AgentQueryController.getByReference:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	9,  // 10: ai.stigmer.agentic.agent.v1.AgentQueryController.list:output_type -> ai.stigmer.agentic.agent.v1.AgentList
+	9,  // 11: ai.stigmer.agentic.agent.v1.AgentQueryController.listBySubagent:output_type -> ai.stigmer.agentic.agent.v1.AgentList
+	9,  // 12: ai.stigmer.agentic.agent.v1.AgentQueryController.listBySkill:output_type -> ai.stigmer.agentic.agent.v1.AgentList
+	10, // 13: ai.stigmer.agentic.agent.v1.AgentQueryController.listVersions:output_type -> ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse
+	11, // 14: ai.stigmer.agentic.agent.v1.AgentQueryController.getVersion:output_type -> ai.stigmer.agentic.agent.v1.AgentVersionEntry
+	12, // 15: ai.stigmer.agentic.agent.v1.AgentQueryController.checkEmbeddingCoverage:output_type -> ai.stigmer.agentic.agent.v1.EmbeddingCoverage
+	8,  // [8:16] is the sub-list for method output_type
+	0,  // [0:8] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

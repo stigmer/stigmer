@@ -46,7 +46,7 @@
           "inputFullType": "ai.stigmer.agentic.skill.v1.SkillId",
           "outputType": "Skill",
           "outputFullType": "ai.stigmer.agentic.skill.v1.Skill",
-          "description": "Delete a skill and all its versions."
+          "description": "Delete a skill and all its versions.\n Refused while an agent of the organization names it; the error names the\n agents and carries a google.rpc.ErrorInfo detail (domain \"stigmer.ai\"):\n\n   - STILL_LISTED — agents of the organization name it in their skills.\n     Metadata: listed_by (each such agent as \"\u003corg\u003e/\u003cslug\u003e\",\n     comma-separated, sorted)."
         }
       ]
     },

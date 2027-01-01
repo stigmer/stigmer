@@ -22,7 +22,9 @@
  * updateVisibility set, since a push names no visibility. The
  * organization's skills list newest first, one page at a time. Each version
  * carries its number, its place counted from the oldest, page after page,
- * and a repoint moves no number.
+ * and a repoint moves no number. A skill an agent of its organization
+ * names is not deleted (STILL_LISTED, naming the agent) until none does,
+ * and agent.listBySkill answers those agents, each with its own reference.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import http2 from "node:http2";
@@ -39,6 +41,8 @@ import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { SkillCommandController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/command_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
+import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
+import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { FileCommandController } from "@stigmer/apis/ai/stigmer/agentic/file/v1/command_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
@@ -69,6 +73,8 @@ let server: ComposedServer;
 let command: CommandClient;
 let query: QueryClient;
 let files: Client<typeof FileCommandController>;
+let agents: Client<typeof AgentCommandController>;
+let agentQuery: Client<typeof AgentQueryController>;
 let baseUrl: string;
 let dir: string;
 
@@ -102,6 +108,8 @@ beforeAll(async () => {
   command = createClient(SkillCommandController, transport);
   query = createClient(SkillQueryController, transport);
   files = createClient(FileCommandController, transport);
+  agents = createClient(AgentCommandController, transport);
+  agentQuery = createClient(AgentQueryController, transport);
 });
 
 afterAll(async () => {
@@ -759,6 +767,52 @@ describe("delete", () => {
 
     await expectCode(query.get({ value: skillId }), Code.NotFound, "get after delete");
     expect(await server.store.countAuditEntries(ApiResourceKind.skill, skillId)).toBe(0);
+  });
+});
+
+describe("delete — a skill an agent names", () => {
+  /** An agent of ORG naming the skill `slug` at `version` (empty: the newest). */
+  function reader(name: string, slug: string, version = "") {
+    return agents.create({
+      apiVersion: "agentic.stigmer.ai/v1",
+      kind: "Agent",
+      metadata: { name, org: ORG },
+      spec: {
+        instructions: "Reads the chart of accounts before answering.",
+        skillRefs: [{ kind: ApiResourceKind.skill, slug, version }],
+      },
+    });
+  }
+
+  it("is refused naming the agents, which listBySkill answers with their own references, and goes once none names it", async () => {
+    const name = uniqueName();
+    const first = await command.push({ org: ORG, artifact: makeArtifact(name, { body: "# v1" }) });
+    await command.push({ org: ORG, artifact: makeArtifact(name, { body: "# v2" }), tag: "stable" });
+    const skillId = first.metadata!.id;
+    const newest = await reader(`${name}-newest`, name);
+    const held = await reader(`${name}-held`, name, first.status!.versionHash);
+    const tagged = await reader(`${name}-tagged`, name, "stable");
+
+    const refused = await expectCode(command.delete({ value: skillId }), Code.FailedPrecondition, "delete a named skill");
+    expect(refused.rawMessage).toBe(
+      `skill '${name}' is still used by agent '${held.metadata!.slug}', agent '${newest.metadata!.slug}', agent '${tagged.metadata!.slug}'; remove it from their skills first`,
+    );
+
+    const page = await agentQuery.listBySkill({ skillId, org: ORG });
+    expect(
+      page.entries.map((agent) => [agent.metadata!.id, agent.spec!.skillRefs[0]!.version]),
+      "newest first, each with the version its reference holds",
+    ).toEqual([
+      [tagged.metadata!.id, "stable"],
+      [held.metadata!.id, first.status!.versionHash],
+      [newest.metadata!.id, ""],
+    ]);
+    expect((await agentQuery.listBySkill({ skillId, org: OTHER_ORG })).entries, "another organization's scan").toEqual([]);
+
+    for (const agent of [newest, held, tagged]) await agents.delete({ value: agent.metadata!.id });
+    expect((await agentQuery.listBySkill({ skillId, org: ORG })).entries).toEqual([]);
+    const deleted = await command.delete({ value: skillId });
+    expect(deleted.metadata?.id).toBe(skillId);
   });
 });
 

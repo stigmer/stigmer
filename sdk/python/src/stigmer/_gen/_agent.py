@@ -132,6 +132,24 @@ class AgentClient:
                 return
             request.page_token = page.next_page_token
 
+    def list_by_skill(self, input: io_pb2.ListAgentsBySkillRequest) -> io_pb2.AgentList:
+        try:
+            return self._query.listBySkill(input)
+        except grpc.RpcError as e:
+            raise wrap_error(e) from e
+
+    def list_by_skill_all(self, input: io_pb2.ListAgentsBySkillRequest) -> Iterator[api_pb2.Agent]:
+        """Every entry of ``list_by_skill``, page after page: follows ``next_page_token``
+        from the token the input names until the list ends."""
+        request = io_pb2.ListAgentsBySkillRequest()
+        request.CopyFrom(input)
+        while True:
+            page = self.list_by_skill(request)
+            yield from page.entries
+            if not page.next_page_token:
+                return
+            request.page_token = page.next_page_token
+
     def list_versions(self, input: version_pb2.ListAgentVersionsInput) -> version_pb2.ListAgentVersionsResponse:
         try:
             return self._query.listVersions(input)

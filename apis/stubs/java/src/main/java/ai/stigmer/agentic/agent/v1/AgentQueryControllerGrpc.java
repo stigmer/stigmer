@@ -139,6 +139,37 @@ public final class AgentQueryControllerGrpc {
     return getListBySubagentMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest,
+      ai.stigmer.agentic.agent.v1.AgentList> getListBySkillMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "listBySkill",
+      requestType = ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest.class,
+      responseType = ai.stigmer.agentic.agent.v1.AgentList.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest,
+      ai.stigmer.agentic.agent.v1.AgentList> getListBySkillMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest, ai.stigmer.agentic.agent.v1.AgentList> getListBySkillMethod;
+    if ((getListBySkillMethod = AgentQueryControllerGrpc.getListBySkillMethod) == null) {
+      synchronized (AgentQueryControllerGrpc.class) {
+        if ((getListBySkillMethod = AgentQueryControllerGrpc.getListBySkillMethod) == null) {
+          AgentQueryControllerGrpc.getListBySkillMethod = getListBySkillMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest, ai.stigmer.agentic.agent.v1.AgentList>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "listBySkill"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.AgentList.getDefaultInstance()))
+              .setSchemaDescriptor(new AgentQueryControllerMethodDescriptorSupplier("listBySkill"))
+              .build();
+        }
+      }
+    }
+    return getListBySkillMethod;
+  }
+
   private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentVersionsInput,
       ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse> getListVersionsMethod;
 
@@ -352,6 +383,22 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     * </pre>
+     */
+    default void listBySkill(ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListBySkillMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -486,6 +533,23 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     * </pre>
+     */
+    public void listBySkill(ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getListBySkillMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -605,6 +669,22 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.AgentList listBySkill(ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getListBySkillMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -717,6 +797,22 @@ public final class AgentQueryControllerGrpc {
     public ai.stigmer.agentic.agent.v1.AgentList listBySubagent(ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getListBySubagentMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.AgentList listBySkill(ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getListBySkillMethod(), getCallOptions(), request);
     }
 
     /**
@@ -841,6 +937,23 @@ public final class AgentQueryControllerGrpc {
 
     /**
      * <pre>
+     * List the agents of one organization that name this skill among their
+     * skills, newest first.
+     * Returns the agents of the input org whose spec names skill_id in its
+     * skills, limited to those the caller may view: the agents a new version
+     * of the skill reaches, and the ones that keep its delete refused. Each
+     * agent's own reference says how it follows the skill: the newest
+     * version, a tag, or one version held by its hash.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.agent.v1.AgentList> listBySkill(
+        ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getListBySkillMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
      * List version history for an agent.
      * Returns all historical versions, newest first. Each entry carries the
      * version hash, when and by whom it was applied, its tag, its message and
@@ -891,9 +1004,10 @@ public final class AgentQueryControllerGrpc {
   private static final int METHODID_GET_BY_REFERENCE = 1;
   private static final int METHODID_LIST = 2;
   private static final int METHODID_LIST_BY_SUBAGENT = 3;
-  private static final int METHODID_LIST_VERSIONS = 4;
-  private static final int METHODID_GET_VERSION = 5;
-  private static final int METHODID_CHECK_EMBEDDING_COVERAGE = 6;
+  private static final int METHODID_LIST_BY_SKILL = 4;
+  private static final int METHODID_LIST_VERSIONS = 5;
+  private static final int METHODID_GET_VERSION = 6;
+  private static final int METHODID_CHECK_EMBEDDING_COVERAGE = 7;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -926,6 +1040,10 @@ public final class AgentQueryControllerGrpc {
           break;
         case METHODID_LIST_BY_SUBAGENT:
           serviceImpl.listBySubagent((ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList>) responseObserver);
+          break;
+        case METHODID_LIST_BY_SKILL:
+          serviceImpl.listBySkill((ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.AgentList>) responseObserver);
           break;
         case METHODID_LIST_VERSIONS:
@@ -986,6 +1104,13 @@ public final class AgentQueryControllerGrpc {
               ai.stigmer.agentic.agent.v1.ListAgentsBySubagentRequest,
               ai.stigmer.agentic.agent.v1.AgentList>(
                 service, METHODID_LIST_BY_SUBAGENT)))
+        .addMethod(
+          getListBySkillMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest,
+              ai.stigmer.agentic.agent.v1.AgentList>(
+                service, METHODID_LIST_BY_SKILL)))
         .addMethod(
           getListVersionsMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
@@ -1059,6 +1184,7 @@ public final class AgentQueryControllerGrpc {
               .addMethod(getGetByReferenceMethod())
               .addMethod(getListMethod())
               .addMethod(getListBySubagentMethod())
+              .addMethod(getListBySkillMethod())
               .addMethod(getListVersionsMethod())
               .addMethod(getGetVersionMethod())
               .addMethod(getCheckEmbeddingCoverageMethod())

@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/agent/v1/io.proto.
  */
 export const file_ai_stigmer_agentic_agent_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MSIgCgdBZ2VudElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEiyQIKEFVwZGF0ZUFnZW50SW5wdXQSPAoIcmVzb3VyY2UYASABKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATq9AbpIuQEatgEKF3VwZGF0ZV9uYW1lc19pdHNfdGFyZ2V0EkVyZXNvdXJjZS5tZXRhZGF0YS5pZCBpcyByZXF1aXJlZDogYW4gdXBkYXRlIG5hbWVzIHRoZSBhZ2VudCBieSBpdHMgaWQaVGhhcyh0aGlzLnJlc291cmNlKSAmJiBoYXModGhpcy5yZXNvdXJjZS5tZXRhZGF0YSkgJiYgdGhpcy5yZXNvdXJjZS5tZXRhZGF0YS5pZCAhPSAnJyLeAQoRTGlzdEFnZW50c1JlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJKCgZsYWJlbHMYBCADKAsyOi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKMAgobTGlzdEFnZW50c0J5U3ViYWdlbnRSZXF1ZXN0EhgKCGFnZW50X2lkGAEgASgJQga6SAPIAQESFAoDb3JnGAIgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgDIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAQgASgJQgi6SAVyAxiACBJUCgZsYWJlbHMYBSADKAsyRC5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c0J5U3ViYWdlbnRSZXF1ZXN0LkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWQoJQWdlbnRMaXN0EjMKB2VudHJpZXMYASADKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIoQBChtDaGVja0VtYmVkZGluZ0NvdmVyYWdlSW5wdXQSTwoFYWdlbnQYASABKAsyNC5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VSZWZlcmVuY2VCCrpIA8gBAeCFLCgSFAoDb3JnGAIgASgJQge6SARyAhABIjwKEUVtYmVkZGluZ0NvdmVyYWdlEgwKBGtleXMYASADKAkSGQoRc2lnbl9pbl9hZGRyZXNzZXMYAiADKAkiYwoZTGlzdEFnZW50U2VydmVyVG9vbHNJbnB1dBIYCghhZ2VudF9pZBgBIAEoCUIGukgDyAEBEhYKBnNlcnZlchgCIAEoCUIGukgDyAEBEhQKA29yZxgDIAEoCUIHukgEcgIQASJVChpMaXN0QWdlbnRTZXJ2ZXJUb29sc091dHB1dBI3CgV0b29scxgBIAMoCzIoLmFpLnN0aWdtZXIuYWdlbnRpYy5wbHVnaW4udjEuUGx1Z2luVG9vbGIGcHJvdG8z", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_agentic_plugin_v1_io, file_ai_stigmer_commons_apiresource_field_options, file_ai_stigmer_commons_apiresource_io, file_buf_validate_validate, file_google_protobuf_field_mask]);
+  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MSIgCgdBZ2VudElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEiyQIKEFVwZGF0ZUFnZW50SW5wdXQSPAoIcmVzb3VyY2UYASABKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATq9AbpIuQEatgEKF3VwZGF0ZV9uYW1lc19pdHNfdGFyZ2V0EkVyZXNvdXJjZS5tZXRhZGF0YS5pZCBpcyByZXF1aXJlZDogYW4gdXBkYXRlIG5hbWVzIHRoZSBhZ2VudCBieSBpdHMgaWQaVGhhcyh0aGlzLnJlc291cmNlKSAmJiBoYXModGhpcy5yZXNvdXJjZS5tZXRhZGF0YSkgJiYgdGhpcy5yZXNvdXJjZS5tZXRhZGF0YS5pZCAhPSAnJyLeAQoRTGlzdEFnZW50c1JlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJKCgZsYWJlbHMYBCADKAsyOi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKMAgobTGlzdEFnZW50c0J5U3ViYWdlbnRSZXF1ZXN0EhgKCGFnZW50X2lkGAEgASgJQga6SAPIAQESFAoDb3JnGAIgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgDIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAQgASgJQgi6SAVyAxiACBJUCgZsYWJlbHMYBSADKAsyRC5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c0J5U3ViYWdlbnRSZXF1ZXN0LkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEihgIKGExpc3RBZ2VudHNCeVNraWxsUmVxdWVzdBIYCghza2lsbF9pZBgBIAEoCUIGukgDyAEBEhQKA29yZxgCIAEoCUIHukgEcgIQARIaCglwYWdlX3NpemUYAyABKAVCB7pIBBoCKAASHAoKcGFnZV90b2tlbhgEIAEoCUIIukgFcgMYgAgSUQoGbGFiZWxzGAUgAygLMkEuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkxpc3RBZ2VudHNCeVNraWxsUmVxdWVzdC5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKCUFnZW50TGlzdBIzCgdlbnRyaWVzGAEgAygLMiIuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSKEAQobQ2hlY2tFbWJlZGRpbmdDb3ZlcmFnZUlucHV0Ek8KBWFnZW50GAEgASgLMjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlQgq6SAPIAQHghSwoEhQKA29yZxgCIAEoCUIHukgEcgIQASI8ChFFbWJlZGRpbmdDb3ZlcmFnZRIMCgRrZXlzGAEgAygJEhkKEXNpZ25faW5fYWRkcmVzc2VzGAIgAygJImMKGUxpc3RBZ2VudFNlcnZlclRvb2xzSW5wdXQSGAoIYWdlbnRfaWQYASABKAlCBrpIA8gBARIWCgZzZXJ2ZXIYAiABKAlCBrpIA8gBARIUCgNvcmcYAyABKAlCB7pIBHICEAEiVQoaTGlzdEFnZW50U2VydmVyVG9vbHNPdXRwdXQSNwoFdG9vbHMYASADKAsyKC5haS5zdGlnbWVyLmFnZW50aWMucGx1Z2luLnYxLlBsdWdpblRvb2xiBnByb3RvMw", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_agentic_plugin_v1_io, file_ai_stigmer_commons_apiresource_field_options, file_ai_stigmer_commons_apiresource_io, file_buf_validate_validate, file_google_protobuf_field_mask]);
 
 /**
  * AgentId wraps an agent identifier.
@@ -178,6 +178,63 @@ export const ListAgentsBySubagentRequestSchema: GenMessage<ListAgentsBySubagentR
   messageDesc(file_ai_stigmer_agentic_agent_v1_io, 3);
 
 /**
+ * Input for listing the agents of one organization that name a given skill
+ * among their skills, newest first.
+ *
+ * @generated from message ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest
+ */
+export type ListAgentsBySkillRequest = Message<"ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest"> & {
+  /**
+   * Identifier of the skill the listed agents name. An id no skill holds
+   * lists nothing.
+   *
+   * @generated from field: string skill_id = 1;
+   */
+  skillId: string;
+
+  /**
+   * Organization whose agents are scanned, by its slug: the skill's own
+   * organization, or one it is shared with. Agents of any other
+   * organization are never named.
+   *
+   * @generated from field: string org = 2;
+   */
+  org: string;
+
+  /**
+   * The most entries to return: 0 asks for the default page of 50, and a
+   * size above 100 is read as 100.
+   *
+   * @generated from field: int32 page_size = 3;
+   */
+  pageSize: number;
+
+  /**
+   * The previous response's next_page_token, to continue that list; every
+   * other field must equal that request's, or the call is refused.
+   *
+   * @generated from field: string page_token = 4;
+   */
+  pageToken: string;
+
+  /**
+   * Only resources carrying every label given, each matched exactly (AND).
+   * A selective filter may answer short pages, even empty ones, that still
+   * carry a token.
+   *
+   * @generated from field: map<string, string> labels = 5;
+   */
+  labels: { [key: string]: string };
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.agent.v1.ListAgentsBySkillRequest.
+ * Use `create(ListAgentsBySkillRequestSchema)` to create a new message.
+ */
+export const ListAgentsBySkillRequestSchema: GenMessage<ListAgentsBySkillRequest> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 4);
+
+/**
  * One page of an organization's agents.
  *
  * @generated from message ai.stigmer.agentic.agent.v1.AgentList
@@ -204,7 +261,7 @@ export type AgentList = Message<"ai.stigmer.agentic.agent.v1.AgentList"> & {
  * Use `create(AgentListSchema)` to create a new message.
  */
 export const AgentListSchema: GenMessage<AgentList> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 4);
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 5);
 
 /**
  * Input for asking which of an agent's keys and sign-ins the organization's
@@ -233,7 +290,7 @@ export type CheckEmbeddingCoverageInput = Message<"ai.stigmer.agentic.agent.v1.C
  * Use `create(CheckEmbeddingCoverageInputSchema)` to create a new message.
  */
 export const CheckEmbeddingCoverageInputSchema: GenMessage<CheckEmbeddingCoverageInput> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 5);
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 6);
 
 /**
  * What the organization's embedding settings fill for a run of an agent by
@@ -265,7 +322,7 @@ export type EmbeddingCoverage = Message<"ai.stigmer.agentic.agent.v1.EmbeddingCo
  * Use `create(EmbeddingCoverageSchema)` to create a new message.
  */
 export const EmbeddingCoverageSchema: GenMessage<EmbeddingCoverage> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 6);
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 7);
 
 /**
  * ListAgentServerToolsInput names one MCP server an agent writes itself
@@ -302,7 +359,7 @@ export type ListAgentServerToolsInput = Message<"ai.stigmer.agentic.agent.v1.Lis
  * Use `create(ListAgentServerToolsInputSchema)` to create a new message.
  */
 export const ListAgentServerToolsInputSchema: GenMessage<ListAgentServerToolsInput> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 7);
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 8);
 
 /**
  * ListAgentServerToolsOutput lists the tools one of an agent's own MCP
@@ -324,5 +381,5 @@ export type ListAgentServerToolsOutput = Message<"ai.stigmer.agentic.agent.v1.Li
  * Use `create(ListAgentServerToolsOutputSchema)` to create a new message.
  */
 export const ListAgentServerToolsOutputSchema: GenMessage<ListAgentServerToolsOutput> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 8);
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 9);
 

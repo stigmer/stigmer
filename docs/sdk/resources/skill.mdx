@@ -456,7 +456,9 @@ Skill skill = client.skill.updateVisibility(UpdateVisibilityInput.newBuilder()
 
 ### delete
 
-Delete a skill and all its versions.
+Delete a skill and all its versions. Refused while an agent of the organization names it; the error names the agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+
+- STILL_LISTED — agents of the organization name it in their skills. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;", comma-separated, sorted).
 
 <SDKTabs>
 <Tab value="TypeScript">
