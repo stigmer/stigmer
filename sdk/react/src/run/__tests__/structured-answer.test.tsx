@@ -1,8 +1,12 @@
 // Structured answers come from the folded output event, not from looking
 // for JSON in a message. The same thread the console uses draws the data,
 // keeps preceding work and the outcome, and leaves ordinary Markdown alone.
+// The JSON replaces the closing message only when that message is the same
+// data; prose stays, with the JSON under it, and Copy takes both.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { StigmerContext } from "@stigmer/react-core";
+import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { MessageThread } from "../MessageThread.js";
 import { ev, result, said, status, turnsOf, use, user } from "./__fixtures__/thread-events.js";
 
@@ -16,6 +20,10 @@ const structured = ev(R, {
   case: "stigmerAgentStructuredOutput",
   value: { id: `${R}.output`, output },
 });
+
+/** A finished turn that closed on `text` and returned the data. */
+const answered = (text: string) =>
+  turnsOf(user(R, "Review"), status(R, "running"), said(R, 0, text), structured, status(R, "completed"));
 
 afterEach(() => {
   cleanup();
@@ -67,6 +75,58 @@ describe("structured answers in MessageThread", () => {
     render(<MessageThread turns={turns} />);
     expect(screen.getByRole("region", { name: "Structured output JSON" }).textContent).toBe(formatted);
     expect(screen.queryByRole("button", { name: /^How it got there/ })).toBeNull();
+  });
+
+  it("shows the scores once, on the JSON answer, when the agent wrote no text message", () => {
+    const never = () => new Promise<never>(() => {});
+    const client = {
+      score: { listBySession: never },
+      session: { get: never },
+      eval: { listCasesBySession: never },
+      identityAccount: { whoAmI: never },
+    };
+    const turns = turnsOf(user(R, "Review"), status(R, "running"), structured, status(R, "completed"));
+    render(
+      <FetchCacheContext.Provider value={null}>
+        <StigmerContext.Provider value={client as never}>
+          <MessageThread turns={turns} runScores />
+        </StigmerContext.Provider>
+      </FetchCacheContext.Provider>,
+    );
+    const answer = screen.getByRole("article", { name: "AI response" });
+    expect(within(answer).getByRole("region", { name: "Structured output JSON" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Good answer" })).toEqual([
+      within(answer).getByRole("button", { name: "Good answer" }),
+    ]);
+  });
+
+  it.each([
+    ["the same data in another key order", JSON.stringify({ options: output.options, findings: output.findings })],
+    ["one fenced JSON block", `\`\`\`json\n${formatted}\n\`\`\``],
+  ])("draws the data once when the closing message is only %s", (_name, text) => {
+    render(<MessageThread turns={answered(text)} />);
+    const answer = screen.getByRole("article", { name: "AI response" });
+    expect(answer.textContent).toBe(`Structured output${formatted}`);
+  });
+
+  it.each([
+    ["holds the JSON in a fence", `I **skipped** the tests; two findings below.\n\n\`\`\`json\n${formatted}\n\`\`\``],
+    ["is plain prose the data was extracted from", "I **skipped** the tests; `invoiceTotal` is not approved."],
+    ["is JSON with other values", JSON.stringify({ ...output, options: [1], note: "**skipped**" })],
+  ])("keeps a closing message that %s, with the data under it, and copies both", (_name, text) => {
+    const clipboard = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText: clipboard } });
+    render(<MessageThread turns={answered(text)} />);
+
+    const answer = screen.getByRole("article", { name: "AI response" });
+    const prose = within(answer).getByText("skipped");
+    const block = within(answer).getByRole("region", { name: "Structured output JSON" });
+    expect(prose.tagName).toBe("STRONG");
+    expect(block.textContent).toBe(formatted);
+    expect(prose.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(within(answer).getByRole("button", { name: "Copy message" }));
+    expect(clipboard).toHaveBeenCalledExactlyOnceWith(`${text}\n\n\`\`\`json\n${formatted}\n\`\`\``);
   });
 
   it("does not infer structured output from JSON-looking ordinary messages", () => {
