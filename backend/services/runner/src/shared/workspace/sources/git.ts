@@ -20,7 +20,8 @@
  *   the agent's work put it: the commit is where a conversation starts, not
  *   where each turn is reset to. A commit that is not 7 to 64 hex digits is
  *   refused before any git command runs (assertCommitId).
- * - Multi-entry mode: clones into target_subdir
+ * - Clones into `targetSubdir`, the repository's own folder
+ *   (../session-root.ts); any `.git` there is taken as this repository's
  * - Every value interpolated into a git command is shell-quoted (shellQuote)
  */
 
@@ -312,7 +313,7 @@ async function extractGitMetadata(
  * Working-tree entries the agent should never see as untracked changes:
  * - `.stigmer` — platform-managed namespace (skills, uploads, inputs)
  * - `lost+found` — present at the root of a freshly provisioned ext4
- *   PersistentVolume, which is where single-entry sessions clone in place
+ *   PersistentVolume, for a clone made at a volume's root
  */
 const GIT_EXCLUDE_ENTRIES = [".stigmer", "lost+found"];
 

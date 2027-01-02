@@ -1,7 +1,9 @@
 /**
  * Pins session workspace provisioning: git repositories are cloned
  * locally (never delegated to a cloud agent), with their history, at the
- * commit a repository names when it names one; local folders are mounted; and a
+ * commit a repository names when it names one, each in a folder of its own
+ * named from its URL, so two repositories on one workspace root never share a
+ * clone and one repository keeps its own; local folders are mounted; and a
  * session with no repository or folder (Files alone are none) gets its own
  * empty per-session root. A clone that fails leaves nothing behind, so the
  * next turn clones again.
@@ -15,7 +17,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { create } from "@bufbuild/protobuf";
 import {
   FileResourceSchema,
@@ -26,6 +28,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/session/v1/resource_pb";
 import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { provisionSessionWorkspace, type SessionProvisionConfig } from "../session-provision.js";
+import { repositoryDirOf } from "../session-root.js";
 
 const MARKER_FILE = "MARKER.txt";
 const MARKER_CONTENT = "stigmer-clone-proof-7e3a1c";
@@ -129,7 +132,7 @@ describe("provisionSessionWorkspace", () => {
     rmSync(tmpRoot, { recursive: true, force: true });
   });
 
-  it("clones a git-repo workspace entry into the workspace root", async () => {
+  it("clones a git-repo workspace entry into the repository's own folder", async () => {
     const source = seedSourceRepo();
     const workspaceRoot = join(tmpRoot, "workspace");
     mkdirSync(workspaceRoot, { recursive: true });
@@ -142,7 +145,7 @@ describe("provisionSessionWorkspace", () => {
         "test-session-clone",
       );
 
-    expect(dirs).toHaveLength(1);
+    expect(dirs).toEqual([join(workspaceRoot, repositoryDirOf(source))]);
     const clonedFile = join(dirs[0], MARKER_FILE);
     expect(existsSync(clonedFile)).toBe(true);
     expect(readFileSync(clonedFile, "utf-8")).toBe(MARKER_CONTENT);
@@ -199,21 +202,22 @@ describe("provisionSessionWorkspace", () => {
   ])("clones again after a clone that failed on $what, and keeps what else the folder holds", async ({ wrong, error }) => {
     const source = seedSourceRepo();
     const workspaceRoot = join(tmpRoot, "workspace");
-    mkdirSync(join(workspaceRoot, "sessions"), { recursive: true });
-    writeFileSync(join(workspaceRoot, "sessions", "notes.txt"), "another session's");
+    const cloneDir = join(workspaceRoot, repositoryDirOf(source));
+    mkdirSync(cloneDir, { recursive: true });
+    writeFileSync(join(cloneDir, "notes.txt"), "not the clone's");
     const provision = (fields: { branch: string; commit?: string }) =>
       provisionSessionWorkspace(makeConfig(workspaceRoot), sessionOf([gitRepository("repo", source, fields)]), [], "test-session-retry");
 
     await expect(provision(wrong)).rejects.toThrow(error);
-    expect(readdirSync(workspaceRoot)).toEqual(["sessions"]);
+    expect(readdirSync(cloneDir)).toEqual(["notes.txt"]);
 
     const { provisionResults } = await provision({ branch: "main" });
-    expect(readFileSync(join(workspaceRoot, MARKER_FILE), "utf-8")).toBe(MARKER_CONTENT);
+    expect(readFileSync(join(cloneDir, MARKER_FILE), "utf-8")).toBe(MARKER_CONTENT);
     expect(provisionResults[0].gitMetadata?.branch).toBe("main");
-    expect(readFileSync(join(workspaceRoot, "sessions", "notes.txt"), "utf-8")).toBe("another session's");
+    expect(readFileSync(join(cloneDir, "notes.txt"), "utf-8")).toBe("not the clone's");
   }, GIT_TEST_TIMEOUT_MS);
 
-  it("leaves the session's Files out of its workspace: a repository beside a File is cloned in place", async () => {
+  it("leaves the session's Files out of its workspace: a repository beside a File is the only entry", async () => {
     const source = seedSourceRepo();
     const workspaceRoot = join(tmpRoot, "file-beside-repo");
     mkdirSync(workspaceRoot, { recursive: true });
@@ -225,8 +229,8 @@ describe("provisionSessionWorkspace", () => {
       "test-session-file-and-repo",
     );
 
-    expect(dirs).toEqual([workspaceRoot]);
-    expect(existsSync(join(workspaceRoot, MARKER_FILE))).toBe(true);
+    expect(dirs).toEqual([join(workspaceRoot, repositoryDirOf(source))]);
+    expect(existsSync(join(dirs[0]!, MARKER_FILE))).toBe(true);
   }, GIT_TEST_TIMEOUT_MS);
 
   it("gives a session holding only Files its own empty per-session directory", async () => {
@@ -244,7 +248,7 @@ describe("provisionSessionWorkspace", () => {
     expect(dirs).toEqual([join(workspaceRoot, "sessions", "test-session-files-only")]);
   }, GIT_TEST_TIMEOUT_MS);
 
-  it("clones into a workspace root that already contains lost+found (PVC simulation)", async () => {
+  it("clones under a workspace root that already contains lost+found (PVC simulation)", async () => {
     // A freshly provisioned ext4 PersistentVolume ships a `lost+found` directory
     // at its mount root, making `/workspace` non-empty before the first clone.
     const source = seedSourceRepo();
@@ -260,23 +264,15 @@ describe("provisionSessionWorkspace", () => {
     );
 
     expect(dirs).toHaveLength(1);
-    expect(dirs[0]).toBe(workspaceRoot);
+    expect(readFileSync(join(dirs[0]!, MARKER_FILE), "utf-8")).toBe(MARKER_CONTENT);
 
-    // The clone must have succeeded despite the non-empty root.
-    const clonedFile = join(workspaceRoot, MARKER_FILE);
-    expect(existsSync(clonedFile)).toBe(true);
-    expect(readFileSync(clonedFile, "utf-8")).toBe(MARKER_CONTENT);
-    expect(existsSync(join(workspaceRoot, ".git"))).toBe(true);
-
-    // The PVC artifact must be preserved and git-excluded so the agent never
-    // sees it as an untracked change.
+    // The PVC artifact is preserved, and the root itself is no clone.
     expect(existsSync(join(workspaceRoot, "lost+found", "stray"))).toBe(true);
-    const exclude = readFileSync(join(workspaceRoot, ".git", "info", "exclude"), "utf-8");
-    expect(exclude).toContain("lost+found");
+    expect(existsSync(join(workspaceRoot, ".git"))).toBe(false);
 
     // git itself must agree the working tree is clean (no lost+found noise).
     const status = execFileSync("git", ["status", "--porcelain"], {
-      cwd: workspaceRoot,
+      cwd: dirs[0]!,
       encoding: "utf-8",
     });
     expect(status.trim()).toBe("");
@@ -295,16 +291,16 @@ describe("provisionSessionWorkspace", () => {
     );
 
     expect(dirs).toHaveLength(1);
-    expect(existsSync(join(workspaceRoot, MARKER_FILE))).toBe(true);
+    expect(existsSync(join(dirs[0]!, MARKER_FILE))).toBe(true);
 
     const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-      cwd: workspaceRoot,
+      cwd: dirs[0]!,
       encoding: "utf-8",
     }).trim();
     expect(branch).toBe("trunk");
   }, GIT_TEST_TIMEOUT_MS);
 
-  it("clones multiple git-repo entries into per-entry subdirectories", async () => {
+  it("clones multiple git-repo entries into their own folders, each in a directory of its name", async () => {
     const frontend = seedSourceRepo("main", "frontend-marker");
     const backend = seedSourceRepo("main", "backend-marker");
     const workspaceRoot = join(tmpRoot, "multi-workspace");
@@ -325,8 +321,9 @@ describe("provisionSessionWorkspace", () => {
     expect(dirs).toHaveLength(2);
     expect(new Set(dirs).size).toBe(2);
 
-    const frontendDir = join(workspaceRoot, "frontend");
-    const backendDir = join(workspaceRoot, "backend");
+    const frontendDir = join(workspaceRoot, repositoryDirOf(frontend, "frontend"));
+    const backendDir = join(workspaceRoot, repositoryDirOf(backend, "backend"));
+    expect([basename(frontendDir), basename(backendDir)]).toEqual(["frontend", "backend"]);
     expect(dirs).toContain(frontendDir);
     expect(dirs).toContain(backendDir);
 
@@ -339,6 +336,84 @@ describe("provisionSessionWorkspace", () => {
     expect(existsSync(join(workspaceRoot, "lost+found"))).toBe(true);
     expect(existsSync(join(workspaceRoot, ".git"))).toBe(false);
   }, GIT_TEST_TIMEOUT_MS);
+
+  /** One turn of a new session on `resources`; the directories it works in. */
+  async function turnOn(workspaceRoot: string, sessionId: string, ...resources: SessionResource[]): Promise<string[]> {
+    return (await provisionSessionWorkspace(makeConfig(workspaceRoot), sessionOf(resources), [], sessionId)).workspaceDirs;
+  }
+  const originOf = (dir: string): string => execFileSync("git", ["remote", "get-url", "origin"], { cwd: dir, encoding: "utf-8" }).trim();
+
+  it("gives a second repository on the same workspace root a clone of its own (#4479)", async () => {
+    const books = seedSourceRepo("main", "books");
+    const website = seedSourceRepo("main", "website");
+    const workspaceRoot = join(tmpRoot, "two-repositories");
+    mkdirSync(workspaceRoot, { recursive: true });
+
+    const [first] = await turnOn(workspaceRoot, "session-books", gitRepository("books", books));
+    writeFileSync(join(first!, "draft.md"), "unfinished");
+    const [second] = await turnOn(workspaceRoot, "session-website", gitRepository("website", website));
+
+    expect(second).not.toBe(first);
+    expect([originOf(first!), originOf(second!)]).toEqual([books, website]);
+    expect(readFileSync(join(second!, MARKER_FILE), "utf-8")).toBe("website");
+    expect(existsSync(join(second!, "draft.md"))).toBe(false);
+
+    const [again] = await turnOn(workspaceRoot, "session-books-again", gitRepository("books", books));
+    expect(again, "the same URL finds its clone again").toBe(first);
+    expect(readFileSync(join(again!, "draft.md"), "utf-8"), "as it was left").toBe("unfinished");
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("keeps two repositories of one name apart in sessions with several (#4479)", async () => {
+    const ours = seedSourceRepo("main", "ours");
+    const theirs = seedSourceRepo("main", "theirs");
+    const docs = seedSourceRepo("main", "docs");
+    const workspaceRoot = join(tmpRoot, "same-name");
+    mkdirSync(workspaceRoot, { recursive: true });
+
+    const [first] = await turnOn(workspaceRoot, "session-ours", gitRepository("site", ours), gitRepository("docs", docs));
+    const [second] = await turnOn(workspaceRoot, "session-theirs", gitRepository("site", theirs), gitRepository("docs", docs));
+
+    expect([originOf(first!), originOf(second!)]).toEqual([ours, theirs]);
+    expect([basename(first!), basename(second!)]).toEqual(["site", "site"]);
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("leaves a clone an older runner made at the root where it is, and clones into the new folder", async () => {
+    const books = seedSourceRepo("main", "books");
+    const workspaceRoot = join(tmpRoot, "older-clone");
+    git(tmpRoot, ["clone", "-q", books, workspaceRoot]);
+    writeFileSync(join(workspaceRoot, "draft.md"), "unfinished");
+
+    const [dir] = await turnOn(workspaceRoot, "session-after-upgrade", gitRepository("books", books));
+
+    expect(dir).toBe(join(workspaceRoot, repositoryDirOf(books)));
+    expect(originOf(dir!)).toBe(books);
+    expect(readFileSync(join(workspaceRoot, "draft.md"), "utf-8")).toBe("unfinished");
+  }, GIT_TEST_TIMEOUT_MS);
+
+  it("names a repository's folder by host, owner and name, one per URL and safe on every file system", () => {
+    const folderOf = (url: string): string => basename(repositoryDirOf(url));
+    expect(folderOf("https://github.com/acme/books.git")).toMatch(/^github\.com-acme-books-[0-9a-f]{16}$/);
+    expect(folderOf("https://git.example.com:8443/team/sub/app/")).toMatch(/^git\.example\.com-8443-team-sub-app-[0-9a-f]{16}$/);
+
+    const urls = [
+      "https://github.com/acme/books",
+      "https://github.com/Acme/books",
+      "https://github.com/acme-books/site",
+      "https://github.com/acme/books-site",
+      "https://gitlab.com/acme/books",
+      "https://github.com/acme/b:o*o?ks",
+      "https://github.com/" + "a".repeat(300) + "/one",
+      "https://github.com/" + "a".repeat(300) + "/two",
+      "C:\\repos\\books",
+      "https://",
+    ];
+    const folders = urls.map((url) => folderOf(url).toLowerCase());
+    expect(new Set(folders).size, "no two alike, also where case is ignored").toBe(urls.length);
+    for (const folder of folders) expect(folder).toMatch(/^[a-z0-9_][a-z0-9._-]{0,100}$/);
+
+    const credentialed = folderOf("https://someone:secret@github.com/acme/books");
+    expect(credentialed, "credentials name no other repository").toBe(folderOf("https://github.com/acme/books"));
+  });
 
   it("gives a session with no workspace entries its own empty per-session directory", async () => {
     // A session with no repository or folder works in an empty workspace

@@ -24,9 +24,9 @@
  * Session's agent state lives (the Stigmer harness's checkpoints, the
  * platform directory, the approval gates), so a sleep or a replaced pod
  * keeps the agent's memory as well as its files (stigmer#2484). The home is
- * its own claim, not a folder of the workspace's: a Session that clones its
- * repository in place works at `/workspace` itself, where any other folder
- * would show in the person's tree, and where the turn's `.stigmer` link goes.
+ * its own claim, not a folder of the workspace's: a Session whose
+ * repository an older runner cloned in place holds it at `/workspace` itself,
+ * where any other folder would show in the person's tree, and where the turn's `.stigmer` link goes.
  * Claim templates are fixed when a Sandbox is made, so one made before the
  * home claim is woken without its mount and keeps its home on the pod until
  * it is made again. Durability is decided by scope alone: this driver reads
