@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon, CircleAlert, TriangleAlert } from "lucide-react";
 import { Toaster } from "sonner";
 import { useColorMode } from "../color-mode.js";
 import type { StigmerToasterProps } from "./types.js";
@@ -26,7 +27,12 @@ export function StigmerToaster(props: StigmerToasterProps) {
     <Toaster
       theme={colorMode}
       position="top-right"
-      richColors
+      // Keep message text on the kit's regular surface; status lives on the icon.
+      icons={{
+        success: <CheckIcon aria-hidden className="stg:size-4 stg:text-status-ready" />,
+        warning: <TriangleAlert aria-hidden className="stg:size-4 stg:text-status-degraded" />,
+        error: <CircleAlert aria-hidden className="stg:size-4 stg:text-destructive" />,
+      }}
       className="toaster stg:group"
       toastOptions={{
         classNames: {
@@ -35,7 +41,10 @@ export function StigmerToaster(props: StigmerToasterProps) {
             // variants below); `stg:group` is OUR marker so those variants
             // resolve against `.stg\:group` in the prefixed build.
             "stg:group toast stg:group-[.toaster]:bg-background stg:group-[.toaster]:text-foreground stg:group-[.toaster]:border-border stg:group-[.toaster]:shadow-lg",
-          description: "stg:group-[.toast]:text-muted-foreground",
+          // Sonner sets line height on these slots with attribute selectors.
+          // Override it so each size keeps the kit's paired leading.
+          title: "stg:text-sm stg:leading-5!",
+          description: "stg:text-xs stg:leading-4! stg:group-[.toast]:text-muted-foreground",
           actionButton:
             "stg:group-[.toast]:bg-primary stg:group-[.toast]:text-primary-foreground",
           cancelButton:
