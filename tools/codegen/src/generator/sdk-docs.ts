@@ -445,6 +445,7 @@ function generateSDKDocPage(
   const env: DocExampleEnv = {
     schema,
     cfg,
+    specSchema,
     specTypes: new Map(specTypes.map((t) => [t.name, t])),
     methodTypes: methodTypeMap,
     pyModules: pyMethodTypePb2Map(schema),

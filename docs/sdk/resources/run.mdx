@@ -680,7 +680,7 @@ const run = await stigmer.run.create({
   disallowedTools: [],
   appendSystemPrompt: "...",
   autoApproveAll: false,
-  approvalMode: ApprovalMode.INTERACTIVE,
+  approvalMode: ApprovalMode.UNATTENDED,
   workspaceFileRefs: [],
   supersedesRunId: "...",
   conversationCatchup: {},
@@ -710,7 +710,7 @@ run, err := client.Run.Create(ctx, &stigmer.RunInput{
   DisallowedTools:        []string{},
   AppendSystemPrompt:     "...",
   AutoApproveAll:         false,
-  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_INTERACTIVE,
+  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_UNATTENDED,
   WorkspaceFileRefs:      []string{},
   SupersedesRunId:        "...",
   ConversationCatchup:    &stigmer.ConversationCatchupInput{},
@@ -740,7 +740,7 @@ run = client.runs.create(RunInput(
     disallowed_tools=[],
     append_system_prompt="...",
     auto_approve_all=False,
-    approval_mode=enum_pb2.APPROVAL_MODE_INTERACTIVE,
+    approval_mode=enum_pb2.APPROVAL_MODE_UNATTENDED,
     workspace_file_refs=[],
     supersedes_run_id="...",
     conversation_catchup=ConversationCatchupInput(),
@@ -770,7 +770,7 @@ Run run = client.run.create(RunInput.builder()
     .disallowedTools(List.of())
     .appendSystemPrompt("...")
     .autoApproveAll(false)
-    .approvalMode(ApprovalMode.APPROVAL_MODE_INTERACTIVE)
+    .approvalMode(ApprovalMode.APPROVAL_MODE_UNATTENDED)
     .workspaceFileRefs(List.of())
     .supersedesRunId("...")
     .conversationCatchup(RunInput.ConversationCatchupInput.builder().build())
@@ -1117,7 +1117,7 @@ const sendMessageResponse = await stigmer.run.sendMessage({
   disallowedTools: [],
   appendSystemPrompt: "...",
   autoApproveAll: false,
-  approvalMode: ApprovalMode.INTERACTIVE,
+  approvalMode: ApprovalMode.UNATTENDED,
   workspaceFileRefs: [],
   supersedesRunId: "...",
   conversationCatchup: {},
@@ -1147,7 +1147,7 @@ sendMessageResponse, err := client.Run.SendMessage(ctx, &stigmer.RunInput{
   DisallowedTools:        []string{},
   AppendSystemPrompt:     "...",
   AutoApproveAll:         false,
-  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_INTERACTIVE,
+  ApprovalMode:           runv1.ApprovalMode_APPROVAL_MODE_UNATTENDED,
   WorkspaceFileRefs:      []string{},
   SupersedesRunId:        "...",
   ConversationCatchup:    &stigmer.ConversationCatchupInput{},
@@ -1177,7 +1177,7 @@ send_message_response = client.runs.send_message(RunInput(
     disallowed_tools=[],
     append_system_prompt="...",
     auto_approve_all=False,
-    approval_mode=enum_pb2.APPROVAL_MODE_INTERACTIVE,
+    approval_mode=enum_pb2.APPROVAL_MODE_UNATTENDED,
     workspace_file_refs=[],
     supersedes_run_id="...",
     conversation_catchup=ConversationCatchupInput(),
@@ -1207,7 +1207,7 @@ SendMessageResponse sendMessageResponse = client.run.sendMessage(RunInput.builde
     .disallowedTools(List.of())
     .appendSystemPrompt("...")
     .autoApproveAll(false)
-    .approvalMode(ApprovalMode.APPROVAL_MODE_INTERACTIVE)
+    .approvalMode(ApprovalMode.APPROVAL_MODE_UNATTENDED)
     .workspaceFileRefs(List.of())
     .supersedesRunId("...")
     .conversationCatchup(RunInput.ConversationCatchupInput.builder().build())
