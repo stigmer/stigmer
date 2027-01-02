@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
+import { isImeComposition } from "../internal/ime.js";
 
 /** Options for {@link useComposer}. */
 export interface UseComposerOptions {
@@ -162,6 +163,10 @@ export function useComposer({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      // An Enter that accepts an input-method candidate (isComposing, or
+      // Safari's keyCode 229) belongs to the input method, not to sending
+      // (stigmer/stigmer#4478).
+      if (isImeComposition(e)) return;
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         submit();

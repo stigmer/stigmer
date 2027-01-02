@@ -54,6 +54,13 @@ function renderComposer(
 
 afterEach(cleanup);
 
+/** Dispatches Enter as an input method's accept key (Chromium/Firefox mark it `isComposing`). */
+function pressComposingEnter(element: Element, init: KeyboardEventInit = {}): void {
+  const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init });
+  Object.defineProperty(event, "isComposing", { value: true });
+  element.dispatchEvent(event);
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -123,6 +130,22 @@ describe("SessionComposer — public contract", () => {
     fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false });
 
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not send on an Enter that accepts an input-method candidate", async () => {
+    const { onSubmit } = renderComposer();
+
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "こんにちは" } });
+    pressComposingEnter(textarea);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(textarea.value).toBe("こんにちは");
+
+    // The next Enter, once the input method let go, sends it.
+    fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toBe("こんにちは");
   });
 });
 

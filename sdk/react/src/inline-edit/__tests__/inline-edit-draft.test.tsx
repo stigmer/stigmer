@@ -24,6 +24,13 @@ import { InlineEditTextarea } from "../InlineEditTextarea.js";
 
 afterEach(cleanup);
 
+/** Dispatches Enter as an input method's accept key (Chromium/Firefox mark it `isComposing`). */
+function pressComposingEnter(element: Element, init: KeyboardEventInit = {}): void {
+  const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init });
+  Object.defineProperty(event, "isComposing", { value: true });
+  element.dispatchEvent(event);
+}
+
 interface EditorProps {
   readonly value: string;
   readonly onSave: (newValue: string) => Promise<boolean>;
@@ -153,6 +160,33 @@ describe.each(EDITORS)(
     });
   },
 );
+
+describe("InlineEditText and InlineEditTextarea — input-method Enter", () => {
+  it("does not save InlineEditText on an Enter that accepts a candidate, and saves on the next Enter", async () => {
+    const onSave = vi.fn<(v: string) => Promise<boolean>>().mockResolvedValue(true);
+    render(<InlineEditText value="Nightly digest" onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nightly digest" }));
+    const editor = screen.getByRole("textbox");
+    fireEvent.change(editor, { target: { value: "こんにちは" } });
+
+    pressComposingEnter(editor);
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(editor, { key: "Enter" });
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith("こんにちは"));
+  });
+
+  it("does not save InlineEditTextarea on Ctrl+Enter during a composition", () => {
+    const onSave = vi.fn<(v: string) => Promise<boolean>>().mockResolvedValue(true);
+    render(<InlineEditTextarea value="Send today's reminders." onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send today's reminders." }));
+    const editor = screen.getByRole("textbox");
+    fireEvent.change(editor, { target: { value: "日本語" } });
+
+    pressComposingEnter(editor, { ctrlKey: true });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
 
 describe("InlineEditTextarea caret", () => {
   it("puts the caret at the end of the stored value when it opens", () => {

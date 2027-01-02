@@ -9,12 +9,17 @@ import type { KeyboardEvent } from "react";
 
 function makeKeyEvent(
   key: string,
-  opts?: { shiftKey?: boolean },
+  opts?: { shiftKey?: boolean; isComposing?: boolean; keyCode?: number },
 ): KeyboardEvent<HTMLTextAreaElement> {
   const prevented = { current: false };
   return {
     key,
     shiftKey: opts?.shiftKey ?? false,
+    keyCode: opts?.keyCode ?? 0,
+    nativeEvent: {
+      isComposing: opts?.isComposing ?? false,
+      keyCode: opts?.keyCode ?? 0,
+    },
     preventDefault: () => {
       prevented.current = true;
     },
@@ -172,6 +177,51 @@ describe("useComposer", () => {
     });
 
     expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("does not submit on an Enter that accepts an input-method candidate (isComposing)", () => {
+    const onSubmit = vi.fn();
+    const { result } = renderHook(() => useComposer({ onSubmit }));
+
+    act(() => {
+      result.current.setMessage("こんにちは");
+    });
+
+    const accept = makeKeyEvent("Enter", { isComposing: true });
+    act(() => {
+      result.current.textareaProps.onKeyDown(accept);
+    });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(accept.defaultPrevented).toBe(false);
+    expect(result.current.message).toBe("こんにちは");
+
+    // The next Enter, after the input method let go, sends as usual.
+    const send = makeKeyEvent("Enter");
+    act(() => {
+      result.current.textareaProps.onKeyDown(send);
+    });
+
+    expect(onSubmit).toHaveBeenCalledWith("こんにちは");
+    expect(send.defaultPrevented).toBe(true);
+  });
+
+  it("does not submit on Safari's input-method accept key (keyCode 229)", () => {
+    const onSubmit = vi.fn();
+    const { result } = renderHook(() => useComposer({ onSubmit }));
+
+    act(() => {
+      result.current.setMessage("日本語");
+    });
+
+    const accept = makeKeyEvent("Enter", { isComposing: false, keyCode: 229 });
+    act(() => {
+      result.current.textareaProps.onKeyDown(accept);
+    });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(accept.defaultPrevented).toBe(false);
+    expect(result.current.message).toBe("日本語");
   });
 
   it("clear resets message to empty string", () => {

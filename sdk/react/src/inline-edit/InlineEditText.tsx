@@ -6,6 +6,7 @@ import type { InlineEditBaseProps } from "./types.js";
 import { useInlineDraft } from "./useInlineDraft.js";
 import { IconButton } from "../button/IconButton.js";
 import { FieldError, TextInput } from "../internal/form/index.js";
+import { isImeComposition } from "../internal/ime.js";
 
 /** Props for {@link InlineEditText}. */
 export interface InlineEditTextProps extends InlineEditBaseProps {
@@ -78,6 +79,9 @@ export function InlineEditText({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      // An Enter that accepts an input-method candidate belongs to the input
+      // method, not to saving the half-written text (stigmer/stigmer#4478).
+      if (isImeComposition(e)) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleConfirm();

@@ -30,6 +30,7 @@ import { cn } from "@stigmer/design-tokens";
 import { getUserMessage, granteeKey, isServiceAccount, type Grantee } from "@stigmer/client";
 import { SERVICE_ACCOUNT_LABEL } from "../service-account/copy.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import { isImeComposition } from "../internal/ime.js";
 import { GranteeAvatar } from "./GranteeAvatar.js";
 import { IconButton } from "../button/IconButton.js";
 import { ProviderBadge, providerLabel } from "./ProviderBadge.js";
@@ -176,6 +177,9 @@ export function PrincipalPicker({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      // An Enter that accepts an input-method candidate belongs to the input
+      // method, not to picking the highlighted person (stigmer/stigmer#4478).
+      if (isImeComposition(e)) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setOpen(true);

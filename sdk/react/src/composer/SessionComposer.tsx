@@ -29,6 +29,7 @@ import { PluginServerSignIns } from "../plugin/PluginServerSignIns.js";
 import { PluginPicker } from "../plugin/PluginPicker.js";
 import { PluginIcon } from "../plugin/PluginIcon.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import { isImeComposition } from "../internal/ime.js";
 import { useAgentSetup, type AgentResolution, type AgentSetupState, type PendingSignIn, type SignInVaults } from "../agent/useAgentSetup.js";
 import type { AgentRunDefaults } from "../agent/run-defaults.js";
 import { PersonalKeyDisclosure } from "./PersonalKeyDisclosure.js";
@@ -1747,6 +1748,9 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
   const handleTextareaKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      // An Enter that accepts an input-method candidate belongs to the
+      // input method: neither send nor swallow it (stigmer/stigmer#4478).
+      if (isImeComposition(e)) return;
       // Escape exits edit-and-resubmit mode — same reflex as dismissing a
       // popover. Only intercepted while editing so it never shadows other
       // Escape behaviors (e.g. closing an open picker above the textarea).

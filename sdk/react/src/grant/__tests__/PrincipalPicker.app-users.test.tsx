@@ -88,7 +88,31 @@ afterEach(() => {
   members.current = [];
 });
 
+/** Dispatches Enter as an input method's accept key (Chromium/Firefox mark it `isComposing`). */
+function pressComposingEnter(element: Element): void {
+  const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  Object.defineProperty(event, "isComposing", { value: true });
+  element.dispatchEvent(event);
+}
+
 describe("PrincipalPicker — a product's users", () => {
+  it("does not pick on an Enter that accepts an input-method candidate, and picks on the next Enter", () => {
+    members.current = [...ORG_PEOPLE, PRODUCT_USER];
+    const onChange = vi.fn((value: SelectedGrantee | null) => {
+      void value;
+    });
+    openPicker(undefined, undefined, onChange);
+    const search = screen.getByRole("combobox");
+    fireEvent.change(search, { target: { value: "Ana" } });
+    pressComposingEnter(search);
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect((onChange.mock.calls[0][0] as SelectedGrantee | null)?.name).toBe("Ana Direct");
+  });
+
   it("lists a product's users in their own group after People, and keeps federated people as people", () => {
     members.current = [...ORG_PEOPLE, PRODUCT_USER];
     const listbox = openPicker();
