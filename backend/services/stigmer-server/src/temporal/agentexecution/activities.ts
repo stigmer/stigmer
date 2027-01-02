@@ -17,7 +17,11 @@
  * the invoke workflow's fallback writes (FAILED when a runner fails
  * without persisting, the IN_PROGRESS re-assertions on recovery and
  * resume, the CANCELLED fallback, the defense-in-depth PAUSED and
- * WAITING_FOR_APPROVAL persists). Like every other server-internal call
+ * WAITING_FOR_APPROVAL persists). When a failure write asks to preserve a
+ * pre-stamped error (a schedule-to-start timeout after sandbox
+ * provisioning failed), the activity keeps the run's existing non-empty
+ * `status.error` instead of overwriting it with the timeout text. Like
+ * every other server-internal call
  * — the schedule clock's fires, the reconciler's deletes, the HITL
  * forwarders — it rides the in-process transport (boot/inprocess.ts),
  * whose position-1 interceptor mints the `internal` caller class the
@@ -218,8 +222,15 @@ export function createAgentExecutionActivities(
     [UPDATE_EXECUTION_STATUS_ACTIVITY_NAME]: async (
       executionId: string,
       statusJson: JsonValue,
+      preserveExistingError = false,
     ): Promise<void> => {
       const status = decodeRunStatusJson(RunStatusSchema, statusJson);
+      if (preserveExistingError) {
+        const existingError = await existingRunError(store, executionId);
+        if (existingError !== "") {
+          status.error = existingError;
+        }
+      }
       await deps.statusWriter().updateStatus(
         create(RunUpdateStatusInputSchema, {
           runId: executionId,
@@ -408,6 +419,31 @@ function publishSandboxWait(
 
 /** One page of the messages read back from the run's first; a session rarely holds many unread. */
 const PREVIOUS_TURN_PAGE_SIZE = 100;
+
+/**
+ * The execution's stored non-empty status.error, or "" when none is saved
+ * or the run no longer exists. Used by failure writes that preserve a
+ * pre-stamped root cause (such as a sandbox provisioning failure) instead
+ * of overwriting it with a generic timeout message.
+ */
+async function existingRunError(
+  store: Store,
+  executionId: string,
+): Promise<string> {
+  try {
+    const run = await store.getResource(
+      ApiResourceKind.run,
+      executionId,
+      RunSchema,
+    );
+    return run.status?.error ?? "";
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) {
+      return "";
+    }
+    throw error;
+  }
+}
 
 /**
  * The run of the session's newest `user.message` before `executionId`'s

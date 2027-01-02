@@ -170,6 +170,7 @@ let envReady = false;
 interface RecordedStatus {
   readonly executionId: string;
   readonly status: RunStatus;
+  readonly preserveExistingError: boolean;
 }
 
 interface ActivityScript {
@@ -347,10 +348,12 @@ function scriptedActivities(): Record<string, (...args: never[]) => Promise<unkn
     UpdateExecutionStatus: async (
       executionId: string,
       statusJson: JsonValue,
+      preserveExistingError = false,
     ): Promise<void> => {
       script.persistedStatuses.push({
         executionId,
         status: fromJson(RunStatusSchema, statusJson),
+        preserveExistingError,
       });
     },
     CloseFileReview: async (executionId: string, sessionId: string): Promise<void> => {
@@ -1184,11 +1187,40 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
       (entry) => entry.status.phase === RunPhase.RUN_FAILED,
     );
     expect(failed.length).toBeGreaterThan(0);
-    const last = failed.at(-1)!.status;
-    expect(last.stopCause).toBe("failed");
+    const last = failed.at(-1)!;
+    expect(last.status.stopCause).toBe("failed");
     // The error carries the wrapped activity error (wrapActivityError's
     // operator-actionable prefix), not a runner-authored sentence.
-    expect(last.error).toMatch(/^activity 'ExecuteDeepAgent'/);
+    expect(last.status.error).toMatch(/^activity 'ExecuteDeepAgent'/);
+    expect(last.preserveExistingError, "a non-timeout failure overwrites status.error as before").toBe(false);
+  }, 30_000);
+
+  it("asks the failure write to preserve a pre-stamped provisioning error when a runner activity times out at schedule-to-start", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    const { ApplicationFailure, TimeoutFailure, TimeoutType } = await import("@temporalio/common");
+    script.executeBehaviors = [
+      async () => {
+        throw ApplicationFailure.create({
+          message: "schedule-to-start timeout",
+          nonRetryable: true,
+          cause: new TimeoutFailure(
+            "schedule-to-start timeout",
+            undefined,
+            TimeoutType.SCHEDULE_TO_START,
+          ),
+        });
+      },
+    ];
+
+    const handle = await startWorkflow(workflowInput());
+    await expect(handle.result()).rejects.toThrow(/Workflow execution failed/);
+
+    const failed = script.persistedStatuses.filter(
+      (entry) => entry.status.phase === RunPhase.RUN_FAILED,
+    );
+    expect(failed.length).toBeGreaterThan(0);
+    const last = failed.at(-1)!;
+    expect(last.status.error).toMatch(/^activity 'ExecuteDeepAgent' failed: No worker available/);
+    expect(last.preserveExistingError, "the FAILED write asks to keep a pre-stamped provisioning cause").toBe(true);
   }, 30_000);
 
   it("cancellation persists CANCELLED quietly (stigmer#282)", async (testCtx) => {    if (!envReady) return testCtx.skip();

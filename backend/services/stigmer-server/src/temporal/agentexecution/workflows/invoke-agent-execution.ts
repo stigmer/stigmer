@@ -183,6 +183,7 @@ import {
 
 import {
   endsAsWorkerShutdown,
+  isScheduleToStartTimeout,
   modelStallCopyOf,
   isTurnContinuation,
   isWorkerShutdown,
@@ -432,6 +433,7 @@ interface ServerActivities {
   [UPDATE_EXECUTION_STATUS_ACTIVITY_NAME]: (
     executionId: string,
     statusJson: JsonValue,
+    preserveExistingError?: boolean,
   ) => Promise<void>;
   [START_QUEUED_TURN_ACTIVITY_NAME]: (sessionId: string) => Promise<void>;
   [ENSURE_SESSION_SANDBOX_ACTIVITY_NAME]: (
@@ -1715,9 +1717,11 @@ async function updateStatusOnFailure(
     ...(stopCause !== "" ? { stopDetail: { kind: stopKind } } : {}),
   });
 
+  const preserveExistingError = isScheduleToStartTimeout(originalError);
   await failurePathActivities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME](
     executionId,
     toJson(RunStatusSchema, failedStatus),
+    preserveExistingError,
   );
   log.info("Updated execution status to FAILED", { executionId });
 }

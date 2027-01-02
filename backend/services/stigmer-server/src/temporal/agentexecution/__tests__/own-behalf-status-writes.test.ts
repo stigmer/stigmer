@@ -58,7 +58,11 @@ import { UPDATE_EXECUTION_STATUS_ACTIVITY_NAME } from "../names.js";
 const UPDATE_STATUS_PROCEDURE =
   "/ai.stigmer.agentic.run.v1.RunCommandController/updateStatus";
 
-type UpdateStatusActivity = (id: string, status: JsonValue) => Promise<void>;
+type UpdateStatusActivity = (
+  id: string,
+  status: JsonValue,
+  preserveExistingError?: boolean,
+) => Promise<void>;
 
 describe("own-behalf status writes under an enforcing Authorizer", () => {
   let server: ComposedServer;
@@ -207,6 +211,43 @@ describe("own-behalf status writes under an enforcing Authorizer", () => {
           line.includes(UPDATE_STATUS_PROCEDURE),
       );
     expect(completed).toHaveLength(1);
+  });
+
+  it("keeps a pre-stamped provisioning error when a schedule-to-start timeout fails the run", async () => {
+    await seedExecution("run_ownbehalf_stamped");
+    await server.store.updateResource(
+      ApiResourceKind.run,
+      "run_ownbehalf_stamped",
+      RunSchema,
+      (execution) => {
+        execution.status!.error =
+          "Sandbox provisioning failed: quota exhausted: count/secrets";
+      },
+    );
+
+    await updateStatus(
+      "run_ownbehalf_stamped",
+      toJson(
+        RunStatusSchema,
+        create(RunStatusSchema, {
+          phase: RunPhase.RUN_FAILED,
+          error:
+            "activity 'ExecuteDeepAgent' failed: No worker available to execute activity.",
+          stopCause: "failed",
+          stopDetail: { kind: "internal" },
+        }),
+      ),
+      true,
+    );
+
+    const execution = await persisted("run_ownbehalf_stamped");
+    expect(execution.status?.phase).toBe(RunPhase.RUN_FAILED);
+    expect(execution.status?.error).toBe(
+      "Sandbox provisioning failed: quota exhausted: count/secrets",
+    );
+    expect(execution.status?.stopCause).toBe("failed");
+    expect(execution.status?.stopDetail?.kind).toBe("internal");
+    expect(authorizerCalls).toHaveLength(0);
   });
 
   it("fires the composed status observers on the terminal transition, as for any status write", async () => {
