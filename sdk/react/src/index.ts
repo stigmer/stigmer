@@ -278,6 +278,7 @@ export type {
   SkillDetailViewProps,
   SkillDiffDialogProps,
   SkillUploaderProps,
+  SkillUploadOutcome,
   SkillFileBrowserProps,
   SkillPackageViewerProps,
   SkillFileAddress,

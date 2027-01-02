@@ -51,7 +51,8 @@ export interface PackageCompareProps {
   readonly files: readonly PackageCompareFile[] | null;
   readonly isLoading: boolean;
   readonly error: Error | null;
-  readonly retry: () => void;
+  /** Lists the files again after `error`; a host whose list can't fail passes none. */
+  readonly retry?: () => void;
   /** The failure's title: "Couldn't compare chart-of-accounts's versions". */
   readonly failedTitle: string;
   /** Reads one file's text from one version. */
@@ -72,8 +73,12 @@ export interface PackageCompareProps {
   readonly onOpenChange?: (path: string) => void;
   /** A link to a file of the comparison, for Copy link; no link act without it. */
   readonly linkTo?: (path: string) => string;
-  /** Drawn in place of the first diff when the changed files are too large to read at once; their size in bytes. */
-  readonly tooLarge: (bytes: number) => ReactNode;
+  /**
+   * Drawn in place of the first diff when the changed files are too large to
+   * read at once; their size in bytes. A host that always opens a file (the
+   * uploader's comparison) passes none: a file opened is read on its own.
+   */
+  readonly tooLarge?: (bytes: number) => ReactNode;
   /** How much text is read at once; past it, files are compared one at a time. */
   readonly limitBytes?: number;
   readonly className?: string;
@@ -408,7 +413,7 @@ function LoadedCompare({
 
   let body: ReactNode;
   if (overLimit && !picked) {
-    body = tooLarge(changed.bytes);
+    body = tooLarge?.(changed.bytes);
   } else if (pair !== undefined && "error" in pair) {
     body = (
       <div className="stg:p-4">

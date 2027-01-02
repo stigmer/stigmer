@@ -1026,6 +1026,23 @@ One file of a skill version, as its file list names it.
 />
 
 
+### SkillPackageProblem
+
+Why a chosen file is not a skill package the server would take.
+
+
+### SkillUploadOutcome
+
+What an upload did, said once it is done: "Version 4 of chart-of-accounts is up".
+
+<TypeTable
+  type={{
+    detail: { type: "string", description: "Who gets it and who stays: \"The Ledger reviewer gets it at its next message. Variance Reporter stays on Version 3 (tag stable).\"", required: true },
+    title: { type: "string", description: "\"Version 4 of chart-of-accounts is up\", \"chart-of-accounts is up\".", required: true },
+  }}
+/>
+
+
 ### SkillUploadPreview
 
 Preview metadata extracted from a validated skill package.

@@ -101,8 +101,18 @@ interface Backend {
   readonly refuse?: string;
   /** The push never answers. */
   readonly hang?: boolean;
-  /** The agents' read: missing on an older server, or failing. */
-  readonly users?: "unimplemented" | "fails";
+  /** The agents' read: missing on an older server, failing, or never answering. */
+  readonly users?: "unimplemented" | "fails" | "hang";
+  /** The agents that name the skill, in place of the three. */
+  readonly agents?: readonly ReturnType<typeof agent>[];
+  /** The name check never answers. */
+  readonly checkHangs?: boolean;
+  /** The current version's file list fails. */
+  readonly listFails?: boolean;
+  /** The current version's files won't read. */
+  readonly readFails?: boolean;
+  /** Each listed file's size, as a huge version reports it. */
+  readonly sizeBytes?: number;
 }
 
 function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backend = {}) {
@@ -111,7 +121,8 @@ function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backen
   const read: string[] = [];
   const transport = createRouterTransport(({ service }) => {
     service(SkillQueryController, {
-      getByReference: (input) => {
+      getByReference: async (input) => {
+        if (backend.checkHangs === true) await new Promise(() => undefined);
         if (checkFailures > 0) {
           checkFailures -= 1;
           throw new ConnectError("the store is away", Code.Unavailable);
@@ -126,11 +137,20 @@ function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backen
         if (backend.paged !== true) return { entries: VERSIONS };
         return input.pageToken === "" ? { entries: VERSIONS.slice(0, 2), nextPageToken: "p2" } : { entries: VERSIONS.slice(2) };
       },
-      listFiles: () => ({
-        files: Object.entries(V3).map(([path, text]) => ({ path, sizeBytes: BigInt(text.length), sha256: sha(text), executable: path.startsWith("scripts/") })),
-      }),
+      listFiles: () => {
+        if (backend.listFails === true) throw new ConnectError("the file store is away", Code.Unavailable);
+        return {
+          files: Object.entries(V3).map(([path, text]) => ({
+            path,
+            sizeBytes: BigInt(backend.sizeBytes ?? text.length),
+            sha256: sha(text),
+            executable: path.startsWith("scripts/"),
+          })),
+        };
+      },
       readFile: (input) => {
         read.push(input.path);
+        if (backend.readFails === true) throw new ConnectError("the file store is away", Code.Unavailable);
         return { content: strToU8(V3[input.path] ?? "") };
       },
     });
@@ -143,10 +163,11 @@ function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backen
       },
     });
     service(AgentQueryController, {
-      listBySkill: () => {
+      listBySkill: async () => {
+        if (backend.users === "hang") await new Promise(() => undefined);
         if (backend.users === "unimplemented") throw new ConnectError("no such method", Code.Unimplemented);
         if (backend.users === "fails") throw new ConnectError("the agents didn't answer", Code.Unavailable);
-        return { entries: USERS };
+        return { entries: [...(backend.agents ?? USERS)] };
       },
     });
     service(OrganizationQueryController, { get: () => ({ metadata: { id: "org_acme", slug: "acme", name: "Acme" } }) });
@@ -417,3 +438,113 @@ describe("SkillUploader: the name check", () => {
     expect(await screen.findByRole("heading", { name: "A new skill, intercompany-rules" })).toBeTruthy();
   });
 });
+
+describe("SkillUploader: the rest of its states", () => {
+  it("says it is checking the name while the server hasn't answered", async () => {
+    const { choose } = renderUploader({}, { checkHangs: true });
+    choose(zip(V4));
+    expect(await screen.findByText("Reading chart-of-accounts.zip…")).toBeTruthy();
+    expect(screen.getByText("Checking what\u2019s inside, then whether Acme already has a skill by its name.")).toBeTruthy();
+    expect((upload("Upload") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("opens the file picker from the zone, by a press or Enter, and from Choose another file", async () => {
+    const picked = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      const { choose } = renderUploader();
+      const zone = screen.getByRole("button", { name: "Upload skill package" });
+      fireEvent.click(zone);
+      fireEvent.keyDown(zone, { key: "Enter" });
+      fireEvent.keyDown(zone, { key: "Tab" });
+      expect(picked).toHaveBeenCalledTimes(2);
+      // The input's own click stays inside it, so the zone doesn't open the picker twice.
+      const input = zone.querySelector("input");
+      if (input === null) throw new Error("no input in the zone");
+      fireEvent.click(input);
+      expect(picked).toHaveBeenCalledTimes(2);
+      choose(zip({ "SKILL.md": header("intercompany-rules") }));
+      fireEvent.click(await screen.findByRole("button", { name: "Choose another file" }));
+      expect(picked).toHaveBeenCalledTimes(3);
+    } finally {
+      picked.mockRestore();
+    }
+  });
+
+  it("says it is still reading which agents use the skill", async () => {
+    const { choose } = renderUploader({}, { users: "hang" });
+    choose(zip(V4));
+    expect(await screen.findByText("Reading which agents use chart-of-accounts…")).toBeTruthy();
+  });
+
+  it("says when every agent gets the version, and names them together once it is up", async () => {
+    const { choose, onComplete } = renderUploader({}, { agents: [agent("agt_ledger", "Ledger reviewer", ""), agent("agt_close", "Month-end close", "")] });
+    choose(zip(V4));
+    expect(await screen.findByText("2 agents use chart-of-accounts, and all of them get this at their next message.")).toBeTruthy();
+    fireEvent.click(upload("Upload Version 4"));
+    await waitFor(() =>
+      expect(onComplete).toHaveBeenCalledWith(expect.anything(), {
+        title: "Version 4 of chart-of-accounts is up",
+        detail: "Ledger reviewer and Month-end close get it at their next message.",
+      }),
+    );
+  });
+
+  it("says when its one agent keeps its version", async () => {
+    const { choose } = renderUploader({}, { agents: [agent("agt_close", "Month-end close", H1)] });
+    choose(zip(V4));
+    expect(await screen.findByText("1 agent uses chart-of-accounts, and it keeps the version it\u2019s on.")).toBeTruthy();
+  });
+
+  it("counts nothing when the changes are too large, and reads only the file opened", async () => {
+    const { choose, read } = renderUploader({}, { sizeBytes: 11 * 1024 * 1024 });
+    choose(zip(V4));
+    const files = await screen.findByRole("list", { name: /files/i });
+    const row = await within(files).findByRole("button", { name: /^SKILL\.md/ });
+    expect(row.textContent).toBe("SKILL.mdchangedM");
+    expect(read).toEqual([]);
+    fireEvent.click(row);
+    await waitFor(() => expect(read).toEqual(["SKILL.md"]));
+  });
+
+  it("counts nothing for a file that won't read, and reads it again when opened", async () => {
+    const { choose, read } = renderUploader({}, { readFails: true });
+    choose(zip(V4));
+    const files = await screen.findByRole("list", { name: /files/i });
+    await waitFor(() => expect(read).toContain("SKILL.md"));
+    expect(within(files).getByRole("button", { name: /^SKILL\.md/ }).textContent).toBe("SKILL.mdchangedM");
+    const before = read.filter((path) => path === "SKILL.md").length;
+    fireEvent.click(within(files).getByRole("button", { name: /^SKILL\.md/ }));
+    await waitFor(() => expect(read.filter((path) => path === "SKILL.md").length).toBeGreaterThan(before));
+  });
+
+  it("lists the package's files when the current version's list won't read", async () => {
+    const { choose } = renderUploader({}, { listFails: true });
+    choose(zip(V4));
+    expect(await screen.findByRole("heading", { name: "A new version of chart-of-accounts" })).toBeTruthy();
+    expect(await screen.findByText("3 files")).toBeTruthy();
+  });
+
+  it("says a new version from an agent's editor is added to that agent", async () => {
+    const { choose } = renderUploader({ addTo: "Ledger reviewer" });
+    choose(zip(V4));
+    expect(await screen.findByRole("button", { name: "Upload and add to Ledger reviewer" })).toBeTruthy();
+  });
+
+  it("lists SKILL.md first whatever the .zip's order, and sizes files that aren't text", async () => {
+    const { choose } = renderUploader();
+    choose(
+      zip({
+        "assets/logo.png": "\u0000".repeat(2048),
+        "assets/report.pdf": "\u0000".repeat(1_300_000),
+        "SKILL.md": header("intercompany-rules"),
+        "references/entities.csv": "from,to\nAcme US,Acme UK\n",
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "A new skill, intercompany-rules" })).toBeTruthy();
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent ?? "");
+    expect(rows[0]).toContain("SKILL.md");
+    expect(rows.some((row) => row.includes("assets/logo.png") && row.includes("2 KB"))).toBe(true);
+    expect(rows.some((row) => row.includes("assets/report.pdf") && row.includes("1.2 MB"))).toBe(true);
+  });
+});
+

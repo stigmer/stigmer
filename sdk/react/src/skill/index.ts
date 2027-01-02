@@ -32,6 +32,7 @@ export { useSkillUpload } from "./useSkillUpload.js";
 export type {
   SkillUploadPreview,
   SkillFileEntry,
+  SkillPackageProblem,
   UseSkillUploadReturn,
 } from "./useSkillUpload.js";
 
@@ -39,7 +40,7 @@ export { useSkillArtifact } from "./useSkillArtifact.js";
 export type { UseSkillArtifactReturn } from "./useSkillArtifact.js";
 
 export { SkillUploader } from "./SkillUploader.js";
-export type { SkillUploaderProps } from "./SkillUploader.js";
+export type { SkillUploaderProps, SkillUploadOutcome } from "./SkillUploader.js";
 
 export { SkillFileBrowser } from "./SkillFileBrowser.js";
 export type { SkillFileBrowserProps } from "./SkillFileBrowser.js";

@@ -166,7 +166,7 @@ export function SkillUploader({
   let primary: { readonly label: string; readonly enabled: boolean } | null = { label: "Upload", enabled: false };
   let chooseAgain = true;
 
-  if (upload.isProcessing || (preview !== null && plan.kind === "checking")) {
+  if (upload.isProcessing) {
     body = <Reading fileName={chosen} orgName={orgName} />;
   } else if (upload.problem !== null) {
     body = (
@@ -234,7 +234,6 @@ export function SkillUploader({
           files={plan.files}
           isLoading={false}
           error={null}
-          retry={() => undefined}
           failedTitle={`Couldn\u2019t compare ${preview.name} with your .zip`}
           read={reader}
           fromLabel={from}
@@ -244,20 +243,13 @@ export function SkillUploader({
           fileNote={scriptNote(Array.isArray(plan.users) ? plan.users : null)}
           open={comparing}
           onOpenChange={setComparing}
-          tooLarge={(size) => (
-            <div className="stg:flex stg:flex-col stg:gap-1 stg:p-6 stg:text-sm">
-              <span className="stg:font-medium stg:text-foreground">These changes are too large to compare at once</span>
-              <span className="stg:max-w-prose stg:text-muted-foreground">
-                The changed files come to {megabytes(size)} with {from}&rsquo;s; the console compares up to 10 MB at once in your browser. Open one file at a time from the
-                list.
-              </span>
-            </div>
-          )}
         />
       </div>
     );
     primary = { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
-  } else if (plan.kind !== "checking") {
+  } else if (plan.kind === "checking") {
+    body = <Reading fileName={chosen} orgName={orgName} />;
+  } else {
     body = (
       <Plan
         plan={plan}
@@ -273,8 +265,6 @@ export function SkillUploader({
       />
     );
     primary = plan.kind === "same" ? null : { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
-  } else {
-    body = <Reading fileName={chosen} orgName={orgName} />;
   }
 
   return (
@@ -877,15 +867,11 @@ function UploadBar({ from, summary }: { readonly from: string; readonly summary:
 // ---------------------------------------------------------------------------
 
 function primaryLabel(plan: UploadPlan, name: string, addTo: string | undefined, forSkill: string | undefined): string {
-  // A package named otherwise, on another skill's page: the button says where it goes.
-  if ((plan.kind === "new" || plan.kind === "version") && addTo === undefined && forSkill !== undefined && forSkill !== name) return `Upload to ${name}`;
-  if (plan.kind === "new") return addTo !== undefined ? `Upload and add to ${addTo}` : `Upload ${name}`;
   if (plan.kind === "earlier") return `Make ${skillVersionName(plan.version)} current`;
-  if (plan.kind === "version") {
-    if (addTo !== undefined) return `Upload and add to ${addTo}`;
-    return plan.number !== undefined ? `Upload Version ${plan.number}` : `Upload ${name}`;
-  }
-  return "Upload";
+  if (addTo !== undefined) return `Upload and add to ${addTo}`;
+  // A package named otherwise, on another skill's page: the button says where it goes.
+  if (forSkill !== undefined && forSkill !== name) return `Upload to ${name}`;
+  return plan.kind === "version" && plan.number !== undefined ? `Upload Version ${plan.number}` : `Upload ${name}`;
 }
 
 /** What the upload did, for the host to say once it is done. */
