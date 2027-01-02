@@ -141,14 +141,12 @@ export function AccountPreferencesPanel({
   const serverDefaultHarness = defaultHarnessOf(serverPreferences);
   const serverDefaultAutoApprove = serverPreferences?.defaultAutoApprove ?? false;
 
-  // Sync the form fields when server data changes.
-  useEffect(() => {
-    if (!account) return;
-    const prefs = account.spec?.preferences;
-    setStandingContext(prefs?.standingContext ?? "");
-    setDefaultHarness(defaultHarnessOf(prefs));
-    setDefaultAutoApprove(prefs?.defaultAutoApprove ?? false);
-  }, [account]);
+  // Each field follows its own stored value, not the account read: the memory
+  // switch saves at once and reads the account again, and what the person has
+  // not saved yet stays.
+  useEffect(() => setStandingContext(serverStandingContext), [serverStandingContext]);
+  useEffect(() => setDefaultHarness(serverDefaultHarness), [serverDefaultHarness]);
+  useEffect(() => setDefaultAutoApprove(serverDefaultAutoApprove), [serverDefaultAutoApprove]);
 
   const hasChanges = useMemo(
     () =>
