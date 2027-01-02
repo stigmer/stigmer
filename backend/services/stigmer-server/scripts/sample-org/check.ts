@@ -16,8 +16,10 @@ import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun
 import { RoutineQueryController } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/query_pb";
 import type { QualitySummary } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
-import { versionsOf } from "./api.js";
+import { skillVersionsOf, versionsOf } from "./api.js";
 import { earlyPlan, EVAL_RUN_LABEL } from "./evals.js";
 import { askerOf } from "./looks.js";
 import { expectedReport, type ReportExpectation } from "./expected.js";
@@ -25,6 +27,7 @@ import { tooManyBulk } from "./history.js";
 import type { Signers } from "./people.js";
 import { manyPlaces, WPLACES, type RecordPlace } from "./record/places.js";
 import { world } from "./record/quality.js";
+import { CHART, CHART_USERS, CHART_VERSIONS } from "./record/skills.js";
 import {
   GALLERY_ONLY,
   SCENES,
@@ -45,6 +48,78 @@ export const VERSIONS: Readonly<Record<Scene["versions"], number>> = {
   sixty: 60,
   variance: 1,
 };
+
+/** How an agent's reference follows a skill, in the checklist's words. */
+function wayOf(version: string, hashes: readonly string[]): string {
+  if (version === "" || version === "latest") return "follows the newest";
+  const held = hashes.indexOf(version);
+  return held >= 0 ? `holds Version ${held + 1}` : `follows ${version}`;
+}
+
+/**
+ * chart-of-accounts as the skills' design draws it: three numbered
+ * versions, each saying what changed, Version 3 current and tagged stable,
+ * and three agents of Acme naming it, each its own way. Returns the lines
+ * that differ.
+ */
+export async function checkChart(
+  api: Signers,
+  structure: Structure,
+  say: Say,
+): Promise<number> {
+  let bad = 0;
+  const line = (ok: boolean, text: string): void => {
+    if (!ok) bad++;
+    say(`  ${ok ? "ok  " : "DIFF"} ${text}`);
+  };
+  const org = structure.orgs.acme ?? "";
+  say(
+    `\nchart-of-accounts  (acme, /library/skills/acme/${CHART} as Ada)  states: the page, used by, files, versions, compare, upload a new version`,
+  );
+  const history = await skillVersionsOf(api, "ada", org, CHART);
+  const want = CHART_VERSIONS.length + 1;
+  line(history.length === want, `versions: ${history.length} (record ${want})`);
+  const current = history.find((v) => v.isCurrent);
+  line(
+    current?.number === want && current.tag === "stable",
+    `current: Version ${current?.number ?? 0}, tagged ${current?.tag || "nothing"} (record Version ${want}, stable)`,
+  );
+  for (const v of CHART_VERSIONS) {
+    const got = history.find((h) => h.number === v.n);
+    line(
+      got?.message === v.note && got.gitProvenance?.commit === v.commit,
+      `Version ${v.n}: "${got?.message ?? ""}" from ${got?.gitProvenance?.commit.slice(0, 7) || "no commit"} (record "${v.note}" from ${v.commit.slice(0, 7)})`,
+    );
+  }
+  const hashes = history.map((v) => v.versionHash);
+  const skill = await api
+    .as("ada", SkillQueryController)
+    .getByReference({ org, kind: ApiResourceKind.skill, slug: CHART });
+  const skillId = skill.metadata?.id ?? "";
+  const ways = new Map<string, string>();
+  let pageToken = "";
+  do {
+    const page = await api
+      .as("ada", AgentQueryController)
+      .listBySkill({ skillId, org, pageSize: 100, pageToken });
+    for (const agent of page.entries) {
+      const ref = agent.spec?.skillRefs.find((r) => r.id === skillId);
+      if (ref !== undefined)
+        ways.set(agent.metadata?.slug ?? "", wayOf(ref.version, hashes));
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken !== "");
+  const drawn = CHART_USERS.map(
+    (u) =>
+      `${u.slug} ${u.way === "newest" ? "follows the newest" : u.way === "tag" ? `follows ${u.tag}` : `holds Version ${u.at}`}`,
+  );
+  const got = [...ways].map(([slug, way]) => `${slug} ${way}`);
+  line(
+    got.length === drawn.length && drawn.every((d) => got.includes(d)),
+    `used by: ${got.join(", ") || "no agent"} (record ${drawn.join(", ")})`,
+  );
+  return bad;
+}
 
 /** The report's summary flattened to the expectation's shape, metrics of several evaluator versions added together. */
 function summaryOf(total: QualitySummary | undefined): ReportExpectation {
@@ -333,6 +408,8 @@ export async function checkSample(
     if (orgSlug === "globex") continue;
     line(n === want, `${orgSlug}: ${n} agents (made ${want})`);
   }
+
+  bad += await checkChart(api, structure, say);
 
   say("\nWalked live from a state at rest");
   for (const [state, from] of WALKED_LIVE) say(`  live ${state}: from ${from}`);

@@ -460,6 +460,7 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
             judges: {},
             applied: [],
             places: [],
+            skills: [],
           } as unknown as Parameters<typeof seedStore>[2],
           [
             {

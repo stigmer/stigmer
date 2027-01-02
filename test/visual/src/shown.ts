@@ -258,10 +258,11 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "skill",
     scene: "skill-detail",
-    title: "The skills page's variance-report Skill on its page in the console: its description over its rendered body",
+    title: "The skills page's variance-report Skill on its page in the console: What every agent sees over Used by and What it teaches",
     viewport: { width: 1280, height: 900 },
-    // The header, Description and Skill content, measured from the drawn
-    // screen: the column spans x 216 to 1064, Skill content ends at y 825.
+    // The header, the facts, What every agent sees, Used by and the top of
+    // What it teaches, measured from the drawn screen: the column spans
+    // x 216 to 1064.
     clip: { x: 200, y: 40, width: 880, height: 801 },
   },
   // The environments page (docs/environments/set-up-an-environment.mdx).

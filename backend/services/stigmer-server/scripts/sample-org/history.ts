@@ -10,6 +10,7 @@
 import { timestampFromMs, timestampMs } from "@bufbuild/protobuf/wkt";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { ChannelSchema } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { RoutineSchema } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
@@ -293,6 +294,30 @@ async function writeStorePhase(
     );
   }
   say(`dated ${structure.applied.length} agents' versions`);
+
+  for (const skill of structure.skills) {
+    const dates = versionDates(clock, skill.meta);
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+    if (first === undefined || last === undefined) continue;
+    await redateArchive(
+      sample.pool,
+      ApiResourceKind.skill,
+      skill.id,
+      SkillSchema,
+      dates,
+    );
+    await redateResource(
+      sample.store,
+      orgs,
+      ApiResourceKind.skill,
+      skill.id,
+      SkillSchema,
+      first,
+      last,
+    );
+  }
+  say(`dated ${structure.skills.length} skills' versions`);
 
   for (const [i, place] of structure.places.entries()) {
     doing(`dating places, ${i} of ${structure.places.length} done`);
