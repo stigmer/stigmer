@@ -348,6 +348,27 @@ describe("downloadRunOutputs", () => {
     }
   });
 
+  it("gives a failed File's line to the failure sink alone when there is one", async () => {
+    const progress: string[] = [];
+    const failed: string[] = [];
+    const parent = mkdtempSync(join(tmpdir(), "dl-it-"));
+    try {
+      await downloadRunOutputs(
+        client,
+        "run_escape",
+        { outputPath: "", outputDir: join(parent, "out") },
+        (line) => progress.push(line),
+        (line) => failed.push(line),
+      );
+      expect(progress).toEqual([]);
+      expect(failed).toEqual([
+        "  Failed to download ../evil.txt: refusing a path outside the output directory: ../evil.txt",
+      ]);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   it("refuses an absolute path rather than writing it anywhere", async () => {
     const progress: string[] = [];
     const out = mkdtempSync(join(tmpdir(), "dl-it-"));

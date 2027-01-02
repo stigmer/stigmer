@@ -52,11 +52,13 @@ const TERMINAL_PHASES: ReadonlySet<RunPhase> = new Set([
   RunPhase.RUN_TERMINATED,
 ]);
 
+/** `download run`: what the run saved. `failed` takes the line of each File that could not be saved; `progress` does unless it is given. */
 export async function downloadRunOutputs(
   client: Stigmer,
   runId: string,
   params: DownloadParams,
   progress?: ProgressSink,
+  failed: ProgressSink | undefined = progress,
 ): Promise<DownloadOutcome> {
   const run = await client.run.get(runId);
   const phase = run.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
@@ -66,7 +68,7 @@ export async function downloadRunOutputs(
   }
 
   const files = await newestPerPlace(client.file.listAll({ org: run.metadata?.org ?? "", runId }));
-  const outcome = await writeOutputs(client, files, params, `stigmer get run ${runId}`, progress);
+  const outcome = await writeOutputs(client, files, params, `stigmer get run ${runId}`, progress, failed);
   return { ...outcome, incompletePhase };
 }
 
@@ -124,6 +126,7 @@ async function writeOutputs(
   params: DownloadParams,
   listCommand: string,
   progress?: ProgressSink,
+  failed: ProgressSink | undefined = progress,
 ): Promise<DownloadOutcome> {
   if (all.length === 0) {
     return { total: 0, downloaded: 0, noOutputs: true };
@@ -149,7 +152,7 @@ async function writeOutputs(
       progress?.(`  Downloaded ${path} (${formatBytes(written)})`);
       downloaded++;
     } catch (err) {
-      progress?.(`  Failed to download ${path}: ${(err as Error).message}`);
+      failed?.(`  Failed to download ${path}: ${(err as Error).message}`);
     }
   }
 
