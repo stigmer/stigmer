@@ -4,7 +4,8 @@
  * made, so it re-reads every page loaded and drops a row the server no
  * longer holds, keeping the depth the reader had loaded; a read that fails
  * there surfaces as the load-more error, and a walk that lands after the
- * list changed is dropped, answered or failed.
+ * list changed is dropped, answered or failed. A late Load more cannot
+ * bring back a row deleted during the read.
  */
 import { describe, expect, it } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -26,6 +27,31 @@ function server(rows: string[], size: number) {
 const keys = Array.from({ length: 51 }, (_, i) => `key-${i + 1}`);
 
 describe("useCursorPages", () => {
+  it.each([1, 2])("ignores an older Load more after refreshing %i loaded pages", async (depth) => {
+    const api = server(keys.slice(0, 2 * depth + 2), 2);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const read = async (token: string) => {
+      const page = await api.read(token);
+      if (token === `key-${2 * depth}`) await gate;
+      return page;
+    };
+    const { result } = renderHook(() => useCursorPages<string>(read, [], (row) => row));
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    if (depth === 2) await act(async () => result.current.loadMore());
+
+    act(() => result.current.loadMore());
+    expect(result.current.isLoadingMore).toBe(true);
+    api.rows.shift();
+    await act(async () => result.current.refetch());
+    await act(async () => release());
+
+    expect(result.current.items).toEqual(api.rows.slice(0, 2 * depth));
+    expect(result.current.hasMore).toBe(true);
+    await act(async () => result.current.loadMore());
+    expect(result.current.items).toEqual(api.rows);
+  });
+
   it("drops a row deleted after Load more when the caller refetches, keeping the pages loaded", async () => {
     const api = server([...keys], 50);
     const { result } = renderHook(() => useCursorPages<string>(api.read, [], (row) => row));
