@@ -8,6 +8,8 @@
 //!
 //! - a ready runner is started in manager mode with the host's environment, and
 //!   receives the commands the host sends, once each;
+//! - a runner behind an `https` proxy runs with certificate checks on, and with the
+//!   certificate the host names as trusted;
 //! - a runner that exits, errors or speaks a newer protocol before it is ready is a
 //!   typed start failure, and leaves no process behind;
 //! - `stop` shuts a healthy runner down over IPC, and force-kills one that ignores
@@ -68,6 +70,17 @@ impl RunnerLog {
             .and_then(|line| line.strip_prefix("pid "))
             .and_then(|pid| pid.parse().ok())
             .unwrap_or_else(|| panic!("the runner recorded no pid: {lines:?}"))
+    }
+
+    /// The environment the runner recorded on its second line. It includes what the
+    /// runner inherited from the shell, so a test checks the keys it is about.
+    fn env(&self) -> serde_json::Value {
+        let lines = self.wait_for(2);
+        lines
+            .get(1)
+            .and_then(|line| line.strip_prefix("env "))
+            .and_then(|env| serde_json::from_str(env).ok())
+            .unwrap_or_else(|| panic!("the runner recorded no env: {lines:?}"))
     }
 
     fn lines(&self) -> Vec<String> {
@@ -170,15 +183,35 @@ fn a_ready_runner_starts_in_manager_mode_with_the_hosts_environment() {
         host.stop().await.expect("stop");
     });
 
-    let env = log
-        .lines()
-        .into_iter()
-        .nth(1)
-        .expect("the runner recorded its env");
-    assert_eq!(
-        env,
-        r#"env {"mode":"manager","token":"tok-1","endpoint":"https://api.example.test"}"#
-    );
+    let env = log.env();
+    assert_eq!(env["mode"], "manager");
+    assert_eq!(env["token"], "tok-1");
+    assert_eq!(env["endpoint"], "https://api.example.test");
+}
+
+#[test]
+fn a_runner_behind_an_https_proxy_keeps_certificate_checks_on() {
+    let log = RunnerLog::new();
+    let host = host();
+    let mut config = config("ready", &log);
+    config.proxy_endpoint = Some("https://localhost:8443".to_string());
+    // Any path will do: this runner opens no connection, so Node never uses it.
+    let ca = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    config
+        .extra_env
+        .insert("NODE_EXTRA_CA_CERTS".to_string(), ca.to_string());
+    block_on(async {
+        host.start(config).await.expect("start");
+        host.stop().await.expect("stop");
+    });
+
+    let env = log.env();
+    assert_eq!(env["proxy"], "https://localhost:8443");
+    assert_eq!(env["extraCa"], ca);
+    // The runner inherits this process's environment, so compare with what the
+    // shell exported (usually nothing): the host itself must add no value.
+    let inherited = std::env::var("NODE_TLS_REJECT_UNAUTHORIZED").ok();
+    assert_eq!(env["tlsChecks"].as_str(), inherited.as_deref());
 }
 
 #[test]

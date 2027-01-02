@@ -417,6 +417,26 @@ immediate `SIGKILL` and reaps the child without a timer, so it cannot park.
 Reserve `stop()` for an explicit in-app stop (a "stop runner" action) while the
 event loop is still healthy.
 
+#### Trust a private or self-signed certificate
+
+The runner verifies the certificate of every `https://` endpoint, including a
+proxy on the same computer. The crate never turns that check off, and it refuses
+`NODE_TLS_REJECT_UNAUTHORIZED` in `extra_env`. If your server's certificate
+isn't signed by a public authority, tell Node to trust it instead:
+
+```rust
+extra_env: [(
+    "NODE_EXTRA_CA_CERTS".to_string(),
+    "/path/to/ca.pem".to_string(),
+)]
+.into(),
+```
+
+The file holds the certificate itself, or the CA that signed it, in PEM format.
+If the computer already trusts your CA, set `NODE_USE_SYSTEM_CA` to `1` instead.
+It needs Node.js 22.19 or later in the 22 line, or 24.6 or later. The Stigmer
+desktop app sets it, so its runner trusts the servers its window does.
+
 #### Give your agents' tools the person's PATH
 
 The tools an agent starts (an MCP server run as `npx …`, a shell step calling

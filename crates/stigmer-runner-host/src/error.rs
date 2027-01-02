@@ -89,8 +89,9 @@ fn node_binary_hint(searched_path: &Option<String>) -> String {
     }
 }
 
-// Points a rejected reserved key at the typed `RunnerConfig` field that sets it, so the
-// error is actionable without reading crate source.
+// Points a rejected reserved key at the typed `RunnerConfig` field that sets it, or at what
+// to do instead when nothing may set it, so the error is actionable without reading crate
+// source.
 fn typed_field_hint(key: &str) -> &'static str {
     match key {
         "ANTHROPIC_API_KEY" => "; use the `anthropic_api_key` field instead",
@@ -103,6 +104,10 @@ fn typed_field_hint(key: &str) -> &'static str {
         "STIGMER_MCP_PUBLIC_ENDPOINT" => "; it follows the `stigmer_endpoint` field",
         "WORKSPACE_ROOT_DIR" => "; use the `workspace_root_dir` field instead",
         "STIGMER_PROXY_ENDPOINT" => "; use the `proxy_endpoint` field instead",
+        "NODE_TLS_REJECT_UNAUTHORIZED" => {
+            "; certificate checks stay on, so name the certificate to trust in \
+             `NODE_EXTRA_CA_CERTS` instead"
+        }
         _ => "",
     }
 }

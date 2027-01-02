@@ -9,7 +9,8 @@
 //   - getRunnerConfig: the control-plane endpoint, the proxy endpoint (only
 //     with a session, always with a scheme), the Temporal override, the
 //     runner entry (absolute, or the dev build's live tree), the bundled
-//     Node runtime, and the person's PATH for the tools agents start;
+//     Node runtime, the person's PATH for the tools agents start, and the
+//     operating system's trusted certificates for the runner's connections;
 //   - the lifecycle: the runner starts lazily, once, however many sessions
 //     ask at the same moment; a failed start surfaces its error and can be
 //     retried; a runner the host already runs is adopted, not restarted;
@@ -146,6 +147,19 @@ describe("getRunnerConfig: the session and the proxy", () => {
     expect(config.proxyEndpoint).toBe(SERVER);
     expect(config.stigmerToken).toBe("acme-token");
   });
+
+  it("has the runner trust the certificates the computer trusts, as the app's window does", async () => {
+    // A server behind a company's own CA opens in the window, which asks the
+    // operating system. The runner verifies the same server with Node, which
+    // trusts only its built-in list unless it is told to ask too (stigmer/stigmer#2953).
+    runnerHost();
+    signIn("acme-token");
+
+    const config = await getRunnerConfig(target);
+    expect(config.proxyEndpoint).toBe(SERVER);
+    expect(config.extraEnv?.NODE_USE_SYSTEM_CA).toBe("1");
+    expect(config.extraEnv).not.toHaveProperty("NODE_TLS_REJECT_UNAUTHORIZED");
+  });
 });
 
 describe("getRunnerConfig: the proxy beside a sidecar", () => {
@@ -279,20 +293,20 @@ describe("DSK-03 the tools agents start see the person's own PATH", () => {
 
     const config = await startedConfig(tauri);
     expect(tauri.callsTo("user_tool_path")).toHaveLength(1);
-    expect(config.extraEnv).toEqual({ PATH: USER_PATH });
+    expect(config.extraEnv?.PATH).toBe(USER_PATH);
   });
 
-  it("passes only PATH from the shell, nothing else", async () => {
+  it("passes only PATH from the shell, beside the fixed certificate setting", async () => {
     runnerHost();
 
     const config = await getRunnerConfig(target);
-    expect(Object.keys(config.extraEnv ?? {})).toEqual(["PATH"]);
+    expect(Object.keys(config.extraEnv ?? {}).sort()).toEqual(["NODE_USE_SYSTEM_CA", "PATH"]);
   });
 
-  it("leaves the runner's environment alone when the host has no PATH to give", async () => {
+  it("passes no PATH when the host has none to give", async () => {
     runnerHost({ user_tool_path: () => "" });
 
-    expect("extraEnv" in (await getRunnerConfig(target))).toBe(false);
+    expect((await getRunnerConfig(target)).extraEnv).toEqual({ NODE_USE_SYSTEM_CA: "1" });
   });
 });
 

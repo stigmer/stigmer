@@ -36,7 +36,7 @@ export interface RunnerConfig {
   stigmerToken?: string;
   workspaceRootDir?: string;
   proxyEndpoint?: string;
-  /** Extra environment for the runner; the app passes the person's PATH. */
+  /** Extra environment for the runner; the app passes the person's PATH and has Node trust the system's certificates. */
   extraEnv?: Record<string, string>;
 }
 
@@ -153,6 +153,16 @@ export async function getRunnerConfig(target: RunnerTarget): Promise<RunnerConfi
   // other variable from the shell reaches the runner.
   const userPath = await invoke<string>("user_tool_path");
 
+  // The runner verifies the server's certificate, and Node trusts only its
+  // built-in list of authorities. The app's window asks the operating system,
+  // so a server behind a company's own CA opens here while its runner would
+  // refuse it. This has Node trust what the system trusts as well
+  // (stigmer/stigmer#2953); it never turns a check off.
+  const extraEnv = {
+    NODE_USE_SYSTEM_CA: "1",
+    ...(userPath ? { PATH: userPath } : {}),
+  };
+
   return {
     nodeBinary,
     runnerEntry,
@@ -161,7 +171,7 @@ export async function getRunnerConfig(target: RunnerTarget): Promise<RunnerConfi
     stigmerEndpoint,
     stigmerToken,
     proxyEndpoint,
-    ...(userPath ? { extraEnv: { PATH: userPath } } : {}),
+    extraEnv,
   };
 }
 
