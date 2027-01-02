@@ -20,7 +20,8 @@
  *    run's start closes it), and the runner's log holds one
  *    `phase=stream decision=retry` line.
  *  - The failed call's usage, where the provider had streamed some, is in the
- *    run's estimate beside the retry's (stigmer#3524).
+ *    run's estimate beside the retry's (stigmer#3524), and the two count as
+ *    the one turn that completed (stigmer#4495).
  *  - A call failing with a 401 fails the turn once, as before, with the
  *    authentication wording.
  *  - The same overload inside a sub-agent is retried there, and the
@@ -156,7 +157,7 @@ describe("ExecuteDeepAgent hermetic — a model reply that fails after it began"
     expect((invocation.outcome as { value: Record<string, unknown> }).value.phase).toBe("RUN_COMPLETED");
     expect(parent.requests).toHaveLength(2);
     const usage = record.lastFullStatus!.streamingUsage!;
-    expect(usage).toMatchObject({ inputTokens: 4_000n, outputTokens: 70n });
+    expect(usage).toMatchObject({ inputTokens: 4_000n, outputTokens: 70n, turnCount: 1 });
     // 4,000 in at the fixture's $1 per million and 70 out at $5.
     expect(usage.estimatedCostUsd).toBeCloseTo(0.00435, 10);
   });

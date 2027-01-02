@@ -8,7 +8,8 @@
  *
  *  - a persist that also carries status fields or runtime rows: only the
  *    adapter-owned rows land;
- *  - usage with negative or non-finite counts: clamped to zero;
+ *  - usage with negative or non-finite counts: clamped to zero, and a
+ *    cut-off call's mark kept only as the boolean it is;
  *  - a plugin verify for a plugin the turn does not have: refused;
  *  - a notice for a turn that has settled: dropped, and the runner sends
  *    none once a turn settled (a person's stop of a background command);
@@ -252,6 +253,24 @@ describe("a host that does not follow the rules", () => {
     expect(sink.status.error).toBe("");
     expect(sink.status.startedAt).toBe("t0");
     expect(sink.rows.fileReviewEventStream, "the turn's ledger is the runtime's").toBeUndefined();
+  });
+
+  it("keeps a cut-off call's mark, and drops one that is no boolean", async () => {
+    const adapter = hostileHarness(async (host, turnId) => {
+      host.notify("usage", { turnId, delta: { inputTokens: 10, cutOff: true } });
+      host.notify("usage", { turnId, delta: { inputTokens: 20, cutOff: "yes" as unknown as boolean } });
+      await host.call("reportProgress", { turnId, label: "flush" });
+    });
+    await adapter.boot(testConfig());
+    const input = turnInputFixture();
+    const sink = new RecordingTurnSink({ executionId: input.executionId });
+
+    await adapter.runTurn(input, sink);
+
+    expect(sink.usageDeltas.map((delta) => [delta.inputTokens, delta.cutOff])).toEqual([
+      [10, true],
+      [20, undefined],
+    ]);
   });
 
   it("clamps usage counts to finite, non-negative numbers", async () => {

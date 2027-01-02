@@ -11,7 +11,8 @@
  *    call is reported once, when its `message_stop` arrives, and the cost
  *    cap holds from the first call. A call cut off mid-reply has no
  *    `message_stop`: it is reported with the counts it had streamed when the
- *    next call starts, or at the result when none does (stigmer#3524). Its
+ *    next call starts, or at the result when none does (stigmer#3524),
+ *    marked `cutOff`, since it completed no turn (stigmer#4495). Its
  *    output is not held against the result's figure, which nothing says
  *    covers it: if it does, that output is counted twice, the right error
  *    for a cap.
@@ -140,7 +141,7 @@ export class ClaudeUsage {
   private takeCutOff(): UsageDelta | undefined {
     const call = this.current;
     this.current = undefined;
-    return call === undefined ? undefined : this.priced(this.turn, call);
+    return call === undefined ? undefined : { ...this.priced(this.turn, call), cutOff: true };
   }
 
   /** A sub-agent's call, counted once by its message id (the header). */

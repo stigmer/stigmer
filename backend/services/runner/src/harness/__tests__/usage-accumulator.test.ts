@@ -2,7 +2,8 @@
  * The runtime's usage accounting over priced deltas: the token-accounting
  * convention the Usage widget and the billing parity test depend on, the
  * audit-trail fields, and the rule that the accumulator adds and never
- * prices; and a runtime call's auxiliary cost (a eval-run try's agent
+ * prices; a cut-off call, whose tokens and cost count while the turn count
+ * stays the completed turns'; and a runtime call's auxiliary cost (a eval-run try's agent
  * mock), which the estimate and the cap see while the tokens, the model and
  * the turn count stay the engine's. Pricing is each adapter's own.
  */
@@ -36,7 +37,7 @@ describe("UsageAccumulator", () => {
   it("returns an empty snapshot when no turns were observed", () => {
     const acc = new UsageAccumulator();
     const snap = acc.snapshot();
-    expect(acc.hasTurns).toBe(false);
+    expect(acc.hasUsage).toBe(false);
     expect(snap.totalTokens).toBe(0n);
     expect(snap.turnCount).toBe(0);
     expect(snap.estimatedCostUsd).toBe(0);
@@ -85,11 +86,28 @@ describe("UsageAccumulator", () => {
   });
 });
 
+describe("a call the provider cut off (stigmer#4495)", () => {
+  it("adds its tokens and cost, and counts only the turn that completed", () => {
+    const acc = new UsageAccumulator();
+    acc.addTurn({ inputTokens: 1_000, outputTokens: 20, estimatedCostUsd: 0.25, cutOff: true });
+    acc.addTurn({ inputTokens: 3_000, outputTokens: 50, estimatedCostUsd: 0.5 });
+    expect(acc.snapshot()).toMatchObject({ turnCount: 1, inputTokens: 4_000n, outputTokens: 70n, estimatedCostUsd: 0.75 });
+  });
+
+  it("is usage to record when no turn completed, on a model with no price too", () => {
+    const acc = new UsageAccumulator();
+    acc.addTurn({ inputTokens: 1_000, outputTokens: 20, cutOff: true });
+    expect(acc.hasUsage).toBe(true);
+    expect(acc.snapshot()).toMatchObject({ turnCount: 0, inputTokens: 1_000n, outputTokens: 20n });
+  });
+});
+
 describe("auxiliary cost", () => {
   it("adds to the estimate only, even before the engine's first delta", () => {
     const acc = new UsageAccumulator(ServiceTier.STANDARD, ThinkingMode.DISABLED);
     acc.addAuxiliaryCost(0.25);
     expect(acc.snapshot()).toMatchObject({ estimatedCostUsd: 0.25, turnCount: 0, inputTokens: 0n, model: "" });
+    expect(acc.hasUsage, "the engine reported none").toBe(false);
     acc.addTurn({ inputTokens: 10, outputTokens: 2, estimatedCostUsd: 0.5, model: "m" });
     acc.addAuxiliaryCost(0.25);
     expect(acc.snapshot()).toMatchObject({ estimatedCostUsd: 1, turnCount: 1, inputTokens: 10n, model: "m" });

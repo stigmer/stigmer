@@ -19,6 +19,10 @@
  * adapters; the sums, the snapshot shape and the empty snapshot are what
  * `streamingUsage` has always carried.
  *
+ * A call the provider cut off mid-reply (`UsageDelta.cutOff`) adds its
+ * tokens and cost like any other and leaves the turn count alone, which is
+ * the number of completed turns (stigmer#4495).
+ *
  * A model call the runtime itself makes for the turn, not the engine (a
  * eval-run try's agent mock), adds its cost alone
  * ({@link UsageAccumulator.addAuxiliaryCost}): the estimate and the cap see
@@ -102,7 +106,7 @@ export class UsageAccumulator {
     this.estimatedCostUsd += delta.estimatedCostUsd ?? 0;
     if (delta.model !== undefined) this.model = delta.model;
     if (delta.requestedModelParams !== undefined) this.requestedModelParams = delta.requestedModelParams;
-    this.turnCount++;
+    if (delta.cutOff !== true) this.turnCount++;
     this.observedAt = new Date().toISOString();
   }
 
@@ -129,12 +133,13 @@ export class UsageAccumulator {
     this.observedAt = new Date().toISOString();
   }
 
-  get hasTurns(): boolean {
-    return this.turnCount > 0;
+  /** Whether the engine reported any usage, a cut-off call's alone included; a runtime call's cost is none. */
+  get hasUsage(): boolean {
+    return this.turnCount > 0 || this.inputTokens + this.outputTokens > 0;
   }
 
   snapshot(): UsageSnapshot {
-    if (this.turnCount === 0 && this.estimatedCostUsd === 0) return EMPTY_SNAPSHOT;
+    if (!this.hasUsage && this.estimatedCostUsd === 0) return EMPTY_SNAPSHOT;
 
     return {
       inputTokens: BigInt(this.inputTokens),

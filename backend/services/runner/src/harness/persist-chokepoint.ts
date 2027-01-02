@@ -205,7 +205,7 @@ export class PersistChokepoint {
       });
     }
     const usage = this.deps.usage();
-    if (usage?.hasTurns) {
+    if (usage?.hasUsage) {
       status.streamingUsage = create(StreamingUsageSummarySchema, usage.snapshot());
     }
     const events = this.deps.events;

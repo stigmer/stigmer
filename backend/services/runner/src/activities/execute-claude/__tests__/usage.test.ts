@@ -4,7 +4,8 @@
  * counts its `message_start` and last `message_delta` streamed; one per
  * sub-agent call, its input, as its forwarded message arrives; and at each
  * result, the output the result's cumulative figure holds that no call
- * reported (a sub-agent's, which its messages carry as zero).
+ * reported (a sub-agent's, which its messages carry as zero). A call cut off
+ * mid-reply is marked `cutOff`, and no other report is.
  *
  * Why it matters: the runtime enforces the cost cap from these reports, so a
  * call counted twice overcharges, a call never counted escapes the cap, and
@@ -124,16 +125,19 @@ describe("ClaudeUsage", () => {
       cacheWriteTokens: 0,
       estimatedCostUsd: (1000 * 3 + 2 * 15 + 500 * 0.3) / 1_000_000,
       model: "m",
+      cutOff: true,
     });
     usage.observe(delta(40));
-    expect(usage.observe(stop()), "the retry").toMatchObject({ inputTokens: 1500, outputTokens: 40 });
+    const retry = usage.observe(stop());
+    expect(retry, "the retry").toMatchObject({ inputTokens: 1500, outputTokens: 40 });
+    expect(retry?.cutOff, "the retry completed").toBeUndefined();
     expect(usage.observe(resultWith({ "claude-sonnet-4-6": 40 }))).toBeUndefined();
   });
 
   it("reports a cut-off call that nothing followed at the result, apart from the output the result adds", () => {
     const usage = new ClaudeUsage(PRICING, "m");
     usage.observe(start({ input: 100, cacheWrite: 20, cacheRead: 300, output: 2 }));
-    expect(usage.observe(resultWith({ "claude-sonnet-4-6": 0 }))).toMatchObject({ inputTokens: 420, outputTokens: 2 });
+    expect(usage.observe(resultWith({ "claude-sonnet-4-6": 0 }))).toMatchObject({ inputTokens: 420, outputTokens: 2, cutOff: true });
 
     usage.observe(start({ input: 100, cacheWrite: 20, cacheRead: 300, output: 2 }));
     const both = usage.observe(resultWith({ "claude-sonnet-4-6": 30 }));
