@@ -12,7 +12,7 @@ import { Lock } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import { useOrganization } from "../organization/useOrganization.js";
 import { cardClasses } from "../internal/surface/Card.js";
-import { PackageShape } from "./SkillUploader.js";
+import { PackageShape } from "./internal/PackageShape.js";
 
 /** Props for {@link SkillCreationDenied}. */
 export interface SkillCreationDeniedProps {

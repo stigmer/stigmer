@@ -70,6 +70,12 @@ const page = vi.hoisted(() => ({
   deleted: [] as string[],
   deleteFailure: undefined as unknown,
   toasts: [] as Array<[string, string]>,
+  /** The organization's skill count, as search counts it. */
+  skillCount: undefined as number | undefined,
+  /** The installed plugins' skills, as the plugin list counts them. */
+  fromPlugins: null as { skills: number; plugins: number } | null,
+  /** The agents `agent.listBySkill` answers; a throw when `undefined`. */
+  skillUsers: undefined as unknown[] | undefined,
 }));
 
 vi.mock("../../resource-workbench/components/ResourceWorkbench.js", () => ({
@@ -186,6 +192,8 @@ vi.mock("../../plugin/useCanCreatePlugin.js", () => ({
   },
 }));
 vi.mock("../../skill/useCanCreateSkill.js", () => ({ useCanCreateSkill: () => page.canCreateSkill }));
+vi.mock("../../skill/useSkillCount.js", () => ({ useSkillCount: () => ({ count: page.skillCount }) }));
+vi.mock("../../plugin/useInstalledPluginSkills.js", () => ({ useInstalledPluginSkills: () => page.fromPlugins }));
 vi.mock("../../environment/useCanCreateEnvironment.js", () => ({
   useCanCreateEnvironment: () => page.canCreateEnvironment,
 }));
@@ -251,6 +259,10 @@ vi.mock("@stigmer/react-core", async () => {
       if (page.deleteFailure !== undefined) throw page.deleteFailure;
       page.deleted.push(id);
     },
+    listBySkill: async () => {
+      if (page.skillUsers === undefined) throw new Error("no read");
+      return { entries: page.skillUsers, nextPageToken: "" };
+    },
     getByReference: async ({ slug }: { org: string; slug: string }) => {
       const name = page.byReference[slug];
       if (name === undefined) throw new Error("not readable");
@@ -302,6 +314,9 @@ beforeEach(() => {
   page.deleted.length = 0;
   page.deleteFailure = undefined;
   page.toasts.length = 0;
+  page.skillCount = undefined;
+  page.fromPlugins = null;
+  page.skillUsers = undefined;
   opened = [];
   copied = [];
   vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text: string) => {
@@ -554,46 +569,109 @@ describe("LibraryAgentsSection: who may create agents", () => {
 });
 
 describe("LibrarySkillsSection", () => {
-  it("opens the apply dialog in the active org from Apply YAML, and an apply reads the list again", () => {
+  it("says what a skill is and how it reaches an agent, and offers no Apply YAML", () => {
     render(<LibrarySkillsSection onOpen={onOpen} />);
-    const before = workbench().refetchToken;
 
-    fireEvent.click(screen.getByRole("button", { name: "Apply YAML" }));
-    expect(page.applyDialog.at(-1)).toMatchObject({ open: true, org: "org_acme" });
-
-    act(() => (page.applyDialog.at(-1)?.onApplied as () => void)());
-    expect(workbench().refetchToken).not.toBe(before);
+    expect(screen.getByText("Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply YAML" })).toBeNull();
   });
 
-  it("offers Upload skill in the header and the empty list", () => {
+  it("offers Upload skill in the header and the empty list, which shows what a package holds", () => {
     render(<LibrarySkillsSection onOpen={onOpen} />);
-    render(<>{workbench().emptyAction as ReactNode}</>);
+    render(<>{workbench().emptyContent as ReactNode}</>);
 
     const links = screen.getAllByRole("link", { name: "Upload skill" });
     expect(links).toHaveLength(2);
     expect(links[0]!.getAttribute("href")).toBe("/library/skills/new");
+    const empty = screen.getByRole("status");
+    expect(within(empty).getByText("No skills in Acme yet")).toBeTruthy();
+    expect(within(empty).getByText("Package know-how once, then name it in an agent\u2019s Skills. An upload reaches no agent by itself.")).toBeTruthy();
+    expect(within(empty).getByText("What a skill package holds")).toBeTruthy();
+    expect(within(empty).getByText("stigmer push skill ./my-skill")).toBeTruthy();
   });
 
   it("says who uploads only once the server has answered", () => {
     page.canCreateSkill = { allowed: false, isLoading: true };
     render(<LibrarySkillsSection onOpen={onOpen} />);
+    render(<>{workbench().emptyContent as ReactNode}</>);
 
-    expect(workbench().emptyDescription).toBe("Upload a skill package to give your agents reusable instructions and context.");
-    expect(workbench().emptyAction).toBeUndefined();
+    expect(screen.getByText(/^Package know-how once/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Upload skill" })).toBeNull();
   });
 
   it("CON-01 offers a member no Upload skill, and says who uploads", () => {
     page.canCreateSkill = { allowed: false, isLoading: false };
     render(<LibrarySkillsSection onOpen={onOpen} />);
+    render(<>{workbench().emptyContent as ReactNode}</>);
 
     expect(screen.queryByRole("link", { name: "Upload skill" })).toBeNull();
-    expect(workbench().emptyAction).toBeUndefined();
-    expect(workbench().emptyDescription).toBe("Admins of acme upload skills. Once one does, every agent here can use it.");
-    expect(screen.getByRole("button", { name: "Apply YAML" })).toBeTruthy();
+    expect(screen.getByText("Admins of Acme upload skills. An agent uses one only once someone adds it to the agent.")).toBeTruthy();
+  });
+
+  it("counts the skills over the rows, and says what each row's line is", () => {
+    page.skillCount = 3;
+    const { unmount } = render(<LibrarySkillsSection onOpen={onOpen} />);
+    expect(workbench().caption).toBe("3 skills \u00b7 each line is what an agent that names the skill always sees");
+    unmount();
+
+    page.skillCount = 1;
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+    expect(workbench().caption).toBe("1 skill \u00b7 each line is what an agent that names the skill always sees");
+  });
+
+  it("says nothing over the rows before the count is read", () => {
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+    expect(workbench().caption).toBeUndefined();
+  });
+
+  it.each([
+    [{ skills: 10, plugins: 4 }, "10 more skills come with 4 plugins; they\u2019re on each plugin\u2019s page."],
+    [{ skills: 3, plugins: 1 }, "3 more skills come with a plugin; they\u2019re on the plugin\u2019s page."],
+    [{ skills: 1, plugins: 1 }, "1 more skill comes with a plugin; it\u2019s on the plugin\u2019s page."],
+  ])("points to the skills that come with plugins (%o)", (fromPlugins, words) => {
+    page.fromPlugins = fromPlugins;
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+    render(<>{workbench().footer as ReactNode}</>);
+
+    expect(screen.getByText(words, { exact: false })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Plugins" }).getAttribute("href")).toBe("/library/plugins");
+  });
+
+  it("says nothing of plugins when none carries a skill", () => {
+    page.fromPlugins = { skills: 0, plugins: 0 };
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+    expect(workbench().footer).toBeUndefined();
+  });
+
+  it("says a search with no match in the list's words", () => {
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+    const noMatch = workbench().noMatch as { title: (query: string) => string; description: string };
+
+    expect(noMatch.title("zqx")).toBe("No skill matches \u201czqx\u201d.");
+    expect(noMatch.description).toBe("Search looks at each skill\u2019s name and line. Skills that come with plugins are on each plugin\u2019s page.");
+  });
+
+  it("names the agents that use a skill before Delete, and holds Delete", async () => {
+    page.skillUsers = [
+      { metadata: { org: "org_shared", slug: "ledger-reviewer", name: "Ledger reviewer" }, spec: { skillRefs: [{ id: "agt_1", version: "" }] } },
+    ];
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(page.confirms).toHaveLength(1));
+    expect(page.confirms[0]).toMatchObject({
+      title: "Delete Triage?",
+      refused: { title: "Can\u2019t delete it yet: Ledger reviewer uses it." },
+    });
+    // Each agent links to its page in the Library, under its organization's slug.
+    render(<>{(page.confirms[0] as unknown as { refused: { content: ReactNode } }).refused.content}</>);
+    expect(screen.getByRole("link", { name: "Ledger reviewer" }).getAttribute("href")).toBe("/library/agents/shared-team/ledger-reviewer");
   });
 
   it("deletes a skill only once the person confirms, then reads the list again", async () => {
     page.confirmAnswer = true;
+    page.skillUsers = [];
     render(<LibrarySkillsSection onOpen={onOpen} />);
     const before = workbench().refetchToken;
 
@@ -940,6 +1018,13 @@ describe("the rows the sections draw", () => {
     render(<LibraryAgentsSection onOpen={onOpen} />);
 
     expect(rowWords()).toBe("TriagePrivateLabels each new ticket.Made by Ada Lovelace, 3 days ago");
+  });
+
+  it("tags a skill every child organization sees, as its page's visibility names it", () => {
+    page.row = { ...SEARCH_ROW, name: "chart-of-accounts", description: "How Acme numbers its accounts.", visibility: ApiResourceVisibility.visibility_child_orgs };
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+
+    expect(within(screen.getByTestId("row")).getByText("Child organizations")).toBeTruthy();
   });
 
   it("names the maker by email when they have no name, and no one when the account is gone", () => {

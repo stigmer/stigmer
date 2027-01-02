@@ -288,4 +288,43 @@ describe("ResourceWorkbench pages by token", () => {
     await waitFor(() => expect(screen.getByText("Couldn't load your agents.")).toBeTruthy());
     expect(screen.queryByText("Newest first")).toBeNull();
   });
+
+  it("draws a caption over the rows while nothing is searched, and a footer under them", async () => {
+    const listFn = vi.fn(async (): Promise<WorkbenchPage> => ({ entries: pageOne as unknown as WorkbenchPage["entries"], nextPageToken: "" }));
+    render(
+      <ResourceWorkbench listFn={listFn} org="acme" viewModes={["list"]} caption="3 skills" footer="10 more come with plugins" searchPlaceholder="Search skills" />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.queryByText("3 skills")).toBeNull();
+    expect(screen.queryByText("10 more come with plugins")).toBeNull();
+    await waitFor(() => expect(screen.getByText("3 skills")).toBeTruthy());
+    expect(screen.getByText("10 more come with plugins")).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search skills" }), { target: { value: "ledger" } });
+    expect(screen.queryByText("3 skills")).toBeNull();
+    expect(screen.queryByText("10 more come with plugins")).toBeNull();
+  });
+
+  it("draws its own empty state under the footer when the host gives one, and neither after a failure", async () => {
+    const empty = vi.fn(async (): Promise<WorkbenchPage> => ({ entries: [], nextPageToken: "" }));
+    const { unmount } = render(
+      <ResourceWorkbench listFn={empty} org="acme" viewModes={["list"]} caption="0 skills" footer="from plugins" emptyTitle="No skills yet" emptyContent={<p>What a package holds</p>} />,
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(screen.getByText("What a package holds")).toBeTruthy());
+    expect(screen.queryByText("No skills yet")).toBeNull();
+    expect(screen.queryByText("0 skills")).toBeNull();
+    expect(screen.getByText("from plugins")).toBeTruthy();
+    unmount();
+
+    const failing = vi.fn(async (): Promise<WorkbenchPage> => {
+      throw new Error("the library service did not answer");
+    });
+    render(<ResourceWorkbench listFn={failing} org="acme" viewModes={["list"]} footer="from plugins" emptyContent={<p>What a package holds</p>} itemsLabel="skills" />, {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(screen.getByText("Couldn't load your skills.")).toBeTruthy());
+    expect(screen.queryByText("from plugins")).toBeNull();
+    expect(screen.queryByText("What a package holds")).toBeNull();
+  });
 });

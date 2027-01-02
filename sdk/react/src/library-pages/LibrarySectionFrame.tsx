@@ -21,6 +21,7 @@ import { Tag } from "../internal/surface/Tag.js";
 import { formatRelativeTime } from "../activity/format-relative-time.js";
 import { formatTimeAgo } from "../internal/format-date.js";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import { visibilityLabel } from "../library/visibilityLevels.js";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import { PageHeader } from "../page/PageHeader.js";
 import { OrgSlugText } from "../organization/OrgSlugText.js";
@@ -136,8 +137,9 @@ export function madeLine({ by, at }: LibraryRowMade, now?: Date): string {
  */
 export function LibraryRow({ icon, name, tags = [], description, changedAt, made, act, menu }: LibraryRowProps) {
   const nameLine = (
-    <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-2">
-      <span className="stg:truncate stg:font-medium stg:text-foreground">{name}</span>
+    // A tag the name leaves no room for goes under it, so a narrow row keeps the whole name.
+    <span className="stg:flex stg:min-w-0 stg:flex-wrap stg:items-center stg:gap-x-2 stg:gap-y-0.5">
+      <span className="stg:max-w-full stg:truncate stg:font-medium stg:text-foreground">{name}</span>
       {tags.map((tag) => (
         <Tag key={tag}>{tag}</Tag>
       ))}
@@ -280,9 +282,15 @@ export function ColumnsAsRow<TData>({ columns, item, besideName = [], icon }: Co
   );
 }
 
-/** Who can see a row, as its tag: none for the whole organization (the usual case), "Private" when only its owner can. */
+/**
+ * Who can see a row, as its tag: none for the whole organization (the usual
+ * case), "Private" when only its owner can, "Child organizations" when every
+ * organization under this one can too.
+ */
 export function visibilityTag(visibility: ApiResourceVisibility | undefined): readonly string[] {
-  return visibility === ApiResourceVisibility.visibility_private ? ["Private"] : [];
+  if (visibility === ApiResourceVisibility.visibility_private) return ["Private"];
+  if (visibility === ApiResourceVisibility.visibility_child_orgs) return [visibilityLabel(visibility)];
+  return [];
 }
 
 /**

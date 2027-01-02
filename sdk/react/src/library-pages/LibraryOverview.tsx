@@ -8,7 +8,7 @@
 // its row still opens.
 
 import { Fragment, type ReactNode, useCallback, useReducer, useState } from "react";
-import { AlertCircle, Blocks, Bot, Box, CalendarClock, ChevronDown, ChevronRight, Files, Plus, Server, Sparkles, Upload } from "lucide-react";
+import { AlertCircle, Blocks, Bot, Box, CalendarClock, ChevronDown, ChevronRight, Files, Plus, Server, Upload } from "lucide-react";
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@stigmer/design-tokens";
 import { IconButton } from "../button/IconButton.js";
@@ -21,6 +21,7 @@ import { PageHeader } from "../page/PageHeader.js";
 import { useActiveOrgId } from "../organization/OrgProvider.js";
 import { useAgentCount } from "../agent/useAgentCount.js";
 import { useCanCreateAgent } from "../agent/useCanCreateAgent.js";
+import { SkillGlyph } from "../skill/internal/SkillGlyph.js";
 import { useSkillCount } from "../skill/useSkillCount.js";
 import { useCanCreateSkill } from "../skill/useCanCreateSkill.js";
 import { useCanCreatePlugin } from "../plugin/useCanCreatePlugin.js";
@@ -47,7 +48,7 @@ const identity = (path: string) => path;
 
 const RESOURCE_ROWS = [
   { key: "agents", label: "Agents", purpose: "The jobs your organization hands off.", href: LIBRARY_HREFS.agents, icon: <Bot aria-hidden="true" /> },
-  { key: "skills", label: "Skills", purpose: "Know-how an agent loads when a task needs it.", href: LIBRARY_HREFS.skills, icon: <Sparkles aria-hidden="true" /> },
+  { key: "skills", label: "Skills", purpose: "Know-how an agent loads when a task needs it.", href: LIBRARY_HREFS.skills, icon: <SkillGlyph /> },
   { key: "plugins", label: "Plugins", purpose: "Installed bundles of skills, agents and tools.", href: LIBRARY_HREFS.plugins, icon: <Blocks aria-hidden="true" /> },
   { key: "routines", label: "Routines", purpose: "Agents started on a schedule or from another system.", href: LIBRARY_HREFS.routines, icon: <CalendarClock aria-hidden="true" /> },
   { key: "environments", label: "Environments", purpose: "Packages and network for your agents' sandboxes.", href: LIBRARY_HREFS.environments, icon: <Box aria-hidden="true" /> },
@@ -64,7 +65,7 @@ interface AddMenuItem {
 
 const ADD_MENU_ITEMS: readonly AddMenuItem[] = [
   { label: "Agent", icon: <Bot className="stg:size-4" aria-hidden="true" />, href: LIBRARY_HREFS.newAgent },
-  { label: "Skill", icon: <Sparkles className="stg:size-4" aria-hidden="true" />, href: LIBRARY_HREFS.newSkill },
+  { label: "Skill", icon: <SkillGlyph className="stg:size-4" />, href: LIBRARY_HREFS.newSkill },
   { label: "Routine", icon: <CalendarClock className="stg:size-4" aria-hidden="true" />, href: LIBRARY_HREFS.newRoutine },
   { label: "Environment", icon: <Box className="stg:size-4" aria-hidden="true" />, href: LIBRARY_HREFS.newEnvironment },
   { label: "File", icon: <Files className="stg:size-4" aria-hidden="true" />, href: LIBRARY_HREFS.files },
