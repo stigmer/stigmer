@@ -31,7 +31,7 @@ stigmer usage session ses_01j9z3k8m2q4r6t8v0w2y4a6c8
 # View agent usage for a date range
 stigmer usage agent agt_01abc123 --from 2026-03-01 --to 2026-03-31
 
-# View organization-wide usage
+# View usage across the organization's runs you can read
 stigmer usage org --from 2026-03-01 --to 2026-03-31
 
 # View the organization's agent hours (Stigmer Cloud)
@@ -46,8 +46,8 @@ stigmer usage onboarding
 | Subcommand         | Scope                                                     | Date range                                           |
 | ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
 | `usage session`    | Single session                                            | Not applicable (shows all runs)                      |
-| `usage agent`      | All sessions for an agent                                 | Optional `--from` / `--to`                           |
-| `usage org`        | Entire organization                                       | Required `--from` / `--to`                           |
+| `usage agent`      | The agent's runs you can read in the organization         | Optional `--from` / `--to`                           |
+| `usage org`        | The runs you can read in the organization                 | Required `--from` / `--to`                           |
 | `usage hours`      | The organization's plan (Stigmer Cloud)                   | The plan's current month                             |
 | `usage onboarding` | Every new organization on the server (platform operators) | Optional `--from` / `--to`; the last week by default |
 
@@ -147,7 +147,7 @@ stigmer usage onboarding [flags]
 
 ### stigmer usage org
 
-view the organization-wide usage report
+view the usage report for the runs you can read in the organization
 
 ```bash
 stigmer usage org [flags]

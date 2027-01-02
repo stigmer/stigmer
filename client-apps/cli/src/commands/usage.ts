@@ -61,7 +61,7 @@ export function registerUsage(program: Command): void {
 
   usage
     .command("org")
-    .description("view the organization-wide usage report")
+    .description("view the usage report for the runs you can read in the organization")
     .requiredOption("--from <date>", FROM_HELP)
     .requiredOption("--to <date>", TO_HELP)
     .option("-o, --output <format>", "output format: table, json, or yaml")
