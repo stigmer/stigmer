@@ -14,7 +14,8 @@
  * read that fails shows the error alone. In Quality's pop-up
  * (`variant="dialog"`): one row per case by its name in words, its plugin
  * beside it, "Passed 1 of 1" or "Failed 1 of 1"; With and Without columns
- * for a compared plugin; why a run with a plugin the agent doesn't use
+ * for a compared plugin, each with its own not-graded reason;
+ * why a run with a plugin the agent doesn't use
  * isn't the version's result; a run that couldn't start, with nothing
  * charged; a case that ran and wasn't graded, why, never "Didn't run";
  * a case's title opening its finished tries, each with Open;
@@ -27,7 +28,7 @@ import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
-import { EvalRunPhase, EvalRunTrySchema, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { EvalRunArmSchema, EvalRunPhase, EvalRunTrySchema, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { DeploymentModeContext, StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
@@ -319,6 +320,21 @@ describe("EvalRunResults in Quality's pop-up", () => {
 });
 
 describe("dialogCaseRowsOf", () => {
+  it("reads the Without column's own tries when none was graded", () => {
+    const run = agentEvalRunWith([{ slug: "refund-policy", cases: [{ name: "refund", score: 1 }] }], { compared: "refund-policy" });
+    const target = run.status!.plugins[0]!.cases[0]!.targets[0]!;
+    target.withoutPlugin = create(EvalRunArmSchema, {
+      tries: [1, 2].map((index) => ({ index, state: EvalRunTryState.not_graded, notGradedReason: "platform busy" })),
+    });
+    const without = { words: "Not graded on all 2 tries: platform busy", tone: "half" };
+    expect(dialogCaseRowsOf(run)[0]!.cells[1]).toEqual(without);
+
+    target.withPlugin = create(EvalRunArmSchema, {
+      tries: [{ index: 1, state: EvalRunTryState.not_graded, notGradedReason: "judge unavailable" }],
+    });
+    expect(dialogCaseRowsOf(run)[0]!.cells).toEqual([{ words: "Not graded: judge unavailable", tone: "half" }, without]);
+  });
+
   it("says a running case's tries as they finish, and a case whose tries haven't started waits its turn", () => {
     const running = agentEvalRunWith([], { phase: EvalRunPhase.running, evals: [{ slug: "triage", cases: [{ name: "late-invoice" }, { name: "two-currencies" }] }] });
     const [first, second] = running.status?.evals[0]?.cases ?? [];
