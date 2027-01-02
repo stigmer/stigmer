@@ -1228,12 +1228,19 @@ const ConversationColumn = memo(function ConversationColumn({
   const lastRun = lastTurn === undefined ? undefined : conv.runs.find((run) => run.metadata?.id === lastTurn.runId);
   const lastMessage = lastRun?.spec?.message ?? "";
   const sessionAgent = agentRefOfSession(conv.session);
+  // Continue, Run again and Send it again come from the ending notice, not
+  // the chat box: the composer's context carries the mode the picker shows,
+  // so carry it here too and the next turn runs in that mode (#4477).
+  const sendFromNotice = useCallback(
+    (message: string) => flow.handleSubmit(message, undefined, { interactionMode }),
+    [flow.handleSubmit, interactionMode],
+  );
   const ending = useTurnEndingWiring({
     lastTurn,
     orgId: conv.session?.metadata?.org ?? "",
     canSend: !isObserver,
     decides: !isObserver && !isParticipant,
-    send: flow.handleSubmit,
+    send: sendFromNotice,
     // A build turn's label is no message to send again: it would drop the build's flag.
     retryMessage: lastMessage !== "" && lastMessage !== "execute" && lastRun?.spec?.buildFromPlan !== true ? lastMessage : undefined,
     modelsHubHref,
