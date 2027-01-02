@@ -36,11 +36,14 @@
  * deleting, marks and accepts its own deletion, kicks the purge, and
  * answers ORGANIZATION_PARENT_DELETING. A child just made holds no grant
  * row (nobody owns a child) and nothing an edition's slot removes, so its
- * own mark needs neither.
+ * own mark needs neither. When the child's own delete marked it first,
+ * the create leaves the child to that delete: only a mark the create wrote
+ * is its to accept.
  *
  * What the tests pin (__tests__/deletion.test.ts): the single winner of a
  * concurrent delete, unmark on a refusal after the mark, the accept's
- * condition, and both sides of the child race.
+ * condition, both sides of the child race, and a child create that leaves
+ * another delete's mark alone.
  */
 import type { DescMessage } from "@bufbuild/protobuf";
 
@@ -181,7 +184,9 @@ export async function unmarkAfterFailure<Desc extends DescMessage>(
  * parent's mark. A parent whose delete marked it after this create's first
  * check (and so may not have seen this child) loses the child too: the
  * child marks and accepts its own deletion, the purge is kicked, and the
- * create answers ORGANIZATION_PARENT_DELETING.
+ * create answers ORGANIZATION_PARENT_DELETING. A child its own delete has
+ * already marked is left to that delete, which accepts the mark and kicks
+ * the purge itself; the create's answer is the same.
  */
 export function newRefuseParentDeletingStep(
   store: Store,
@@ -202,12 +207,13 @@ export function newRefuseParentDeletingStep(
           return;
         }
         const now = new Date().toISOString();
-        await store.organizationDeletions.mark(id, now);
-        await store.organizationDeletions.accept(id, now);
+        if (await store.organizationDeletions.mark(id, now)) {
+          await store.organizationDeletions.accept(id, now);
+          purge.kick(id);
+        }
       } catch (error) {
         throw internalError(error, "failed to create organization");
       }
-      purge.kick(id);
       throw failedPreconditionError(
         "the parent organization is being deleted",
         {

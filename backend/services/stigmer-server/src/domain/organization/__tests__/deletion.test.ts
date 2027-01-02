@@ -20,7 +20,10 @@
  *     the delete's second RefuseDeletingParent; the one that persists after
  *     sees its parent's mark, deletes itself and answers
  *     ORGANIZATION_PARENT_DELETING. In neither order is a child left live
- *     under a parent being deleted.
+ *     under a parent being deleted;
+ *   - a child create that finds its parent being deleted leaves a mark the
+ *     child's own delete wrote to that delete, whose accept still succeeds
+ *     (https://github.com/stigmer/stigmer/issues/4453).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -290,6 +293,30 @@ describe("a delete racing a child create (stigmer#1917)", () => {
     expect((await store.organizationDeletions.get(CHILD))?.phase).toBe(
       "accepted",
     );
+    expect(kicked).toEqual([CHILD]);
+  });
+
+  it("a child its own delete marks before the create's mark is left to that delete", async () => {
+    await newMarkDeletingStep(store).execute(deleteContext(parentRow()));
+    const created = childCreateContext();
+    await newPersistStep(store, UNBOUND_CREDENTIAL_BINDING).execute(created);
+    const childDelete = deleteContext(created.newState);
+    const deletions = store.organizationDeletions;
+    const readParent = deletions.isDeleting.bind(deletions);
+    // The child's own delete marks it between the create's read of the parent and its mark.
+    vi.spyOn(deletions, "isDeleting").mockImplementationOnce(async (org) => {
+      const deleting = await readParent(org);
+      await newMarkDeletingStep(store).execute(childDelete);
+      return deleting;
+    });
+    const refused = await refusal(() =>
+      newRefuseParentDeletingStep(store, purge).execute(created),
+    );
+    expect(reasonOf(refused)).toBe(ORGANIZATION_PARENT_DELETING);
+    expect((await deletions.get(CHILD))?.phase).toBe("pending");
+    expect(kicked).toEqual([]);
+    await newAcceptPurgeStep(store, purge).execute(childDelete);
+    expect((await deletions.get(CHILD))?.phase).toBe("accepted");
     expect(kicked).toEqual([CHILD]);
   });
 });
