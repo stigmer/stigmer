@@ -259,6 +259,7 @@ describe("SkillCompareView", () => {
     expect(wrap.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Copy a link to this file's changes" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://console/skills/coa?compare=2..3&file=SKILL.md"));
+    expect(await screen.findByRole("button", { name: "Link copied" })).toBeTruthy();
     const download = screen.getByRole("button", { name: "Download the file" });
     await waitFor(() => expect((download as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(download);

@@ -191,8 +191,14 @@ describe("SkillPackageViewer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Copy the file" }));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(SKILL_MD));
+    // The pressed control says the copy landed, and a status line announces it.
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Copied");
     fireEvent.click(screen.getByRole("button", { name: "Copy a link to this file" }));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith("https://console/skills/coa?file=SKILL.md"));
+    expect(await screen.findByRole("button", { name: "Link copied" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy the file" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Link copied");
     fireEvent.click(screen.getByRole("button", { name: "Download the file" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
@@ -212,8 +218,12 @@ describe("SkillPackageViewer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith("https://console/skills/coa?file=SKILL.md#L2-L3"));
+    // The picked lines' button and the header's link button both say so.
+    expect(await screen.findAllByRole("button", { name: "Link copied" })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Copy lines" }));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(`name: chart-of-accounts\ndescription: "How Acme numbers its accounts."`));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
 
     writeText.mockClear();
     fireEvent.keyDown(screen.getByRole("region", { name: "SKILL.md" }), { key: "l" });
