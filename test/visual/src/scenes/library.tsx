@@ -18,6 +18,8 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
+import { PluginSkillSchema, PluginStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import { SkillStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -82,7 +84,9 @@ export type LibraryListState =
   | "loading"
   | "many"
   | "page-two-fails"
-  | "still-listed";
+  | "still-listed"
+  | "one"
+  | "delete";
 
 /** A small monochrome picture an agent was given: one letter on a quiet square. */
 function picture(letter: string): string {
@@ -191,6 +195,63 @@ const SKILLS = [
   }),
 ];
 
+/**
+ * The drawing's list: the sample organization's nine skills, each shared
+ * with its child organizations, changed on the drawing's days. The skills
+ * scenes read these; the overview and the other lists keep the three above.
+ */
+const DRAWN_SKILLS = (
+  [
+    ["purchase-orders", "How a purchase order is read, line by line.", 1],
+    ["vendor-terms", "Each vendor's payment terms.", 1],
+    ["vendor-onboarding", "What a new vendor must send before the first payment.", 1],
+    ["tax-codes", "Acme's tax codes by country.", 1],
+    ["spreadsheet-export", "Hands back a table as a .csv file anyone can open.", 1],
+    ["capitalization-rules", "When a purchase is an asset, not an expense.", 1],
+    ["expense-policy", "What staff may claim, and the limits.", 1],
+    ["month-end-close", "The close, step by step, with who signs off.", 1],
+    ["chart-of-accounts", "How Acme numbers its accounts and what belongs in each.", 2],
+  ] as const
+).map(([slug, description, daysAgo], index) => {
+  const skill = samples.skill({ id: `skl_drawn_${String(index).padStart(2, "0")}`, name: slug, slug, org: ORG_ID, description });
+  if (skill.metadata !== undefined) skill.metadata.visibility = ApiResourceVisibility.visibility_child_orgs;
+  skill.status ??= create(SkillStatusSchema);
+  skill.status.audit ??= create(ApiResourceAuditSchema);
+  skill.status.audit.specAudit ??= create(ApiResourceAuditInfoSchema);
+  skill.status.audit.specAudit.updatedAt = timestampFromDate(sampleDate(-daysAgo * DAY_MS));
+  return skill;
+});
+
+/** The drawing's plugins, four of them carrying ten skills between them, and one carrying none. */
+const DRAWN_PLUGINS = (
+  [
+    ["ledger-tools", 4],
+    ["month-end", 3],
+    ["audit-trail", 1],
+    ["github-review", 2],
+    ["slack-notify", 0],
+  ] as const
+).map(([name, skills], index) => {
+  const plugin = samples.plugin({ id: `plg_drawn_${String(index).padStart(2, "0")}`, name, slug: name, org: ORG_ID });
+  plugin.status ??= create(PluginStatusSchema);
+  plugin.status.skills = Array.from({ length: skills }, (_, n) => create(PluginSkillSchema, { name: `${name}-${n + 1}` }));
+  return plugin;
+});
+
+/** The agents that name chart-of-accounts, as the drawing's Delete names them: one follows the newest, one a tag, one is held. */
+const CHART_USERS: readonly Agent[] = (
+  [
+    ["Ledger reviewer", "ledger-reviewer", ""],
+    ["Variance Reporter", "variance-reporter", "stable"],
+    ["Month-end close", "month-end-close", "a".repeat(64)],
+  ] as const
+).map(([name, slug, version], index) =>
+  create(AgentSchema, {
+    metadata: { id: `agt_chart_user_${index}`, org: ORG_ID, slug, name },
+    spec: { skillRefs: [{ id: DRAWN_SKILLS.at(-1)?.metadata?.id ?? "", version }] },
+  }),
+);
+
 /** The organization's installed plugins. */
 const PLUGINS = [
   samples.plugin({
@@ -274,6 +335,8 @@ interface LibraryData {
   readonly checking?: boolean;
   /** What reading an agent by its name answers: these agents first (`hidden`: none, as for one the viewer can't see). */
   readonly readable?: readonly Agent[] | "hidden";
+  /** The drawing's skills and plugins in place of the gallery's (the Skills list's own record); `one` keeps only its last skill. */
+  readonly drawnSkills?: "all" | "one";
 }
 
 /** A page of the agents list holds this many. */
@@ -306,9 +369,11 @@ const LISTING_AGENTS: readonly Agent[] = [
 function libraryRoutes(data: LibraryData) {
   const list = <T,>(entries: readonly T[]) => (data.failed ? down : data.loading ? NEVER : () => ({ entries: data.empty ? [] : [...entries], nextPageToken: "" }));
   const agents = data.agents ?? AGENTS;
+  const skills = data.drawnSkills === "all" ? DRAWN_SKILLS : data.drawnSkills === "one" ? DRAWN_SKILLS.slice(-1) : SKILLS;
+  const plugins = data.drawnSkills !== undefined ? DRAWN_PLUGINS : PLUGINS;
   const counts: Record<string, number> = data.empty
     ? {}
-    : { [ApiResourceKind[ApiResourceKind.agent]]: agents.length, [ApiResourceKind[ApiResourceKind.skill]]: SKILLS.length, [ApiResourceKind[ApiResourceKind.plugin]]: PLUGINS.length };
+    : { [ApiResourceKind[ApiResourceKind.agent]]: agents.length, [ApiResourceKind[ApiResourceKind.skill]]: skills.length, [ApiResourceKind[ApiResourceKind.plugin]]: plugins.length };
   return (router: ConnectRouter) => {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -324,6 +389,8 @@ function libraryRoutes(data: LibraryData) {
             return { entries: agents.slice(PAGE_SIZE), nextPageToken: "" };
           }
         : list(agents),
+      // Who names a skill: the drawing's three for chart-of-accounts, none for the rest.
+      listBySkill: (input) => ({ entries: CHART_USERS.filter((agent) => agent.spec?.skillRefs.some((ref) => ref.id === input.skillId)), nextPageToken: "" }),
       getByReference: (input) => {
         const readable = data.readable === "hidden" ? [] : [...(data.readable ?? []), ...agents, ...(data.stillListedBy ?? [])];
         const found = readable.find((agent) => agent.metadata?.slug === input.slug);
@@ -351,7 +418,7 @@ function libraryRoutes(data: LibraryData) {
       });
     }
     router.service(SkillQueryController, {
-      list: list(SKILLS),
+      list: list(skills),
       // An upload's name check: no skill of acme has the dropped package's name.
       getByReference: (input) => {
         if (data.skillCheck === "checking") return new Promise<never>(() => {});
@@ -360,7 +427,8 @@ function libraryRoutes(data: LibraryData) {
       },
     });
     router.service(PluginQueryController, {
-      list: list(PLUGINS),
+      // The Skills list's plugins stay installed while it has no skill of its own, or its read fails or loads, as drawn.
+      list: data.drawnSkills !== undefined ? () => ({ entries: [...plugins], nextPageToken: "" }) : list(plugins),
       getByReference: (input) => {
         if (data.installedPlugin !== undefined && data.installedPlugin.metadata?.slug === input.slug) return data.installedPlugin;
         throw new ConnectError(`no plugin ${input.slug}`, Code.NotFound);
@@ -417,6 +485,7 @@ export function libraryListScene(kind: LibraryKind, state: LibraryListState): Dr
       pageTwoFails: state === "page-two-fails",
       agents: state === "many" || state === "page-two-fails" ? MANY_AGENTS : undefined,
       stillListedBy: state === "still-listed" ? LISTING_AGENTS : undefined,
+      drawnSkills: kind !== "skills" ? undefined : state === "one" ? "one" : "all",
     }),
     uncounted: state === "loading" ? ["list"] : undefined,
     render: () => <ListPage kind={kind} />,
