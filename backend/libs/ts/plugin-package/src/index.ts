@@ -114,6 +114,7 @@ export {
   type EvalSuiteSummary,
   type EvalSuiteSummaryCase,
   evalCaseChecksFiles,
+  evalCaseRunsScaffold,
   summariseEvalSuite,
 } from "./evals/summary.js";
 export { GLOB_MAX_ALTERNATIVES, GLOB_MAX_BRACE_DEPTH, GLOB_MAX_CLASS_ITEMS, GLOB_MAX_LENGTH, GLOB_MAX_TOKENS, globError } from "./evals/glob.js";

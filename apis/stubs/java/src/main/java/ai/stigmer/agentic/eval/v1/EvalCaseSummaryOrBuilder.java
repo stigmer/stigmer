@@ -123,4 +123,15 @@ public interface EvalCaseSummaryOrBuilder extends
    * @return The checksFiles.
    */
   boolean getChecksFiles();
+
+  /**
+   * <pre>
+   * Whether the case runs a scaffold script before each try, which requires
+   * a computer. Older summaries read as false until the next push.
+   * </pre>
+   *
+   * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+   * @return The runsScaffold.
+   */
+  boolean getRunsScaffold();
 }

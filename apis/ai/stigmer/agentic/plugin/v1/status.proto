@@ -232,4 +232,12 @@ message PluginEvalSuiteCase {
   // Why Stigmer cannot run the case yet, naming the feature, as in
   // "plugins" for a case that runs with another plugin; empty when it can.
   string unsupported = 4;
+
+  // Whether a grader checks a file the agent makes, which requires a
+  // computer. Older summaries read as false until the plugin's next install.
+  bool checks_files = 5;
+
+  // Whether the case runs a scaffold script before each try, which requires
+  // a computer. Older summaries read as false until the plugin's next install.
+  bool runs_scaffold = 6;
 }

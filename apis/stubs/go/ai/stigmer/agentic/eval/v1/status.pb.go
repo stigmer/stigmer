@@ -226,7 +226,10 @@ type EvalCaseSummary struct {
 	Unsupported string `protobuf:"bytes,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
 	// Whether a grader checks a file the agent makes, which requires a
 	// computer. Older summaries read as false until the next push.
-	ChecksFiles   bool `protobuf:"varint,5,opt,name=checks_files,json=checksFiles,proto3" json:"checks_files,omitempty"`
+	ChecksFiles bool `protobuf:"varint,5,opt,name=checks_files,json=checksFiles,proto3" json:"checks_files,omitempty"`
+	// Whether the case runs a scaffold script before each try, which requires
+	// a computer. Older summaries read as false until the next push.
+	RunsScaffold  bool `protobuf:"varint,6,opt,name=runs_scaffold,json=runsScaffold,proto3" json:"runs_scaffold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,6 +295,13 @@ func (x *EvalCaseSummary) GetUnsupported() string {
 func (x *EvalCaseSummary) GetChecksFiles() bool {
 	if x != nil {
 		return x.ChecksFiles
+	}
+	return false
+}
+
+func (x *EvalCaseSummary) GetRunsScaffold() bool {
+	if x != nil {
+		return x.RunsScaffold
 	}
 	return false
 }
@@ -382,13 +392,14 @@ const file_ai_stigmer_agentic_eval_v1_status_proto_rawDesc = "" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x03 \x01(\tR\tsessionId\x125\n" +
-	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"\xa4\x01\n" +
+	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"\xc9\x01\n" +
 	"\x0fEvalCaseSummary\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +
 	"\tcase_tags\x18\x03 \x03(\tR\bcaseTags\x12 \n" +
 	"\vunsupported\x18\x04 \x01(\tR\vunsupported\x12!\n" +
-	"\fchecks_files\x18\x05 \x01(\bR\vchecksFiles\"O\n" +
+	"\fchecks_files\x18\x05 \x01(\bR\vchecksFiles\x12#\n" +
+	"\rruns_scaffold\x18\x06 \x01(\bR\frunsScaffold\"O\n" +
 	"\vEvalFinding\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x12\n" +

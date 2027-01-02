@@ -30,7 +30,9 @@
  * lands between the re-push's read and its swap leaves its status_audit
  * stamp on the stored plugin beside the new digest at the level the push
  * declares, and the history holds the first push and the upgrade, each once.
- * The organization's plugins list newest first, one page at a time.
+ * The organization's plugins list newest first, one page at a time. A
+ * re-push of the same archive refreshes eval cases stored without their
+ * computer flags, and adds no version.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -541,6 +543,42 @@ describe("Plugin push — one row", () => {
     const versions = await pluginQuery.listVersions({ org: ORG, slug: name });
     expect(versions.entries).toHaveLength(1);
     expect(versions.entries[0]?.tag).toBe("1.2.0");
+  });
+
+  it("re-pushing the same archive refreshes eval cases stored without their computer flags, and adds no version", async () => {
+    const name = uniqueName("legacy-evals");
+    const artifact = archiveOf(
+      claudePlugin({
+        name,
+        files: {
+          "evals/report/prompt.md": "Write a report.",
+          "evals/report/graders/output.md": "---\ntype: file_exists\npath: report.md\n---\n",
+          "evals/seeded/case.yaml":
+            'schema_version: "1.1"\nname: seeded\ncontext:\n  scaffold_script: setup.sh\nexecution:\n  prompt: Hi.\n',
+          "evals/seeded/setup.sh": "echo ready",
+          "evals/seeded/graders/judge.md": "---\ntype: llm\n---\nPASS if it greets.\n",
+        },
+      }),
+    );
+    const flagsOf = (plugin: Plugin) =>
+      plugin.status?.evals?.cases.map((c) => [c.caseName, c.checksFiles, c.runsScaffold]);
+    const flagged = [
+      ["report", true, false],
+      ["seeded", false, true],
+    ];
+    const first = await plugins.push({ org: ORG, artifact });
+    expect(flagsOf(first)).toEqual(flagged);
+    const id = first.metadata!.id;
+    await server.store.updateResource(ApiResourceKind.plugin, id, PluginSchema, (stored) => {
+      for (const c of stored.status!.evals!.cases) {
+        c.checksFiles = false;
+        c.runsScaffold = false;
+      }
+    });
+    expect(flagsOf(await plugins.push({ org: ORG, artifact }))).toEqual(flagged);
+    expect(flagsOf(await pluginQuery.get({ value: id }))).toEqual(flagged);
+    const versions = await pluginQuery.listVersions({ org: ORG, slug: name });
+    expect(versions.entries).toHaveLength(1);
   });
 
   it("an upgrade replaces the lists and grows the version history; getByReference resolves latest, the digest and the tag", async () => {

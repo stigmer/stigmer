@@ -7,7 +7,8 @@
  * ellipsis, a finding's path also at the start of its message, and its
  * message to 1000; at most 32 tags per case, the suite's tags drawn from those;
  * short text left alone. The checksFiles flag is set when any grader
- * checks file existence, file contents or the list of created files.
+ * checks file existence, file contents or the list of created files, and
+ * runsScaffold when the case names a scaffold script.
  */
 
 import { describe, expect, it } from "vitest";
@@ -62,6 +63,21 @@ describe("summariseEvalSuite", () => {
     ]);
   });
 
+  it("marks a case that runs a scaffold script", () => {
+    const suite = suiteOf({
+      "evals/plain/prompt.md": "Hi.",
+      "evals/plain/graders/judge.md": LLM_GRADER,
+      "evals/seeded/case.yaml":
+        'schema_version: "1.1"\nname: seeded\ncontext:\n  scaffold_script: setup.sh\nexecution:\n  prompt: Hi.\n',
+      "evals/seeded/setup.sh": "echo ready",
+      "evals/seeded/graders/judge.md": LLM_GRADER,
+    });
+    expect(summariseEvalSuite(suite).cases.map((c) => [c.name, c.runsScaffold])).toEqual([
+      ["plain", false],
+      ["seeded", true],
+    ]);
+  });
+
   it("lists the first 200 cases, counting every one and tagging the listed ones", () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 250; i += 1) {
@@ -72,7 +88,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suiteOf(files));
     expect(summary.caseCount).toBe(250);
     expect(summary.cases).toHaveLength(EVAL_SUMMARY_MAX_CASES);
-    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"], checksFiles: false });
+    expect(summary.cases[0]).toEqual({ name: "c000", dir: "evals/c000", tags: ["tlate"], checksFiles: false, runsScaffold: false });
     expect(summary.cases.at(-1)?.name).toBe("c199");
     expect(summary.caseTags).toEqual(["tearly", "tlate"]);
   });
@@ -126,7 +142,7 @@ describe("summariseEvalSuite", () => {
     const summary = summariseEvalSuite(suite);
     const cut = (text: string): string => `${text.slice(0, EVAL_SUMMARY_MAX_TEXT)}…`;
     const kept = tags.slice(0, EVAL_SUMMARY_MAX_CASE_TAGS).map(cut);
-    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept, checksFiles: false }]);
+    expect(summary.cases).toEqual([{ name: cut(huge), dir: cut(`evals/${huge}`), tags: kept, checksFiles: false, runsScaffold: false }]);
     expect(summary.caseTags).toEqual(kept);
     expect(summary.findings).toEqual([
       { kind: "eval-case-invalid", path: "evals/c", message: `evals/c: ${"m".repeat(EVAL_SUMMARY_MAX_MESSAGE - "evals/c: ".length)}…` },
@@ -143,6 +159,6 @@ describe("summariseEvalSuite", () => {
     });
     const summary = summariseEvalSuite(suite);
     expect(summary.findings).toEqual(suite.findings);
-    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins", checksFiles: false }]);
+    expect(summary.cases).toEqual([{ name: "other", dir: "evals/other", tags: [], unsupported: "plugins", checksFiles: false, runsScaffold: false }]);
   });
 });

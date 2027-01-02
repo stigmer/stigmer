@@ -151,15 +151,17 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "\022G\n\005cases\030\004 \003(\01321.ai.stigmer.agentic.plu" +
       "gin.v1.PluginEvalSuiteCaseR\005cases\022G\n\010fin" +
       "dings\030\005 \003(\0132+.ai.stigmer.agentic.plugin." +
-      "v1.PluginWarningR\010findings\"\205\001\n\023PluginEva" +
+      "v1.PluginWarningR\010findings\"\315\001\n\023PluginEva" +
       "lSuiteCase\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022" +
       "\022\n\004path\030\002 \001(\tR\004path\022\033\n\tcase_tags\030\003 \003(\tR\010" +
       "caseTags\022 \n\013unsupported\030\004 \001(\tR\013unsupport" +
-      "edB\242\001B\013StatusProtoP\001\242\002\004ASAP\252\002\034Ai.Stigmer" +
-      ".Agentic.Plugin.V1\312\002\034Ai\\Stigmer\\Agentic\\" +
-      "Plugin\\V1\342\002(Ai\\Stigmer\\Agentic\\Plugin\\V1" +
-      "\\GPBMetadata\352\002 Ai::Stigmer::Agentic::Plu" +
-      "gin::V1b\006proto3"
+      "ed\022!\n\014checks_files\030\005 \001(\010R\013checksFiles\022#\n" +
+      "\rruns_scaffold\030\006 \001(\010R\014runsScaffoldB\242\001B\013S" +
+      "tatusProtoP\001\242\002\004ASAP\252\002\034Ai.Stigmer.Agentic" +
+      ".Plugin.V1\312\002\034Ai\\Stigmer\\Agentic\\Plugin\\V" +
+      "1\342\002(Ai\\Stigmer\\Agentic\\Plugin\\V1\\GPBMeta" +
+      "data\352\002 Ai::Stigmer::Agentic::Plugin::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -240,7 +242,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_plugin_v1_PluginEvalSuiteCase_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_plugin_v1_PluginEvalSuiteCase_descriptor,
-        new java.lang.String[] { "CaseName", "Path", "CaseTags", "Unsupported", });
+        new java.lang.String[] { "CaseName", "Path", "CaseTags", "Unsupported", "ChecksFiles", "RunsScaffold", });
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.agentic.plugin.v1.HooksProto.getDescriptor();
     ai.stigmer.agentic.vault.v1.DeclarationProto.getDescriptor();

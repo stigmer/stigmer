@@ -4,7 +4,9 @@
  * - `caseRowsOf`: the agent's own cases first, then its plugins'; failing
  *   first within each, then not run, then passing; "Passed|Failed on
  *   <older version>" from the newest older version that ran a case the
- *   current one didn't; "can't run" for an unsupported case; running, try
+ *   current one didn't; "can't run" for an unsupported case, and for an
+ *   own or a plugin's case that checks a file or runs a scaffold on an
+ *   agent with no computer; running, try
  *   by try, for a case a going run on the current version holds and
  *   hasn't finished (every case before the run lists any), and a case it
  *   finished with the result it found; a case folder the push couldn't
@@ -189,7 +191,7 @@ function evalsReturn(evals: Eval | null, more: Partial<UseAgentEvalsReturn> = {}
   return { evals, caseCount: evals?.status?.caseCount ?? 0, isLoading: false, error: null, refetch: vi.fn(), ...more };
 }
 
-function pluginOf(pluginId: string, slug: string, cases: readonly (string | { readonly caseName: string; readonly unsupported: string })[]): PluginCases {
+function pluginOf(pluginId: string, slug: string, cases: readonly (string | MessageInitShape<typeof PluginEvalSuiteCaseSchema>)[]): PluginCases {
   return {
     pluginId,
     slug,
@@ -542,6 +544,36 @@ describe("the Cases room", () => {
     expect(file?.textContent).toContain("Can't run. It checks a file the agent makes, and this agent has no computer to make one on.");
     expect(reply?.textContent).toContain("Passed 3 of 3");
     expect(within(screen.getByRole("region", { name: "This agent's own" })).getByText("1 of 1 that ran pass")).toBeTruthy();
+  });
+
+  it("says an own case with a scaffold can't run when the agent has no computer", () => {
+    const evals = evalsOf([{ caseName: "late-invoice", runsScaffold: true }, "two-currencies"]);
+    const { unmount } = renderRoom({ evals: evalsReturn(evals) });
+    expect(rowsIn("This agent's own")[0]?.textContent).toContain("Failed 2 of 3");
+    unmount();
+
+    const agent = create(AgentSchema, { spec: { computer: Computer.NONE } });
+    renderRoom({ agent, evals: evalsReturn(evals) });
+    const [scaffold, reply] = rowsIn("This agent's own");
+    expect(scaffold?.textContent).toContain("Can't run. It runs a setup script first, and this agent has no computer to run it on.");
+    expect(reply?.textContent).toContain("Passed 3 of 3");
+  });
+
+  it("says a plugin's case that checks a file or runs a scaffold can't run when the agent has no computer", () => {
+    const plugins = {
+      plugins: [pluginOf("plg_1", "payroll", [{ caseName: "pays-on-friday", checksFiles: true }, { caseName: "holiday-pay", runsScaffold: true }, "overtime"])],
+      isLoading: false,
+    };
+    const { unmount } = renderRoom({ plugins });
+    expect(screen.queryByText(/has no computer/)).toBeNull();
+    unmount();
+
+    const agent = create(AgentSchema, { spec: { computer: Computer.NONE } });
+    renderRoom({ agent, plugins });
+    const words = rowsIn("Came with its plugins").map((row) => row.textContent ?? "");
+    expect(words.filter((text) => text.includes("Can't run. It checks a file the agent makes, and this agent has no computer to make one on."))).toHaveLength(1);
+    expect(words.filter((text) => text.includes("Can't run. It runs a setup script first, and this agent has no computer to run it on."))).toHaveLength(1);
+    expect(words.filter((text) => text.includes("no computer"))).toHaveLength(2);
   });
 
   it("says what a case is and how many are its own and its plugins'", () => {

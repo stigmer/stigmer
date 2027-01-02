@@ -316,7 +316,8 @@ export function noCaseRefusal(suite: EvalSuite): string {
 /**
  * The shared push steps compare the digest and default visibility. A push
  * of the same bytes is a no-op only when the requested tag, if any, already
- * matches and each stored checksFiles flag agrees with the folder's graders.
+ * matches and each stored checksFiles and runsScaffold flag agrees with the
+ * folder's cases.
  */
 export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = {
   schema: EvalSchema,
@@ -326,7 +327,10 @@ export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = 
   alreadyAsRequested: (existing, ctx) => {
     if (ctx.input.tag !== "" && existing.spec?.tag !== ctx.input.tag) return false;
     const summary = summariseEvalSuite(ctx.get(EVAL_SUITE_KEY) as EvalSuite);
-    return summary.cases.every((c, index) => c.checksFiles === existing.status?.cases[index]?.checksFiles);
+    return summary.cases.every((c, index) => {
+      const stored = existing.status?.cases[index];
+      return c.checksFiles === stored?.checksFiles && c.runsScaffold === stored.runsScaffold;
+    });
   },
 };
 
@@ -444,6 +448,7 @@ export function statusOf(suite: EvalSuite, digest: string): EvalStatus {
         caseTags: [...c.tags],
         unsupported: c.unsupported ?? "",
         checksFiles: c.checksFiles,
+        runsScaffold: c.runsScaffold,
       }),
     ),
     findings: summary.findings.map((finding) =>

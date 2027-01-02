@@ -103,6 +103,10 @@ message EvalCaseSummary {
   // Whether a grader checks a file the agent makes, which requires a
   // computer. Older summaries read as false until the next push.
   bool checks_files = 5;
+
+  // Whether the case runs a scaffold script before each try, which requires
+  // a computer. Older summaries read as false until the next push.
+  bool runs_scaffold = 6;
 }
 
 // EvalFinding is one problem a push found reading an eval's folder and did

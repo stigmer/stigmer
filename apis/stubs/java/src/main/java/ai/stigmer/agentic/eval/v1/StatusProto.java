@@ -74,17 +74,18 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "ce\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\025\n\006run_i" +
       "d\030\002 \001(\tR\005runId\022\035\n\nsession_id\030\003 \001(\tR\tsess" +
       "ionId\0225\n\010added_at\030\004 \001(\0132\032.google.protobu" +
-      "f.TimestampR\007addedAt\"\244\001\n\017EvalCaseSummary" +
+      "f.TimestampR\007addedAt\"\311\001\n\017EvalCaseSummary" +
       "\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\022\n\004path\030\002 " +
       "\001(\tR\004path\022\033\n\tcase_tags\030\003 \003(\tR\010caseTags\022 " +
       "\n\013unsupported\030\004 \001(\tR\013unsupported\022!\n\014chec" +
-      "ks_files\030\005 \001(\010R\013checksFiles\"O\n\013EvalFindi" +
-      "ng\022\022\n\004kind\030\001 \001(\tR\004kind\022\030\n\007message\030\002 \001(\tR" +
-      "\007message\022\022\n\004path\030\003 \001(\tR\004pathB\234\001B\013StatusP" +
-      "rotoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval." +
-      "V1\312\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\St" +
-      "igmer\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai:" +
-      ":Stigmer::Agentic::Eval::V1b\006proto3"
+      "ks_files\030\005 \001(\010R\013checksFiles\022#\n\rruns_scaf" +
+      "fold\030\006 \001(\010R\014runsScaffold\"O\n\013EvalFinding\022" +
+      "\022\n\004kind\030\001 \001(\tR\004kind\022\030\n\007message\030\002 \001(\tR\007me" +
+      "ssage\022\022\n\004path\030\003 \001(\tR\004pathB\234\001B\013StatusProt" +
+      "oP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312" +
+      "\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigm" +
+      "er\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::St" +
+      "igmer::Agentic::Eval::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -110,7 +111,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_descriptor,
-        new java.lang.String[] { "CaseName", "Path", "CaseTags", "Unsupported", "ChecksFiles", });
+        new java.lang.String[] { "CaseName", "Path", "CaseTags", "Unsupported", "ChecksFiles", "RunsScaffold", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalFinding_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_ai_stigmer_agentic_eval_v1_EvalFinding_fieldAccessorTable = new

@@ -27,8 +27,9 @@
  * — the archive, the package, a server whose tool names could not be told
  * apart, a missing permission, the level — refuses in the plan chain
  * before any write. When the stored plugin already is this archive at
- * this level (same digest, same visibility), the controller returns it and
- * the install chain never runs.
+ * this level (same digest, same visibility) and its eval cases carry the
+ * flags this server reads from them, the controller returns it and the
+ * install chain never runs.
  *
  * Skill push is the precedent (domain/skill/push.ts): content addressing,
  * repoint-never-duplicate, the audit tag as the single holder.
@@ -185,12 +186,25 @@ export function requestedVisibility(
     : ctx.input.visibility;
 }
 
-/** The plugin to the shared push steps: its schema, its level and its digest. */
+/**
+ * The plugin to the shared push steps: its schema, its level and its
+ * digest. A push of the same bytes is a no-op only when each stored eval
+ * case's checksFiles and runsScaffold flag agrees with the archive's cases,
+ * so a plugin installed before the flags existed gets them on a re-push.
+ */
 export const pluginPushBinding: ArchivePushBinding<typeof PluginSchema, PushDesc> = {
   schema: PluginSchema,
   noun: "plugin",
   visibilityOf: requestedVisibility,
   digestOf: (plugin) => plugin.status?.digest ?? "",
+  alreadyAsRequested: (existing, ctx) => {
+    const { evals } = ctx.get(PLUGIN_PLAN_KEY) as PluginStatusPlan;
+    if (evals === undefined) return true;
+    return evalSuiteOf(evals).cases.every((c, index) => {
+      const stored = existing.status?.evals?.cases[index];
+      return c.checksFiles === stored?.checksFiles && c.runsScaffold === stored.runsScaffold;
+    });
+  },
 };
 
 /**
