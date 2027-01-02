@@ -10,6 +10,9 @@
 //   returned on the build turn, with no read and no second upload; an edited
 //   plan is uploaded as one new File of the conversation and named instead;
 //   an upload that answers no File builds without it and the viewer says so.
+// - A message the viewer sends for the person (Continue, a turn's message
+//   again) keeps the mode the picker shows, so a stopped Plan turn goes on as
+//   a Plan turn.
 //
 // The thread, the composer and the workspace surface are prop-capturing
 // probes; the composer probe exposes the imperative `submit` handle.
@@ -84,12 +87,16 @@ const client = vi.hoisted(() => ({
 // The reader's own access to the conversation: an owner's, unless a case
 // says otherwise.
 // The ending notice's wiring asks the server (permissions, recover): its own tests prove it.
+const endingInputs: { send: (message: string) => void }[] = [];
 vi.mock("../useTurnEndingWiring", () => ({
-  useTurnEndingWiring: () => ({
-    wiring: { viewer: { canManageProviders: false, canOpenAgent: false, canAct: true, stoppedIt: false } },
-    error: null,
-    clearError: () => {},
-  }),
+  useTurnEndingWiring: (input: { send: (message: string) => void }) => {
+    endingInputs.push(input);
+    return {
+      wiring: { viewer: { canManageProviders: false, canOpenAgent: false, canAct: true, stoppedIt: false } },
+      error: null,
+      clearError: () => {},
+    };
+  },
 }));
 
 vi.mock("../useSessionAccess", () => ({
@@ -393,5 +400,19 @@ describe("SessionViewer — Build from plan hands the build turn the plan", () =
       fileIds: undefined,
     });
     await screen.findByText(/attach plan\.md/);
+  });
+});
+
+describe("SessionViewer — a message sent for the person keeps the picker's mode", () => {
+  it("sends Continue, and a turn's message again, in Plan mode while the picker shows Plan", () => {
+    render(<SessionViewer sessionId="ses_1" org="acme" />, { wrapper: WithClient });
+
+    act(() => endingInputs.at(-1)!.send("Continue"));
+    act(() => (lastThread().onRetryRun as (message: string) => void)("Plan the rollout"));
+
+    expect(stubSessionPageFlow.handleSubmit.mock.calls).toEqual([
+      ["Continue", undefined, { interactionMode: "plan" }],
+      ["Plan the rollout", undefined, { interactionMode: "plan" }],
+    ]);
   });
 });

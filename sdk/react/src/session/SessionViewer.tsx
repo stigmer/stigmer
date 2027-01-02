@@ -1228,12 +1228,22 @@ const ConversationColumn = memo(function ConversationColumn({
   const lastRun = lastTurn === undefined ? undefined : conv.runs.find((run) => run.metadata?.id === lastTurn.runId);
   const lastMessage = lastRun?.spec?.message ?? "";
   const sessionAgent = agentRefOfSession(conv.session);
+  // A message this view sends for the person (Continue, a turn's message
+  // again) goes out in the mode the picker shows, as one they typed does: the
+  // server reads a message with no mode as Agent, so a stopped Plan turn
+  // would go on with write access.
+  const sendInMode = useCallback(
+    (message: string) => {
+      void flow.handleSubmit(message, undefined, { interactionMode });
+    },
+    [flow.handleSubmit, interactionMode],
+  );
   const ending = useTurnEndingWiring({
     lastTurn,
     orgId: conv.session?.metadata?.org ?? "",
     canSend: !isObserver,
     decides: !isObserver && !isParticipant,
-    send: flow.handleSubmit,
+    send: sendInMode,
     // A build turn's label is no message to send again: it would drop the build's flag.
     retryMessage: lastMessage !== "" && lastMessage !== "execute" && lastRun?.spec?.buildFromPlan !== true ? lastMessage : undefined,
     modelsHubHref,
@@ -1273,15 +1283,6 @@ const ConversationColumn = memo(function ConversationColumn({
   const personalKeysVersionHash = runsSessionAgent
     ? conv.session?.status?.agentVersionHash || undefined
     : undefined;
-
-  // Retry a terminal-failed run by resending its originating message
-  // through the full submit pipeline (agent override, runtime-env, workspace).
-  const onRetryRun = useCallback(
-    (message: string) => {
-      void flow.handleSubmit(message);
-    },
-    [flow.handleSubmit],
-  );
 
   const currentAgentVersion = flow.agentVersion.currentHash;
   const ranOtherAgentVersion =
@@ -1379,7 +1380,9 @@ const ConversationColumn = memo(function ConversationColumn({
         // callback, so passing none removes the controls entirely. Opening
         // a plan read-only in the panel remains — reading is the point.
         onRetrySend={isObserver ? undefined : conv.retryLastSend}
-        onRetryRun={isObserver ? undefined : onRetryRun}
+        // Retry a terminal-failed run by resending its originating message
+        // through the full submit pipeline (agent override, runtime-env, workspace).
+        onRetryRun={isObserver ? undefined : sendInMode}
         turnEnding={ending.wiring}
         // Approval mechanics are an OPERATOR surface, never a guest's:
         // the HITL gate protects the org's tools, and an anonymous
