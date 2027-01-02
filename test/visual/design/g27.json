@@ -2466,7 +2466,8 @@
         "button Upload to vendor-terms": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn."
       },
       "ruled": {
-        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word changed": "The owner's look at the compact redesign, 2027-01-02 (\"Skills, compact\", approved as drawn): versions are short rows in columns (the hash leaves the row, who by first name, compare by ticking two), This version is two lines, a file reads at a file's size (the scale's 12/16), and a long diff opens at its first changes."
       },
       "pending": {
         "word This package is named vendor-terms, not chart-of-accounts: uploading it makes or updates vendor-terms, and chart-of-accounts stays as it is.": "A departure for the Built look: once the name check has answered, the notice says which it does (a new skill, or a new version of it), and the kit's Notice draws its headline apart from its line."

@@ -101,13 +101,16 @@ export function followMark(follow: SkillFollow): string {
   }
 }
 
-/** On a version's row: "follows the newest", "tag stable", "held here". */
-export function followOnVersionWords(follow: SkillFollow): string {
+/**
+ * How an agent got to the version it is on, in a version row's few words:
+ * "newest", "by tag", "held here".
+ */
+export function followShortWords(follow: SkillFollow): string {
   switch (follow.kind) {
     case "newest":
-      return "follows the newest";
+      return "newest";
     case "tag":
-      return `tag ${follow.tag}`;
+      return "by tag";
     case "held":
       return "held here";
   }

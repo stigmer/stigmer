@@ -2347,15 +2347,15 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-versions-compare",
-    title: "Agent page, Versions: Compare two versions, what changed from version 7 to version 8 part by part",
+    title: "Agent page, Versions: versions 7 and 8 ticked and compared, what changed from version 7 to version 8 part by part",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Versions", role: "tab" }, { press: "Compare two versions", role: "button" }],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Tick Version 8 to compare", role: "checkbox" }, { press: "Tick Version 7 to compare", role: "checkbox" }, { press: "Compare", role: "button", exact: true }],
   },
   {
     id: "agent-versions-compare-results",
-    title: "Agent page, Versions: Compare two versions, how each did: runs checked, passed the checks, thumbs, passed the judge and cases, side by side",
+    title: "Agent page, Versions: versions 7 and 8 ticked and compared, how each did: runs checked, passed the checks, thumbs, passed the judge and cases, side by side",
     widths: ["desktop"],
-    opens: [{ press: "Versions", role: "tab" }, { press: "Compare two versions", role: "button" }, { press: "How each did", role: "button" }],
+    opens: [{ press: "Versions", role: "tab" }, { press: "Tick Version 8 to compare", role: "checkbox" }, { press: "Tick Version 7 to compare", role: "checkbox" }, { press: "Compare", role: "button", exact: true }, { press: "How each did", role: "button" }],
   },
   {
     id: "agent-versions-tag",

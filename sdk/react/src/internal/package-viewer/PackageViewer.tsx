@@ -824,6 +824,7 @@ function LoadedViewer({
           }
           windowed={windowed}
           hideFrontmatter
+          dense
           reveal={reveal}
         />
       </>

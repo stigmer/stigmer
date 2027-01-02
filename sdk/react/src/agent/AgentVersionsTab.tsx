@@ -5,8 +5,7 @@ import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { useAgentVersions, useWhoAmI, type VersionEntry } from "@stigmer/react-core";
-import { ArrowLeftRight, RotateCcw } from "lucide-react";
-import { Button } from "../button/Button.js";
+import { RotateCcw } from "lucide-react";
 import { errorReasonSentence } from "../error/ErrorMessage.js";
 import { Notice } from "../internal/surface/Notice.js";
 import { useIsNarrowerThan } from "../internal/useIsNarrowerThan.js";
@@ -28,6 +27,7 @@ import { useChannelList } from "../channel/useChannelList.js";
 import { useAgentViewer } from "./useAgentViewer.js";
 import { useAgentPlaces, type AgentPlaces } from "./where/useAgentPlaces.js";
 import { NewerRuns } from "./where/VersionReach.js";
+import { versionOfPlace } from "./where/places.js";
 
 /** Props for {@link AgentVersionsTab}. */
 export interface AgentVersionsTabProps {
@@ -173,10 +173,19 @@ export function AgentVersionsTab({
           : changeSummary(
               compareAgentSpecs(getSpec(previous.id) ?? undefined, getSpec(entry.id) ?? undefined, words),
             );
-    return [
-      <span key="what" className="stg:text-sm stg:text-foreground">{what}</span>,
-      <span key="how" className="stg:text-xs stg:text-muted-foreground">{how}</span>,
-    ];
+    // A save's own note says what changed; the computed summary stands in
+    // where it said nothing. The version's own view lists every change.
+    return entry.sublabel !== undefined ? [] : [<span key="what">{what}</span>];
+  };
+
+  // The places that get this version today, by name ("Slack · web chat").
+  const runsIn = (entry: VersionEntry): string => {
+    const names = reach.all.flatMap((place) => {
+      const version = versionOfPlace(place, reach.versions);
+      return version.kind === "version" && version.hash === entry.id ? [place.name] : [];
+    });
+    if (names.length === 0) return "None";
+    return names.length > 3 ? `${names.slice(0, 2).join(" \u00B7 ")} and ${names.length - 2} more` : names.join(" \u00B7 ");
   };
 
   // A tag or a Go back changes what the places' versions are named by:
@@ -204,30 +213,18 @@ export function AgentVersionsTab({
     }
   }
 
-  const head = (title: string, sub: string, compare: boolean) => (
-    <div className="stg:flex stg:flex-wrap stg:items-start stg:gap-3">
-      {/* The words take the row until they would wrap narrower than a phrase; then Compare goes under them. */}
-      <div className="stg:min-w-0 stg:grow stg:basis-64">
-        <h3 className="stg:text-base stg:font-semibold">{title}</h3>
-        {sub !== "" && <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>}
-      </div>
-      {compare && (
-        <Button
-          variant="outline"
-          size="sm"
-          icon={<ArrowLeftRight aria-hidden="true" />}
-          onClick={() => setPopup({ kind: "compare" })}
-        >
-          Compare two versions
-        </Button>
-      )}
+  const head = (title: string, sub: string) => (
+    <div className="stg:min-w-0">
+      <h3 className="stg:text-base stg:font-semibold">{title}</h3>
+      {sub !== "" && <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>}
     </div>
   );
+
 
   if (error !== null && !isLoading && versions.length === 0) {
     return (
       <div ref={rootRef} className={cn("stg:@container/detail stg:flex stg:w-full stg:min-h-[24rem] stg:flex-col stg:gap-3", className)}>
-        {head("Versions", "", false)}
+        {head("Versions", "")}
         <Notice
           tone="failed"
           role="alert"
@@ -280,13 +277,12 @@ export function AgentVersionsTab({
   const list = (
     <div className="stg:flex stg:flex-col stg:gap-3">
       {isLoading
-        ? head("Versions", "Newest first, by when each was first saved.", false)
+        ? head("Versions", "Newest first, by when each was first saved.")
         : versions.length === 0
-          ? head("Versions", "", false)
+          ? head("Versions", "")
           : head(
               plural(count, "version"),
               "Newest first, by when each was first saved. Each save that changes what the agent is adds one.",
-              !listNarrow && count > 1,
             )}
       {wentBack && !listNarrow && current !== undefined && (
         <Notice tone="plain" role="status" icon={<RotateCcw aria-hidden="true" />} headline={`${versionName(current)} is current again.`}>
@@ -312,6 +308,20 @@ export function AgentVersionsTab({
         entryLines={(entry) => rowLines(entry, listNarrow)}
         showNotes={!listNarrow}
         currentLabel={currentLabel}
+        {...(!listNarrow && count > 1
+          ? {
+              onCompare: (one: string, two: string) => setPopup({ kind: "compare", initial: [one, two] }),
+              intro: "Tick two to compare, or open one to go back to it.",
+            }
+          : {})}
+        columns={
+          listNarrow
+            ? []
+            : [
+                { header: "Its tests", cell: (entry) => resultWords(results.of(entry.id), results.context, true) || "Not run" },
+                { header: "Runs in", cell: runsIn },
+              ]
+        }
         footer={footer}
         emptyMessage="No versions yet. This agent was made before Stigmer kept versions. Its next save records its first one, and every save after adds another."
       />

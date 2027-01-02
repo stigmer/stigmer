@@ -272,6 +272,37 @@
   accent-color: var(--stgm-primary);
 }
 
+/* Scrollbars are quiet everywhere in the scope: 6px, a grey thumb on no
+   track, darker while pointed at. WebKit and Chromium draw them from the
+   `::-webkit-scrollbar` parts; a browser without them (Firefox) from the
+   standard properties, at its thin width. In `base`, so a host's own
+   scrollbar rule wins. */
+@layer base {
+  .stgm ::-webkit-scrollbar,
+  .stgm::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .stgm ::-webkit-scrollbar-track,
+  .stgm ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .stgm ::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background-color: var(--stgm-border-prominent);
+  }
+  .stgm ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--stgm-muted-foreground);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .stgm,
+    .stgm * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--stgm-border-prominent) transparent;
+    }
+  }
+}
+
 /* The provider's in-tree container ([data-stgm-root]) sizes to its content,
    with one exception: when all it holds is a chat that fills its box
    ([data-stgm-fills], which AgentChat sets on its page frame and its open

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, 
 import Markdown from "react-markdown";
 import { cn } from "@stigmer/design-tokens";
 import {
+  FILE_MARKDOWN_COMPONENTS,
   MARKDOWN_COMPONENTS,
   REMARK_PLUGINS,
   stripFrontmatter,
@@ -93,6 +94,12 @@ export interface TextContentRendererProps {
   readonly windowed?: boolean;
   /** Leaves a Markdown file's front matter out of its rendered face (a caller that shows it apart). */
   readonly hideFrontmatter?: boolean;
+  /**
+   * Draws the file at a file's reading size: Markdown's text, tables and
+   * code at the scale's 12/16 with 28px table rows, a CSV table in the
+   * code face. For a package's files; chat's size otherwise.
+   */
+  readonly dense?: boolean;
   /** Additional CSS classes for the root element. */
   readonly className?: string;
 }
@@ -150,6 +157,7 @@ export function TextContentRenderer({
   onPickLines,
   windowed,
   hideFrontmatter,
+  dense = false,
   className,
 }: TextContentRendererProps) {
   const mode = getTextRenderMode(fileName, contentType);
@@ -161,7 +169,7 @@ export function TextContentRenderer({
   return (
     <div className={cn(className)}>
       {mode === "markdown" ? (
-        <MarkdownView content={content} reveal={reveal} view={view} hideFrontmatter={hideFrontmatter} lines={lineOptions} />
+        <MarkdownView content={content} reveal={reveal} view={view} hideFrontmatter={hideFrontmatter} lines={lineOptions} dense={dense} />
       ) : mode === "json" ? (
         <LineNumberedPre content={asWritten ? content : prettyJson(content)} language="json" reveal={reveal} {...lineOptions} />
       ) : mode === "yaml" ? (
@@ -169,7 +177,7 @@ export function TextContentRenderer({
       ) : mode === "code" ? (
         <LineNumberedPre content={content} language={getFileExtension(fileName) ?? undefined} reveal={reveal} {...lineOptions} />
       ) : mode === "csv" ? (
-        <CsvView content={content} reveal={reveal} view={view} lines={lineOptions} />
+        <CsvView content={content} reveal={reveal} view={view} lines={lineOptions} dense={dense} />
       ) : (
         <LineNumberedPre content={content} reveal={reveal} {...lineOptions} />
       )}
@@ -191,12 +199,14 @@ function MarkdownView({
   view,
   hideFrontmatter,
   lines,
+  dense,
 }: {
   readonly content: string;
   readonly reveal?: RevealTarget;
   readonly view?: TextContentFace;
   readonly hideFrontmatter?: boolean;
   readonly lines: LineOptions;
+  readonly dense: boolean;
 }) {
   // A reveal targets a source line (the rendered HTML has no line concept), so
   // default to — and, on every new reveal, return to — the Source view. A
@@ -238,10 +248,10 @@ function MarkdownView({
       </div>}
 
       {tab === "rendered" ? (
-        <div className="stg:p-5">
+        <div className={dense ? "stg:px-4.5 stg:py-3.5" : "stg:p-5"}>
           <Markdown
             remarkPlugins={REMARK_PLUGINS}
-            components={MARKDOWN_COMPONENTS}
+            components={dense ? FILE_MARKDOWN_COMPONENTS : MARKDOWN_COMPONENTS}
           >
             {rendered}
           </Markdown>
@@ -350,11 +360,13 @@ function CsvView({
   reveal,
   view,
   lines,
+  dense,
 }: {
   readonly content: string;
   readonly reveal?: RevealTarget;
   readonly view?: TextContentFace;
   readonly lines: LineOptions;
+  readonly dense: boolean;
 }) {
   // A reveal targets a source line, so it opens (and returns to) Source.
   const [ownTab, setTab] = useState<CsvTab>(reveal ? "source" : "table");
@@ -379,7 +391,7 @@ function CsvView({
       )}
       {tab === "table" ? (
         <div className="stg:overflow-x-auto stg:px-4 stg:pb-4">
-          <table className="stg:w-full stg:border-collapse stg:text-xs">
+          <table className={cn("stg:w-full stg:border-collapse stg:text-xs", dense && "stg:font-mono")}>
             <thead>
               <tr className="stg:border-b stg:border-border">
                 <th scope="col" className="stg:w-px stg:py-1.5 stg:pr-3 stg:text-right stg:font-normal stg:text-muted-foreground">

@@ -452,7 +452,7 @@ function LoadedCompare({
   } else if (mode === "csv" && file.change === "modified") {
     body = <CsvDiff key={path} before={texted.before} after={texted.after} className="stg:pb-2" />;
   } else if (layout === "rendered") {
-    body = <MarkdownDiff key={path} before={texted.before} after={texted.after} className="stg:p-5" />;
+    body = <MarkdownDiff key={path} before={texted.before} after={texted.after} className="stg:px-4.5 stg:py-3.5" />;
   } else {
     body = (
       <DiffViewer

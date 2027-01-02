@@ -5,7 +5,9 @@ import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { DiffHunk, DiffLine } from "./types.js";
 import { highlightLines } from "../internal/code-highlight.js";
+import { MoreChanges } from "./MoreChanges.js";
 import {
+  firstChanges,
   foldRows,
   hunkRows,
   lineRows,
@@ -96,6 +98,8 @@ export function DiffViewer({
     [source, language],
   );
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  const [whole, setWhole] = useState(false);
+  const first = sourceRows !== null ? firstChanges(unfold(sourceRows, opened), whole) : null;
 
   const empty = sourceRows !== null ? sourceRows.every((row) => row.kind === "fold" || row.kind === "context") : (hunks ?? []).length === 0;
   if (empty && sourceRows === null) {
@@ -145,7 +149,7 @@ export function DiffViewer({
             </tr>
           </thead>
           <tbody>
-            {splitRows(unfold(sourceRows, opened)).map((row, index) =>
+            {splitRows(first!.rows).map((row, index) =>
               row.kind === "fold" ? (
                 <FoldLine key={index} rows={row.rows} columns={4} onOpen={() => open((row as IndexedFold).index)} />
               ) : (
@@ -165,8 +169,8 @@ export function DiffViewer({
             </tr>
           </thead>
           <tbody>
-            {sourceRows !== null
-              ? unfold(sourceRows, opened).map((row, index) =>
+            {first !== null
+              ? first.rows.map((row, index) =>
                   row.kind === "fold" ? (
                     <FoldLine key={`f${row.index}`} rows={row.rows} columns={lineNumbers ? 4 : 2} onOpen={() => open(row.index)} />
                   ) : (
@@ -179,6 +183,7 @@ export function DiffViewer({
           </tbody>
         </table>
       )}
+      {first !== null && first.rest > 0 && <MoreChanges shown={first.shown} rest={first.rest} noun="line" onShow={() => setWhole(true)} />}
     </div>
   );
 }

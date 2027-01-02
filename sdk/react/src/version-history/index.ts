@@ -14,6 +14,7 @@ export { computeMultiFileDiff } from "./computeMultiFileDiff.js";
 export type {
   VersionEntry,
   VersionTimelineProps,
+  VersionColumn,
   VersionTimelineEntryProps,
   DiffLine,
   DiffHunk,

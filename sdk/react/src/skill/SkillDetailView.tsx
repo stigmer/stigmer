@@ -17,7 +17,7 @@ import { SkillGlyph } from "./internal/SkillGlyph.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
-import { MARKDOWN_COMPONENTS, REMARK_PLUGINS, stripFrontmatter } from "../internal/markdown-components.js";
+import { FILE_MARKDOWN_COMPONENTS, REMARK_PLUGINS, stripFrontmatter } from "../internal/markdown-components.js";
 import { formatDay } from "../internal/format-date.js";
 import { useKnownOrgs } from "../organization/OrgProvider.js";
 import { useKnownOrgSlug } from "../organization/useOrgRefs.js";
@@ -27,8 +27,8 @@ import type { AdditionalTab, DetailAction, ResourceHeaderMeta } from "../resourc
 import type { TabItem } from "../tabs/Tabs.js";
 import type { StatusPhase } from "../resource-workbench/types.js";
 import { useSkillVersions } from "./useSkillVersions.js";
-import { skillVersionName, skillVersionShortHash } from "./skill-version-words.js";
-import { followOnVersionWords, followedVersion, type SkillUser } from "./skill-users.js";
+import { skillVersionName } from "./skill-version-words.js";
+import { followShortWords, followedVersion, type SkillUser } from "./skill-users.js";
 import { useSkillUsers } from "./useSkillUsers.js";
 import { useSkillFileCount } from "./useSkillFileCount.js";
 import { useSkillDelete } from "./useSkillDelete.js";
@@ -472,16 +472,13 @@ export function SkillDetailView({
     const onVersion = (entry: VersionEntry) => usersOnVersion(users.users ?? [], versions, entry);
     tabContent = (
       <>
-        <p className="stg:mb-1 stg:text-sm stg:text-muted-foreground">
-          {users.users !== null && users.users.length > 0
-            ? "Newest first. Each version says what changed and which agents are on it. Pick two to compare them."
-            : "Newest first. Each version says what changed. Pick two to compare them."}
-        </p>
         <VersionTimeline
           entries={versions}
           onEntrySelect={handleVersionSelect}
           onCompare={handleCompare}
-          entryLines={(entry) => skillVersionLines(entry, onVersion(entry))}
+          intro="Newest first. Tick two to compare."
+          whenHeader="Uploaded"
+          columns={[{ header: "Agents on it", cell: (entry) => <AgentsOnIt onIt={onVersion(entry)} /> }]}
         />
         <LoadMoreFooter hasMore={versionPages.hasMore} loadMore={versionPages.loadMore} isLoadingMore={versionPages.isLoadingMore} loadMoreError={versionPages.loadMoreError} />
       </>
@@ -585,30 +582,24 @@ function usersOnVersion(users: readonly SkillUser[], versions: readonly VersionE
 // ---------------------------------------------------------------------------
 
 /**
- * What a version's row adds under its name: that nothing was said about
- * what changed, when the push carried no message, its short hash, and the
- * agents on it ("Variance Reporter: tag stable").
+ * A version's "Agents on it" cell: each agent on it and how it got there
+ * ("Support triage by tag · Ledger reviewer newest"); None when no agent is.
  */
-function skillVersionLines(entry: VersionEntry, onIt: readonly SkillUser[]): readonly React.ReactNode[] {
-  const lines: React.ReactNode[] = [];
-  if (entry.sublabel === undefined) {
-    lines.push(<span className="stg:text-sm stg:text-muted-foreground">Nothing said about what changed</span>);
-  }
-  lines.push(
-    <code className="stg:font-mono stg:text-xs stg:text-muted-foreground">{skillVersionShortHash(entry)}</code>,
-  );
-  if (onIt.length > 0) {
-    lines.push(
-      <span className="stg:flex stg:flex-wrap stg:gap-1.5" aria-label="Agents on this version">
-        {onIt.map((user) => (
-          <span key={user.id} className="stg:whitespace-nowrap stg:rounded stg:border stg:border-border stg:px-2 stg:py-0.5 stg:text-xs stg:text-foreground">
-            {user.name}: {followOnVersionWords(user.follow)}
+function AgentsOnIt({ onIt }: { readonly onIt: readonly SkillUser[] }) {
+  if (onIt.length === 0) return <>None</>;
+  return (
+    <span aria-label="Agents on this version">
+      {onIt.map((user, index) => (
+        <span key={user.id}>
+          {index > 0 && " \u00B7 "}
+          {/* An agent and how it got there stay on one line; the list wraps between agents. */}
+          <span className="stg:whitespace-nowrap">
+            <span className="stg:text-foreground">{user.name}</span> {followShortWords(user.follow)}
           </span>
-        ))}
-      </span>,
-    );
-  }
-  return lines;
+        </span>
+      ))}
+    </span>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -659,7 +650,7 @@ function SkillContentSection({ content }: { readonly content: string }) {
       </div>
       {viewMode === "rendered" ? (
         <div className="stg:p-4">
-          <Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
+          <Markdown remarkPlugins={REMARK_PLUGINS} components={FILE_MARKDOWN_COMPONENTS}>
             {stripFrontmatter(content)}
           </Markdown>
         </div>

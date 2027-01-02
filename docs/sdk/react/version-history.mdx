@@ -122,38 +122,44 @@ function VersionDiff({ before, after }: { before: ReadonlyMap<string, string>; a
 
 ### VersionTimeline
 
-Accessible list of a resource's versions, newest first.
+Accessible table of a resource's versions, newest first: one short row
+per version, in columns.
 
-Renders one row per version in a card (`VersionTimelineEntry`): its
-number or short code, Current and its tag, when and by whom it was saved,
-its note, and the lines a page adds (`entryLines`), with selection state,
-a footer for Load more, and optional compare mode. Designed
-as a generic SDK primitive usable for any versioned resource (skills,
-plugins, agents).
+Its columns: a tick box to compare (when `onCompare` is given); Version,
+with Current (or the page's word for it) and its tag; What changed (its
+note, then the lines a page adds, `entryLines`; a long one wraps, never
+cut); the page's own columns (`columns`, such as a skill's "Agents on
+it"); From, the branch and commit it was pushed from, when any version
+carries one; and when it was saved and by whom (`whenHeader`). The page's
+columns and From give way when the list is narrower than 40rem.
 
-Supports two interaction modes:
-- **Select mode** (default): single-click selects an entry, fires `onEntrySelect`
-- **Compare mode** (when `onCompare` is provided): selecting two entries fires
-  `onCompare(fromId, toId)` — designed for a diff viewer integration
+Pressing a row opens that version (`onEntrySelect`). With `onCompare`,
+a person ticks two versions and presses Compare, which hands both ids
+over, in the order they were ticked.
 
-All visual properties flow through `--stgm-*` design tokens.
-Zero Console dependencies — safe for platform builder embedding.
+Designed as a generic SDK primitive usable for any versioned resource
+(skills, plugins, agents). All visual properties flow through `--stgm-*`
+design tokens. Zero Console dependencies — safe for platform builder
+embedding.
 
 **Props** — `VersionTimelineProps`
 
 <TypeTable
   type={{
     className: { type: "string", description: "Additional CSS classes for the root container." },
+    columns: { type: "readonly VersionColumn[]", description: "The page's own columns, drawn after What changed and before when each was saved: a skill's \"Agents on it\", an agent's \"Its tests\". They give way when the list is narrower than 40rem." },
     currentLabel: { type: "string", description: "The current version's mark, such as \"Current again\"." },
     emptyMessage: { type: "string", description: "Message shown when `entries` is empty and not loading." },
     entries: { type: "readonly VersionEntry[]", description: "Ordered list of version entries (newest first).", required: true },
     entryLines: { type: "(entry: VersionEntry) => readonly ReactNode[]", description: "Lines a row draws under its note, such as what the version changed and how it did; none when omitted." },
     footer: { type: "ReactNode", description: "Drawn inside the list, under its last row: a Load more, or why it failed." },
+    intro: { type: "ReactNode", description: "The words beside Compare, such as \"Newest first. Tick two to compare.\"" },
     isLoading: { type: "boolean", description: "`true` while version data is being fetched." },
     onCompare: { type: "(fromId: string, toId: string) => void", description: "Called when two entries are selected for comparison. The component manages compare-mode selection internally when this callback is provided — enabling a diff viewer integration." },
     onEntrySelect: { type: "(id: string) => void", description: "Called when a single entry is selected (clicked)." },
     selectedId: { type: "string", description: "Currently selected entry ID (controlled selection)." },
     showNotes: { type: "boolean", description: "Whether a row draws its note." },
+    whenHeader: { type: "string", description: "The last column's heading, when each version was saved." },
   }}
 />
 
@@ -295,6 +301,18 @@ Aggregated diff result across all files in two version snapshots.
     getDiff: { type: "(path: string) => readonly DiffHunk[]", description: "Retrieve the hunk-level diff for a specific file path.", required: true },
     totalAdditions: { type: "number", description: "", required: true },
     totalDeletions: { type: "number", description: "", required: true },
+  }}
+/>
+
+
+### VersionColumn
+
+One of a page's own columns in a [`VersionTimeline`](#versiontimeline).
+
+<TypeTable
+  type={{
+    cell: { type: "(entry: VersionEntry) => ReactNode", description: "What a version's row shows in it.", required: true },
+    header: { type: "string", description: "Its heading (\"Agents on it\").", required: true },
   }}
 />
 

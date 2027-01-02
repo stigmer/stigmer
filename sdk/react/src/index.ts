@@ -857,6 +857,7 @@ export {
 } from "./version-history/index.js";
 export type {
   VersionTimelineProps,
+  VersionColumn,
   VersionTimelineEntryProps,
   DiffViewerProps,
   DiffFileListProps,

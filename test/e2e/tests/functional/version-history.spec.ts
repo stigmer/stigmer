@@ -33,16 +33,16 @@ test.describe("Version history timeline", () => {
       await expect(tab).toContainText("2", { timeout: 15_000 });
       await tab.click();
 
-      const timeline = page.getByRole("list", { name: "Version history" });
+      const timeline = page.getByRole("table", { name: "Version history" });
       await expect(timeline).toBeVisible({ timeout: 15_000 });
-      const entries = timeline.getByRole("listitem");
+      const entries = timeline.locator("tbody").getByRole("row");
       await expect(entries).toHaveCount(2);
 
       await expect(entries.nth(0)).toContainText("Version 2");
       await expect(entries.nth(1)).toContainText("Version 1");
 
       // The newest opens with what it changed against the one before, line by line.
-      await entries.nth(0).getByRole("button").first().click();
+      await entries.nth(0).getByRole("button", { name: /^Version / }).click();
       await expect(page.getByText("What it changed, against version 1")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByText("Always flag missing tests.").first()).toBeVisible();
     } finally {
@@ -69,15 +69,15 @@ test.describe("Version history timeline", () => {
       await expect(tab).toContainText("2", { timeout: 15_000 });
       await tab.click();
 
-      const timeline = page.getByRole("list", { name: "Version history" });
+      const timeline = page.getByRole("table", { name: "Version history" });
       await expect(timeline).toBeVisible({ timeout: 15_000 });
-      await timeline.getByRole("listitem").nth(1).getByRole("button").first().click();
+      await timeline.locator("tbody").getByRole("row").nth(1).getByRole("button", { name: /^Version / }).click();
       await page.getByRole("button", { name: "Go back to this version" }).click();
       const dialog = page.getByRole("dialog", { name: "Go back to version 1?" });
       await expect(dialog).toBeVisible({ timeout: 15_000 });
       await dialog.getByRole("button", { name: "Go back to version 1" }).click();
 
-      await expect(timeline.getByRole("listitem").nth(1)).toContainText("Current again", { timeout: 15_000 });
+      await expect(timeline.locator("tbody").getByRole("row").nth(1)).toContainText("Current again", { timeout: 15_000 });
       // The server points the agent back at the version it already holds:
       // the history still has two versions, and the oldest is current.
       const history = await stigmerClient.agent.listVersions({ org: agent.org, slug: agent.slug });
@@ -92,7 +92,7 @@ test.describe("Version history timeline", () => {
     }
   });
 
-  test("skill: a changed push shows two entries, and picking both opens their comparison at its own address", async ({
+  test("skill: a changed push shows two entries, and ticking both opens their comparison at its own address", async ({
     page,
     stigmerClient,
   }) => {
@@ -109,23 +109,25 @@ test.describe("Version history timeline", () => {
 
       await page.getByRole("tab", { name: /Versions/ }).click();
 
-      const timeline = page.getByRole("list", { name: "Version history" });
+      const timeline = page.getByRole("table", { name: "Version history" });
       await expect(timeline).toBeVisible({ timeout: 15_000 });
 
-      const entries = timeline.getByRole("listitem");
+      const entries = timeline.locator("tbody").getByRole("row");
       await expect(entries).toHaveCount(2);
 
-      // Picking two versions opens their comparison as the page, the older
-      // first, at an address a link can open; Versions goes back.
-      await entries.nth(0).getByRole("button").first().click();
-      await entries.nth(1).getByRole("button").first().click();
+      // Ticking two versions and pressing Compare opens their comparison as
+      // the page, the older first, at an address a link can open; Versions
+      // goes back.
+      await page.getByRole("checkbox", { name: "Tick Version 2 to compare" }).check();
+      await page.getByRole("checkbox", { name: "Tick Version 1 to compare" }).check();
+      await page.getByRole("button", { name: "Compare", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Compare Version 1 and Version 2" })).toBeVisible({ timeout: 15_000 });
       await expect(page).toHaveURL(/[?&]compare=1\.\.2/);
       const changes = page.getByRole("region", { name: "SKILL.md, its changes" });
       await expect(changes.getByText("Updated version body with different content.").first()).toBeVisible({ timeout: 15_000 });
       await page.getByRole("button", { name: "Versions", exact: true }).click();
       await expect(page).not.toHaveURL(/compare=/);
-      await expect(page.getByRole("list", { name: "Version history" })).toBeVisible();
+      await expect(page.getByRole("table", { name: "Version history" })).toBeVisible();
     } finally {
       await skill.cleanup();
     }

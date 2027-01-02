@@ -183,13 +183,14 @@ describe("SkillDetailView: the skill's anatomy", () => {
     expect(screen.getByText("How Acme numbers its accounts.")).toBeTruthy();
   });
 
-  it("says this version: what changed, who uploaded it, and its hash", async () => {
+  it("says this version in two lines: its name, tag and what changed; then who uploaded it, how, and its hash", async () => {
     renderPage();
 
     const part = (await screen.findByRole("heading", { name: "This version" })).closest("section")!;
     await waitFor(() => expect(within(part).getByText("Adds the 6000s by department")).toBeTruthy());
-    expect(within(part).getByText("tag stable")).toBeTruthy();
-    expect(within(part).getByText(/by Ada Lovelace$/)).toBeTruthy();
+    const [first, facts] = within(part).getAllByRole("paragraph").slice(-2);
+    expect(first!.textContent).toBe("Version 3stableAdds the 6000s by department");
+    expect(facts!.textContent).toMatch(/by Ada LovelaceUploaded as a \.zipHash /);
     expect(within(part).getByText(H3.slice(0, 12))).toBeTruthy();
   });
 
@@ -211,10 +212,11 @@ describe("SkillDetailView: the skill's anatomy", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
     const marks = await screen.findAllByLabelText("Agents on this version");
     expect(marks.map((mark) => mark.textContent)).toEqual([
-      "Ledger reviewer: follows the newestVariance Reporter: tag stable",
-      "Month-end close: held here",
+      "Ledger reviewer newest · Variance Reporter by tag",
+      "Month-end close held here",
     ]);
-    expect(screen.getByText(/which agents are on it/)).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Agents on it" })).toBeTruthy();
+    expect(screen.getAllByRole("cell", { name: "None" })).toHaveLength(1);
   });
 
   it("says no agent uses a skill none names, and never that none does when the server can't list them", async () => {

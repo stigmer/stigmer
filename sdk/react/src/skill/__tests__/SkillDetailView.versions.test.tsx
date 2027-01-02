@@ -75,20 +75,22 @@ describe("SkillDetailView: its versions", () => {
     expect(await screen.findByText("Version 2")).toBeTruthy();
     expect(screen.getByText("stable")).toBeTruthy();
     expect(screen.getByText("Splits travel from meals")).toBeTruthy();
-    expect(screen.getByText("9f2c41d07ab3")).toBeTruthy();
+    // The hash leaves the row: a version's own view says it.
+    expect(screen.queryByText("9f2c41d07ab3")).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Uploaded" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Version 1")).toBeTruthy();
-    expect(screen.getByText("Nothing said about what changed")).toBeTruthy();
-    expect(screen.getByText("3b81e6a2c95d")).toBeTruthy();
+    expect(screen.getByText("Nothing said")).toBeTruthy();
   });
 
   it("opens two picked versions as the Compare page, the older first, and goes back to Versions", async () => {
     renderView(true);
     fireEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
-    fireEvent.click(await screen.findByText("Version 2"));
-    expect(screen.getByRole("status").textContent).toContain("Select another version to compare with Version 2");
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Tick Version 2 to compare" }));
+    expect(screen.getByRole("status").textContent).toBe("Version 2 ticked. Tick one more to compare.");
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    fireEvent.click(await screen.findByText("Version 1"));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Tick Version 1 to compare" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(await screen.findByRole("heading", { name: "Compare Version 1 and Version 2" })).toBeTruthy();
     expect(await screen.findByText(/1 of 1 file changed/)).toBeTruthy();
 

@@ -97,8 +97,8 @@ test.describe("Skills list page", () => {
       await expect(dialog).toBeHidden();
 
       await page.getByRole("tab", { name: /Versions/ }).click();
-      const timeline = page.getByRole("list", { name: "Version history" });
-      await expect(timeline.getByRole("listitem")).toHaveCount(2, { timeout: 15_000 });
+      const timeline = page.getByRole("table", { name: "Version history" });
+      await expect(timeline.locator("tbody").getByRole("row")).toHaveCount(2, { timeout: 15_000 });
       await expect(timeline.getByText("Adds a rule for bills paid ahead.")).toBeVisible();
     } finally {
       await skill.cleanup();

@@ -257,3 +257,34 @@ describe("TextContentRenderer — a long file drawn a screen at a time", () => {
     expect(screen.getByLabelText("big.txt, its lines")).toBeTruthy();
   });
 });
+
+describe("TextContentRenderer — a file's reading size", () => {
+  const md = "# Chart of accounts\n\nHow Acme numbers its accounts.\n\n| Range | What |\n| --- | --- |\n| 1000 | Assets |\n";
+
+  it("draws a dense file's text, tables and code at the scale's 12/16, with 28px table rows", () => {
+    const { container } = render(<TextContentRenderer content={md} fileName="SKILL.md" dense />);
+    expect(container.querySelector("p")!.className).toContain("stg:text-xs");
+    expect(container.querySelector("h1")!.className).toContain("stg:text-sm");
+    expect(container.querySelector("td")!.className).toContain("stg:py-1.5");
+  });
+
+  it("draws every block of a dense file at its reading size", () => {
+    const all = "## Two\n\n### Three\n\n#### Four\n\n1. one\n2. two\n\n- a\n- b\n\n> quoted\n";
+    const { container } = render(<TextContentRenderer content={all} fileName="notes.md" dense />);
+    for (const tag of ["h3", "h4", "ol", "ul", "blockquote"]) {
+      expect(container.querySelector(tag)!.className).toContain("stg:text-xs");
+    }
+    expect(container.querySelector("h2")!.className).toContain("stg:text-sm");
+  });
+
+  it("keeps chat's size when not dense", () => {
+    const { container } = render(<TextContentRenderer content={md} fileName="SKILL.md" />);
+    expect(container.querySelector("p")!.className).toContain("stg:text-sm");
+    expect(container.querySelector("td")!.className).toContain("stg:py-2");
+  });
+
+  it("draws a dense CSV's table in the code face", () => {
+    const { container } = render(<TextContentRenderer content={"number,name\n1000,Cash\n"} fileName="accounts.csv" dense />);
+    expect(container.querySelector("table")!.className).toContain("stg:font-mono");
+  });
+});
