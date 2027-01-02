@@ -486,6 +486,7 @@ function clampUsage(delta: UsageDelta): UsageDelta {
     estimatedCostUsd: count(delta.estimatedCostUsd),
     ...(typeof delta.model === "string" ? { model: delta.model } : {}),
     ...(typeof delta.requestedModelParams === "string" ? { requestedModelParams: delta.requestedModelParams } : {}),
+    ...(delta.cutOff === true ? { cutOff: true } : {}),
   };
 }
 

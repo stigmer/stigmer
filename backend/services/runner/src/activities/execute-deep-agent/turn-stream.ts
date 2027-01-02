@@ -10,7 +10,7 @@
  * `message_finish`, a sub-agent's included (`usageOf`, translator.ts), priced
  * here at the registry's rates for the model that made the call
  * (`shared/model-pricing.ts`), and per call the provider cut off, which has
- * usage and no finish (`model-calls.ts`), so the runtime accounts and
+ * usage and no finish (`model-calls.ts`) and is reported as `cutOff`, so the runtime accounts and
  * enforces the cost cap and writes `streamingUsage`; `requestPersist()`
  * where a discrete change or the streaming cadence says so
  * (`shared/persist-decision.ts` over the builder's one dirty flag), AWAITED,
@@ -136,7 +136,7 @@ export function createDeepAgentTranscript(engine: DeepAgentEngine): DeepAgentTra
  * call, so a sub-agent on its own model is priced at that model's
  * (stigmer#1121); the summary's `model` stays the one the turn runs on.
  */
-function reportUsage(sink: TurnSink, engine: DeepAgentEngine, usage: V3UsagePayload): void {
+function reportUsage(sink: TurnSink, engine: DeepAgentEngine, usage: V3UsagePayload, cutOff = false): void {
   const inputTokens = usage.input_tokens ?? 0;
   const outputTokens = usage.output_tokens ?? 0;
   const cacheReadTokens = usage.input_token_details?.cache_read ?? 0;
@@ -149,6 +149,7 @@ function reportUsage(sink: TurnSink, engine: DeepAgentEngine, usage: V3UsagePayl
     cacheWriteTokens,
     estimatedCostUsd: computeTurnCost(engine.pricingOf(usage.model), uncachedInput, outputTokens, cacheWriteTokens, cacheReadTokens),
     model: engine.modelName,
+    ...(cutOff && { cutOff }),
   });
 }
 
@@ -207,7 +208,7 @@ export async function consumeDeepAgentStream(deps: DeepAgentStreamDeps): Promise
     forceAbort = setTimeout(abortRun, STOP_GRACE_MS);
   };
   sink.stopSignal.addEventListener("abort", onStop, { once: true });
-  const stopListening = engine.modelCalls.onCutOff(({ model, usage }) => reportUsage(sink, engine, { ...usage, model }));
+  const stopListening = engine.modelCalls.onCutOff(({ model, usage }) => reportUsage(sink, engine, { ...usage, model }, true));
 
   let eventsProcessed = 0;
   /** The stop, taken at a boundary: abort the run now and settle. */

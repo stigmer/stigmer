@@ -786,7 +786,9 @@ export interface TurnSink {
  * id, `requestedModelParams` the JSON of the params sent — a string on the
  * proto, so the SDK type stays inside the adapter). Every field is optional
  * because engines report different subsets; a missing count means zero,
- * never "unknown"; a missing model inherits the previous delta's.
+ * never "unknown"; a missing model inherits the previous delta's. `cutOff`
+ * marks a call the provider cut off mid-reply: its tokens and cost count,
+ * but it completed no turn, so `turn_count` leaves it out (stigmer#4495).
  */
 export interface UsageDelta {
   readonly inputTokens?: number;
@@ -796,6 +798,7 @@ export interface UsageDelta {
   readonly estimatedCostUsd?: number;
   readonly model?: string;
   readonly requestedModelParams?: string;
+  readonly cutOff?: boolean;
 }
 
 /**

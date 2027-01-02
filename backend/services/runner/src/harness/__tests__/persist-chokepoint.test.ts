@@ -2,7 +2,7 @@
  * The persist chokepoint's two contracts: what one write does (the secret
  * backstop, which runs before the session's events are read from the rows,
  * so a secret-like write that waits for a person reaches the log withheld;
- * the usage summary, the heartbeat, the STOP; a failed progress capture
+ * the usage summary, a cut-off call's alone included, the heartbeat, the STOP; a failed progress capture
  * never fails a write; the final write captures past the floor), and how requests
  * coalesce (one write in flight, one follow-up at most, every request's
  * promise resolving only once its state is on the wire).
@@ -160,6 +160,20 @@ describe("PersistChokepoint: one write", () => {
     for (const preview of previews) {
       expect(JSON.stringify(preview), "no preview carries the content").not.toContain("SECRET=1");
     }
+  });
+
+  it("writes the usage of a cut-off call when no turn completed", async () => {
+    const { client, gates } = heldClient([RunControlSignal.UNSPECIFIED]);
+    const usage = new UsageAccumulator();
+    usage.addTurn({ inputTokens: 10, outputTokens: 2, cutOff: true });
+    const { chokepoint, status } = chokepointOver(client, { usage });
+
+    const written = chokepoint.write();
+    await vi.waitFor(() => expect(gates).toHaveLength(1));
+    gates[0]!.open();
+    await written;
+
+    expect(status.streamingUsage).toMatchObject({ inputTokens: 10n, outputTokens: 2n, turnCount: 0 });
   });
 
   it("withholds secret content, refreshes streaming_usage, writes, heartbeats, and relays STOP", async () => {

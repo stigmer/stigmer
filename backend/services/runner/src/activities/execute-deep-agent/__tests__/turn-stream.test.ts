@@ -249,6 +249,7 @@ describe("consumeDeepAgentStream — what each event becomes", () => {
     // 1,000 in and 100 out: $0.015 at the helper's $10 and $50 per million, $0.0015 at the turn's rates.
     expect(deltas.map((delta) => delta.estimatedCostUsd?.toFixed(6))).toEqual(["0.015000", "0.001500"]);
     expect(deltas.map((delta) => delta.model)).toEqual([PRICING.model, PRICING.model]);
+    expect(deltas.map((delta) => delta.cutOff), "only the cut-off call is marked").toEqual([true, undefined]);
   });
 
   it("requests a persist on the shared cadence rule — a tool start forces one — and clears the force flag", async () => {
