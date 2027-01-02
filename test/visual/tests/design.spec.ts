@@ -379,6 +379,14 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 
+  test("a second modal opened from inside the first covers the lower dialog and the page as well", async ({ page }) => {
+    await page.setContent(`<main style="font:14px/20px sans-serif"><p style="margin:0">The agent's instructions</p></main><dialog style="margin:0;padding:0;border:0;background:#fff;font:14px/20px sans-serif"><p style="margin:0">Manage access</p><p style="margin:0">Ada Lovelace</p><dialog style="margin:0;padding:0;border:0;background:#eee;font:14px/20px sans-serif"><p style="margin:0">Share with every child organization?</p></dialog></dialog>`);
+    await page.evaluate(() => {
+      for (const dialog of document.querySelectorAll("dialog")) (dialog as HTMLDialogElement).showModal();
+    });
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
   // Neighbours touching. A card here is a bordered block, padded so its
   // own words sit clear of its border; what follows it is `gap` away.
   const card = (words: string): string => `<div style="width:320px;border:1px solid #ddd;padding:8px 12px">${words}</div>`;

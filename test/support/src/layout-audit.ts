@@ -180,8 +180,8 @@ export interface PlacementBreak {
  *   2px or more each way, with nothing opaque painted between them (a menu,
  *   a popover or a dialog with a background covers what it opens over; a
  *   panel with none does not). The page is read as hit everywhere while
- *   the stacks are taken, and the words a modal dialog makes inert (never
- *   hit) count as under it.
+ *   the stacks are taken, and the words a topmost modal dialog makes inert
+ *   (never hit) count as under it.
  * - `touching`: a control (a button, a link, a field, an element with a
  *   control's role) or a box with a border on the side it faces comes
  *   closer than 4px to another element's visible border side (at least
@@ -483,6 +483,12 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
           return alpha(style.backgroundColor) >= 1 || style.backgroundImage !== "none";
         };
         let covered = false;
+        const modals = document.querySelectorAll(":modal");
+        const topModal =
+          stack.map((element) => element.closest(":modal")).find((modal) => modal !== null) ??
+          (modals.length > 0 ? (modals[modals.length - 1] ?? null) : null);
+        const inertUnderModal = (element: Element): boolean =>
+          element.closest("[inert]") !== null || (topModal !== null && !topModal.contains(element));
         if (a !== -1 && b !== -1) {
           const [upper, lower] = a < b ? [a, b] : [b, a];
           const below = stack[lower];
@@ -497,16 +503,24 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
           // under the dialog, so an opaque surface under the words that
           // were found, not round the missing ones, covers them.
           const [found, missing] = a !== -1 ? [a, other.element] : [b, one.element];
-          const modal = document.querySelector(":modal");
-          const inert = missing.closest("[inert]") !== null || (modal !== null && !modal.contains(missing));
+          const inert = inertUnderModal(missing);
           for (let k = found + 1; k < stack.length && inert && !covered; k += 1) {
             const under = stack[k];
             if (under === undefined || under.contains(missing)) continue;
             covered = opaque(under);
           }
+        } else if (inertUnderModal(one.element) && inertUnderModal(other.element)) {
+          // With a second modal open over the first, both lines can be in the
+          // lower dialog (or under it) and inert, so neither is hit. An opaque
+          // surface above both lines covers them, as in the single-modal arm.
+          for (let k = 0; k < stack.length && !covered; k += 1) {
+            const above = stack[k];
+            if (above === undefined || above.contains(one.element) || above.contains(other.element)) continue;
+            covered = opaque(above);
+          }
         }
-        // Neither found (outside the window's reach), or one missing that is
-        // not under a modal: nothing proves a cover, so the pair is a break.
+        // Neither found and not both inert under a modal (outside the window's
+        // reach): nothing proves a cover, so the pair is a break.
         if (covered) continue;
         const [upperLine, lowerLine] = a !== -1 && b !== -1 && b < a ? [other, one] : [one, other];
         const where = describe(upperLine.element);
