@@ -338,6 +338,17 @@ describe("CLI-11 stigmer run ends the way its mode promises", () => {
     expect(download.downloadRunOutputs).toHaveBeenCalledWith(client, "run_1", { outputPath: "", outputDir: "./out" }, progress);
   });
 
+  it("fails the command after the summary when an output was not saved off a terminal", async () => {
+    download.downloadRunOutputs.mockResolvedValue({ total: 2, downloaded: 1, noOutputs: false });
+    await expect(streamAgentRun(deps({ downloadDir: "./out" }))).rejects.toMatchObject({ exitCode: 1, message: "downloaded 1 of 2 outputs" });
+    expect(epilogue.runEpilogue).toHaveBeenCalled();
+  });
+
+  it("fails the view's action when an output of the turn was not saved", async () => {
+    download.downloadRunOutputs.mockResolvedValue({ total: 2, downloaded: 1, noOutputs: false });
+    await expect(turnDownloader(client, "./out", "run_1")!(turn("run_1"), false, () => undefined)).rejects.toThrow("downloaded 1 of 2 outputs");
+  });
+
   it("fails the command after the summary when the view could not save a turn's outputs", async () => {
     tty.supported = true;
     ink.runInkSession.mockResolvedValue({ actionFailed: true });
