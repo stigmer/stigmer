@@ -28,7 +28,9 @@
 // - `downloadDir` saves each turn's outputs as that turn ends: in the view
 //   for every turn seen ending (and the run this command started, even when
 //   it ended before the view loaded), told as a note in the thread; headless,
-//   the one turn, once it ends.
+//   the one turn, once it ends. Headless, the line of each output that could
+//   not be saved goes to stderr even when it is no terminal, so a CI log says
+//   which one failed and why.
 // - The returned Run is the session's newest turn, the one the exit summary
 //   reports, and `exitByTurn` turns its phase into the exit code through the
 //   shared table (`exitCodeOf`): 0 completed; 1 failed, cancelled or
@@ -150,7 +152,7 @@ export function exitByTurn(run: Run): void {
 // Off a terminal the stream returned at the turn's end: save its outputs now.
 async function downloadHeadless(deps: StreamDeps, run: Run): Promise<Run> {
   if ((deps.downloadDir ?? "") !== "") {
-    await saveTurnOutputs(deps.client, run.metadata?.id ?? "", deps.downloadDir ?? "", deps.progress);
+    await saveTurnOutputs(deps.client, run.metadata?.id ?? "", deps.downloadDir ?? "", deps.progress, (line) => process.stderr.write(`${line}\n`));
   }
   return run;
 }
@@ -158,10 +160,17 @@ async function downloadHeadless(deps: StreamDeps, run: Run): Promise<Run> {
 /**
  * Save one turn's outputs under `outputDir`, saying so through `say`; a turn
  * that saved none says that. Every output that can be saved is; if one could
- * not be, this throws, so the command fails as `stigmer download run` does.
+ * not be, this throws, so the command fails as `stigmer download run` does,
+ * and `failed` (`say` unless given) has the line that names it.
  */
-export async function saveTurnOutputs(client: Stigmer, runId: string, outputDir: string, say?: ProgressSink): Promise<void> {
-  const outcome = await downloadRunOutputs(client, runId, { outputPath: "", outputDir }, say);
+export async function saveTurnOutputs(
+  client: Stigmer,
+  runId: string,
+  outputDir: string,
+  say?: ProgressSink,
+  failed: ProgressSink | undefined = say,
+): Promise<void> {
+  const outcome = await downloadRunOutputs(client, runId, { outputPath: "", outputDir }, say, failed);
   if (outcome.noOutputs) say?.("No outputs saved in this turn.");
   if (outcome.downloaded < outcome.total) throw new CliExitError(`downloaded ${outcome.downloaded} of ${outcome.total} outputs`, ExitCode.General);
 }

@@ -20,7 +20,8 @@
 // under --download each turn the view sees end is saved as it ends (a turn
 // that ended before the view loaded only when it is the run this command
 // started), its lines told through the view's notes, and off a terminal the
-// one turn is saved once the stream returns; the exit code is the newest
+// one turn is saved once the stream returns, the line of each output that
+// was not saved on stderr with no progress sink to take it; the exit code is the newest
 // turn's, through the shared table (CLI-15).
 
 import { create } from "@bufbuild/protobuf";
@@ -317,7 +318,7 @@ describe("CLI-11 stigmer run ends the way its mode promises", () => {
     await save(turn("run_1"), true, (line) => void said.push(line));
     await save(turn("run_2"), false, (line) => void said.push(line));
     expect(download.downloadRunOutputs.mock.calls.map((call) => call[1])).toEqual(["run_1", "run_2"]);
-    expect(download.downloadRunOutputs).toHaveBeenCalledWith(client, "run_2", { outputPath: "", outputDir: "./out" }, expect.any(Function));
+    expect(download.downloadRunOutputs).toHaveBeenCalledWith(client, "run_2", { outputPath: "", outputDir: "./out" }, expect.any(Function), expect.any(Function));
   });
 
   it("says a turn saved nothing, and has no action without a directory", async () => {
@@ -335,7 +336,20 @@ describe("CLI-11 stigmer run ends the way its mode promises", () => {
     const progress = (): void => undefined;
     await streamAgentRun(deps({ downloadDir: "./out", progress }));
     expect(order).toEqual(["summary", "download"]);
-    expect(download.downloadRunOutputs).toHaveBeenCalledWith(client, "run_1", { outputPath: "", outputDir: "./out" }, progress);
+    expect(download.downloadRunOutputs).toHaveBeenCalledWith(client, "run_1", { outputPath: "", outputDir: "./out" }, progress, expect.any(Function));
+  });
+
+  it("names an output it could not save on stderr, where no progress line is shown", async () => {
+    const line = "  Failed to download b.md: 404";
+    download.downloadRunOutputs.mockImplementation(async (_client, _runId, _params, progress, failed = progress) => {
+      progress?.("  Downloaded a.md (1 B)");
+      failed?.(line);
+      return { total: 2, downloaded: 1, noOutputs: false };
+    });
+    await expect(streamAgentRun(deps({ downloadDir: "./out", progress: () => undefined }))).rejects.toThrow("downloaded 1 of 2 outputs");
+    const written = vi.mocked(process.stderr.write).mock.calls.map((call) => String(call[0]));
+    expect(written).toContain(`${line}\n`);
+    expect(written.join("")).not.toContain("Downloaded a.md");
   });
 
   it("fails the command after the summary when an output was not saved off a terminal", async () => {

@@ -77,11 +77,11 @@ of it. Stigmer Cloud runs each conversation in a sandbox of its own
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
 
-| Code  | Meaning                                                                                   |
-| ----- | ----------------------------------------------------------------------------------------- |
-| `0`   | The turn completed                                                                        |
-| `1`   | The turn failed, was cancelled, or was stopped                                            |
-| `130` | You left while the turn was still working (it keeps working; `stigmer resume` comes back) |
+| Code  | Meaning                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------- |
+| `0`   | The turn completed                                                                          |
+| `1`   | The turn failed, was cancelled, or was stopped, or `--download` could not save every output |
+| `130` | You left while the turn was still working (it keeps working; `stigmer resume` comes back)   |
 
 The CLI's other codes (`2` a usage error, `3` no server, `4` not signed in, `5`
 not found) mean the run did not start.
