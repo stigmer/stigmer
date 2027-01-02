@@ -10,12 +10,13 @@
 // people signed in, with no Embed tab, and an old public link says so with
 // the one act that makes it work. A host that knows no address for the link
 // (`null`) gets no link, Copy or embed line, and where to copy it instead,
-// with every other setting still working.
+// with every other setting still working. An organization the person can't
+// name is "the organization that owns this link", never its id.
 
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { sentRefs, sentUpdate } from "../../internal/__tests__/sent-update";
 import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Code } from "@connectrpc/connect";
 import { ChannelAudience } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/spec_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
@@ -25,6 +26,7 @@ import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { DeploymentModeContext } from "@stigmer/react-core";
 import { PublicBaseUrlContext } from "../../public-base-url-context";
 import { ChatLinkDialog } from "../ChatLinkDialog";
+import { ORGS, orgEntry, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { toast } from "../../feedback/toast";
 
 // Toasts are visual feedback owned by the feedback module; keep them inert.
@@ -235,18 +237,23 @@ function renderOpenDialog(
   props?: Partial<Parameters<typeof ChatLinkDialog>[0]> & {
     mode?: "cloud" | "local";
     publicBaseUrl?: string;
+    /** The person's organizations; none are loaded unless given. */
+    orgs?: typeof ORGS;
   },
 ) {
-  const { mode, publicBaseUrl, ...dialogProps } = props ?? {};
+  const { mode, publicBaseUrl, orgs, ...dialogProps } = props ?? {};
+  const Orgs = orgs === undefined ? Fragment : orgWrapper(client as Record<string, unknown>, orgs, true);
   render(
     <Providers client={client} mode={mode} publicBaseUrl={publicBaseUrl}>
-      <ChatLinkDialog
-        open
-        onOpenChange={() => {}}
-        agent={makeAgent()}
-        buildChatLinkUrl={buildChatLinkUrl}
-        {...dialogProps}
-      />
+      <Orgs>
+        <ChatLinkDialog
+          open
+          onOpenChange={() => {}}
+          agent={makeAgent()}
+          buildChatLinkUrl={buildChatLinkUrl}
+          {...dialogProps}
+        />
+      </Orgs>
     </Providers>,
   );
 }
@@ -1137,17 +1144,32 @@ describe("ChatLinkDialog", () => {
   describe("who pays", () => {
     it.each(["cloud", "local"] as const)(
       "names the organization whose own provider keys serve the chat, with no billing read (%s)",
-      (mode) => {
+      async (mode) => {
         const getOrCreateBillingAccount = vi.fn();
         renderOpenDialog(createMockStigmer({ getOrCreateBillingAccount }), {
           mode,
           channel: makeChatLink({ enabled: true }),
+          orgs: [orgEntry("acme", "acme")],
         });
 
-        expect(screen.getByText(/Visitors chat on/).textContent).toMatch(/own provider keys\.$/);
+        expect((await screen.findByText(/Visitors chat on/)).textContent).toBe("Visitors chat on acme's own provider keys.");
         expect(getOrCreateBillingAccount).not.toHaveBeenCalled();
       },
     );
+
+    it("names no organization the person has no tie to, in the payer's line and the members' line", async () => {
+      renderOpenDialog(createMockStigmer(), {
+        channel: makeChatLink({ enabled: true, audience: ChannelAudience.org }),
+        orgs: ORGS,
+      });
+
+      expect((await screen.findByText(/^Members chat on/)).textContent).toBe(
+        "Members chat on the provider keys of the organization that owns this link.",
+      );
+      expect(screen.getByText(/^Only signed-in members of/).textContent).toContain(
+        "Only signed-in members of the organization that owns this link can chat.",
+      );
+    });
   });
 
   // stigmer/stigmer#2899: a snippet longer than the dialog scrolls, so a

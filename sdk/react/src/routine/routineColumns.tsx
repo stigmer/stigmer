@@ -8,7 +8,7 @@ import { formatRelativeTime } from "../activity/format-relative-time.js";
 import { StatusBadge } from "../status/StatusBadge.js";
 import type { WorkbenchColumnDef } from "../resource-workbench/types.js";
 import { deriveRoutineState, formatNextFire } from "./routineState.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../organization/useOrgRefs.js";
 
 /** Options for {@link createRoutineColumns}. */
 export interface RoutineColumnsOptions {
@@ -120,11 +120,12 @@ export function createRoutineColumns(
 }
 
 /**
- * `<org>/<slug>` for a target agent, its org read as a slug: a stored
- * reference names its org by id. A component so the column's plain render
+ * `<org>/<slug>` for a target agent, its org read as a slug (a stored
+ * reference names its org by id), or the agent's slug alone when the person
+ * can't name that org. A component so the column's plain render
  * callback can read the person's organizations.
  */
 function QualifiedAgentRef({ org, slug }: { readonly org: string; readonly slug: string }) {
-  const slugForOrg = useOrgSlugForId();
-  return <>{`${slugForOrg(org)}/${slug}`}</>;
+  const qualifiedSlug = useQualifiedSlug();
+  return <>{qualifiedSlug(org, slug)}</>;
 }

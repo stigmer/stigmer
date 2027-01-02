@@ -2,7 +2,8 @@
  * useDependencyGraph derives an agent's dependency tree from its spec: one
  * node per plugin, skill and subagent, each with a navigation ref, and a
  * qualified label (the org's slug, then the resource's) for a reference into
- * another organization. A subagent is a saved agent of its own, so its node
+ * another organization, or the resource's slug alone when the person can't
+ * name that organization. A subagent is a saved agent of its own, so its node
  * is a link at its pinned version, never a subtree. An MCP server the agent
  * writes itself is a leaf named by its name with the host it dials, linking
  * nowhere, and an agent with only servers has dependencies.
@@ -48,7 +49,7 @@ describe("useDependencyGraph", () => {
     expect(node.qualifiedLabel).toBeUndefined();
   });
 
-  it("qualifies cross-org labels and falls back to the agent org for empty refs", () => {
+  it("labels a cross-org ref by its slug alone when its org can't be named, and falls back to the agent org for empty refs", () => {
     const { tree } = graphFor({
       ...emptySpec,
       skillRefs: [
@@ -58,7 +59,7 @@ describe("useDependencyGraph", () => {
     });
 
     const [crossOrg, relative] = tree!.root.children;
-    expect(crossOrg.qualifiedLabel).toBe("partner/shared-guide");
+    expect(crossOrg.qualifiedLabel).toBe("shared-guide");
     expect(crossOrg.ref).toEqual({ org: "partner", slug: "shared-guide" });
     expect(relative.qualifiedLabel).toBeUndefined();
     expect(relative.ref).toEqual({ org: "acme", slug: "local-guide" });

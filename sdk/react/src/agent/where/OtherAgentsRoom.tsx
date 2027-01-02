@@ -22,7 +22,7 @@ import { Button } from "../../button/Button.js";
 import { useCheckPermission } from "../../grant/useCheckPermission.js";
 import { makerName } from "../../internal/maker-name.js";
 import { useOrg } from "../../organization/OrgProvider.js";
-import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../../organization/useOrgRefs.js";
 import { RoomHead } from "../quality/RoomHead.js";
 import type { ListerPlace } from "./places.js";
 import type { AgentPlaces } from "./useAgentPlaces.js";
@@ -55,7 +55,7 @@ function ListerRow({
   readonly onAgentClick?: OtherAgentsRoomProps["onAgentClick"];
 }) {
   const lister = place.agent;
-  const slugOf = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const id = lister.metadata?.id ?? "";
   const edit = useCheckPermission(id !== "" ? { kind: "agent", id } : null, "can_edit", { fail: "closed" });
   const pin = place.pick.how === "pin" ? place.pick.hash : "";
@@ -64,7 +64,6 @@ function ListerRow({
   const currentNumber = named.numberOf(current);
   const newer = pin !== current && current !== "" && (pinNumber === undefined || currentNumber === undefined || pinNumber < currentNumber);
   const maker = makerName(lister.status?.audit?.specAudit?.createdBy);
-  const org = slugOf(lister.metadata?.org ?? "");
   const slug = lister.metadata?.slug ?? "";
   const description = lister.spec?.description ?? "";
   const act = !newer ? undefined : edit.allowed ? (
@@ -97,7 +96,7 @@ function ListerRow({
               place.name
             )}{" "}
             <span className="stg:font-mono stg:text-xs stg:font-normal stg:text-muted-foreground">
-              {org}/{slug}
+              {qualifiedSlug(lister.metadata?.org ?? "", slug)}
             </span>
           </p>
           {(description !== "" || maker !== "") && (

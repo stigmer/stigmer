@@ -38,7 +38,7 @@ import { BoundedContent } from "../../internal/BoundedContent.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
 import { useOrganization } from "../../organization/useOrganization.js";
-import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../../organization/useOrgRefs.js";
 import { PluginIcon } from "../../plugin/PluginIcon.js";
 import { Section, SectionSlots } from "../../resource-detail/Section.js";
 import { useSectionHeadingLevel } from "../../resource-detail/headingLevel.js";
@@ -826,7 +826,7 @@ function Pills({
 
 function SkillsPart(props: PartProps) {
   const { agent, parts, editable, onSkillClick } = props;
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const agentOrg = agent.metadata?.org ?? "";
   const refs = agent.spec?.skillRefs ?? [];
   const computer = agentHasComputer(agent.spec);
@@ -880,7 +880,7 @@ function SkillsPart(props: PartProps) {
                   ApiResourceKind.skill,
                   ref,
                   agentOrg,
-                  slugForOrg,
+                  qualifiedSlug,
                 );
                 return (
                   <Pill
@@ -951,7 +951,7 @@ function SkillsPart(props: PartProps) {
                     ApiResourceKind.skill,
                     ref,
                     agentOrg,
-                    slugForOrg,
+                    qualifiedSlug,
                   )}
                   fromOtherOrg={isFromOtherOrg(ref, agentOrg)}
                   onRemove={
@@ -1089,7 +1089,7 @@ export function pluginBrings(plugin: Plugin): string | null {
 
 function PluginsPart(props: PartProps) {
   const { agent, parts, editable, onPluginClick } = props;
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const agentOrg = agent.metadata?.org ?? "";
   const refs = agent.spec?.plugins ?? [];
   const [editing, setEditing] = useState(props.startOpen);
@@ -1140,7 +1140,7 @@ function PluginsPart(props: PartProps) {
                   ApiResourceKind.plugin,
                   ref,
                   agentOrg,
-                  slugForOrg,
+                  qualifiedSlug,
                 );
                 const plugin = pluginOf(parts, ref);
                 const brings = plugin ? pluginBrings(plugin) : null;
@@ -1201,7 +1201,7 @@ function PluginsPart(props: PartProps) {
                     ApiResourceKind.plugin,
                     ref,
                     agentOrg,
-                    slugForOrg,
+                    qualifiedSlug,
                   )}
                   fromOtherOrg={
                     isFromOtherOrg(ref, agentOrg) ||

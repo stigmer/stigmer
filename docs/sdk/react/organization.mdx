@@ -765,8 +765,9 @@ function Providers({ children }: { children: ReactNode }) {
 
 ### OrgSlugText
 
-Renders the slug of the organization `orgId` names when it is one of the
-person's organizations, and the id itself otherwise.
+Renders the slug of the organization `orgId` names when the person can
+name it (one of theirs, the one they have open, or a parent of one of
+theirs), and nothing otherwise: an id is never text a person reads.
 
 **Props** — `OrgSlugTextProps`
 

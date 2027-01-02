@@ -13,6 +13,8 @@
  * routine's own, else its agent's default), and its editor saves the
  * picked one with the environment kind stamped. The Workspace row lists
  * the repositories each fire clones and leaves the invocation's Files out.
+ * The target agent and the vaults of an organization the person can't name
+ * read as their slugs alone.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
@@ -36,6 +38,7 @@ import { ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/
 import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { RoutineDetailView } from "../RoutineDetailView";
+import { ORGS, orgEntry, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { fireStartedBy, shortRunId } from "../RoutineFiresTable";
 import { openMenu } from "../../__tests__/helpers/open-menu";
 
@@ -223,13 +226,13 @@ function makeClient(routine: Routine): MockClient {
 function renderView(
   client: MockClient,
   props?: Partial<Parameters<typeof RoutineDetailView>[0]>,
+  orgs = [orgEntry("isc", "isc")],
 ) {
+  const Orgs = orgWrapper({ ...client }, orgs, true);
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <FetchCacheContext.Provider value={null}>
-        <StigmerContext.Provider value={client as never}>
-          {children}
-        </StigmerContext.Provider>
+        <Orgs>{children}</Orgs>
       </FetchCacheContext.Provider>
     );
   }
@@ -559,6 +562,14 @@ describe("RoutineDetailView", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy ID" }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("rtn_01example"));
+  });
+
+  it("names the agent and the vaults by slug alone when the person can't name their organization", async () => {
+    renderView(makeClient(makeRoutine({ vaults: [{ org: "isc", slug: "fee-keys" }] })), undefined, ORGS);
+
+    await screen.findByRole("heading", { name: "daily-fee-reminders" });
+    expect(screen.getByText("fee-reminder")).toBeTruthy();
+    expect(screen.getByText("fee-keys")).toBeTruthy();
   });
 
   it("renders references as plain text without navigation callbacks", async () => {

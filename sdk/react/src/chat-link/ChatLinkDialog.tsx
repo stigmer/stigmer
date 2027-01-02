@@ -45,7 +45,7 @@ import {
 import { useRotateChannelLink } from "./useRotateChannelLink.js";
 import { useChatLinkToolReadiness } from "./useChatLinkToolReadiness.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useKnownOrgSlug, useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { useToolCredentialsDisclosure } from "../vault/useToolCredentialsDisclosure.js";
 import { ChoiceGroup, FIELD_LABEL_CLASSES, FieldError, TextArea, TextInput } from "../internal/form/index.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
@@ -828,12 +828,18 @@ function WhoPaysLine({
   readonly org: string;
   readonly audience: ChatLinkAudience;
 }) {
-  const slugForOrg = useOrgSlugForId();
+  const orgSlug = useKnownOrgSlug()(org);
 
   return (
     <p className="stg:mt-0.5 stg:text-xs stg:text-muted-foreground">
       {audience === "org" ? "Members" : "Visitors"} chat on{" "}
-      <span className="stg:font-medium">{slugForOrg(org)}</span>&apos;s own provider keys.
+      {orgSlug === undefined ? (
+        "the provider keys of the organization that owns this link."
+      ) : (
+        <>
+          <span className="stg:font-medium">{orgSlug}</span>&apos;s own provider keys.
+        </>
+      )}
     </p>
   );
 }
@@ -886,7 +892,7 @@ function LinkTab({
   readonly isRotating: boolean;
   readonly onResetLink: () => void;
 }) {
-  const slugForOrg = useOrgSlugForId();
+  const orgSlug = useKnownOrgSlug()(org);
   const isOrgAudience = draft.audience === "org";
 
   return (
@@ -906,7 +912,8 @@ function LinkTab({
 
       {isOrgAudience ? (
         <p className="stg:text-xs stg:text-muted-foreground">
-          Only signed-in members of <span className="stg:font-medium">{slugForOrg(org)}</span>{" "}
+          Only signed-in members of{" "}
+          {orgSlug === undefined ? "the organization that owns this link" : <span className="stg:font-medium">{orgSlug}</span>}{" "}
           can chat. Access is checked on every message, so it ends the moment
           someone leaves the organization. The link is safe to forward — it
           shows nothing to anyone else.

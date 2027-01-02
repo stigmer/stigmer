@@ -6,15 +6,16 @@
  * slug, which a person reads and which console URLs put in their org
  * segment.
  *
- * Both hooks answer from the person's organizations (the list
+ * The hooks answer from the person's organizations (the list
  * {@link OrgProvider} loaded), the one they have open (a child
  * organization its parent's admin opened, which that list does not hold),
  * and the parents those organizations name (a child organization's read
- * carries its parent's slug and name, `org-parents.ts`), and hand back
- * their input unchanged for any other organization, or when
- * no provider is mounted: the server accepts a
- * slug or an id wherever an org is named, so an unmapped value still
- * works, it just reads less well. Ids and slugs are opaque, each unique;
+ * carries its parent's slug and name, `org-parents.ts`). For any other
+ * organization, or when no provider is mounted, `useOrgSlugForId` and
+ * `useOrgIdForRef` hand back their input unchanged: the server accepts a
+ * slug or an id wherever an org is named, so an unmapped value still works
+ * in a request or a link. Text a person reads uses `useKnownOrgSlug` or
+ * `useQualifiedSlug`, which leave such an organization out. Ids and slugs are opaque, each unique;
  * an older organization's id equals its slug.
  */
 import { useCallback } from "react";
@@ -57,6 +58,25 @@ export function useKnownOrgSlug(): (orgId: string) => string | undefined {
       if (!orgId || !orgs) return undefined;
       const match = orgs.find((o) => o.metadata?.id === orgId);
       return match?.metadata?.slug || parentOf(orgs, orgId)?.slug || undefined;
+    },
+    [orgs],
+  );
+}
+
+/**
+ * Returns a function writing a resource of another organization as a person
+ * reads it: `<org>/<slug>` when they can name the organization (by id or by
+ * slug, as a reference just picked may), and the resource's slug alone
+ * otherwise. Never an organization's id. A link's address keeps the id
+ * instead ({@link useOrgSlugForId}), which the server accepts.
+ */
+export function useQualifiedSlug(): (orgRef: string, slug: string) => string {
+  const orgs = useKnownOrgs();
+  return useCallback(
+    (orgRef: string, slug: string) => {
+      if (!orgRef || !orgs) return slug;
+      const org = findOrgByRef(orgs, orgRef)?.metadata?.slug || parentOf(orgs, orgRef)?.slug || parentBySlug(orgs, orgRef)?.slug;
+      return org ? `${org}/${slug}` : slug;
     },
     [orgs],
   );

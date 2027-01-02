@@ -5,7 +5,7 @@
  * resource names it by. For places that render an org per row (a table
  * column, a card) and cannot call a hook in a plain render callback.
  */
-import { useOrgSlugForId } from "./useOrgRefs.js";
+import { useKnownOrgSlug } from "./useOrgRefs.js";
 
 /** Props for {@link OrgSlugText}. */
 export interface OrgSlugTextProps {
@@ -16,8 +16,9 @@ export interface OrgSlugTextProps {
 }
 
 /**
- * Renders the slug of the organization `orgId` names when it is one of the
- * person's organizations, and the id itself otherwise.
+ * Renders the slug of the organization `orgId` names when the person can
+ * name it (one of theirs, the one they have open, or a parent of one of
+ * theirs), and nothing otherwise: an id is never text a person reads.
  *
  * @example
  * ```tsx
@@ -26,6 +27,6 @@ export interface OrgSlugTextProps {
  * ```
  */
 export function OrgSlugText({ orgId, className }: OrgSlugTextProps) {
-  const slugForOrg = useOrgSlugForId();
-  return <span className={className}>{slugForOrg(orgId)}</span>;
+  const slug = useKnownOrgSlug()(orgId);
+  return slug === undefined ? null : <span className={className}>{slug}</span>;
 }

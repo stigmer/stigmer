@@ -31,7 +31,7 @@ import { TimeZoneField, browserTimeZone } from "./TimeZoneField.js";
 import { useCreateRoutine } from "./useCreateRoutine.js";
 import { cadenceToCron, validateCron, type CadencePreset } from "./cadence.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useOrgSlugForId, useQualifiedSlug } from "../organization/useOrgRefs.js";
 import { Button } from "../button/Button.js";
 import type { RenderLink } from "../button/LinkButton.js";
 import { isNameTaken } from "../internal/name-taken.js";
@@ -142,6 +142,7 @@ export function RoutineForm({
   className,
 }: RoutineFormProps) {
   const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const baseId = useId();
   const { create, isCreating, error, clearError } = useCreateRoutine();
   // A name the organization already has is the Name field's to fix, said
@@ -388,7 +389,7 @@ export function RoutineForm({
           >
             <span className="stg:truncate">
               {agentRef
-                ? (agentName ?? `${slugForOrg(agentRef.org)}/${agentRef.slug}`)
+                ? (agentName ?? qualifiedSlug(agentRef.org, agentRef.slug))
                 : "Choose an agent…"}
             </span>
             <ChevronIcon />

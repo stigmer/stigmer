@@ -4,7 +4,9 @@
  * child organization outside their list) and the parents their
  * organizations name, and hand back anything else unchanged, including when
  * no OrgProvider is mounted; useKnownOrgSlug answers nothing for an
- * organization it can't name.
+ * organization it can't name, and useQualifiedSlug writes `<org>/<slug>`
+ * for one it can name, by id or slug, and the resource's slug alone for
+ * any other.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, waitFor, cleanup } from "@testing-library/react";
@@ -12,7 +14,7 @@ import type { ReactNode } from "react";
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import { StigmerContext } from "@stigmer/react-core";
 import { OrgProvider, findOrgByRef, useOrg } from "../OrgProvider";
-import { useKnownOrgSlug, useOrgIdForRef, useOrgSlugForId } from "../useOrgRefs";
+import { useKnownOrgSlug, useOrgIdForRef, useOrgSlugForId, useQualifiedSlug } from "../useOrgRefs";
 
 afterEach(cleanup);
 
@@ -51,6 +53,7 @@ function renderRefs() {
       activeId: useOrg().activeOrg?.metadata?.id,
       slugFor: useOrgSlugForId(),
       idFor: useOrgIdForRef(),
+      qualified: useQualifiedSlug(),
     }),
     { wrapper },
   );
@@ -95,6 +98,29 @@ describe("useOrgIdForRef", () => {
     const { result } = renderRefs();
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.idFor("initech")).toBe("initech");
+  });
+});
+
+describe("useQualifiedSlug", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("writes the organization's slug before the resource's, named by id or by slug", async () => {
+    const { result } = renderRefs();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.qualified(GLOBEX_ID, "reviewer")).toBe("globex/reviewer");
+    expect(result.current.qualified("globex", "reviewer")).toBe("globex/reviewer");
+  });
+
+  it("writes the resource's slug alone for an organization it can't name", async () => {
+    const { result } = renderRefs();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.qualified("org_01jzzzzzzzzzzzzzzzzzzzzzzz", "reviewer")).toBe("reviewer");
+    expect(result.current.qualified("", "reviewer")).toBe("reviewer");
+  });
+
+  it("writes the resource's slug alone when no OrgProvider is mounted", () => {
+    const { result } = renderHook(() => useQualifiedSlug());
+    expect(result.current(ACME_ID, "reviewer")).toBe("reviewer");
   });
 });
 

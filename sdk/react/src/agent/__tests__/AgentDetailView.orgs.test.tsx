@@ -1,6 +1,7 @@
 /**
  * AgentDetailView names a reference into another organization by that org's
- * slug (its plugins and skills), a reference into the
+ * slug (its plugins and skills), by the resource's slug alone when the
+ * person can't name that org, a reference into the
  * agent's own org by its slug alone, and still hands navigation the org id
  * the reference is stored by. The route may name the agent's org by slug
  * while the agent stores its org by id: the two are the same organization.
@@ -14,7 +15,7 @@ import { create } from "@bufbuild/protobuf";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
-import { ACME_ID, GLOBEX_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { ACME_ID, GLOBEX_ID, orgEntry, orgWrapper } from "../../organization/__tests__/org-fixture";
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -35,7 +36,7 @@ function agentWithCrossOrgRefs() {
   return agent;
 }
 
-function renderView(props: { editable?: boolean; defaultTab?: string } = {}) {
+function renderView(props: { editable?: boolean; defaultTab?: string; orgs?: Parameters<typeof orgWrapper>[1] } = {}) {
   const onPluginClick = vi.fn();
   const onSkillClick = vi.fn();
   const getByReference = vi.fn(async () => agentWithCrossOrgRefs());
@@ -55,7 +56,7 @@ function renderView(props: { editable?: boolean; defaultTab?: string } = {}) {
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
           grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
         },
-        undefined,
+        props.orgs,
         true,
       ),
     },
@@ -77,6 +78,14 @@ describe("AgentDetailView references across organizations", () => {
     expect(onPluginClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "github" });
     fireEvent.click(screen.getByText("globex/shared-guide"));
     expect(onSkillClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "shared-guide" });
+  });
+
+  it("labels them by slug alone when the person can't name that org", async () => {
+    renderView({ orgs: [orgEntry(ACME_ID, "acme")] });
+
+    expect(await screen.findByText("github")).toBeTruthy();
+    expect(screen.getByText("shared-guide")).toBeTruthy();
+    expect(screen.queryByText(new RegExp(GLOBEX_ID))).toBeNull();
   });
 
   it("labels the editable reference lists the same way", async () => {
