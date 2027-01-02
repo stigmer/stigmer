@@ -155,17 +155,21 @@ export function SkillUploader({
   const preview = upload.preview;
   const reader = useZipReader(stigmer, plan, preview);
 
-  const handlePush = useCallback(async () => {
-    if (upload.artifact === null || preview === null) return;
-    clearError();
-    const outcome = outcomeOf(plan, preview.name, tag, addTo);
-    try {
-      const skill = await push({ org, artifact: upload.artifact, tag, ...(plan.kind === "version" && message.trim() !== "" ? { message: message.trim() } : {}) });
-      onComplete?.(skill, outcome);
-    } catch {
-      // The refusal is drawn from usePushSkill's state.
-    }
-  }, [upload.artifact, preview, clearError, plan, tag, push, org, message, onComplete]);
+  // The package read and chosen: what the primary act sends.
+  const ready = upload.artifact !== null && preview !== null ? { artifact: upload.artifact, name: preview.name } : null;
+  const handlePush = useCallback(
+    async ({ artifact, name }: { readonly artifact: Uint8Array; readonly name: string }) => {
+      clearError();
+      const outcome = outcomeOf(plan, name, tag, addTo);
+      try {
+        const skill = await push({ org, artifact, tag, ...(plan.kind === "version" && message.trim() !== "" ? { message: message.trim() } : {}) });
+        onComplete?.(skill, outcome);
+      } catch {
+        // The refusal is drawn from usePushSkill's state.
+      }
+    },
+    [clearError, plan, tag, addTo, push, org, message, onComplete],
+  );
 
   const files = preview === null ? [] : [...preview.contents.keys()].sort();
   const bytes = preview === null ? 0 : preview.totalSize;
@@ -303,7 +307,7 @@ export function SkillUploader({
           </Button>
         )}
         {primary !== null && (
-          <Button onClick={() => void handlePush()} disabled={!primary.enabled}>
+          <Button onClick={() => ready !== null && void handlePush(ready)} disabled={!primary.enabled || ready === null}>
             {primary.label}
           </Button>
         )}
