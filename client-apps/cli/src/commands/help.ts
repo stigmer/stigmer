@@ -160,7 +160,7 @@ export const HELP_EXAMPLES: ReadonlyMap<string, readonly HelpExample[]> = new Ma
   ["stigmer up server", [{ say: "start only the control plane (no runners)", run: "stigmer up server" }]],
   ["stigmer usage agent", [{ say: "view agent usage for a date range", run: "stigmer usage agent agt_01abc123 --from 2026-03-01 --to 2026-03-31" }]],
   ["stigmer usage hours", [{ say: "view the organization's agent hours (Stigmer Cloud)", run: "stigmer usage hours" }]],
-  ["stigmer usage org", [{ say: "view organization-wide usage", run: "stigmer usage org --from 2026-03-01 --to 2026-03-31" }]],
+  ["stigmer usage org", [{ say: "view usage across the organization's runs you can read", run: "stigmer usage org --from 2026-03-01 --to 2026-03-31" }]],
   ["stigmer usage onboarding", [{ say: "see where last week's new organizations stopped (platform operators)", run: "stigmer usage onboarding" }]],
   ["stigmer usage session", [{ say: "view usage for a specific session", run: "stigmer usage session ses_01j9z3k8m2q4r6t8v0w2y4a6c8" }]],
   ["stigmer validate", [{ say: "validate a single file", run: "stigmer validate -f agent.yaml" }, { say: "validate all YAML files in a directory", run: "stigmer validate -f ./manifests/" }]],
