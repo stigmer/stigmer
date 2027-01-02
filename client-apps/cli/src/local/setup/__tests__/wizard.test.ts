@@ -62,6 +62,15 @@ describe("applyChoice", () => {
     expect((updated.backend.local as { temporal: unknown }).temporal).toEqual({ managed: true });
   });
 
+  it("keeps the key saved for the provider when none is given, and no other provider's", () => {
+    const saved = config({ llm: { provider: "anthropic", model: "stale", api_key: "saved" } });
+    expect(readLlm(applyChoice(saved, "anthropic"))).toEqual({ provider: "anthropic", api_key: "saved" });
+    expect(readLlm(applyChoice(saved, "anthropic", { apiKey: "" }))).toEqual({ provider: "anthropic", api_key: "saved" });
+    expect(readLlm(applyChoice(saved, "anthropic", { apiKey: "new" }))).toEqual({ provider: "anthropic", api_key: "new" });
+    const other = config({ llm: { provider: "openai", api_key: "saved" } });
+    expect(readLlm(applyChoice(other, "anthropic"))).toEqual({ provider: "anthropic" });
+  });
+
   it("skip clears the llm section", () => {
     const updated = applyChoice(config({ llm: { provider: "anthropic" } }), "skip");
     expect(readLlm(updated)).toBeUndefined();
@@ -139,6 +148,14 @@ describe("CLI-17 stigmer setup checks the key with Anthropic and asks again when
     await runKeyStep(config({}), bad);
     expect(bad.said()).toContain("Using ANTHROPIC_API_KEY from environment (rejected by Anthropic)");
     expect(bad.said()).toContain(ENV_KEY_REJECTED);
+  });
+
+  it("keeps the saved key beside an exported one, accepted or rejected, and never saves the exported one", async () => {
+    for (const check of ["accepted", "rejected"] as const) {
+      const d = deps({ ANTHROPIC_API_KEY: "sk-ant-env" }, [], { "sk-ant-env": check });
+      const updated = await runKeyStep(config({ llm: { provider: "anthropic", api_key: "sk-ant-saved" } }), d);
+      expect(readLlm(updated), check).toEqual({ provider: "anthropic", api_key: "sk-ant-saved" });
+    }
   });
 
   it("clears the section on Enter", async () => {

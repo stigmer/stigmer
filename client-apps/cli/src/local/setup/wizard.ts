@@ -17,7 +17,7 @@
 // (oss#314 removed the dead setup-level pin).
 
 import type { Config } from "../../config/config.js";
-import { type LlmSettings, setLlm } from "../llm-config.js";
+import { type LlmSettings, readLlm, setLlm } from "../llm-config.js";
 import { type KeyCheck, checkAnthropicKey } from "../key-check.js";
 import { anthropicKeyTarget, askForKey, ENV_KEY_REJECTED, type KeyStepDeps } from "../model-key-step.js";
 import {
@@ -54,9 +54,16 @@ export function buildLlmForChoice(choice: ProviderChoice, inputs: SelectionInput
   return settings;
 }
 
-/** Apply a provider choice to a config, returning the updated copy. */
+/**
+ * Apply a provider choice to a config, returning the updated copy. The choice
+ * with no key given (an exported one, which is never persisted, or
+ * `--provider` alone) keeps the key saved for that provider: it is the one
+ * that works once the shell's is gone. Only "skip" clears it.
+ */
 export function applyChoice(config: Config, choice: ProviderChoice, inputs: SelectionInputs = {}): Config {
-  return setLlm(config, buildLlmForChoice(choice, inputs));
+  const saved = readLlm(config);
+  const apiKey = inputs.apiKey || (saved?.provider === choice ? saved.api_key : undefined);
+  return setLlm(config, buildLlmForChoice(choice, apiKey ? { apiKey } : {}));
 }
 
 /**
