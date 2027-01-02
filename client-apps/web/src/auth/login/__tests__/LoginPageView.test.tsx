@@ -69,6 +69,7 @@ function arriveAt(path: string): void {
 }
 
 import { LoginPageView } from "../LoginPageView";
+import { requestLoginPrompt } from "../../oidc/prompt-login";
 
 describe("LoginPageView", () => {
   beforeEach(() => {
@@ -123,6 +124,22 @@ describe("LoginPageView", () => {
     });
     expect(mocks.signinRedirect).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem("stigmer:auth:redirect_path")).toBe("/dashboard");
+  });
+
+  it("asks the issuer to prompt for credentials after a sign-out that could not end its session, once", () => {
+    mocks.createUserManager.mockReturnValue({
+      signinRedirect: mocks.signinRedirect,
+    });
+    mocks.signinRedirect.mockResolvedValue(undefined);
+    requestLoginPrompt();
+    render(<LoginPageView />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(mocks.signinRedirect).toHaveBeenCalledWith({ prompt: "login" });
+
+    // The mark is spent: the next sign-in is the ordinary one.
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(mocks.signinRedirect).toHaveBeenLastCalledWith(undefined);
   });
 });
 

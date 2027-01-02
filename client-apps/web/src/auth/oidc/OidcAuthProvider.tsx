@@ -9,6 +9,7 @@ import { setAuthToken } from "../token-store";
 import type { AuthState, AuthUser } from "../types";
 import type { OidcConfig } from "./types";
 import { createUserManager } from "./oidc-manager";
+import { requestLoginPrompt, takeLoginPrompt } from "./prompt-login";
 
 const CALLBACK_PATH = "/auth/callback";
 /** The signed-out landing — the console's own sign-in page. */
@@ -151,7 +152,11 @@ export default function OidcAuthProvider({
   const login = useCallback(() => {
     const path = window.location.pathname + window.location.search;
     sessionStorage.setItem(REDIRECT_PATH_KEY, path);
-    managerRef.current!.signinRedirect();
+    // After a sign-out this console took only to its own side (the issuer
+    // has no end_session_endpoint), the provider still remembers the person:
+    // ask it to prompt for credentials, once (stigmer/stigmer#4131).
+    const args = takeLoginPrompt() ? { prompt: "login" } : undefined;
+    managerRef.current!.signinRedirect(args);
   }, []);
 
   // Sign-out speaks only the OIDC standard.
@@ -182,6 +187,10 @@ export default function OidcAuthProvider({
       }
     }
     await removeUserBestEffort(manager);
+    // The provider's own session is still open; the next sign-in asks it to
+    // prompt for credentials so a person who chose "Sign in another way" is
+    // not brought straight back as the same identity (stigmer/stigmer#4131).
+    requestLoginPrompt();
     window.location.replace(LOGIN_PATH);
   }, []);
 
