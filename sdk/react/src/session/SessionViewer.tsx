@@ -7,7 +7,7 @@ import { create } from "@bufbuild/protobuf";
 import { FileSchema, type File as StigmerFile } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import type { UseGitHubConnectionReturn } from "../github/useGitHubConnection.js";
 import { resolveWorkspaceFileSelection } from "../workspace/resolveWorkspaceFileSelection.js";
-import type { InteractionModeOption, SessionComposerHandle, SessionComposerSubmitContext } from "../composer/index.js";
+import type { BeforeSendHandler, InteractionModeOption, SessionComposerHandle, SessionComposerSubmitContext } from "../composer/index.js";
 import type { AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
 import type { ApplyResourceResult } from "../library/useApplyResource.js";
 import { SessionViewerLayout } from "./SessionViewerLayout.js";
@@ -365,6 +365,10 @@ export interface SessionViewerProps {
    * (`AgentChat`'s or `NewSessionViewer`'s `customTools`).
    */
   readonly onCustomToolUse?: OnCustomToolUse;
+  /** Optional pre-send check forwarded to {@link SessionComposer}. */
+  readonly onBeforeSend?: BeforeSendHandler;
+  /** Optional error callback forwarded to {@link SessionComposer} (e.g. when `onBeforeSend` throws or rejects). */
+  readonly onError?: (message: string, error: Error) => void;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
 }
@@ -433,6 +437,8 @@ export function SessionViewer({
   onOpenEvalRun,
   onNavigateToRun,
   onCustomToolUse,
+  onBeforeSend,
+  onError,
   className,
 }: SessionViewerProps) {
   // What this reader may do in a shared conversation, asked of the server
@@ -953,6 +959,8 @@ export function SessionViewer({
           modelSelectorVisible={modelSelectorVisible}
           threadSlots={threadSlots}
           messageActions={messageActions}
+          onBeforeSend={onBeforeSend}
+          onError={onError}
           onOpenEvalRun={onOpenEvalRun}
           onNavigateToRun={onNavigateToRun}
           files={files}
@@ -1091,6 +1099,10 @@ interface ConversationColumnProps {
   readonly modelSelectorVisible: boolean;
   readonly threadSlots?: MessageThreadSlots;
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
+  /** Optional pre-send check forwarded to {@link SessionComposer}. */
+  readonly onBeforeSend?: BeforeSendHandler;
+  /** Optional error callback forwarded to {@link SessionComposer}. */
+  readonly onError?: (message: string, error: Error) => void;
   /** Opens an eval run in the host (`SessionViewer`'s `onOpenEvalRun`). */
   readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
   /** Opens a run in the host (`SessionViewer`'s `onNavigateToRun`). */
@@ -1174,6 +1186,8 @@ const ConversationColumn = memo(function ConversationColumn({
   showWorkingSteps,
   audience,
   nextStep,
+  onBeforeSend,
+  onError,
 }: ConversationColumnProps) {
   const { conv } = flow;
   useReportChatActivity(conv.activeTurn, conv.turns.at(-1), files);
@@ -1497,6 +1511,8 @@ const ConversationColumn = memo(function ConversationColumn({
           <SessionComposer
             ref={composerRef}
             onSubmit={handleComposerSubmit}
+            onBeforeSend={onBeforeSend}
+            onError={onError}
             isSubmitting={conv.isSending}
             disabled={!conv.canSendFollowUp}
             onStop={conv.isStoppable && !isParticipant ? handleStop : undefined}

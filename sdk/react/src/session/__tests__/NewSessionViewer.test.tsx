@@ -340,3 +340,14 @@ describe("NewSessionViewer — an agent without a computer", () => {
     expect(props.harnessNote).toBeUndefined();
   });
 });
+
+describe("NewSessionViewer — pre-send hook", () => {
+  it("forwards onBeforeSend and onError to SessionComposer", () => {
+    const onBeforeSend = vi.fn(() => ({ action: "send" as const }));
+    const onError = vi.fn();
+    mockFlow = stubEmptyFlow;
+    render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} onBeforeSend={onBeforeSend} onError={onError} />);
+    expect(composerProps.at(-1)?.onBeforeSend).toBe(onBeforeSend);
+    expect(composerProps.at(-1)?.onError).toBe(onError);
+  });
+});
