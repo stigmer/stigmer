@@ -76,6 +76,8 @@ const page = vi.hoisted(() => ({
   fromPlugins: null as { skills: number; plugins: number } | null,
   /** The agents `agent.listBySkill` answers; a throw when `undefined`. */
   skillUsers: undefined as unknown[] | undefined,
+  /** Holds `agent.listBySkill`'s answer until it settles. */
+  skillUsersGate: null as Promise<void> | null,
 }));
 
 vi.mock("../../resource-workbench/components/ResourceWorkbench.js", () => ({
@@ -260,6 +262,7 @@ vi.mock("@stigmer/react-core", async () => {
       page.deleted.push(id);
     },
     listBySkill: async () => {
+      if (page.skillUsersGate !== null) await page.skillUsersGate;
       if (page.skillUsers === undefined) throw new Error("no read");
       return { entries: page.skillUsers, nextPageToken: "" };
     },
@@ -317,6 +320,7 @@ beforeEach(() => {
   page.skillCount = undefined;
   page.fromPlugins = null;
   page.skillUsers = undefined;
+  page.skillUsersGate = null;
   opened = [];
   copied = [];
   vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text: string) => {
@@ -617,6 +621,32 @@ describe("LibrarySkillsSection", () => {
     page.skillCount = 1;
     render(<LibrarySkillsSection onOpen={onOpen} />);
     expect(workbench().caption).toBe("1 skill \u00b7 each line is what an agent that names the skill always sees");
+  });
+
+  it("keeps the count over the rows while it is read again after a change", () => {
+    page.skillCount = 3;
+    const { rerender } = render(<LibrarySkillsSection onOpen={onOpen} />);
+    page.skillCount = undefined;
+    rerender(<LibrarySkillsSection onOpen={onOpen} />);
+
+    expect(workbench().caption).toBe("3 skills \u00b7 each line is what an agent that names the skill always sees");
+  });
+
+  it("opens one confirmation for presses made while the skill's agents are read", async () => {
+    let settle = () => {};
+    page.skillUsersGate = new Promise<void>((resolve) => {
+      settle = resolve;
+    });
+    page.skillUsers = [];
+    render(<LibrarySkillsSection onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    settle();
+
+    await waitFor(() => expect(page.confirms).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(page.confirms).toHaveLength(1);
   });
 
   it("says nothing over the rows before the count is read", () => {

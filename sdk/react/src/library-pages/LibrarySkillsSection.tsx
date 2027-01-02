@@ -11,7 +11,7 @@
 // skill, delete it: the confirmation names the agents that use it first
 // and holds Delete until none does (`skill/useSkillDelete.tsx`).
 
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Plug, Plus } from "lucide-react";
 import { create } from "@bufbuild/protobuf";
 import type { ResourceRef } from "@stigmer/client";
@@ -94,21 +94,31 @@ export function LibrarySkillsSection({
   );
   const { remove, dialog } = useSkillDelete(agentHref ?? libraryAgentHref, renderLink);
   const [refetchToken, refreshList] = useRefetchToken();
-  const { count } = useSkillCount(org || null, { refetchToken });
+  const { count: counted } = useSkillCount(org || null, { refetchToken });
+  // The count last read stays over the rows while it is read again after a change.
+  const [count, setCount] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (counted !== undefined) setCount(counted);
+  }, [counted]);
   const fromPlugins = useInstalledPluginSkills(org || null);
 
   const open = useCallback((item: SearchResult) => onOpen({ kind: "skills", org: item.org, slug: item.slug }), [onOpen]);
 
   // The confirmation names the agents that use the skill, so they're read
   // first; a read that fails leaves the server's refusal to name them.
+  // One confirmation at a time: presses made while a skill's agents are read are dropped.
+  const reading = useRef(false);
   const handleDeleteItem = useCallback(
     async (item: SearchResult) => {
+      if (reading.current) return;
+      reading.current = true;
       const users = await readEveryPage((pageToken) =>
         stigmer.agent.listBySkill(create(ListAgentsBySkillRequestSchema, { skillId: item.id, org: item.org, pageSize: LIST_PAGE_MAX, pageToken })),
       ).then(
         (agents) => skillUsersOf(agents, item.id),
         () => null,
       );
+      reading.current = false;
       if (await remove({ id: item.id, name: item.name || item.slug, users })) refreshList();
     },
     [stigmer, remove, refreshList],

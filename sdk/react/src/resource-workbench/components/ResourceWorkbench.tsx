@@ -391,6 +391,9 @@ export function ResourceWorkbench<TData = SearchResult>({
   const showEmpty =
     !collection.isLoading && !collection.error && collection.items.length === 0;
   const showContent = collection.items.length > 0;
+  // Nothing searched, in the box or in the rows: a cleared search's rows stay
+  // its matches until the delayed search catches up.
+  const unsearched = filtersHook.query.trim() === "" && !filtersHook.debouncedQuery;
   // A page that couldn't be read offers its own way back, so the pager goes with its rows.
   const showPagination = (collection.hasNextPage || collection.hasPreviousPage) && !showError;
 
@@ -448,7 +451,7 @@ export function ResourceWorkbench<TData = SearchResult>({
         onClearAll={filtersHook.clearFilters}
       />
 
-      {caption != null && caption !== false && showContent && !showError && filtersHook.query.trim() === "" && (
+      {caption != null && caption !== false && showContent && !showError && unsearched && (
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{caption}</p>
       )}
 
@@ -556,7 +559,7 @@ export function ResourceWorkbench<TData = SearchResult>({
             />
           )}
 
-          {footer != null && footer !== false && !showSkeletons && !showError && filtersHook.query.trim() === "" && (
+          {footer != null && footer !== false && !showSkeletons && !showError && unsearched && (
             <div className="stg:mt-3 stg:text-xs stg:text-muted-foreground">{footer}</div>
           )}
         </div>

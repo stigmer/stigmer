@@ -327,4 +327,25 @@ describe("ResourceWorkbench pages by token", () => {
     expect(screen.queryByText("from plugins")).toBeNull();
     expect(screen.queryByText("What a package holds")).toBeNull();
   });
+
+  it("keeps the caption and footer away until a cleared search's rows are back", async () => {
+    let answer: Promise<WorkbenchPage> | null = null;
+    const listFn = vi.fn(async (request: { query?: string }): Promise<WorkbenchPage> =>
+      request.query ? { entries: [], nextPageToken: "" } : (answer ?? { entries: pageOne as unknown as WorkbenchPage["entries"], nextPageToken: "" }),
+    );
+    render(<ResourceWorkbench listFn={listFn} org="acme" viewModes={["list"]} caption="3 skills" footer="from plugins" searchPlaceholder="Search skills" itemsLabel="skills" />, {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(screen.getByText("3 skills")).toBeTruthy());
+    const box = screen.getByRole("textbox", { name: "Search skills" });
+    fireEvent.change(box, { target: { value: "zqx" } });
+    await waitFor(() => expect(listFn).toHaveBeenCalledWith(expect.objectContaining({ query: "zqx" })));
+    await waitFor(() => expect(screen.getByText("No skills match \u201czqx\u201d.")).toBeTruthy());
+
+    // Cleared: the no-match state is still shown until the delayed search catches up.
+    fireEvent.change(box, { target: { value: "" } });
+    expect(screen.queryByText("from plugins")).toBeNull();
+    expect(screen.queryByText("3 skills")).toBeNull();
+  });
 });
+
