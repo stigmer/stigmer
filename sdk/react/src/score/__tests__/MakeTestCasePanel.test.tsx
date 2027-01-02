@@ -117,6 +117,7 @@ function finished(passed: boolean): EvalRun {
                       index,
                       runId: `run_try_${index}`,
                       state: EvalRunTryState.graded,
+                      score: passed ? 1 : 0,
                       failure: passed ? "" : (reasons[index - 1] ?? "") || "criteria: wrote no report file",
                     })),
                   },
