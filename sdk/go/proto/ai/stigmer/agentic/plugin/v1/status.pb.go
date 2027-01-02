@@ -776,7 +776,13 @@ type PluginEvalSuiteCase struct {
 	CaseTags []string `protobuf:"bytes,3,rep,name=case_tags,json=caseTags,proto3" json:"case_tags,omitempty"`
 	// Why Stigmer cannot run the case yet, naming the feature, as in
 	// "plugins" for a case that runs with another plugin; empty when it can.
-	Unsupported   string `protobuf:"bytes,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
+	Unsupported string `protobuf:"bytes,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
+	// Whether a grader checks a file the agent makes, which requires a
+	// computer. Older summaries read as false until the plugin's next install.
+	ChecksFiles bool `protobuf:"varint,5,opt,name=checks_files,json=checksFiles,proto3" json:"checks_files,omitempty"`
+	// Whether the case runs a scaffold script before each try, which requires
+	// a computer. Older summaries read as false until the plugin's next install.
+	RunsScaffold  bool `protobuf:"varint,6,opt,name=runs_scaffold,json=runsScaffold,proto3" json:"runs_scaffold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -837,6 +843,20 @@ func (x *PluginEvalSuiteCase) GetUnsupported() string {
 		return x.Unsupported
 	}
 	return ""
+}
+
+func (x *PluginEvalSuiteCase) GetChecksFiles() bool {
+	if x != nil {
+		return x.ChecksFiles
+	}
+	return false
+}
+
+func (x *PluginEvalSuiteCase) GetRunsScaffold() bool {
+	if x != nil {
+		return x.RunsScaffold
+	}
+	return false
 }
 
 var File_ai_stigmer_agentic_plugin_v1_status_proto protoreflect.FileDescriptor
@@ -902,12 +922,14 @@ const file_ai_stigmer_agentic_plugin_v1_status_proto_rawDesc = "" +
 	"case_count\x18\x02 \x01(\x05R\tcaseCount\x12\x1b\n" +
 	"\tcase_tags\x18\x03 \x03(\tR\bcaseTags\x12G\n" +
 	"\x05cases\x18\x04 \x03(\v21.ai.stigmer.agentic.plugin.v1.PluginEvalSuiteCaseR\x05cases\x12G\n" +
-	"\bfindings\x18\x05 \x03(\v2+.ai.stigmer.agentic.plugin.v1.PluginWarningR\bfindings\"\x85\x01\n" +
+	"\bfindings\x18\x05 \x03(\v2+.ai.stigmer.agentic.plugin.v1.PluginWarningR\bfindings\"\xcd\x01\n" +
 	"\x13PluginEvalSuiteCase\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +
 	"\tcase_tags\x18\x03 \x03(\tR\bcaseTags\x12 \n" +
-	"\vunsupported\x18\x04 \x01(\tR\vunsupportedB\x83\x02\n" +
+	"\vunsupported\x18\x04 \x01(\tR\vunsupported\x12!\n" +
+	"\fchecks_files\x18\x05 \x01(\bR\vchecksFiles\x12#\n" +
+	"\rruns_scaffold\x18\x06 \x01(\bR\frunsScaffoldB\x83\x02\n" +
 	" com.ai.stigmer.agentic.plugin.v1B\vStatusProtoP\x01Z=go.stigmer.ai/sdk/proto/ai/stigmer/agentic/plugin/v1;pluginv1\xa2\x02\x04ASAP\xaa\x02\x1cAi.Stigmer.Agentic.Plugin.V1\xca\x02\x1cAi\\Stigmer\\Agentic\\Plugin\\V1\xe2\x02(Ai\\Stigmer\\Agentic\\Plugin\\V1\\GPBMetadata\xea\x02 Ai::Stigmer::Agentic::Plugin::V1b\x06proto3"
 
 var (

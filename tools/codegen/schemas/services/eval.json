@@ -1431,6 +1431,16 @@
           },
           "description": "Whether a grader checks a file the agent makes, which requires a\n computer. Older summaries read as false until the next push.",
           "required": false
+        },
+        {
+          "name": "RunsScaffold",
+          "jsonName": "runsScaffold",
+          "protoField": "runs_scaffold",
+          "type": {
+            "kind": "bool"
+          },
+          "description": "Whether the case runs a scaffold script before each try, which requires\n a computer. Older summaries read as false until the next push.",
+          "required": false
         }
       ]
     },

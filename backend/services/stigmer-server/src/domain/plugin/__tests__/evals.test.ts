@@ -5,7 +5,7 @@
  * and the skills, agents and servers planned are the same with or without
  * it), is absent when the plugin has no eval directory, and maps field for
  * field onto `PluginEvalSuite` with its tags sorted and unique, each
- * case's unsupported feature, and each finding as a `PluginWarning`, at
+ * case's unsupported feature and what it needs a computer for, and each finding as a `PluginWarning`, at
  * most 200 cases and 50 findings stored while the case count counts every
  * case (the library pins the path cut). `evals/` is not a
  * `component-ignored` warning.
@@ -103,6 +103,26 @@ describe("the eval suite on the install plan", () => {
         path: "evals/broken/prompt.md",
         message: "evals/broken/prompt.md: unknown frontmatter key 'foo'",
       },
+    ]);
+  });
+
+  it("records which cases need a computer: a grader that checks a file, or a scaffold", () => {
+    const planned = plan(
+      greeter({
+        "evals/reply/prompt.md": "Say hi.",
+        "evals/reply/graders/judge.md": JUDGE,
+        "evals/report/prompt.md": "Write a report.",
+        "evals/report/graders/output.md": "---\ntype: file_exists\npath: report.md\n---\n",
+        "evals/seeded/case.yaml":
+          'schema_version: "1.1"\nname: seeded\ncontext:\n  scaffold_script: setup.sh\nexecution:\n  prompt: Hi.\n',
+        "evals/seeded/setup.sh": "echo ready",
+        "evals/seeded/graders/judge.md": JUDGE,
+      }),
+    );
+    expect(evalSuiteOf(planned.evals!).cases.map((c) => [c.caseName, c.checksFiles, c.runsScaffold])).toEqual([
+      ["reply", false, false],
+      ["report", true, false],
+      ["seeded", false, true],
     ]);
   });
 

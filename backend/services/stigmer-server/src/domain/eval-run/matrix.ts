@@ -46,7 +46,7 @@
  *
  * Proven by __tests__/matrix.test.ts.
  */
-import { evalCaseChecksFiles, evalCaseUnsupportedOn, type EvalCase, type EvalEngine, type EvalSuite } from "@stigmer/plugin-package";
+import { evalCaseChecksFiles, evalCaseRunsScaffold, evalCaseUnsupportedOn, type EvalCase, type EvalEngine, type EvalSuite } from "@stigmer/plugin-package";
 import type { EvalRunSpec, EvalRunTarget } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -221,11 +221,11 @@ function walkMatrix(
       });
       continue;
     }
-    if (spec.skipScaffold && evalCase.context.scaffoldScript !== undefined) {
+    if (spec.skipScaffold && evalCaseRunsScaffold(evalCase)) {
       cases.push({ evalCase, notRunReason: SCAFFOLD_SKIPPED_REASON, targets: [] });
       continue;
     }
-    if (agentTarget?.computer === false && (evalCase.context.scaffoldScript !== undefined || evalCaseChecksFiles(evalCase))) {
+    if (agentTarget?.computer === false && (evalCaseRunsScaffold(evalCase) || evalCaseChecksFiles(evalCase))) {
       cases.push({ evalCase, notRunReason: NEEDS_A_COMPUTER_REASON, targets: [] });
       continue;
     }

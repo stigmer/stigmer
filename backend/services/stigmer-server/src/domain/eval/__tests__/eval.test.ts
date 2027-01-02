@@ -238,6 +238,25 @@ describe("Eval push", () => {
     expect(await versionCount(id)).toBe(1);
   });
 
+  it("records a case's scaffold, and refreshes one stored without it on re-push", async () => {
+    const agent = await newAgent("legacy-scaffold");
+    const artifact = folder({
+      "seeded/case.yaml":
+        'schema_version: "1.1"\nname: seeded\ncontext:\n  scaffold_script: setup.sh\nexecution:\n  prompt: Hi.\n',
+      "seeded/setup.sh": "echo ready",
+      "seeded/graders/judge.md": "---\ntype: llm\n---\nPASS if it greets.\n",
+    });
+    const first = await evals.push({ agent: agent.ref, artifact });
+    expect(first.status?.cases.map((c) => [c.caseName, c.checksFiles, c.runsScaffold])).toEqual([["seeded", false, true]]);
+    const id = first.metadata!.id;
+    await server.store.updateResource(ApiResourceKind.eval, id, EvalSchema, (stored) => {
+      stored.status!.cases[0]!.runsScaffold = false;
+    });
+    const again = await evals.push({ agent: agent.ref, artifact, replaces: first.status!.digest });
+    expect(again.status?.cases[0]?.runsScaffold).toBe(true);
+    expect(await versionCount(id)).toBe(1);
+  });
+
   it("returns the stored evals unchanged for a re-push of the same bytes", async () => {
     const agent = await newAgent("same");
     const first = await evals.push({ agent: agent.ref, artifact: supportCases() });

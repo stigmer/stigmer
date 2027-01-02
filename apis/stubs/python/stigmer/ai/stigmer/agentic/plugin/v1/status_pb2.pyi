@@ -139,13 +139,17 @@ class PluginEvalSuite(_message.Message):
     def __init__(self, dir: _Optional[str] = ..., case_count: _Optional[int] = ..., case_tags: _Optional[_Iterable[str]] = ..., cases: _Optional[_Iterable[_Union[PluginEvalSuiteCase, _Mapping]]] = ..., findings: _Optional[_Iterable[_Union[PluginWarning, _Mapping]]] = ...) -> None: ...
 
 class PluginEvalSuiteCase(_message.Message):
-    __slots__ = ("case_name", "path", "case_tags", "unsupported")
+    __slots__ = ("case_name", "path", "case_tags", "unsupported", "checks_files", "runs_scaffold")
     CASE_NAME_FIELD_NUMBER: _ClassVar[int]
     PATH_FIELD_NUMBER: _ClassVar[int]
     CASE_TAGS_FIELD_NUMBER: _ClassVar[int]
     UNSUPPORTED_FIELD_NUMBER: _ClassVar[int]
+    CHECKS_FILES_FIELD_NUMBER: _ClassVar[int]
+    RUNS_SCAFFOLD_FIELD_NUMBER: _ClassVar[int]
     case_name: str
     path: str
     case_tags: _containers.RepeatedScalarFieldContainer[str]
     unsupported: str
-    def __init__(self, case_name: _Optional[str] = ..., path: _Optional[str] = ..., case_tags: _Optional[_Iterable[str]] = ..., unsupported: _Optional[str] = ...) -> None: ...
+    checks_files: bool
+    runs_scaffold: bool
+    def __init__(self, case_name: _Optional[str] = ..., path: _Optional[str] = ..., case_tags: _Optional[_Iterable[str]] = ..., unsupported: _Optional[str] = ..., checks_files: bool = ..., runs_scaffold: bool = ...) -> None: ...

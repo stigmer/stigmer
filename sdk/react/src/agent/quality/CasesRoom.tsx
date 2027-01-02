@@ -136,9 +136,25 @@ export function findingCaseDirOf(path: string): string {
   return /\.[a-z0-9]+$/i.test(tail) && last > 0 ? path.slice(0, last) : path;
 }
 
+/** What a case needs a computer for, and how the row says so. */
+const COMPUTER_NEED_WORDS = {
+  file: "It checks a file the agent makes, and this agent has no computer to make one on.",
+  scaffold: "It runs a setup script first, and this agent has no computer to run it on.",
+} as const;
+
+/** What the case needs a computer for when the agent has none, as the planner skips it; undefined when it can run. */
+function computerNeedOf(
+  summary: { readonly checksFiles: boolean; readonly runsScaffold: boolean },
+  hasComputer: boolean,
+): keyof typeof COMPUTER_NEED_WORDS | undefined {
+  if (hasComputer) return undefined;
+  if (summary.checksFiles) return "file";
+  return summary.runsScaffold ? "scaffold" : undefined;
+}
+
 /** The planner checks unsupported features before it checks the agent's computer. */
-export function cantRunWordsOf(unsupported: string, needsComputer = false): string {
-  if (unsupported === "") return needsComputer ? "It checks a file the agent makes, and this agent has no computer to make one on." : "";
+export function cantRunWordsOf(unsupported: string, computerNeed?: keyof typeof COMPUTER_NEED_WORDS): string {
+  if (unsupported === "") return computerNeed === undefined ? "" : COMPUTER_NEED_WORDS[computerNeed];
   if (unsupported === "plugins") return "It runs with another plugin, which Stigmer doesn\u2019t do yet.";
   return `Stigmer doesn\u2019t run ${unsupported} yet.`;
 }
@@ -205,13 +221,13 @@ export function caseRowsOf(input: {
   const goingCounts = going !== undefined && runsAsTheVersion(going);
   for (const summary of evals?.status?.cases ?? []) {
     const key = caseKeyOf("agent", "", summary.caseName);
-    const needsComputer = summary.checksFiles && !hasComputer;
+    const computerNeed = computerNeedOf(summary, hasComputer);
     const test = ownInGoing(summary.caseName);
     // Before the run lists its cases, every case may be in it; after, only those it lists.
     const ownListed = (going?.status?.evals ?? []).some((source) => source.cases.length > 0);
-    const isRunningNow = !needsComputer && going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
+    const isRunningNow = computerNeed === undefined && going !== undefined && !finished.has(summary.caseName) && (test !== undefined || !ownListed);
     const fresh = goingCounts && !isRunningNow && test !== undefined ? caseResultOf(test, { set: "agent", plugin: "", slug: "" }, goingId) : undefined;
-    const result = needsComputer ? undefined : fresh ?? resultOf(current, key);
+    const result = computerNeed !== undefined ? undefined : fresh ?? resultOf(current, key);
     rows.push({
       key,
       set: "agent",
@@ -219,7 +235,7 @@ export function caseRowsOf(input: {
       pluginId: "",
       pluginSlug: "",
       from: ownCaseFromWords(summary.caseName, sources),
-      cant: cantRunWordsOf(summary.unsupported, needsComputer),
+      cant: cantRunWordsOf(summary.unsupported, computerNeed),
       unreadable: "",
       result,
       older: result === undefined ? olderOf(key) : undefined,
@@ -260,11 +276,13 @@ export function caseRowsOf(input: {
       // A plugin's case is known by the plugin's id in a result, else its slug.
       const byId = caseKeyOf("plugin", plugin.pluginId, summary.caseName);
       const bySlug = caseKeyOf("plugin", plugin.slug, summary.caseName);
+      const computerNeed = computerNeedOf(summary, hasComputer);
       const test = runsPlugin(plugin) ? goingCaseOf("plugin", plugin)(summary.caseName) : undefined;
       const pluginListed = (going?.status?.plugins ?? []).some(
         (source) => (source.pluginId === plugin.pluginId || source.pluginSlug === plugin.slug) && source.cases.length > 0,
       );
       const isRunningNow =
+        computerNeed === undefined &&
         runsPlugin(plugin) &&
         !finishedIn(going, { id: plugin.pluginId, slug: plugin.slug }).has(summary.caseName) &&
         (test !== undefined || !pluginListed);
@@ -272,7 +290,7 @@ export function caseRowsOf(input: {
         goingCounts && !isRunningNow && test !== undefined
           ? caseResultOf(test, { set: "plugin", plugin: plugin.pluginId || plugin.slug, slug: plugin.slug }, goingId)
           : undefined;
-      const result = fresh ?? resultOf(current, byId) ?? resultOf(current, bySlug);
+      const result = computerNeed !== undefined ? undefined : fresh ?? resultOf(current, byId) ?? resultOf(current, bySlug);
       rows.push({
         key: byId,
         set: "plugin",
@@ -280,7 +298,7 @@ export function caseRowsOf(input: {
         pluginId: plugin.pluginId,
         pluginSlug: plugin.slug,
         from: pluginCaseFromWords(plugin.slug),
-        cant: cantRunWordsOf(summary.unsupported),
+        cant: cantRunWordsOf(summary.unsupported, computerNeed),
         unreadable: "",
         result,
         older: result === undefined ? (olderOf(byId) ?? olderOf(bySlug)) : undefined,

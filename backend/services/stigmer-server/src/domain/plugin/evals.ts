@@ -4,8 +4,9 @@
  * The push reads the suite from the same archive the install reads, with
  * the library's `readEvalSuite`, and records what the plugin page and the
  * CLI list before anyone runs it: the suite's directory, each case's name,
- * path, tags and the feature Stigmer does not run yet, and each finding as
- * a `PluginWarning`, bounded so the plugin's row stays within one API
+ * path, tags, the feature Stigmer does not run yet and whether it needs a
+ * computer (a grader checks a file, or it runs a scaffold), and each finding
+ * as a `PluginWarning`, bounded so the plugin's row stays within one API
  * message: the library's summary keeps the first 200 cases and 50
  * findings and cuts a finding's path to 200 characters, while the case
  * count still counts every case. The suite is the author's tests, not a member, so
@@ -49,6 +50,8 @@ export function evalSuiteOf(suite: EvalSuite): PluginEvalSuite {
         path: c.dir,
         caseTags: [...c.tags],
         unsupported: c.unsupported ?? "",
+        checksFiles: c.checksFiles,
+        runsScaffold: c.runsScaffold,
       }),
     ),
     findings: summary.findings.map((finding) =>

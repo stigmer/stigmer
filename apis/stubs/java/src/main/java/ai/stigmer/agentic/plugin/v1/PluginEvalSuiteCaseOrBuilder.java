@@ -112,4 +112,26 @@ public interface PluginEvalSuiteCaseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getUnsupportedBytes();
+
+  /**
+   * <pre>
+   * Whether a grader checks a file the agent makes, which requires a
+   * computer. Older summaries read as false until the plugin's next install.
+   * </pre>
+   *
+   * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+   * @return The checksFiles.
+   */
+  boolean getChecksFiles();
+
+  /**
+   * <pre>
+   * Whether the case runs a scaffold script before each try, which requires
+   * a computer. Older summaries read as false until the plugin's next install.
+   * </pre>
+   *
+   * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+   * @return The runsScaffold.
+   */
+  boolean getRunsScaffold();
 }

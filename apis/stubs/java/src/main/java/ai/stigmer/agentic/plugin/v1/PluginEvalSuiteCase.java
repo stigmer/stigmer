@@ -253,6 +253,38 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int CHECKS_FILES_FIELD_NUMBER = 5;
+  private boolean checksFiles_ = false;
+  /**
+   * <pre>
+   * Whether a grader checks a file the agent makes, which requires a
+   * computer. Older summaries read as false until the plugin's next install.
+   * </pre>
+   *
+   * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+   * @return The checksFiles.
+   */
+  @java.lang.Override
+  public boolean getChecksFiles() {
+    return checksFiles_;
+  }
+
+  public static final int RUNS_SCAFFOLD_FIELD_NUMBER = 6;
+  private boolean runsScaffold_ = false;
+  /**
+   * <pre>
+   * Whether the case runs a scaffold script before each try, which requires
+   * a computer. Older summaries read as false until the plugin's next install.
+   * </pre>
+   *
+   * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+   * @return The runsScaffold.
+   */
+  @java.lang.Override
+  public boolean getRunsScaffold() {
+    return runsScaffold_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -278,6 +310,12 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(unsupported_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, unsupported_);
+    }
+    if (checksFiles_ != false) {
+      output.writeBool(5, checksFiles_);
+    }
+    if (runsScaffold_ != false) {
+      output.writeBool(6, runsScaffold_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -305,6 +343,14 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(unsupported_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, unsupported_);
     }
+    if (checksFiles_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(5, checksFiles_);
+    }
+    if (runsScaffold_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, runsScaffold_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -328,6 +374,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCaseTagsList())) return false;
     if (!getUnsupported()
         .equals(other.getUnsupported())) return false;
+    if (getChecksFiles()
+        != other.getChecksFiles()) return false;
+    if (getRunsScaffold()
+        != other.getRunsScaffold()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -349,6 +399,12 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + UNSUPPORTED_FIELD_NUMBER;
     hash = (53 * hash) + getUnsupported().hashCode();
+    hash = (37 * hash) + CHECKS_FILES_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getChecksFiles());
+    hash = (37 * hash) + RUNS_SCAFFOLD_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getRunsScaffold());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -489,6 +545,8 @@ private static final long serialVersionUID = 0L;
       caseTags_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       unsupported_ = "";
+      checksFiles_ = false;
+      runsScaffold_ = false;
       return this;
     }
 
@@ -535,6 +593,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.unsupported_ = unsupported_;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.checksFiles_ = checksFiles_;
+      }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.runsScaffold_ = runsScaffold_;
+      }
     }
 
     @java.lang.Override
@@ -573,6 +637,12 @@ private static final long serialVersionUID = 0L;
         unsupported_ = other.unsupported_;
         bitField0_ |= 0x00000008;
         onChanged();
+      }
+      if (other.getChecksFiles() != false) {
+        setChecksFiles(other.getChecksFiles());
+      }
+      if (other.getRunsScaffold() != false) {
+        setRunsScaffold(other.getRunsScaffold());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -620,6 +690,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
+            case 40: {
+              checksFiles_ = input.readBool();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
+            case 48: {
+              runsScaffold_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1061,6 +1141,100 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       unsupported_ = value;
       bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+
+    private boolean checksFiles_ ;
+    /**
+     * <pre>
+     * Whether a grader checks a file the agent makes, which requires a
+     * computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+     * @return The checksFiles.
+     */
+    @java.lang.Override
+    public boolean getChecksFiles() {
+      return checksFiles_;
+    }
+    /**
+     * <pre>
+     * Whether a grader checks a file the agent makes, which requires a
+     * computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+     * @param value The checksFiles to set.
+     * @return This builder for chaining.
+     */
+    public Builder setChecksFiles(boolean value) {
+
+      checksFiles_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Whether a grader checks a file the agent makes, which requires a
+     * computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool checks_files = 5 [json_name = "checksFiles"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearChecksFiles() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      checksFiles_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean runsScaffold_ ;
+    /**
+     * <pre>
+     * Whether the case runs a scaffold script before each try, which requires
+     * a computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+     * @return The runsScaffold.
+     */
+    @java.lang.Override
+    public boolean getRunsScaffold() {
+      return runsScaffold_;
+    }
+    /**
+     * <pre>
+     * Whether the case runs a scaffold script before each try, which requires
+     * a computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+     * @param value The runsScaffold to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunsScaffold(boolean value) {
+
+      runsScaffold_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Whether the case runs a scaffold script before each try, which requires
+     * a computer. Older summaries read as false until the plugin's next install.
+     * </pre>
+     *
+     * <code>bool runs_scaffold = 6 [json_name = "runsScaffold"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRunsScaffold() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      runsScaffold_ = false;
       onChanged();
       return this;
     }
