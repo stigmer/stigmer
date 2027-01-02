@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Organization Usage panel: the organization's tokens, runs, calls and
- * working time over a date range, a daily token chart, the harness split, the agents with the
- * most tokens, per-model rows and who served the tokens.
+ * Organization Usage panel: the tokens, calls and working time of the
+ * organization's runs the caller can read over a date range, a daily token
+ * chart, the harness split, the agents with the most tokens, per-model rows
+ * and who served the tokens.
  *
  * Everything comes from one `getOrgUsageReport` read; the panel never sums
  * or prices anything itself, because the server already counts each run
@@ -57,7 +58,8 @@ export interface OrgUsagePanelProps {
 }
 
 /**
- * Self-contained dashboard panel showing organization-wide LLM usage.
+ * Self-contained dashboard panel showing an organization's LLM usage,
+ * counting only the runs the caller can read.
  *
  * Displays the period's figures (tokens, runs, model calls, working time, agents, sessions), who
  * served the tokens, a daily token bar chart, the harness split, the
@@ -319,7 +321,7 @@ function NoUsageYet() {
     <EmptyState
       variant="first-use"
       title="No usage yet"
-      description="Tokens and runs show here once agents start runs in this organization."
+      description="Tokens and runs show here once there are runs you can read in this organization."
     />
   );
 }
