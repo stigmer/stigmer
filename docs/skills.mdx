@@ -12,8 +12,9 @@ model already knows accounting; a Skill tells it how _your_ product does it: how
 a variance report is laid out, which variances get flagged, what your customers'
 accounts are called. Stigmer keeps every version of it.
 
-To add a Skill to an Agent, see
-[Install a plugin](/docs/plugins/install-a-plugin). This page explains how
+To add a Skill, upload its folder as a `.zip` on the console's Upload skill page,
+or push the folder with `stigmer push skill ./variance-report`. Then name it in
+an Agent's Skills: an upload reaches no Agent by itself. This page explains how
 Skills work under the hood.
 
 ## What a Skill looks like
@@ -69,16 +70,16 @@ Save the report as `variance-report.md`, laid out like
 ```
 
 That two-part split isn't just a file convention — the platform keeps the parts
-separate everywhere. The Stigmer web console renders them as two distinct
-sections of a Skill's detail page: the description sits at the top as its own
-section — the trigger condition the Agent always sees — while the rendered body
-below it (What to flag, Layout, When the ledger doesn't add up) is what the
-Agent loads only when that trigger matches. The next two sections cover how to
-write each part.
+separate everywhere. A Skill's page in the console shows the description first,
+as What every agent sees: the one line every Agent that names the Skill always
+has. Below it, Used by lists those Agents, and What it teaches renders the body
+(What to flag, Layout, When the ledger doesn't add up), which an Agent reads only
+when a task matches that line. The next two sections cover how to write each
+part.
 
 <Screen
   name="skill"
-  alt="The variance-report Skill's page in the console: the Description section with its trigger sentence, and below it the Skill content rendered, with What to flag, Layout and When the ledger doesn't add up"
+  alt="The variance-report Skill's page in the console: What every agent sees with its one line, Used by saying no Agent uses it yet, and What it teaches with SKILL.md rendered, showing What to flag and Layout"
 />
 
 ### YAML header
@@ -179,6 +180,31 @@ hash in `version` to hold a Skill at one version.
 You can also attach Skills at the [Session](/docs/sessions) level. Session-level
 Skills are merged with the Agent's Skills — this lets you customize what an
 Agent knows for one customer's job without changing the Agent definition.
+
+## Versions and who gets them
+
+Each push whose files differ from every earlier version adds a version, numbered
+from 1. Say what changed with `-m` (`stigmer push skill ./variance-report -m
+"Flags revenue under budget"`), or in the console's What changed box; the Skill's
+Versions tab shows it beside the version. A push whose files match an earlier
+version adds none: that version becomes the current one again, keeping its own
+message. A push that matches the current version changes nothing.
+
+Who gets a new version depends on how each Agent names the Skill:
+
+- **No `version`**: the Agent follows the newest and gets the new version at its
+  next message.
+- **A tag**, such as `stable`: the Agent stays on the version the tag marks until
+  the tag moves. Move it with `--tag` on a push.
+- **A version's hash**: the Agent stays on that version.
+
+Before an upload, the console says which of these it is: a new Skill, Version 4
+of an existing one and which Agents get it, or an earlier version's files. It
+also marks each file changed, added or removed, and opens any changed file line by
+line. A Skill's page lists each Agent of its Organization that uses it, and how.
+
+A Skill an Agent still names can't be deleted: the refusal names each Agent.
+Remove the Skill from their Skills first.
 
 ## Skills that come from a plugin
 
