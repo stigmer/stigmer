@@ -91,10 +91,33 @@ jobs:
         # responses (rate limiting, in-flight publishes). Retry with backoff
         # so a single flaky response does not fail the whole release.
         run: |
+          report_portal_errors() {
+            local log="$1"
+            local id
+            id=$(grep -oE 'Deployment [0-9a-fA-F-]{36} failed' "$log" | tail -1 | awk '{print $2}' || true)
+            if [ -z "$id" ]; then
+              echo "No deployment id in the publish output; the Central Portal was not asked why."
+              return
+            fi
+            echo "Central Portal deployment $id failed; its validation errors:"
+            local token
+            token=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)
+            local answer
+            answer=$(curl -fsS -X POST "https://central.sonatype.com/api/v1/publisher/status?id=$id" -H "Authorization: Bearer $token" || true)
+            if [ -n "$answer" ]; then
+              echo "$answer" | jq -r 'if ((.errors // []) | length) == 0 then "(the Central Portal listed no errors for this deployment)" else (.errors[] | if type == "string" then . else (.message // tojson) end) end' || echo "$answer"
+            else
+              echo "Could not read deployment $id from the Central Portal."
+            fi
+          }
+          log="${RUNNER_TEMP:-/tmp}/maven-publish-${GITHUB_JOB}.log"
           for attempt in 1 2 3; do
-            if mvn --batch-mode deploy -P release -DskipTests; then
+            if mvn --batch-mode deploy -P release -DskipTests > "$log" 2>&1; then
+              cat "$log"
               exit 0
             fi
+            cat "$log"
+            report_portal_errors "$log"
             echo "Publish attempt $attempt failed; retrying in 120s..."
             sleep 120
           done
@@ -188,10 +211,33 @@ jobs:
         # with no wait, and a transient rejection self-heals within a few
         # minutes instead of failing the whole release.
         run: |
+          report_portal_errors() {
+            local log="$1"
+            local id
+            id=$(grep -oE 'Deployment [0-9a-fA-F-]{36} failed' "$log" | tail -1 | awk '{print $2}' || true)
+            if [ -z "$id" ]; then
+              echo "No deployment id in the publish output; the Central Portal was not asked why."
+              return
+            fi
+            echo "Central Portal deployment $id failed; its validation errors:"
+            local token
+            token=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)
+            local answer
+            answer=$(curl -fsS -X POST "https://central.sonatype.com/api/v1/publisher/status?id=$id" -H "Authorization: Bearer $token" || true)
+            if [ -n "$answer" ]; then
+              echo "$answer" | jq -r 'if ((.errors // []) | length) == 0 then "(the Central Portal listed no errors for this deployment)" else (.errors[] | if type == "string" then . else (.message // tojson) end) end' || echo "$answer"
+            else
+              echo "Could not read deployment $id from the Central Portal."
+            fi
+          }
+          log="${RUNNER_TEMP:-/tmp}/maven-publish-${GITHUB_JOB}.log"
           for attempt in 1 2 3 4 5; do
-            if mvn --batch-mode deploy -P release -DskipTests; then
+            if mvn --batch-mode deploy -P release -DskipTests > "$log" 2>&1; then
+              cat "$log"
               exit 0
             fi
+            cat "$log"
+            report_portal_errors "$log"
             echo "Publish attempt $attempt failed; retrying in 90s..."
             sleep 90
           done
