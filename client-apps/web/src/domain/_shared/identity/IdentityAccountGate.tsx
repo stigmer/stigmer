@@ -15,7 +15,9 @@ import { GateAccount } from "./GateAccount";
  * `useIdentityAccountGate()` from the SDK and draws its states with the
  * kit's `IdentityAccountGateView`, passing the signed-in corner. A person
  * whose email already has an account signs in another way by signing out:
- * that ends the provider's session too, so the next sign-in asks again.
+ * an issuer with an `end_session_endpoint` ends its own session too, and one
+ * without it keeps its session, so the console asks the next sign-in to
+ * prompt for credentials (`prompt-login.ts`).
  *
  * Disabled-auth deployments bypass the gate entirely — the hook receives
  * `isEnabled: false` and immediately reports ready.

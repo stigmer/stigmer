@@ -9,6 +9,7 @@ import { SignInView, type SignInState } from "@stigmer/react-sdk/console";
 import { getApiBaseUrl } from "@/config/env";
 import { resolveAuthConfig } from "@/auth/config";
 import { createUserManager, signupRedirectArgs } from "@/auth/oidc/oidc-manager";
+import { takeLoginPrompt } from "@/auth/oidc/prompt-login";
 import { StigmerLogo } from "@/auth/StigmerLogo";
 
 const REDIRECT_PATH_KEY = "stigmer:auth:redirect_path";
@@ -108,7 +109,10 @@ export function LoginPageView() {
 
     const manager = createUserManager(config.oidc);
     setState({ status: "ready" });
-    manager.signinRedirect().catch((err: unknown) => {
+    // A sign-out that could not end the provider's session left this mark:
+    // ask the provider to prompt for credentials, once (stigmer/stigmer#4131).
+    const args = takeLoginPrompt() ? { prompt: "login" } : undefined;
+    manager.signinRedirect(args).catch((err: unknown) => {
       console.error("[auth] sign-in redirect failed:", err);
       setState({ status: "failed", error: toError(err) });
     });

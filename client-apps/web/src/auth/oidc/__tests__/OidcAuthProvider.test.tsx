@@ -212,6 +212,7 @@ describe("OidcAuthProvider sign-out speaks only the standard", () => {
     await waitFor(() => expect(replaceSpy).toHaveBeenCalledWith("/login"));
     expect(mocks.manager.removeUser).toHaveBeenCalledTimes(1);
     expect(mocks.manager.signoutRedirect).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("stigmer:auth:prompt_login")).toBe("1");
   });
 
   it("never builds a vendor logout URL", async () => {
@@ -225,6 +226,49 @@ describe("OidcAuthProvider sign-out speaks only the standard", () => {
       expect(String(call[0])).not.toContain("/v2/logout");
       expect(String(call[0])).not.toContain(CONFIG.issuer);
     }
+  });
+});
+
+describe("OidcAuthProvider sign-in prompt after a local sign-out", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    const happyDom = (
+      window as unknown as { happyDOM: { setURL(url: string): void } }
+    ).happyDOM;
+    happyDom.setURL("http://localhost:3000/login");
+    vi.spyOn(window.location, "replace").mockImplementation(vi.fn());
+  });
+
+  it("sends prompt=login on the next login only", async () => {
+    const { requestLoginPrompt } = await import("../prompt-login");
+    const OidcAuthProvider = await importProvider();
+    const { useAuth } = await import("../../use-auth");
+
+    function LoginButton() {
+      const { login } = useAuth();
+      return (
+        <button type="button" onClick={login}>
+          login
+        </button>
+      );
+    }
+
+    mocks.manager.getUser.mockResolvedValueOnce(null);
+    render(
+      <OidcAuthProvider config={CONFIG}>
+        <LoginButton />
+      </OidcAuthProvider>,
+    );
+
+    requestLoginPrompt();
+    fireEvent.click(screen.getByRole("button", { name: "login" }));
+    expect(mocks.manager.signinRedirect).toHaveBeenCalledWith({ prompt: "login" });
+
+    fireEvent.click(screen.getByRole("button", { name: "login" }));
+    expect(mocks.manager.signinRedirect).toHaveBeenLastCalledWith(undefined);
+    expect(sessionStorage.getItem("stigmer:auth:prompt_login")).toBeNull();
   });
 });
 
