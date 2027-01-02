@@ -319,8 +319,9 @@ describe.each(KINDS)(
         kind.visible ? ORG_VISIBLE : PRIVATE,
       );
       if (kind.memberReads) {
-        await kind.getById(member, seeded.id);
-        await kind.getByReference(member, tenancy.org, seeded.slug);
+        const byId = await kind.getById(member, seeded.id);
+        const byRef = await kind.getByReference(member, tenancy.org, seeded.slug);
+        expect(byRef).toEqual(byId);
       } else {
         const byId = await expectGrpcCode(
           () => kind.getById(member, seeded.id),

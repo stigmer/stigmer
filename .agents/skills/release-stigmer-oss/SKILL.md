@@ -153,7 +153,11 @@ paragraph per capability worth upgrading for, in the vocabulary the docs use.
 When an operator must act, or a behaviour they rely on changes (a permission, a
 default, a version they must move in step), an Upgrading section follows
 Highlights and says so in one bullet each; omit the section when nothing changes
-for them. Then the changes grouped by Conventional Commit type, imperative, one
+for them. Find those bullets in the pull requests as well as the commits: read
+the "Breaking changes" section, and any upgrade paragraph, of every pull request
+merged since the last tag (not only the commit subjects — a behaviour change
+need not carry a `!`), and turn each change found there into an Upgrading
+bullet. Then the changes grouped by Conventional Commit type, imperative, one
 line each, scope in bold, empty groups omitted, merge commits and maintenance
 noise skipped (repository tooling and agent guidance are chores, whatever their
 commit type). Blank lines are paragraph breaks and reach the release page as

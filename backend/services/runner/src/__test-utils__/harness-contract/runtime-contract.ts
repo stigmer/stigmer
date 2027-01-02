@@ -46,7 +46,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { RunControlSignal, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
@@ -68,6 +68,7 @@ import { MIN_TOOL_ROUNDS, TOOL_CALL_LIMIT_ERROR_PREFIX, TOOL_CALL_LIMIT_USER_COP
 import { SUMMARY_UPDATE_CLAUSE } from "../../middleware/compaction-prompt.js";
 import type { FailureSurface, HarnessAdapter } from "../../harness/types.js";
 import type { ExecuteActivityInput } from "../../shared/activity-input.js";
+import { STIGMER_LOCAL_STATE_DIR } from "../../shared/workspace/stigmer-link.js";
 import { acquireWorkspaceLock } from "../../shared/workspace/workspace-lock.js";
 import { DEFAULT_RECORD_IDS, executionRecordFixture, savedAgentFixture, type ExecutionRecordOptions } from "../execution-record-fixture.js";
 import { initGitWorkspace } from "../git-workspace-fixture.js";
@@ -1100,13 +1101,17 @@ export async function assertResolutionErrorFailsBeforeEngine(harness: RuntimeCon
 
 /**
  * A workspace lock held by another turn past the window settles FAILED with
- * the lock's message and its one row, before any engine runs.
+ * the lock's message and its one row, before any engine runs, and leaves the
+ * working turn's `.stigmer` link in place.
  */
 export async function assertWorkspaceLockTimeoutFails(harness: RuntimeContractHarness, label = "rt-lock-timeout"): Promise<RuntimeArmResult> {
   const { subject } = harness;
   const driver = new RuntimeExecutionDriver(harness, label);
   mkdirSync(driver.workspaceDir, { recursive: true });
   const release = await acquireWorkspaceLock(driver.workspaceDir);
+  const workingLink = join(driver.workspaceDir, STIGMER_LOCAL_STATE_DIR);
+  const workingPlatformDir = join(driver.workspaceDir, "..", `${label}-working-turn-platform`);
+  symlinkSync(workingPlatformDir, workingLink);
   try {
     const invocation = await driver.turn([scenario.say(NEVER_SEEN)], { config: { workspaceLockTimeoutMs: 500 } });
 
@@ -1117,6 +1122,7 @@ export async function assertWorkspaceLockTimeoutFails(harness: RuntimeContractHa
     expect(final.error).toContain(`Workspace is in use by another session: ${resolvedDir}`);
     expect(systemMessages(driver.record.rowsOf(final))).toEqual([`Execution failed: ${final.error}`]);
     expect(driver.record.setupProgress.at(-1)).toBe("Waiting for workspace — in use by another session");
+    expect(readlinkSync(workingLink), `${subject.name}: the working turn keeps its link`).toBe(workingPlatformDir);
     return { driver, invocations: [invocation], final };
   } finally {
     await release();

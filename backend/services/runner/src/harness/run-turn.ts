@@ -1142,8 +1142,10 @@ async function runTurn(deps: TurnRuntimeDeps, input: NormalizedActivityInput, ru
     // Remove the workspace's `.stigmer` link the skill and File phases
     // created, so attaching a real repo leaves it untouched between turns
     // (issue #173). After the adapter's own teardown (its gate), before the
-    // lock. Idempotent and non-throwing.
-    if (frame.primaryDir) await removeStigmerSymlink(frame.primaryDir);
+    // lock. Only under the lock: a turn stopped or timed out while it waited
+    // made no link, and the one there is the working turn's. Idempotent and
+    // non-throwing.
+    if (frame.primaryDir && frame.releaseWorkspaceLock !== undefined) await removeStigmerSymlink(frame.primaryDir);
     // Release the workspace turn lock LAST — every mutation of this turn has
     // landed, and the next queued turn must not baseline before that.
     // Idempotent and non-throwing, so it can never mask the turn's outcome.

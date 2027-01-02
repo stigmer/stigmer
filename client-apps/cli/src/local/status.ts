@@ -22,7 +22,7 @@
 import { formatElapsed } from "@stigmer/client";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { activeBackend, load as loadConfig } from "../config/config.js";
+import { activeBackend, type Config, load as loadConfig } from "../config/config.js";
 import { configPath } from "../config/paths.js";
 import { resolveServerAddress } from "../config/resolve.js";
 import { CommandResult } from "../output/command-result.js";
@@ -182,12 +182,19 @@ function addComponentSection(result: CommandResult, name: string, label: string,
 // `stigmer setup` saved written over it (launch.ts, resolveLlmKeyInputs). So a
 // laptop on an OpenAI key, Vertex, Bedrock, Foundry or a gateway is reported
 // as reaching it, and only one that reaches nothing is told agents will not
-// execute.
+// execute. A config file that cannot be read may hold a saved key, so nothing
+// is claimed either way; the Backend line carries the error.
 function addLlmSection(result: CommandResult, home: string, env: NodeJS.ProcessEnv): void {
-  const config = loadConfig(configPath(home));
+  const section = result.addSection("LLM Configuration");
+  let config: Config;
+  try {
+    config = loadConfig(configPath(home));
+  } catch {
+    section.field("Providers", "Unknown (the config cannot be read)");
+    return;
+  }
   const savedKey = resolveApiKey(config, env);
   const reach = providerReach(savedKey === "" ? env : { ...env, ANTHROPIC_API_KEY: savedKey });
-  const section = result.addSection("LLM Configuration");
 
   if (reach.length === 0) {
     section.field("Providers", "Not configured");
