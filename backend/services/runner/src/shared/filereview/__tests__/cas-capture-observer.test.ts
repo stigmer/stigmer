@@ -1,10 +1,3 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { CasCaptureObserver } from "../cas-capture-observer.js";
-import { CasCaptureFilesystemBackend } from "../../../activities/execute-deep-agent/cas-capture-backend.js";
-
 /**
  * The observer is the single, shared owner of one turn's CAS-capture state. It
  * records the PRE-TURN bytes of first-touched gitignored paths (gate-independently,
@@ -15,6 +8,13 @@ import { CasCaptureFilesystemBackend } from "../../../activities/execute-deep-ag
  * backend share ONE observer, so first-touch-wins holds even when concurrent
  * graphs touch the same path.
  */
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CasCaptureObserver } from "../cas-capture-observer.js";
+import { CasCaptureFilesystemBackend } from "../../../activities/execute-deep-agent/cas-capture-backend.js";
+
 describe("CasCaptureObserver", () => {
   let root: string;
 
@@ -54,6 +54,19 @@ describe("CasCaptureObserver", () => {
       const before = observer.before.get("ignored/cfg.txt");
       expect(before).not.toBeNull();
       expect(Buffer.from(before!).toString("utf8")).toBe("v0");
+    });
+
+    it("lets neither writer proceed until the shared baseline is ready", async () => {
+      await writeFile(join(root, "ignored/log.txt"), "orig");
+      const observer = makeObserver();
+
+      const beforeWrite = async (path: string) => {
+        await observer.recordBefore(path);
+        return observer.before.get("ignored/log.txt");
+      };
+
+      expect(await Promise.all([beforeWrite("ignored/log.txt"), beforeWrite("/ignored/log.txt")]))
+        .toEqual([Buffer.from("orig"), Buffer.from("orig")]);
     });
 
     it("first-touch-wins: a later touch does not overwrite the recorded baseline", async () => {
