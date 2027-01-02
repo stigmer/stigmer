@@ -8,9 +8,9 @@
 // `pyMethodTypePb2Prefix`, Java `resolveJavaFQCN`), so an example cannot
 // name a type the SDK lacks or a module it does not import from.
 //
-// Every value an example passes is a literal of its field's type: an
-// enum's first named value, `0n` for a 64-bit integer in TypeScript, empty
-// bytes, an empty list or map of the element type. An example names no
+// Every value an example passes is a literal of its field's type: the
+// first named value an enum field's protovalidate rule allows, `0n` for a
+// 64-bit integer in TypeScript, empty bytes, an empty list or map of the
 // value the page does not show: ids are literal, and the only names it
 // takes as given are the client every page uses (`stigmer` in
 // TypeScript, `client` and Go's `ctx` elsewhere).
@@ -536,19 +536,16 @@ export function selectEnumValue(
   const disallowed = rule.notIn !== undefined ? new Set(rule.notIn) : null;
   for (const v of enumValues) {
     const num = enumNumbers.get(v);
-    if (allowed !== null && (num === undefined || !allowed.has(num))) continue;
-    if (disallowed !== null && num !== undefined && disallowed.has(num)) continue;
+    if (num === undefined) continue;
+    if (allowed !== null && !allowed.has(num)) continue;
+    if (disallowed !== null && disallowed.has(num)) continue;
     return v;
   }
   throw new Error(`sdk-docs: enum ${enumType} has no named value allowed by validation rule`);
 }
 
-function readRepoProto(protoFile: string): string | null {
-  try {
-    return fs.readFileSync(path.join(repoApisDir, protoFile.replace(/^apis\//, "")), "utf8");
-  } catch {
-    return null;
-  }
+function readRepoProto(protoFile: string): string {
+  return fs.readFileSync(path.join(repoApisDir, protoFile.replace(/^apis\//, "")), "utf8");
 }
 
 function resolveFieldEnumValue(ts: TypeSpec, fieldRef?: EnumFieldRef): string {
@@ -557,12 +554,11 @@ function resolveFieldEnumValue(ts: TypeSpec, fieldRef?: EnumFieldRef): string {
   if (values.length === 0) throw new Error(`sdk-docs: enum ${enumType} lists no named value`);
   if (fieldRef === undefined) return values[0];
   const fieldProto = readRepoProto(fieldRef.protoFile);
-  if (fieldProto === null) return values[0];
   const rule = parseProtoFieldEnumRule(fieldProto, fieldRef.messageName, fieldRef.fieldName);
   if (rule === null) return values[0];
   const enumFile = protoFileOfEnum(enumType);
-  const enumProto = enumFile === null ? null : readRepoProto(enumFile);
-  const numbers = enumProto === null ? new Map<string, number>() : parseProtoEnumNumbers(enumProto, protoShortName(enumType));
+  if (enumFile === null) throw new Error(`sdk-docs: no .proto declares enum ${enumType}`);
+  const numbers = parseProtoEnumNumbers(readRepoProto(enumFile), protoShortName(enumType));
   return selectEnumValue(enumType, values, numbers, rule);
 }
 

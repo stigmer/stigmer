@@ -200,6 +200,8 @@ message Target {
     in: [3]
   }];
   Mode dotted_rule = 4 [(buf.validate.field).enum.not_in = 1];
+  Mode const_block = 5 [(buf.validate.field).enum = { const: 2 }];
+  Mode const_dotted = 6 [(buf.validate.field).enum.const = 2];
 }
 `;
 
@@ -224,9 +226,23 @@ message Target {
     expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, rule)).toBe("MODE_SECOND");
   });
 
-  it("throws when validation rules disallow every named enum value", () => {
+  it("supports block and dotted const enum options", () => {
+    const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    const blockRule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "const_block");
+    expect(blockRule).toEqual({ in: [2] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, blockRule)).toBe("MODE_SECOND");
+
+    const dottedRule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "const_dotted");
+    expect(dottedRule).toEqual({ in: [2] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, dottedRule)).toBe("MODE_SECOND");
+  });
+
+  it("throws when validation rules disallow every named enum value or enum numbers are missing", () => {
     const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
     expect(() => selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], numbers, { notIn: [1, 2] })).toThrow(
+      /no named value allowed/,
+    );
+    expect(() => selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], new Map(), { notIn: [1] })).toThrow(
       /no named value allowed/,
     );
   });
