@@ -182,7 +182,8 @@ export function useSkillUpload(): UseSkillUploadReturn {
 
       if (abortRef.current !== callId) return;
 
-      const entries = Object.entries(unzipped);
+      // Paths as the server indexes them: a Windows tool's backslashes are slashes.
+      const entries = Object.entries(unzipped).map(([path, data]): [string, Uint8Array] => [path.replaceAll("\\", "/"), data]);
       const skillMdEntry = findRootSkillMd(entries);
 
       if (!skillMdEntry) {
@@ -201,12 +202,13 @@ export function useSkillUpload(): UseSkillUploadReturn {
         return;
       }
 
-      if (frontmatter.name === undefined || frontmatter.name === null || frontmatter.name === "") {
+      // A name the YAML reads as anything but text (true, 42) is missing to the server too.
+      if (typeof frontmatter.name !== "string" || frontmatter.name === "") {
         setProblem({ kind: "no-name" });
         return;
       }
 
-      const name = String(frontmatter.name);
+      const name = frontmatter.name;
       if (!skillNameAccepted(name)) {
         setProblem({ kind: "bad-name", name });
         return;

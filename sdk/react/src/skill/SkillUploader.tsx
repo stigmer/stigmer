@@ -34,6 +34,7 @@ import { PackageCompare, byRows, fileCounts, type CompareSummary } from "../inte
 import type { CompareSide, PackageCompareFile } from "../internal/package-compare/compare-files.js";
 import { getTextRenderMode } from "../run/text-content.js";
 import type { VersionEntry } from "../version-history/types.js";
+import { skillSlugOf } from "./skill-name.js";
 import { packageProblemWords, useSkillUpload, type SkillPackageProblem, type SkillUploadPreview } from "./useSkillUpload.js";
 import { usePushSkill } from "./usePushSkill.js";
 import { useUploadPlan, type UploadPlan, type UploadUsers } from "./internal/useUploadPlan.js";
@@ -132,6 +133,13 @@ export function SkillUploader({
   useEffect(() => {
     onComparingChange?.(comparing !== null);
   }, [comparing, onComparingChange]);
+  // Gone with a file's changes open (the dialog closed, or the upload done):
+  // the host's frame narrows again.
+  const comparingChange = useRef(onComparingChange);
+  useEffect(() => {
+    comparingChange.current = onComparingChange;
+  }, [onComparingChange]);
+  useEffect(() => () => comparingChange.current?.(false), []);
 
   const choose = useCallback(
     (file: File) => {
@@ -150,7 +158,7 @@ export function SkillUploader({
   const handlePush = useCallback(async () => {
     if (upload.artifact === null || preview === null) return;
     clearError();
-    const outcome = outcomeOf(plan, preview.name, tag);
+    const outcome = outcomeOf(plan, preview.name, tag, addTo);
     try {
       const skill = await push({ org, artifact: upload.artifact, tag, ...(plan.kind === "version" && message.trim() !== "" ? { message: message.trim() } : {}) });
       onComplete?.(skill, outcome);
@@ -206,7 +214,7 @@ export function SkillUploader({
         <p className="stg:m-0">The server said: {refusalWords(pushError)}. Nothing was saved.</p>
       </Notice>
     );
-    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: false };
+    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill, tag), enabled: false };
   } else if (plan.kind === "check-failed") {
     body = (
       <Notice tone="failed" role="alert" icon={<CircleAlert className="stg:size-4" aria-hidden="true" />} headline={`Couldn\u2019t check whether ${preview.name} exists`}>
@@ -246,7 +254,7 @@ export function SkillUploader({
         />
       </div>
     );
-    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
+    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill, tag), enabled: true };
   } else if (plan.kind === "checking") {
     body = <Reading fileName={chosen} orgName={orgName} />;
   } else {
@@ -264,7 +272,9 @@ export function SkillUploader({
         read={reader}
       />
     );
-    primary = plan.kind === "same" ? null : { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
+    // The current version's own files upload nothing, unless the push still
+    // does something here: it adds the skill to an agent, or moves a tag.
+    primary = plan.kind === "same" && addTo === undefined && tag === undefined ? null : { label: primaryLabel(plan, preview.name, addTo, forSkill, tag), enabled: true };
   }
 
   return (
@@ -463,7 +473,7 @@ function Plan({ plan, preview, orgName, forSkill, addTo, tag, message, onMessage
   const baseId = useId();
   const name = preview.name;
   const otherName =
-    forSkill !== undefined && forSkill !== name ? (
+    namedOtherwise(forSkill, name) ? (
       <Notice tone="paused" icon={<CircleAlert className="stg:size-4" aria-hidden="true" />} headline={`This package is named ${name}, not ${forSkill}`}>
         <p className="stg:m-0">
           Uploading it {plan.kind === "new" ? "makes" : "updates"} {name}, and {forSkill} stays as it is.
@@ -504,7 +514,16 @@ function Plan({ plan, preview, orgName, forSkill, addTo, tag, message, onMessage
     return (
       <>
         {otherName}
-        <Section title={`Nothing to upload: these are ${current}\u2019s files`} line={`This package is ${name}\u2019s current version, file for file, so uploading it would change nothing.`}>
+        <Section
+          title={addTo !== undefined || tag !== undefined ? `These are ${current}\u2019s files` : `Nothing to upload: these are ${current}\u2019s files`}
+          line={
+            addTo !== undefined
+              ? `This package is ${name}\u2019s current version, file for file, so no version is added; ${addTo} gets ${current}.`
+              : tag !== undefined
+                ? `This package is ${name}\u2019s current version, file for file, so no version is added; uploading it tags ${current} ${tag}.`
+                : `This package is ${name}\u2019s current version, file for file, so uploading it would change nothing.`
+          }
+        >
           <FileList caption={plural(preview.contents.size, "file", "files")} preview={preview} />
         </Section>
       </>
@@ -796,10 +815,8 @@ function useChangeCounts(files: readonly PackageCompareFile[], read: (side: Comp
         (which === "before" && file.change === "added") || (which === "after" && file.change === "removed") ? Promise.resolve("") : read(which, file.path);
       void Promise.all([side("before"), side("after")]).then(
         ([before, after]) => {
-          if (!live) return;
-          const texts = { before, after };
-          const count = fileCounts(file.path, texts);
-          setCounts((was) => new Map(was).set(file.path, { ...count, rows: byRows(file.path, texts) }));
+          // A count for files since replaced is dropped.
+          if (live) setCounts((was) => new Map(was).set(file.path, countOf(file.path, { before, after })));
         },
         () => undefined,
       );
@@ -809,6 +826,11 @@ function useChangeCounts(files: readonly PackageCompareFile[], read: (side: Comp
     };
   }, [files, read]);
   return counts;
+}
+
+/** A changed file's lines (or a CSV's rows) added and removed. */
+function countOf(path: string, texts: { readonly before: string; readonly after: string }) {
+  return { ...fileCounts(path, texts), rows: byRows(path, texts) };
 }
 
 /**
@@ -866,16 +888,28 @@ function UploadBar({ from, summary }: { readonly from: string; readonly summary:
 // Words
 // ---------------------------------------------------------------------------
 
-function primaryLabel(plan: UploadPlan, name: string, addTo: string | undefined, forSkill: string | undefined): string {
+function primaryLabel(plan: UploadPlan, name: string, addTo: string | undefined, forSkill: string | undefined, tag: string | undefined): string {
   if (plan.kind === "earlier") return `Make ${skillVersionName(plan.version)} current`;
-  if (addTo !== undefined) return `Upload and add to ${addTo}`;
+  if (addTo !== undefined) return plan.kind === "same" ? `Add to ${addTo}` : `Upload and add to ${addTo}`;
+  if (plan.kind === "same") return `Tag ${plan.current !== undefined ? skillVersionName(plan.current) : "it"} ${tag ?? ""}`.trimEnd();
   // A package named otherwise, on another skill's page: the button says where it goes.
-  if (forSkill !== undefined && forSkill !== name) return `Upload to ${name}`;
+  if (namedOtherwise(forSkill, name)) return `Upload to ${name}`;
   return plan.kind === "version" && plan.number !== undefined ? `Upload Version ${plan.number}` : `Upload ${name}`;
 }
 
+/** Whether a package names another skill than the host's: the server finds a skill by its slug, so names giving one slug are one skill. */
+function namedOtherwise(forSkill: string | undefined, name: string): boolean {
+  return forSkill !== undefined && skillSlugOf(forSkill) !== skillSlugOf(name);
+}
+
 /** What the upload did, for the host to say once it is done. */
-function outcomeOf(plan: UploadPlan, name: string, tag: string | undefined): SkillUploadOutcome {
+function outcomeOf(plan: UploadPlan, name: string, tag: string | undefined, addTo: string | undefined): SkillUploadOutcome {
+  if (plan.kind === "same") {
+    const current = plan.current !== undefined ? skillVersionName(plan.current) : "Its current version";
+    return addTo !== undefined
+      ? { title: `${name} is added to ${addTo}`, detail: `${addTo} gets ${current} at its next message.` }
+      : { title: `${current} of ${name} is tagged ${tag ?? ""}`.trimEnd(), detail: "No version was added." };
+  }
   if (plan.kind === "version" || plan.kind === "earlier") {
     const getting = plan.kind === "earlier" ? skillVersionName(plan.version) : plan.number !== undefined ? `Version ${plan.number}` : "The new version";
     const title = plan.kind === "earlier" ? `${getting} of ${name} is current again` : `${getting} of ${name} is up`;

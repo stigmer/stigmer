@@ -102,16 +102,21 @@ export function useUploadPlan(org: string, preview: SkillUploadPreview | null, a
   const earlier = archiveHash === null ? undefined : versions.find((entry) => entry.id === archiveHash);
   // Read the history on until the archive's version is found or the history ends.
   const { hasMore, loadMore, isLoadingMore, loadMoreError } = history;
-  const readingOn = exists && archiveHash !== null && archiveHash !== currentHash && earlier === undefined && hasMore;
+  // The current version's row, too, may be past the first page (a version made current again).
+  const currentKnown = !hasMore || versions.some((entry) => entry.isCurrent);
+  const readingOn = exists && archiveHash !== null && ((archiveHash !== currentHash && earlier === undefined) || !currentKnown) && hasMore;
   useEffect(() => {
     if (readingOn && !isLoadingMore && loadMoreError === null) loadMore();
   }, [readingOn, isLoadingMore, loadMoreError, loadMore]);
 
-  const files = useChangedFiles(
+  const changed = useChangedFiles(
     exists && archiveHash !== null && archiveHash !== currentHash && earlier === undefined && currentHash !== "" ? skillId : "",
     currentHash,
+    archiveHash ?? "",
     preview,
   );
+  // A skill holding no current archive has no files to set beside the package's.
+  const files = currentHash === "" ? "failed" : changed;
 
   return useMemo((): UploadPlan => {
     if (preview === null || found.isLoading || archiveHash === null) return { kind: "checking" };
@@ -119,6 +124,7 @@ export function useUploadPlan(org: string, preview: SkillUploadPreview | null, a
     if (!exists) return { kind: "new", slug: slug ?? "" };
     if (history.error !== null) return { kind: "check-failed", error: history.error, retry: history.refetch };
     if (history.isLoading) return { kind: "checking" };
+    if (!currentKnown) return loadMoreError !== null ? { kind: "check-failed", error: loadMoreError, retry: loadMore } : { kind: "checking" };
     const current = versions.find((entry) => entry.isCurrent) ?? versions[0];
     if (archiveHash === currentHash) return { kind: "same", skill, current };
     if (earlier !== undefined) {
@@ -136,18 +142,20 @@ export function useUploadPlan(org: string, preview: SkillUploadPreview | null, a
       users,
       files,
     };
-  }, [preview, found, archiveHash, exists, slug, skill, history, versions, currentHash, earlier, users, loadMoreError, loadMore, hasMore, files]);
+  }, [preview, found, archiveHash, exists, slug, skill, history, versions, currentHash, earlier, users, loadMoreError, loadMore, hasMore, files, currentKnown]);
 }
 
 /** The package's files against the skill's version `versionHash`, by SHA-256; `null` while read, `"failed"` when the list couldn't be. */
 function useChangedFiles(
   skillId: string,
   versionHash: string,
+  archiveHash: string,
   preview: SkillUploadPreview | null,
 ): readonly PackageCompareFile[] | null | "failed" {
   const stigmer = useStigmer();
   const [result, setResult] = useState<{ readonly key: string; readonly files: readonly PackageCompareFile[] | "failed" } | null>(null);
-  const key = preview === null ? "" : `${skillId}\n${versionHash}\n${preview.fileName}\n${preview.totalSize}`;
+  // Keyed by the package's own hash: another .zip of the same name and size is another package.
+  const key = `${skillId}\n${versionHash}\n${archiveHash}`;
   useEffect(() => {
     if (skillId === "" || preview === null) return;
     let live = true;

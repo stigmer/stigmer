@@ -113,10 +113,18 @@ interface Backend {
   readonly readFails?: boolean;
   /** Each listed file's size, as a huge version reports it. */
   readonly sizeBytes?: number;
+  /** Version 1 is current (repointed), its row on the history's second page. */
+  readonly v1Current?: boolean;
+  /** The skill holds no current archive (its version hash is empty). */
+  readonly noHash?: boolean;
+  /** File lists after the first never answer. */
+  readonly listHangsAfterFirst?: boolean;
 }
 
 function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backend = {}) {
   let checkFailures = backend.checkFails ?? 0;
+  let lists = 0;
+  const versions = backend.v1Current === true ? VERSIONS.map((entry) => ({ ...entry, isCurrent: entry.versionHash === H1 })) : VERSIONS;
   const pushed: { tag: string; message: string; org: string; bytes: number }[] = [];
   const read: string[] = [];
   const transport = createRouterTransport(({ service }) => {
@@ -130,14 +138,16 @@ function renderUploader(props: Partial<SkillUploaderProps> = {}, backend: Backen
         if (input.slug !== "chart-of-accounts") throw new ConnectError(`skill ${input.slug} not found`, Code.NotFound);
         return create(SkillSchema, {
           metadata: { id: "skl_coa", org: "org_acme", slug: "chart-of-accounts", name: "chart-of-accounts" },
-          status: { versionHash: H3 },
+          status: { versionHash: backend.noHash === true ? "" : backend.v1Current === true ? H1 : H3 },
         });
       },
       listVersions: (input) => {
-        if (backend.paged !== true) return { entries: VERSIONS };
-        return input.pageToken === "" ? { entries: VERSIONS.slice(0, 2), nextPageToken: "p2" } : { entries: VERSIONS.slice(2) };
+        if (backend.paged !== true) return { entries: versions };
+        return input.pageToken === "" ? { entries: versions.slice(0, 2), nextPageToken: "p2" } : { entries: versions.slice(2) };
       },
-      listFiles: () => {
+      listFiles: async () => {
+        lists += 1;
+        if (backend.listHangsAfterFirst === true && lists > 1) await new Promise(() => undefined);
         if (backend.listFails === true) throw new ConnectError("the file store is away", Code.Unavailable);
         return {
           files: Object.entries(V3).map(([path, text]) => ({
@@ -545,6 +555,86 @@ describe("SkillUploader: the rest of its states", () => {
     expect(rows[0]).toContain("SKILL.md");
     expect(rows.some((row) => row.includes("assets/logo.png") && row.includes("2 KB"))).toBe(true);
     expect(rows.some((row) => row.includes("assets/report.pdf") && row.includes("1.2 MB"))).toBe(true);
+  });
+});
+
+describe("SkillUploader: what the review found", () => {
+  it("lets an agent's editor add a skill from its current version's files", async () => {
+    const { choose, pushed, onComplete } = renderUploader({ addTo: "Ledger reviewer" });
+    choose(ZIP3);
+    expect(await screen.findByRole("heading", { name: "These are Version 3\u2019s files" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add to Ledger reviewer" }));
+    await waitFor(() =>
+      expect(onComplete).toHaveBeenCalledWith(expect.anything(), {
+        title: "chart-of-accounts is added to Ledger reviewer",
+        detail: "Ledger reviewer gets Version 3 at its next message.",
+      }),
+    );
+    expect(pushed).toHaveLength(1);
+  });
+
+  it("tags the current version when the host pushes with a tag", async () => {
+    const { choose, pushed, onComplete } = renderUploader({ tag: "stable" });
+    choose(ZIP3);
+    expect(await screen.findByText(/uploading it tags Version 3 stable\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tag Version 3 stable" }));
+    await waitFor(() =>
+      expect(onComplete).toHaveBeenCalledWith(expect.anything(), { title: "Version 3 of chart-of-accounts is tagged stable", detail: "No version was added." }),
+    );
+    expect(pushed[0]?.tag).toBe("stable");
+  });
+
+  it("knows a package whose name gives this skill's slug is this skill", async () => {
+    const { choose } = renderUploader({ forSkill: "chart-of-accounts" });
+    choose(zip({ ...V4, "SKILL.md": V4["SKILL.md"]!.replace("name: chart-of-accounts", "name: chart.of-accounts") }));
+    expect(await screen.findByRole("button", { name: "Upload Version 4" })).toBeTruthy();
+    expect(screen.queryByText(/This package is named/)).toBeNull();
+  });
+
+  it("reads the history on to its current version before naming it", async () => {
+    const { choose } = renderUploader({}, { paged: true, v1Current: true });
+    choose(ZIP1);
+    expect(await screen.findByRole("heading", { name: "Nothing to upload: these are Version 1\u2019s files" })).toBeTruthy();
+  });
+
+  it("matches a .zip's backslash paths to the server's", async () => {
+    const { choose } = renderUploader();
+    choose(zip({ "SKILL.md": V3["SKILL.md"]!, "references\\accounts.csv": V3["references/accounts.csv"]!, "scripts\\lookup_account.py": V3["scripts/lookup_account.py"]! }));
+    // Other bytes, so a new version; every file the same as Version 3's.
+    expect(await screen.findByText("3 files · 0 changed from Version 3")).toBeTruthy();
+  });
+
+  it("lists the package's files when the skill holds no current archive", async () => {
+    const { choose } = renderUploader({}, { noHash: true });
+    choose(zip(V4));
+    expect(await screen.findByRole("heading", { name: "A new version of chart-of-accounts" })).toBeTruthy();
+    expect(await screen.findByText("3 files")).toBeTruthy();
+    expect(screen.queryByText(/Checking which files changed/)).toBeNull();
+  });
+
+  it("never shows an earlier .zip's marks for another of the same name and size", async () => {
+    const { choose } = renderUploader({}, { listHangsAfterFirst: true });
+    choose(zip(V4));
+    expect(await screen.findByText("3 files · 2 changed from Version 3")).toBeTruthy();
+    choose(zip({ ...V4, "SKILL.md": V4["SKILL.md"]!.replace("1400", "1401") }));
+    expect(await screen.findByText("Checking which files changed from Version 3…")).toBeTruthy();
+  });
+
+  it("tells the host the comparison is closed when it goes away with a file open", async () => {
+    const onComparingChange = vi.fn();
+    const { choose, unmount } = renderUploader({ onComparingChange });
+    choose(zip(V4));
+    const files = await screen.findByRole("list", { name: /files/i });
+    fireEvent.click(await within(files).findByRole("button", { name: /^SKILL\.md/ }));
+    await waitFor(() => expect(onComparingChange).toHaveBeenLastCalledWith(true));
+    unmount();
+    expect(onComparingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says a name that isn't text is missing, as the server does", async () => {
+    const { choose } = renderUploader();
+    choose(zip({ "SKILL.md": "---\nname: true\ndescription: x\n---\n" }));
+    expect(await screen.findByText("SKILL.md's header has no name")).toBeTruthy();
   });
 });
 
