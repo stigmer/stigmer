@@ -11,10 +11,12 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
 
 import {
   agentId,
   ensureAgent,
+  ensureChartHistory,
   ensureEval,
   ensureJudge,
   ensureLibrary,
@@ -56,6 +58,12 @@ import {
   WPLACES,
   type RecordPlace,
 } from "./record/places.js";
+import {
+  CHART,
+  CHART_FIRST,
+  CHART_NAMED,
+  CHART_VERSIONS,
+} from "./record/skills.js";
 import { world } from "./record/quality.js";
 import { SCENES, type Scene } from "./scenes.js";
 
@@ -85,12 +93,42 @@ export interface Structure {
     readonly id: string;
     readonly d: string;
   }>;
+  /** Every skill with a drawn history: its id and who pushed each version on which record day, for the store phase to date. */
+  readonly skills: ReadonlyArray<{
+    readonly key: string;
+    readonly id: string;
+    readonly meta: readonly VersionMeta[];
+  }>;
 }
 
-const simpleSpec = (row: ListAgent): Spec => ({
+/** chart-of-accounts as an agent names it: by a tag, a version's hash, or "" for the newest. */
+const chartRef = (org: string, version: string) => ({
+  org,
+  kind: ApiResourceKind.skill,
+  slug: CHART,
+  version,
+});
+
+/** A skill's id, as the API knows it. */
+async function skillId(
+  api: Signers,
+  org: string,
+  slug: string,
+): Promise<string> {
+  const skill = await api
+    .as("ada", SkillQueryController)
+    .getByReference({ org, kind: ApiResourceKind.skill, slug });
+  return skill.metadata?.id ?? "";
+}
+
+const simpleSpec = (
+  row: ListAgent,
+  skillRefs: ReadonlyArray<ReturnType<typeof chartRef>> = [],
+): Spec => ({
   description: row.desc,
   instructions: `${row.desc}\n\nAnswer in plain words, and say what you could not find.`,
   computer: Computer.NONE,
+  ...(skillRefs.length === 0 ? {} : { skillRefs: [...skillRefs] }),
 });
 
 /**
@@ -232,6 +270,7 @@ function listerSpec(
   agentOrg: string,
   slug: string,
   hash: string,
+  skillRefs: ReadonlyArray<ReturnType<typeof chartRef>> = [],
 ): Spec {
   return {
     description: desc,
@@ -240,6 +279,7 @@ function listerSpec(
       { org: agentOrg, kind: ApiResourceKind.agent, slug, version: hash },
     ],
     computer: Computer.REQUIRED,
+    ...(skillRefs.length === 0 ? {} : { skillRefs: [...skillRefs] }),
   };
 }
 
@@ -292,6 +332,11 @@ export async function seedStructure(
     meta: readonly VersionMeta[];
   }> = [];
   const places: Array<{ kind: ApiResourceKind; id: string; d: string }> = [];
+  const skills: Array<{
+    key: string;
+    id: string;
+    meta: readonly VersionMeta[];
+  }> = [];
   const id = (slug: string): string => orgs[slug] ?? "";
 
   const apply = async (orgSlug: string, plan: AgentPlan): Promise<string[]> => {
@@ -321,8 +366,21 @@ export async function seedStructure(
     });
   };
 
+  // chart-of-accounts' versions, oldest first: Month-end close holds Version 1.
+  let chart: string[] = [];
   for (const orgSlug of ["acme", "acme-lab"]) {
     await ensureLibrary(api, id(orgSlug), "ada", say);
+    if (orgSlug === "acme") {
+      chart = await ensureChartHistory(api, id("acme"), say);
+      skills.push({
+        key: `acme/${CHART}`,
+        id: await skillId(api, id("acme"), CHART),
+        meta: [
+          CHART_FIRST,
+          ...CHART_VERSIONS.map((v) => ({ d: v.d, by: v.by })),
+        ],
+      });
+    }
     if (orgSlug === "acme-lab")
       await ensurePlugin(api, id(orgSlug), "ada", COMPARED_PLUGIN, say);
     const pins: Record<string, string> = {};
@@ -401,12 +459,24 @@ export async function seedStructure(
       row.slug === "vendor-checker"
     )
       continue;
+    // Support triage names chart-of-accounts by its tag, in a version after its first (record/skills.ts).
+    const named =
+      row.slug === "support-triage" ? CHART_NAMED["support-triage"] : null;
     await apply("acme", {
       org: id("acme"),
       slug: row.slug,
       name: row.name,
-      specs: [simpleSpec(row)],
-      meta: [{ d: row.d, by: row.by }],
+      specs:
+        named === null
+          ? [simpleSpec(row)]
+          : [
+              simpleSpec(row),
+              simpleSpec(row, [chartRef(id("acme"), "stable")]),
+            ],
+      meta:
+        named === null
+          ? [{ d: row.d, by: row.by }]
+          : [{ d: row.d, by: row.by }, named],
       ...(row.priv === true
         ? { visibility: ApiResourceVisibility.visibility_private }
         : {}),
@@ -440,19 +510,30 @@ export async function seedStructure(
   // agent that lists it pins the newest version without any, not the drawn one (scenes.ts).
   const bare = LEDGER_PIN;
   for (const lister of LISTERS) {
+    const spec = (
+      skillRefs: ReadonlyArray<ReturnType<typeof chartRef>> = [],
+    ): Spec =>
+      listerSpec(
+        lister.desc,
+        id("acme"),
+        "ledger-reviewer",
+        ledger[bare - 1] ?? "",
+        skillRefs,
+      );
+    // Acme's Month-end close holds chart-of-accounts at Version 1, in a version after its first (record/skills.ts).
+    const held = lister.org === "acme" ? CHART_NAMED["month-end-close"] : null;
     await apply(lister.org, {
       org: id(lister.org),
       slug: lister.slug,
       name: lister.name,
-      specs: [
-        listerSpec(
-          lister.desc,
-          id("acme"),
-          "ledger-reviewer",
-          ledger[bare - 1] ?? "",
-        ),
-      ],
-      meta: [{ d: lister.d, by: lister.by }],
+      specs:
+        held === null
+          ? [spec()]
+          : [spec(), spec([chartRef(id("acme"), chart[0] ?? "")])],
+      meta:
+        held === null
+          ? [{ d: lister.d, by: lister.by }]
+          : [{ d: lister.d, by: lister.by }, held],
     });
     agents[`${lister.org}/${lister.slug}`] =
       applied[applied.length - 1]?.id ?? "";
@@ -487,5 +568,5 @@ export async function seedStructure(
     );
     if (plan !== null) await place("acme-lab", plan, drawn.d);
   }
-  return { orgs, hashes, agents, judges, applied, places };
+  return { orgs, hashes, agents, judges, applied, places, skills };
 }

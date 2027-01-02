@@ -12,6 +12,7 @@ import yaml from "js-yaml";
 import { writeArchive } from "../../src/archive/write.js";
 import { promptFile } from "../../src/domain/eval/case-files.js";
 import { LIBRARY, LOADED } from "./record/agents.js";
+import { chartPackage } from "./record/skills.js";
 import { TESTS, type RecordCase } from "./record/quality.js";
 import { mockAnswer } from "./mock-data.js";
 
@@ -40,6 +41,11 @@ function skillLine(name: string): string {
 /** A skill of the organization's library, as pushed. */
 export function skillArchive(name: string): Uint8Array {
   return zip({ "SKILL.md": skillDoc(name, skillLine(name)) });
+}
+
+/** chart-of-accounts' package at Version 2 or 3, as the skills' design draws it (record/skills.ts). */
+export function chartArchive(n: 2 | 3): Uint8Array {
+  return zip(chartPackage(n));
 }
 
 /** What each library plugin brings, as its line counts it (LIBRARY.plugins). */

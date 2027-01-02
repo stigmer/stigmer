@@ -36,7 +36,8 @@ import {
 } from "../../../src/boot/compose.js";
 import { loadConfig } from "../../../src/boot/config.js";
 import { createLogger } from "../../../src/boot/logger.js";
-import { ensureOrgs, versionsOf } from "../api.js";
+import { ensureOrgs, skillVersionsOf, versionsOf } from "../api.js";
+import { checkChart } from "../check.js";
 import { Signers, type FilePerson } from "../people.js";
 import { PEOPLE } from "../record/agents.js";
 import { SCENES } from "../scenes.js";
@@ -205,10 +206,29 @@ describe("the sample organization's structure through the API", () => {
     const makers = ledger.map((v) => v.appliedBy?.id ?? "");
     expect(new Set(makers).size).toBeGreaterThan(1);
 
+    // chart-of-accounts as drawn: three versions by two people, its three users each their own way.
+    const chart = await skillVersionsOf(
+      signers,
+      "ada",
+      made.orgs.acme ?? "",
+      "chart-of-accounts",
+    );
+    expect(chart.map((v) => v.number)).toEqual([1, 2, 3]);
+    expect(new Set(chart.map((v) => v.pushedBy?.id ?? "")).size).toBe(2);
+    expect(made.hashes["acme/support-triage"]).toHaveLength(2);
+    expect(made.hashes["acme/month-end-close"]).toHaveLength(2);
+    expect(made.hashes["globex/globex-controller"]).toHaveLength(1);
+    const checked: string[] = [];
+    expect(
+      await checkChart(signers, made, (line) => checked.push(line)),
+      checked.join("\n"),
+    ).toBe(0);
+
     const again: string[] = [];
     const second = await seedStructure(signers, (line) => again.push(line));
     // The only line a second run prints is what this server does not keep.
     expect(again.filter((line) => !line.startsWith("this server"))).toEqual([]);
     expect(second.hashes).toEqual(made.hashes);
+    expect(second.skills).toEqual(made.skills);
   }, 600_000);
 });

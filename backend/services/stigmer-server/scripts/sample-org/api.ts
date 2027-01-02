@@ -64,7 +64,12 @@ import { InvitationCommandController } from "@stigmer/apis/ai/stigmer/iam/invita
 import { OrganizationCommandController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/command_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 
-import { evalArchive, pluginArchive, skillArchive } from "./archives.js";
+import {
+  chartArchive,
+  evalArchive,
+  pluginArchive,
+  skillArchive,
+} from "./archives.js";
 import {
   LIBRARY,
   LOADED,
@@ -75,6 +80,12 @@ import {
   type VersionMeta,
 } from "./record/agents.js";
 import type { RecordCase } from "./record/quality.js";
+import {
+  CHART,
+  CHART_FIRST,
+  CHART_REPO,
+  CHART_VERSIONS,
+} from "./record/skills.js";
 import { SAMPLE_LABEL } from "./store.js";
 import { onModel, providerOf } from "./mode.js";
 import type { Signers } from "./people.js";
@@ -605,6 +616,65 @@ export async function versionsOf(
   return entries.sort((a, b) => Number(a.number - b.number));
 }
 
+/** A skill's versions as the API lists them, oldest first. */
+export async function skillVersionsOf(
+  api: Signers,
+  who: string,
+  org: string,
+  slug: string,
+) {
+  const entries = [];
+  let pageToken = "";
+  do {
+    const page = await api
+      .as(who, SkillQueryController)
+      .listVersions({ org, slug, pageToken, pageSize: 100 });
+    entries.push(...page.entries);
+    pageToken = page.nextPageToken;
+  } while (pageToken !== "");
+  return entries.sort((a, b) => a.number - b.number);
+}
+
+/**
+ * Pushes chart-of-accounts' Versions 2 and 3 past the ones it holds, each
+ * by the person the design names, with what changed, the commit it came
+ * from and (Version 3) the tag stable; returns every version's hash,
+ * oldest first. Someone other than its maker is made an editor of the
+ * skill first, as the agents' editors are.
+ */
+export async function ensureChartHistory(
+  api: Signers,
+  org: string,
+  say: Say,
+): Promise<string[]> {
+  let held = await skillVersionsOf(api, CHART_FIRST.by, org, CHART);
+  for (const v of CHART_VERSIONS) {
+    if (held.length >= v.n) continue;
+    if (held.length !== v.n - 1)
+      throw new Error(
+        `${CHART}: holds ${held.length} versions, not ${v.n - 1}`,
+      );
+    if (v.by !== CHART_FIRST.by) {
+      const skill = await api
+        .as(CHART_FIRST.by, SkillQueryController)
+        .getByReference(ref(org, ApiResourceKind.skill, CHART));
+      await grantEditor(api, skill.metadata?.id ?? "", v.by, "skill");
+    }
+    await api.as(v.by, SkillCommandController).push({
+      org,
+      artifact: chartArchive(v.n),
+      message: v.note,
+      tag: v.tag ?? "",
+      gitProvenance: { remoteUrl: CHART_REPO, ref: "main", commit: v.commit },
+    });
+    held = await skillVersionsOf(api, CHART_FIRST.by, org, CHART);
+    if (held.length !== v.n)
+      throw new Error(`${CHART}: version ${v.n} added no version`);
+    say(`pushed ${CHART} version ${v.n} to ${org}`);
+  }
+  return held.map((v) => v.versionHash);
+}
+
 /**
  * Applies each of the agent's versions past the ones it already holds, in
  * order, each by the person who saved it with their note; returns every
@@ -679,14 +749,15 @@ export async function accountOf(api: Signers, who: string): Promise<string> {
 /** Gives the record person `who` an editor grant on the agent, from the organization's admin; a grant already there is kept. */
 async function grantEditor(
   api: Signers,
-  agent: string,
+  resourceId: string,
   who: string,
+  kind: "agent" | "skill" = "agent",
 ): Promise<void> {
   try {
     await api.as("ada", GrantCommandController).create({
       principal: { kind: "identity_account", id: await accountOf(api, who) },
       relation: "editor",
-      resource: { kind: "agent", id: agent },
+      resource: { kind, id: resourceId },
     });
   } catch (error) {
     // A server with no per-resource grants (a self-hosted library) decides who may save by role alone.
