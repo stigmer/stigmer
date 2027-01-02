@@ -36,7 +36,7 @@ import {
 } from "./library-detail.tsx";
 import { fromHooksBusyScene, fromHooksFileReviewScene, fromHooksScene, fromHooksWaitingOnAppScene } from "./from-hooks.tsx";
 import { varianceReporterQualityScene, varianceReporterScene } from "./agent-pages.tsx";
-import { skillCompareScene, skillDetailScene, skillFilesScene, skillPageReadScene, skillUnusedScene } from "./skill.tsx";
+import { skillCompareScene, skillDetailScene, skillFilesScene, skillPageReadScene, skillUnusedScene, skillUploadDialogScene } from "./skill.tsx";
 import { dashboardPageScene, dashboardScene } from "./dashboard.tsx";
 import { marketplaceScene } from "./marketplace.tsx";
 import {
@@ -397,6 +397,22 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "environment-detail-member": () => environmentDetailScene(true),
   "skill-upload-chosen": () => skillUploadDropScene("package"),
   "skill-upload-refused": () => skillUploadDropScene("not-a-skill"),
+  "skill-upload-no-description": () => skillUploadDropScene("no-description"),
+  "skill-upload-bad-name": () => skillUploadDropScene("bad-name"),
+  "skill-upload-nested": () => skillUploadDropScene("nested"),
+  "skill-upload-reading": () => skillUploadDropScene("package", "checking"),
+  "skill-upload-check-failed": () => skillUploadDropScene("package", "fails"),
+  "skill-upload-version": () => skillUploadDialogScene("version"),
+  "skill-upload-typed": () => skillUploadDialogScene("version"),
+  "skill-upload-diff": () => skillUploadDialogScene("version"),
+  "skill-upload-diff-csv": () => skillUploadDialogScene("version"),
+  "skill-upload-diff-same": () => skillUploadDialogScene("version"),
+  "skill-upload-same": () => skillUploadDialogScene("same"),
+  "skill-upload-earlier": () => skillUploadDialogScene("earlier"),
+  "skill-upload-other-name": () => skillUploadDialogScene("other-name"),
+  "skill-upload-uploading": () => skillUploadDialogScene("uploading"),
+  "skill-upload-server-refused": () => skillUploadDialogScene("refused"),
+  "skill-uploaded": () => skillUploadDialogScene("uploaded"),
   "agent-profile-manage-access": () => agentProfileScene("owner"),
   "agent-profile-variance-reporter": () => varianceReporterScene(),
   "agent-profile-variance-reporter-share-children": () => varianceReporterScene("shares"),

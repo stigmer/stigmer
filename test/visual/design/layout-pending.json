@@ -909,5 +909,9 @@
   "agent-where-routines": {
     "touching p \"Every day at 02:00 (UTC) · next tonight, 02:00 · owned by Gr\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing",
     "touching p \"On day 28 of every month at 07:00 (UTC) · next Jul 28, 07:00\": 2px from the bottom border of span \"On\"": "A routine's On pill sits 2px above its schedule line (a gap-0.5 column): stigmer/stigmer#4331, the routines room's spacing"
+  },
+  "skill-uploaded": {
+    "type-off-scale div \"Version 4 of chart-of-accounts is up\": 13px is no step's size": "A success toast is sonner's (richColors, 13px); drawn on the kit's scale when stigmer#4486 is fixed",
+    "type-off-scale div \"Ledger reviewer gets it at its next message. Variance Report\": 13px is no step's size": "A success toast is sonner's (richColors, 13px); drawn on the kit's scale when stigmer#4486 is fixed"
   }
 }

@@ -20,7 +20,7 @@
  * `skill.readFile`, which check the reader may view the skill).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ArrowLeft, Bot, CircleAlert, RotateCw, Upload } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
@@ -206,7 +206,7 @@ export function SkillUploader({
         <p className="stg:m-0">The server said: {refusalWords(pushError)}. Nothing was saved.</p>
       </Notice>
     );
-    primary = { label: primaryLabel(plan, preview.name, addTo), enabled: false };
+    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: false };
   } else if (plan.kind === "check-failed") {
     body = (
       <Notice tone="failed" role="alert" icon={<CircleAlert className="stg:size-4" aria-hidden="true" />} headline={`Couldn\u2019t check whether ${preview.name} exists`}>
@@ -256,7 +256,7 @@ export function SkillUploader({
         />
       </div>
     );
-    primary = { label: primaryLabel(plan, preview.name, addTo), enabled: true };
+    primary = { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
   } else if (plan.kind !== "checking") {
     body = (
       <Plan
@@ -272,7 +272,7 @@ export function SkillUploader({
         read={reader}
       />
     );
-    primary = plan.kind === "same" ? null : { label: primaryLabel(plan, preview.name, addTo), enabled: true };
+    primary = plan.kind === "same" ? null : { label: primaryLabel(plan, preview.name, addTo, forSkill), enabled: true };
   } else {
     body = <Reading fileName={chosen} orgName={orgName} />;
   }
@@ -470,6 +470,7 @@ interface PlanProps {
 
 /** What uploading the package will do. */
 function Plan({ plan, preview, orgName, forSkill, addTo, tag, message, onMessage, onOpen, read }: PlanProps) {
+  const baseId = useId();
   const name = preview.name;
   const otherName =
     forSkill !== undefined && forSkill !== name ? (
@@ -537,17 +538,18 @@ function Plan({ plan, preview, orgName, forSkill, addTo, tag, message, onMessage
   const from = plan.current !== undefined ? skillVersionName(plan.current) : "the current version";
   const files = Array.isArray(plan.files) ? plan.files : null;
   const changed = files === null ? null : files.filter((file) => file.change !== "unchanged").length;
+  const messageId = `${baseId}-message`;
   return (
     <>
       {otherName}
       <Section title={`A new version of ${name}`} currentLine={currentWords(plan.current)}>
         <WhoGets users={plan.users} versions={plan.versions} skillName={name} getting={getting} tag={tag} />
         <div className="stg:flex stg:flex-col stg:gap-1">
-          <label htmlFor="skill-upload-message" className="stg:text-sm stg:font-medium stg:text-foreground">
+          <label htmlFor={messageId} className="stg:text-sm stg:font-medium stg:text-foreground">
             What changed <span className="stg:font-normal stg:text-muted-foreground">(optional, one line)</span>
           </label>
           <TextInput
-            id="skill-upload-message"
+            id={messageId}
             value={message}
             maxLength={200}
             placeholder="Say what this version adds or fixes, for the Versions tab"
@@ -709,7 +711,7 @@ function FileList({ caption, preview }: { readonly caption: string; readonly pre
       <p className="stg:m-0 stg:text-xs stg:font-medium stg:text-muted-foreground">{caption}</p>
       <ul aria-label="Files" className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:rounded-lg stg:border stg:border-border stg:p-0">
         {paths.map((path) => (
-          <li key={path} className="stg:flex stg:items-center stg:justify-between stg:gap-3 stg:border-t stg:border-border stg:px-3 stg:py-1.5 stg:first:border-t-0">
+          <li key={path} className="stg:flex stg:items-center stg:justify-between stg:gap-3 stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0">
             <code className="stg:min-w-0 stg:truncate stg:font-mono stg:text-xs stg:text-foreground">{path}</code>
             <span className="stg:shrink-0 stg:text-xs stg:text-muted-foreground">{fileWords(path, preview.contents.get(path)!)}</span>
           </li>
@@ -749,7 +751,7 @@ function ChangedFiles({ caption, files, onOpen, read }: ChangedFilesProps) {
             <button
               type="button"
               onClick={() => onOpen(file.path)}
-              className="stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:justify-between stg:gap-3 stg:px-3 stg:py-1.5 stg:text-left stg:hover:bg-muted-subtle stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
+              className="stg:flex stg:w-full stg:cursor-pointer stg:items-center stg:justify-between stg:gap-3 stg:px-3 stg:py-2 stg:text-left stg:hover:bg-muted-subtle stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring"
             >
               <code className="stg:min-w-0 stg:truncate stg:font-mono stg:text-xs stg:text-foreground stg:underline stg:decoration-border stg:underline-offset-2">{file.path}</code>
               <ChangeNote file={file} counts={counts.get(file.path)} />
@@ -775,10 +777,10 @@ function ChangeNote({ file, counts }: { readonly file: PackageCompareFile; reado
   const mark = MARK[file.change];
   return (
     <span className="stg:inline-flex stg:shrink-0 stg:items-center stg:gap-1.5 stg:text-xs stg:text-muted-foreground">
+      <span className="stg:sr-only">{mark.word}</span>
       <span aria-hidden="true" className="stg:font-mono stg:font-medium stg:text-foreground">
         {mark.letter}
       </span>
-      <span className="stg:sr-only">{mark.word}</span>
       {counts !== undefined && (
         <>
           {counts.added > 0 && <span className="stg:text-diff-added-fg">+{counts.added}</span>}
@@ -874,7 +876,9 @@ function UploadBar({ from, summary }: { readonly from: string; readonly summary:
 // Words
 // ---------------------------------------------------------------------------
 
-function primaryLabel(plan: UploadPlan, name: string, addTo: string | undefined): string {
+function primaryLabel(plan: UploadPlan, name: string, addTo: string | undefined, forSkill: string | undefined): string {
+  // A package named otherwise, on another skill's page: the button says where it goes.
+  if ((plan.kind === "new" || plan.kind === "version") && addTo === undefined && forSkill !== undefined && forSkill !== name) return `Upload to ${name}`;
   if (plan.kind === "new") return addTo !== undefined ? `Upload and add to ${addTo}` : `Upload ${name}`;
   if (plan.kind === "earlier") return `Make ${skillVersionName(plan.version)} current`;
   if (plan.kind === "version") {

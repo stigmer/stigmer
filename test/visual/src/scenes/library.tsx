@@ -261,6 +261,8 @@ interface LibraryData {
   readonly loading?: boolean;
   /** A plugin of the uploaded one's name the organization already holds (another version); none when absent. */
   readonly installedPlugin?: Plugin;
+  /** How a skill's name check answers an upload: never, or failing; else no skill has the name. */
+  readonly skillCheck?: "checking" | "fails";
   /** The organization's agents, in place of the gallery's five; the list and the Library's count both read them. */
   readonly agents?: readonly Agent[];
   /** Agents come 20 a page, by the server's token; with `pageTwoFails`, the second page's read fails. */
@@ -348,7 +350,15 @@ function libraryRoutes(data: LibraryData) {
         },
       });
     }
-    router.service(SkillQueryController, { list: list(SKILLS) });
+    router.service(SkillQueryController, {
+      list: list(SKILLS),
+      // An upload's name check: no skill of acme has the dropped package's name.
+      getByReference: (input) => {
+        if (data.skillCheck === "checking") return new Promise<never>(() => {});
+        if (data.skillCheck === "fails") throw new ConnectError("the skill service did not answer", Code.Unavailable);
+        throw new ConnectError(`skill ${input.slug} not found`, Code.NotFound);
+      },
+    });
     router.service(PluginQueryController, {
       list: list(PLUGINS),
       getByReference: (input) => {
@@ -494,19 +504,21 @@ export function agentNewScene(viewer: AgentNewViewer = "creator", answer?: Agent
 }
 
 /** The console's Upload skill page at its first step; for a member, told who uploads. */
-export function skillUploadScene(member = false): Drawing {
+export function skillUploadScene(member = false, skillCheck?: LibraryData["skillCheck"]): Drawing {
   return {
     inOrganization: true,
-    routes: libraryRoutes({ member }),
+    routes: libraryRoutes({ member, skillCheck }),
     render: () => (
       <PageFrame width="wide">
         <PageHeader
           className="stg:mb-6"
           headingLevel={1}
           title="Upload skill"
-          description="Every agent in your organization can load a skill when a task needs it."
+          description="A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one your organization has; an agent uses it once the agent names it."
         />
-        {member ? <SkillCreationDenied /> : <SkillUploader org={ORG_SLUG} onComplete={stay} onCancel={stay} />}
+        <div style={{ maxWidth: 768 }}>
+          {member ? <SkillCreationDenied org={ORG_SLUG} /> : <SkillUploader org={ORG_SLUG} onComplete={stay} onCancel={stay} />}
+        </div>
       </PageFrame>
     ),
   };

@@ -303,8 +303,8 @@ describe("SkillUploader: a new version", () => {
     choose(zip(V4));
 
     const files = await screen.findByRole("list", { name: "Files" });
-    await waitFor(() => expect(within(files).getByRole("button", { name: /^SKILL\.md/ }).textContent).toBe("SKILL.mdMchanged+1lines"));
-    await waitFor(() => expect(within(files).getByRole("button", { name: /accounts\.csv/ }).textContent).toBe("references/accounts.csvMchanged+1rows"));
+    await waitFor(() => expect(within(files).getByRole("button", { name: /^SKILL\.md/ }).textContent).toBe("SKILL.mdchangedM+1lines"));
+    await waitFor(() => expect(within(files).getByRole("button", { name: /accounts\.csv/ }).textContent).toBe("references/accounts.csvchangedM+1rows"));
     expect(within(files).getByRole("button", { name: /lookup_account/ }).textContent).toBe("scripts/lookup_account.pysame");
 
     fireEvent.click(within(files).getByRole("button", { name: /^SKILL\.md/ }));
@@ -334,6 +334,7 @@ describe("SkillUploader: a new version", () => {
     choose(zip(V4));
     expect(await screen.findByText("This package is named chart-of-accounts, not vendor-terms")).toBeTruthy();
     expect(screen.getByText("Uploading it updates chart-of-accounts, and vendor-terms stays as it is.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload to chart-of-accounts" })).toBeTruthy();
   });
 
   it("says the upload is in flight and that agents keep their version meanwhile", async () => {

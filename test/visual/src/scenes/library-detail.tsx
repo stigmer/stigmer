@@ -327,29 +327,47 @@ function DropOnce({ name, files }: { readonly name: string; readonly files: Read
   return null;
 }
 
-/** A skill package as the upload page reads it: a SKILL.md that names it, and the files it refers to. */
-const MONTH_END_CLOSE = {
-  "SKILL.md": "---\nname: month-end-close\ndescription: The month-end checklist, in order, with who signs off each step.\n---\n\n# Month-end close\n\nClose the books in this order. Don't move to a step until the one before it is signed off.\n",
-  "checklist.md": "1. Reconcile every bank account.\n2. Post the approved accruals.\n3. Run the variance report.\n",
-  "signoff.csv": "step,owner\nreconcile,controller\n",
+/** A new skill as the upload page reads it: a SKILL.md that names it, and the table it refers to. */
+const INTERCOMPANY_RULES = {
+  "SKILL.md":
+    "---\nname: intercompany-rules\ndescription: Which Acme companies trade with each other, and how each side books it.\n---\n\n# Intercompany rules\n\nWhen one Acme company bills another, both sides book it the same day.\n\n## Who trades with whom\n\nSee references/entities.csv for every pair and the accounts each side uses.\n",
+  "references/entities.csv": "from,to,account\nAcme US,Acme UK,1810\nAcme UK,Acme US,2810\n",
 };
 
-/** What the upload page is handed: a skill package, a file that isn't one, or nothing. */
-export type SkillDrop = "package" | "not-a-skill";
+/** What the upload page is handed. */
+const DROPS = {
+  /** A new skill, intercompany-rules. */
+  package: { name: "intercompany-rules.zip", files: INTERCOMPANY_RULES },
+  /** A .zip with no SKILL.md. */
+  "not-a-skill": { name: "month-end.zip", files: { "notes.txt": "Not a skill: there is no SKILL.md here.\n" } },
+  /** A new skill whose header gives no description. */
+  "no-description": {
+    name: "receipt-rules.zip",
+    files: { "SKILL.md": "---\nname: receipt-rules\n---\n\n# Receipt rules\n\nKeep every receipt over 75.\n", "references/limits.md": "# Limits\n\nMeals: 75 a person.\n" },
+  },
+  /** A name the server refuses. */
+  "bad-name": { name: "chart-of-accounts.zip", files: { "SKILL.md": "---\nname: Chart of Accounts\ndescription: How Acme numbers its accounts.\n---\n" } },
+  /** The folder zipped, not its contents. */
+  nested: { name: "chart-of-accounts.zip", files: { "chart-of-accounts/SKILL.md": "---\nname: chart-of-accounts\n---\n" } },
+} as const;
 
-/** The Upload skill page after a package is chosen, before anything is uploaded; or after a .zip that isn't a skill. */
-export function skillUploadDropScene(drop: SkillDrop): Drawing {
-  const page = skillUploadScene();
+/** What the upload page is handed: a skill package, a file that isn't one, or a package the server would refuse. */
+export type SkillDrop = keyof typeof DROPS;
+
+/**
+ * The Upload skill page after a package is chosen, before anything is
+ * uploaded; or after a .zip the server wouldn't take. With `skillCheck`, the
+ * name check never answers (the page still reading) or fails.
+ */
+export function skillUploadDropScene(drop: SkillDrop, skillCheck?: "checking" | "fails"): Drawing {
+  const page = skillUploadScene(false, skillCheck);
   return {
     ...page,
+    uncounted: skillCheck === "checking" ? ["getByReference"] : undefined,
     render: () => (
       <>
         {page.render()}
-        {drop === "package" ? (
-          <DropOnce name="month-end-close.zip" files={MONTH_END_CLOSE} />
-        ) : (
-          <DropOnce name="month-end.zip" files={{ "notes.txt": "Not a skill: there is no SKILL.md here.\n" }} />
-        )}
+        <DropOnce name={DROPS[drop].name} files={DROPS[drop].files} />
       </>
     ),
   };

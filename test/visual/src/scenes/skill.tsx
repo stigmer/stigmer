@@ -3,7 +3,7 @@
 // description sits at the top as its own section and the rendered body
 // below it, so the scene draws that very SKILL.md (docs-fixtures.ts).
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
-import { create } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { strToU8, zipSync } from "fflate";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -15,10 +15,12 @@ import { SkillState } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb"
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
+import { SkillCommandController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/command_pb";
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { SkillDetailView, type SkillCompareAddress, type SkillFileAddress } from "@stigmer/react-sdk";
+import { SkillDetailView, StigmerToaster, type SkillCompareAddress, type SkillFileAddress } from "@stigmer/react-sdk";
+import { useEffect } from "react";
 import { sampleDate, samples } from "@stigmer/react-sdk/test";
 import { VARIANCE_REPORT_SKILL } from "../docs-fixtures.ts";
 import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
@@ -57,7 +59,7 @@ export function skillDetailScene(): Drawing {
 // one the tag, one held at Version 1. Its page reads as its files (the zip
 // the server would hand back, and the per-file listing), its agents
 // (`agent.listBySkill`) and its numbered history.
-function packageText(n: 2 | 3): Readonly<Record<string, string>> {
+function packageText(n: 2 | 3 | 4): Readonly<Record<string, string>> {
   return Object.fromEntries(Object.entries(skillPkg(n)).map(([path, lines]) => [path, lines.join("\n")]));
 }
 const PACKAGE_FILES = packageText(3);
@@ -171,24 +173,49 @@ interface PackageBackend {
   readonly packages?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Every file's size as listed, as a huge version reports it. */
   readonly sizeBytes?: number;
+  /**
+   * The archives' hashes as the uploader computes them: Version 3's and
+   * Version 2's stand for these packages' zips, so an upload of either is
+   * known as the version it is.
+   */
+  readonly zipHashes?: boolean;
+  /** How an upload's push answers: never, with a refusal, or saved. */
+  readonly push?: "hang" | "refuse" | "save";
 }
 
-/** A stand-in for a file's SHA-256: equal texts, equal hashes. */
-function textHash(text: string): string {
-  let hash = 5381;
-  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
-  return hash.toString(16).padStart(8, "0").repeat(8);
+/** A file's SHA-256 as the server lists it, lowercase hex: the uploader matches it against the one it computes. */
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** A package zipped as a person's computer would, at a fixed time so its bytes (and hash) are the same each run. */
+function packageZip(files: Readonly<Record<string, string>>): Uint8Array {
+  return zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])), { mtime: new Date("2026-12-31T12:00:00Z") });
 }
 
 function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}): void {
   const skill = backend.skill ?? PACKAGED_SKILL;
   const files = backend.files ?? PACKAGE_FILES;
   const filesAt = (versionHash: string) => backend.packages?.[versionHash] ?? files;
-  const answer = () => {
+  const hashes =
+    backend.zipHashes === true
+      ? Promise.all([sha256(packageZip(PACKAGE_FILES)), sha256(packageZip(packageText(2)))]).then(
+          ([three, two]): Readonly<Record<string, string>> => ({ [HASH_3]: three, [HASH_2]: two }),
+        )
+      : Promise.resolve<Readonly<Record<string, string>>>({});
+  const rehash = async (hash: string) => (await hashes)[hash] ?? hash;
+  const answer = async (input: { readonly slug?: string }) => {
     if (backend.read === "loading") return new Promise<never>(() => {});
     if (backend.read === "failed") throw new ConnectError("the skill service did not answer", Code.Unavailable);
     if (backend.read === "not-found") throw new ConnectError("skill not found", Code.NotFound);
-    return skill;
+    // Another name: no skill of acme has it (an upload of a package named otherwise).
+    if (input.slug !== undefined && input.slug !== "" && input.slug !== skill.metadata?.slug) throw new ConnectError(`skill ${input.slug} not found`, Code.NotFound);
+    const current = skill.status?.versionHash ?? "";
+    if (current === "") return skill;
+    const copy = clone(SkillSchema, skill);
+    if (copy.status !== undefined) copy.status.versionHash = await rehash(current);
+    return copy;
   };
   router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
   router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -196,18 +223,22 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
   router.service(AgentQueryController, { listBySkill: () => ({ entries: [...(backend.users ?? PACKAGE_USERS)] }) });
   router.service(SkillQueryController, {
     getByReference: answer,
-    get: answer,
-    listVersions: () => ({ entries: [...(backend.versions ?? PACKAGE_VERSIONS)] }),
-    listFiles: (input) => {
+    get: () => answer({}),
+    listVersions: async () => ({
+      entries: await Promise.all((backend.versions ?? PACKAGE_VERSIONS).map(async (entry) => ({ ...entry, versionHash: await rehash(entry.versionHash ?? "") }))),
+    }),
+    listFiles: async (input) => {
       if (backend.packageLoading === true) return new Promise<never>(() => {});
       if (backend.packageFails === true) throw new ConnectError("the file store did not answer", Code.Unavailable);
       return {
-        files: Object.entries(filesAt(input.versionHash)).map(([path, text]) => ({
-          path,
-          sizeBytes: BigInt(backend.sizeBytes ?? strToU8(text).length),
-          executable: path.startsWith("scripts/"),
-          sha256: textHash(text),
-        })),
+        files: await Promise.all(
+          Object.entries(filesAt(input.versionHash)).map(async ([path, text]) => ({
+            path,
+            sizeBytes: BigInt(backend.sizeBytes ?? strToU8(text).length),
+            executable: path.startsWith("scripts/"),
+            sha256: await sha256(strToU8(text)),
+          })),
+        ),
       };
     },
     readFile: (input) => ({ content: strToU8(filesAt(input.versionHash)[input.path] ?? "") }),
@@ -218,6 +249,13 @@ function packagedSkillRoutes(router: ConnectRouter, backend: PackageBackend = {}
     getArtifact: () => {
       if (backend.packageFails === true) throw new ConnectError("the file store did not answer", Code.Unavailable);
       return { artifact: zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)]))) };
+    },
+  });
+  router.service(SkillCommandController, {
+    push: async () => {
+      if (backend.push === "hang") return new Promise<never>(() => {});
+      if (backend.push === "refuse") throw new ConnectError("the archive unzips to 612 MB, over the 500 MB limit", Code.InvalidArgument);
+      return skill;
     },
   });
 }
@@ -231,7 +269,6 @@ function packagePage(slug: string, tab?: "versions", openFile?: SkillFileAddress
         org={ORGANIZATION.metadata?.slug ?? ""}
         slug={slug}
         defaultTab={tab}
-        onUploadNewVersion={() => undefined}
         onDeleted={() => undefined}
         agentHref={({ org, slug: agentSlug }) => `/library/agents/${org ?? ""}/${agentSlug}`}
         listHref="/library/skills"
@@ -305,5 +342,82 @@ export function skillCompareScene(state: SkillCompareState = "compare"): Drawing
         sizeBytes: state === "too-large" ? 3_500_000 : undefined,
       }),
     render: packagePage(PACKAGED_SKILL.metadata?.slug ?? "", undefined, undefined, { from: "2", to: "3" }),
+  };
+}
+
+/** What is dropped in the skill page's Upload a new version, and how the upload answers. */
+export type SkillUploadDialogState =
+  | "version"
+  | "same"
+  | "earlier"
+  | "other-name"
+  | "uploading"
+  | "refused"
+  | "uploaded";
+
+const DIALOG_DROPS: Record<SkillUploadDialogState, { readonly name: string; readonly files: Readonly<Record<string, string>> }> = {
+  version: { name: "chart-of-accounts.zip", files: packageText(4) },
+  same: { name: "chart-of-accounts.zip", files: PACKAGE_FILES },
+  earlier: { name: "chart-of-accounts.zip", files: packageText(2) },
+  "other-name": {
+    name: "vendor-terms.zip",
+    files: { "SKILL.md": "---\nname: vendor-terms\ndescription: The payment terms each vendor gets.\n---\n\n# Vendor terms\n\nNet 30 unless the table says otherwise.\n" },
+  },
+  uploading: { name: "chart-of-accounts.zip", files: packageText(4) },
+  refused: { name: "chart-of-accounts.zip", files: packageText(4) },
+  uploaded: { name: "chart-of-accounts.zip", files: packageText(4) },
+};
+
+/**
+ * Drops a package into Upload a new version's zone once the scene's acts
+ * open it, as a person's drop would. It watches the page for the zone (the
+ * gallery holds the clock, so no timer would fire).
+ */
+function DropInDialog({ name, files }: { readonly name: string; readonly files: Readonly<Record<string, string>> }) {
+  useEffect(() => {
+    // Each drop zone the dialog draws gets the package once (a zone drawn
+    // again, as a dialog's contents may be, gets it again).
+    const dropped = new WeakSet<HTMLInputElement>();
+    const drop = () => {
+      const input = document.querySelector<HTMLInputElement>('dialog [aria-label="Upload skill package"] input[type="file"]');
+      if (input === null || dropped.has(input)) return;
+      dropped.add(input);
+      const chosen = new DataTransfer();
+      chosen.items.add(new File([packageZip(files) as Uint8Array<ArrayBuffer>], name, { type: "application/zip" }));
+      input.files = chosen.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const watch = new MutationObserver(drop);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [name, files]);
+  return null;
+}
+
+/**
+ * chart-of-accounts's page with Upload a new version open and a package
+ * dropped in it: Version 4 (who gets it, its files marked, one opened by the
+ * scene's acts), Version 3's own files (nothing to upload), Version 2's
+ * (made current again), a package named otherwise, and the upload in
+ * flight, refused, or done.
+ */
+export function skillUploadDialogScene(state: SkillUploadDialogState): Drawing {
+  const drop = DIALOG_DROPS[state];
+  return {
+    inOrganization: true,
+    uncounted: state === "uploading" ? ["push"] : undefined,
+    routes: (router) =>
+      packagedSkillRoutes(router, {
+        packages: { [HASH_3]: PACKAGE_FILES, [HASH_2]: packageText(2) },
+        zipHashes: true,
+        push: state === "uploading" ? "hang" : state === "refused" ? "refuse" : "save",
+      }),
+    render: () => (
+      <>
+        {packagePage(PACKAGED_SKILL.metadata?.slug ?? "")()}
+        <DropInDialog name={drop.name} files={drop.files} />
+        {state === "uploaded" && <StigmerToaster />}
+      </>
+    ),
   };
 }

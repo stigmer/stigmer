@@ -475,7 +475,9 @@ Validation rules (Anthropic Agent Skills spec):
 - File must be a valid ZIP archive (checked via magic bytes)
 - ZIP must contain `SKILL.md` at the root level
 - SKILL.md must have YAML frontmatter with a valid `name` field
-- Name must be lowercase letters/numbers/hyphens, max 64 chars
+- Name must pass the server's rule (`skill-name.ts`): words of lowercase
+  letters and digits joined by hyphens or dots, 2 to 63 characters,
+  starting with a letter
 
 **Signature**
 
@@ -490,9 +492,10 @@ function useSkillUpload(): UseSkillUploadReturn
     artifact: { type: "Uint8Array<ArrayBufferLike> | null", description: "Raw ZIP bytes ready for push, or `null` before successful validation." },
     isProcessing: { type: "boolean", description: "`true` while the file is being read and validated." },
     preview: { type: "SkillUploadPreview | null", description: "Validated preview of the uploaded package, or `null` before upload." },
+    problem: { type: "SkillPackageProblem | null", description: "The same problem as data, for a host that draws its own words; `null` with `validationError`." },
     processFile: { type: "(file: File) => Promise<void>", description: "Process a file selected by the user (triggers validation)." },
     reset: { type: "() => void", description: "Reset to initial state (clear preview and errors)." },
-    validationError: { type: "string | null", description: "Validation error message, or `null` if valid/not yet uploaded." },
+    validationError: { type: "string | null", description: "Why the file isn't a package the server would take, in words (title, then the fix); `null` if valid or not yet chosen." },
   }}
 />
 
@@ -613,15 +616,17 @@ function Changes({ skillId, from, to }: { skillId: string; from: string; to: str
 ### SkillCreationDenied
 
 What a person who may not upload skills sees where the upload would be:
-only the organization's admins upload them (`can_create_skill`). Rendered
-by a host's upload-skill page for a direct visit; the Skills list never
-offers the way there to such a person.
+only the organization's admins upload them (`can_create_skill`), what to
+ask an admin for, and what a package holds. Rendered by a host's
+upload-skill page for a direct visit; the Skills list never offers the way
+there to such a person.
 
 **Props** — `SkillCreationDeniedProps`
 
 <TypeTable
   type={{
     className: { type: "string", description: "Additional CSS class names for the root container." },
+    org: { type: "string", description: "The organization the upload was for, by id, so the words can name it; \"this organization\" without it." },
   }}
 />
 
@@ -663,7 +668,7 @@ All visual properties flow through `--stgm-*` design tokens.
     onResourceLoad: { type: "(meta: { id: string; name: string }) => void", description: "Called once when the skill resource has been fetched successfully. Provides the resource display name for use cases like breadcrumbs, document titles, or analytics — without requiring the consumer to also call useSkill.  Not called on error or not-found states." },
     onResourceUpdated: { type: "(skill: Skill) => void", description: "Accepted for hosts that pass it; never called, since nothing on the page edits the skill in place." },
     onTabChange: { type: "(tabId: string) => void", description: "Controlled tab change handler. When provided together with `activeTab`, the component operates in controlled mode." },
-    onUploadNewVersion: { type: "() => void", description: "Called when the person chooses \"Upload a new version\"; the host owns the route to its Upload skill page, where a skill of the same name is a new version. Given, the header offers the act to someone the server lets upload to the organization (`can_create_skill`, asked fail closed), and only when no `primaryAction` is passed." },
+    onUploadNewVersion: { type: "() => void", description: "Called when the person chooses \"Upload a new version\", in place of the page's own upload dialog, for a host that keeps the upload elsewhere. Either way the header offers the act only to someone the server lets upload to the organization (`can_create_skill`, asked fail closed), and only when no `primaryAction` is passed." },
     onVersionSelect: { type: "(versionHash: string) => void", description: "Called when the user selects a version in the Versions tab timeline. Provides the version hash for use cases like navigation to a version-specific detail view or triggering a diff comparison." },
     openFile: { type: "SkillFileAddress", description: "The file open in the package viewer, and its picked lines, when the host keeps them in its address (`?file=<path>#L12-L20`): a link to lines then opens where it points, and a change of address moves the viewer.", typeDescriptionLink: "#skillfileaddress" },
     org: { type: "string", description: "Id of the organization that owns the skill (a slug is also accepted).", required: true },
@@ -827,15 +832,8 @@ function SkillSelector({ org }: { org: string }) {
 
 ### SkillUploader
 
-Skill package upload component with validation and preview.
-
-Two-phase flow:
-1. **Drop zone** — User drags/drops or clicks to select a .zip file
-2. **Preview + confirm** — Validated package summary, file listing,
-   rendered SKILL.md preview, and push button
-
-Validates the uploaded ZIP against the Anthropic Agent Skills spec:
-must contain SKILL.md with valid YAML frontmatter (name, description).
+The skill uploader: a package dropped or chosen, what uploading it will
+do, then the upload.
 
 Zero Console dependencies — safe for platform builder embedding.
 All visual properties flow through `--stgm-*` design tokens.
@@ -847,11 +845,15 @@ the slug.
 
 <TypeTable
   type={{
+    addTo: { type: "string", description: "The agent the uploaded skill is then added to, by its name: \"Upload and add to Ledger reviewer\"." },
     className: { type: "string", description: "Additional CSS classes for the root container." },
+    forSkill: { type: "string", description: "The skill the host is showing, by its name, when the upload is its new version: a package named otherwise is said before it is uploaded." },
     onCancel: { type: "() => void", description: "Called when the user cancels the upload flow." },
-    onComplete: { type: "(skill: Skill) => void", description: "Called after a successful push with the persisted skill resource." },
+    onComparingChange: { type: "(comparing: boolean) => void", description: "Called as a file's changes open and close, so a host can widen for them." },
+    onComplete: { type: "(skill: Skill, outcome: SkillUploadOutcome) => void", description: "Called after a successful push with the persisted skill resource and what it did." },
     org: { type: "string", description: "Organization that will own the uploaded skill.", required: true },
     tag: { type: "string", description: "Optional version tag for the push (e.g. \"stable\")." },
+    variant: { type: "\"card\" | \"plain\"", description: "`\"card\"` (default) draws the uploader as a card; `\"plain\"` leaves the frame to a dialog." },
   }}
 />
 
@@ -878,6 +880,7 @@ Input for pushing a skill artifact (ZIP package).
 <TypeTable
   type={{
     artifact: { type: "Uint8Array", description: "Raw ZIP bytes of the skill package (must contain SKILL.md at root).", required: true },
+    message: { type: "string", description: "What changed in this version, one line, shown beside it on the Versions tab." },
     org: { type: "string", description: "Organization that will own the skill.", required: true },
     tag: { type: "string", description: "Optional version tag (e.g. \"stable\", \"v1.0\")." },
   }}
@@ -1029,7 +1032,9 @@ Preview metadata extracted from a validated skill package.
 
 <TypeTable
   type={{
+    contents: { type: "ReadonlyMap<string, Uint8Array<ArrayBufferLike>>", description: "Each file's bytes by its path (folders left out), read on the person's computer.", required: true },
     description: { type: "string", description: "Skill description extracted from SKILL.md YAML frontmatter.", required: true },
+    fileName: { type: "string", description: "The chosen file's name (\"chart-of-accounts.zip\").", required: true },
     files: { type: "SkillFileEntry[]", description: "All files contained in the ZIP package.", required: true },
     name: { type: "string", description: "Skill name extracted from SKILL.md YAML frontmatter.", required: true },
     skillMdContent: { type: "string", description: "Raw SKILL.md content (frontmatter + body).", required: true },

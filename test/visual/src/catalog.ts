@@ -278,6 +278,22 @@ export type SceneId =
   | "environment-detail-member"
   | "skill-upload-chosen"
   | "skill-upload-refused"
+  | "skill-upload-no-description"
+  | "skill-upload-bad-name"
+  | "skill-upload-nested"
+  | "skill-upload-reading"
+  | "skill-upload-check-failed"
+  | "skill-upload-version"
+  | "skill-upload-typed"
+  | "skill-upload-diff"
+  | "skill-upload-diff-csv"
+  | "skill-upload-diff-same"
+  | "skill-upload-same"
+  | "skill-upload-earlier"
+  | "skill-upload-other-name"
+  | "skill-upload-uploading"
+  | "skill-upload-server-refused"
+  | "skill-uploaded"
   | "agent-profile-manage-access"
   | "agent-profile-viewer"
   | "agent-profile-owner-long-instructions"
@@ -1601,15 +1617,115 @@ const LIBRARY_NEW_SCENES = [
   },
   {
     id: "skill-upload-chosen",
-    title: "Upload skill: a package chosen, what it adds shown before the upload",
+    title: "Upload skill: intercompany-rules chosen, a new skill that reaches no agent until one names it, with its line and files",
     widths: ["desktop", "narrow"],
-    opens: [{ see: "month-end-close" }],
+    opens: [{ see: "A new skill, intercompany-rules" }],
   },
   {
     id: "skill-upload-refused",
-    title: "Upload skill: a .zip that isn't a skill, refused with the reason",
+    title: "Upload skill: a .zip with no SKILL.md at the top, what is wrong and what to do",
     widths: ["desktop"],
-    opens: [{ see: "SKILL.md" }],
+    opens: [{ see: "There's no SKILL.md at the top of this .zip" }],
+  },
+  {
+    id: "skill-upload-no-description",
+    title: "Upload skill: a new skill whose header gives no description, warned that agents may never reach for it",
+    widths: ["desktop"],
+    opens: [{ see: "A new skill, receipt-rules" }],
+  },
+  {
+    id: "skill-upload-bad-name",
+    title: "Upload skill: a name the server refuses, with the server's rule in words",
+    widths: ["desktop"],
+    opens: [{ see: "can't be a skill's name" }],
+  },
+  {
+    id: "skill-upload-nested",
+    title: "Upload skill: the folder zipped rather than its contents, SKILL.md one folder down",
+    widths: ["desktop"],
+    opens: [{ see: "SKILL.md is one folder down" }],
+  },
+  {
+    id: "skill-upload-reading",
+    title: "Upload skill: the .zip read and its name being checked",
+    widths: ["desktop"],
+    opens: [{ see: "Reading intercompany-rules.zip" }],
+  },
+  {
+    id: "skill-upload-check-failed",
+    title: "Upload skill: the name check failed, with Try again and Upload held",
+    widths: ["desktop"],
+    opens: [{ see: "Couldn\u2019t check whether intercompany-rules exists" }],
+  },
+  {
+    id: "skill-upload-version",
+    title: "A skill's Upload a new version: Version 4, which agents get it and which keep theirs, What changed, its files marked against Version 3",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "Who gets Version 4" }, { see: "changed from Version 3" }],
+  },
+  {
+    id: "skill-upload-typed",
+    title: "A skill's Upload a new version: What changed written, for the Versions tab",
+    widths: ["desktop"],
+    opens: [
+      { press: "Upload a new version", role: "button" },
+      { see: "changed from Version 3" },
+      { fill: "What changed", with: "Adds a rule for bills paid months ahead." },
+    ],
+  },
+  {
+    id: "skill-upload-diff",
+    title: "A skill's Upload a new version: SKILL.md's changes opened, read on the computer before anything is uploaded",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "SKILL.md changed", role: "button" }, { see: "What your .zip changes" }],
+  },
+  {
+    id: "skill-upload-diff-csv",
+    title: "A skill's Upload a new version: accounts.csv's changes opened, by rows",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "references/accounts.csv changed", role: "button" }, { see: "What your .zip changes" }],
+  },
+  {
+    id: "skill-upload-diff-same",
+    title: "A skill's Upload a new version: a file the upload doesn't change, opened and shown whole",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "references/examples.md same", role: "button" }, { see: "What your .zip changes" }],
+  },
+  {
+    id: "skill-upload-same",
+    title: "A skill's Upload a new version: Version 3's own files, nothing to upload",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "Nothing to upload" }],
+  },
+  {
+    id: "skill-upload-earlier",
+    title: "A skill's Upload a new version: Version 2's files, made current again with no version added",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "The same files as Version 2" }, { see: "Who gets Version 2" }],
+  },
+  {
+    id: "skill-upload-other-name",
+    title: "A skill's Upload a new version: a package named vendor-terms, said before it is uploaded",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "This package is named vendor-terms" }],
+  },
+  {
+    id: "skill-upload-uploading",
+    title: "A skill's Upload a new version: Version 4 uploading, agents on theirs until it's done",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "Upload Version 4", role: "button" }, { see: "Uploading Version 4" }],
+  },
+  {
+    id: "skill-upload-server-refused",
+    title: "A skill's Upload a new version: the server's refusal in its words, nothing saved",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "Upload Version 4", role: "button" }, { see: "Couldn\u2019t upload chart-of-accounts" }],
+  },
+  {
+    id: "skill-uploaded",
+    title: "A skill's page after Version 4 is up: who gets it and who stays, said once",
+    widths: ["desktop"],
+    opens: [{ press: "Upload a new version", role: "button" }, { see: "changed from Version 3" }, { press: "Upload Version 4", role: "button" }, { see: "Version 4 of chart-of-accounts is up" }],
   },
 ] as const satisfies readonly { readonly id: SceneId; readonly title: string; readonly widths: readonly WidthName[]; readonly opens?: readonly Act[] }[];
 
