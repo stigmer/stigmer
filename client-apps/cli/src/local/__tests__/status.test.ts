@@ -94,6 +94,14 @@ describe("buildStatusResult", () => {
     expect(result.message).toBe("Stigmer server is not running");
   });
 
+  it("reports a running stack whose config file is broken YAML, with the error on the Backend line", async () => {
+    writeConfig("backend:\n  local: {llm: [unclosed\n");
+    const result = await buildStatusResult(home, open, {});
+    expect(field(result, "", "Backend")).toMatch(/^unreadable: /);
+    expect(field(result, "Stigmer Server", "Status")).toBe("Running ✓");
+    expect(field(result, "LLM Configuration", "Providers")).toBe("Unknown (the config cannot be read)");
+  });
+
   it("renders components in order, with runner readiness", async () => {
     writeHealth({
       daemon_pid: process.pid,
