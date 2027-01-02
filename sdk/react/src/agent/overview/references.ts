@@ -14,18 +14,19 @@ import { keptReference } from "../../internal/kept-reference.js";
 
 /**
  * A reference as a row reads it: its slug, prefixed by its organization's
- * slug when it is another organization's; "deleted <kind>" for a target
+ * slug when it is another organization's the person can name
+ * (`useQualifiedSlug`); "deleted <kind>" for a target
  * deleted since it was attached, which comes back with no slug.
  */
 export function referenceLabel(
   kind: ApiResourceKind,
   ref: { readonly org: string; readonly slug: string; readonly id?: string },
   agentOrg: string,
-  slugForOrg: (org: string) => string,
+  qualifiedSlug: (org: string, slug: string) => string,
 ): string {
   if (isDeletedReference(ref)) return deletedReferenceLabel(kind);
   return ref.org && ref.org !== agentOrg
-    ? `${slugForOrg(ref.org)}/${ref.slug}`
+    ? qualifiedSlug(ref.org, ref.slug)
     : ref.slug;
 }
 

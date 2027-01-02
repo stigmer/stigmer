@@ -49,7 +49,7 @@ import {
 } from "../../internal/DialogShell.js";
 import { keptReference } from "../../internal/kept-reference.js";
 import { useOrganization } from "../../organization/useOrganization.js";
-import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../../organization/useOrgRefs.js";
 import { isFromOtherOrg, referenceLabel } from "../overview/references.js";
 import { PluginUploader } from "../../plugin/PluginUploader.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
@@ -97,7 +97,7 @@ function useElsewhere(
   search: UseResourceSearchReturn,
   kind: ApiResourceKind,
 ): SearchResult[] {
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   return props.refs
     .filter(
       (ref) =>
@@ -109,7 +109,7 @@ function useElsewhere(
         id: ref.id,
         org: ref.org,
         slug: ref.slug,
-        name: referenceLabel(kind, ref, props.org, slugForOrg),
+        name: referenceLabel(kind, ref, props.org, qualifiedSlug),
       }),
     );
 }

@@ -9,7 +9,7 @@ import type {
 } from "./types.js";
 import { deletedReferenceLabel, isDeletedReference } from "@stigmer/client";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../organization/useOrgRefs.js";
 
 /**
  * Pure transformation hook that converts an `AgentSpec` into a
@@ -43,7 +43,7 @@ export function useDependencyGraph({
   spec,
 }: UseDependencyGraphOptions): UseDependencyGraphReturn {
   // References name their org by id; a qualified label reads its slug.
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   return useMemo(() => {
     if (!spec) return { tree: null, isEmpty: true };
 
@@ -88,7 +88,7 @@ export function useDependencyGraph({
         label: ref.slug,
         qualifiedLabel:
           ref.org && ref.org !== agentOrg
-            ? `${slugForOrg(ref.org)}/${ref.slug}`
+            ? qualifiedSlug(ref.org, ref.slug)
             : undefined,
         ...(kind === "subagent" && ref.version
           ? { metadata: { version: ref.version.slice(0, 8) } }
@@ -130,5 +130,5 @@ export function useDependencyGraph({
       tree: { root, nodeCount },
       isEmpty: false,
     };
-  }, [agentName, agentOrg, spec, slugForOrg]);
+  }, [agentName, agentOrg, spec, qualifiedSlug]);
 }

@@ -1,6 +1,6 @@
 /**
  * The routine list's columns and row actions: the countdown and state
- * columns, Run now through the run dialog with its note, Run now absent for
+ * columns, the agent by its slug alone when its organization can't be named, Run now through the run dialog with its note, Run now absent for
  * someone who may not fire (`can_fire`), one-click Resume on a paused
  * routine, nothing on a disabled one, and no click reaching the row's
  * navigation.
@@ -15,6 +15,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { StigmerContext } from "@stigmer/react-core";
 import { createRoutineColumns } from "../routineColumns";
 import { RoutineRowActions } from "../RoutineRowActions";
+import { orgEntry, orgWrapper } from "../../organization/__tests__/org-fixture";
 
 vi.mock("../../feedback/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -89,7 +90,7 @@ describe("createRoutineColumns", () => {
     expect(columns.every((c) => !c.sortable)).toBe(true);
   });
 
-  it("renders live status straight from the Schedule proto", () => {
+  it("renders live status straight from the Schedule proto", async () => {
     const routine = makeRoutine();
     render(
       <>
@@ -98,12 +99,19 @@ describe("createRoutineColumns", () => {
         {byId.get("last-run")!.cell(routine)}
         {byId.get("target")!.cell(routine)}
       </>,
+      { wrapper: orgWrapper({}, [orgEntry("isc", "isc")], true) },
     );
 
-    expect(screen.getByText("Active")).toBeTruthy();
+    expect(await screen.findByText("Active")).toBeTruthy();
     expect(screen.getByText("in 2h")).toBeTruthy();
     expect(screen.getByText("10m")).toBeTruthy();
     expect(screen.getByText("isc/fee-reminder")).toBeTruthy();
+  });
+
+  it("names the agent by its slug alone when the person can't name its organization", async () => {
+    render(<>{byId.get("target")!.cell(makeRoutine())}</>, { wrapper: orgWrapper({}, undefined, true) });
+
+    expect(await screen.findByText("fee-reminder")).toBeTruthy();
   });
 
   it("says when it runs in the routine's own time zone", () => {

@@ -21,7 +21,7 @@ import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apir
 import { isDeletedReference, type ResourceRef } from "@stigmer/client";
 import { Tag } from "../internal/surface/Tag.js";
 import { Section } from "../resource-detail/Section.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../organization/useOrgRefs.js";
 import { SubagentsEditor } from "./editors/PartEditors.js";
 import type { SaveTrouble } from "./editors/EditorFoot.js";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -205,7 +205,7 @@ function SubagentRow({
   readonly onRemove: () => void;
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
 }) {
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const refOrg = reference.org || agentOrg;
   // A listed agent deleted since it was listed comes back with no slug;
   // one the viewer can't see answers not found; one seen by fewer people
@@ -218,7 +218,7 @@ function SubagentRow({
   const label = deleted
     ? "deleted agent"
     : reference.org && reference.org !== agentOrg
-      ? `${slugForOrg(reference.org)}/${reference.slug}`
+      ? qualifiedSlug(reference.org, reference.slug)
       : reference.slug;
   if (standing.kind !== "fine") {
     return (

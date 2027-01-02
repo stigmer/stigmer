@@ -72,7 +72,7 @@ import { useUpdateRoutineSpec } from "./useUpdateRoutineSpec.js";
 import { RoutineApiPanel } from "./RoutineApiPanel.js";
 import { RunRoutineDialog } from "./RunRoutineDialog.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
-import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { useQualifiedSlug } from "../organization/useOrgRefs.js";
 import { keptReference } from "../internal/kept-reference.js";
 import { ResourceSlugField } from "../resource-detail/RenameSlugField.js";
 import { describeEnvironmentChoice } from "../environment/copy.js";
@@ -222,7 +222,7 @@ export function RoutineDetailView({
   className,
   headingLevel,
 }: RoutineDetailViewProps) {
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   const { routine, isLoading, error, refetch } = useRoutine(org, slug);
   const loadedId = routine?.metadata?.id ?? null;
 
@@ -613,7 +613,7 @@ export function RoutineDetailView({
               <span className="stg:text-sm stg:text-muted-foreground">deleted agent</span>
             ) : target?.agentRef ? (
               <ReferenceLink
-                label={`${slugForOrg(target.agentRef.org)}/${target.agentRef.slug}`}
+                label={qualifiedSlug(target.agentRef.org, target.agentRef.slug)}
                 onNavigate={
                   onNavigateToAgent
                     ? () =>
@@ -1568,7 +1568,7 @@ function VaultRefList({
 }: {
   readonly refs: readonly { org: string; slug: string }[];
 }) {
-  const slugForOrg = useOrgSlugForId();
+  const qualifiedSlug = useQualifiedSlug();
   if (refs.length === 0) {
     return <span className="stg:text-sm stg:text-muted-foreground">—</span>;
   }
@@ -1579,7 +1579,7 @@ function VaultRefList({
           key={`${ref.org}/${ref.slug}-${i}`}
           className="stg:font-mono stg:text-xs stg:text-foreground"
         >
-          {ref.org ? `${slugForOrg(ref.org)}/${ref.slug}` : ref.slug}
+          {qualifiedSlug(ref.org, ref.slug)}
         </li>
       ))}
     </ul>
