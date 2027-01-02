@@ -20,6 +20,7 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -494,7 +495,17 @@ function LoadedViewer({
     nonce.current += 1;
     setReveal({ path: at, line, nonce: nonce.current });
   };
-  const { copy } = useCopyFeedback();
+  const { copy, copied } = useCopyFeedback();
+  // Which copy the feedback belongs to, so only the pressed control says
+  // so; `copied` alone clears it after the hook's window.
+  const [lastCopy, setLastCopy] = useState<"file" | "link" | "lines" | null>(
+    null,
+  );
+  const shown = copied ? lastCopy : null;
+  const copyAs = (what: "file" | "link" | "lines", value: string) => {
+    setLastCopy(what);
+    void copy(value);
+  };
 
   const openFile = (next: string, line?: number) => {
     go({ path: next });
@@ -555,7 +566,7 @@ function LoadedViewer({
 
   const copyLink = (lines?: TextLineRange) => {
     if (linkTo !== undefined)
-      void copy(linkTo(lines === undefined ? { path } : { path, lines }));
+      copyAs("link", linkTo(lines === undefined ? { path } : { path, lines }));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -698,6 +709,9 @@ function LoadedViewer({
       )}
       {!isFolder && (
         <span className="stg:inline-flex stg:items-center">
+          <span role="status" className="stg:sr-only">
+            {shown === "link" ? "Link copied" : shown !== null ? "Copied" : ""}
+          </span>
           <IconButton
             label="Wrap lines"
             size="xs"
@@ -707,17 +721,31 @@ function LoadedViewer({
             disabled={text === undefined}
           />
           <IconButton
-            label="Copy the file"
+            label={shown === "file" ? "Copied" : "Copy the file"}
             size="xs"
-            icon={<Copy className="stg:size-3.5" />}
-            onClick={() => text !== undefined && void copy(text)}
+            icon={
+              shown === "file" ? (
+                <Check className="stg:size-3.5" />
+              ) : (
+                <Copy className="stg:size-3.5" />
+              )
+            }
+            onClick={() => text !== undefined && copyAs("file", text)}
             disabled={text === undefined}
           />
           {linkTo !== undefined && (
             <IconButton
-              label="Copy a link to this file"
+              label={
+                shown === "link" ? "Link copied" : "Copy a link to this file"
+              }
               size="xs"
-              icon={<Link className="stg:size-3.5" />}
+              icon={
+                shown === "link" ? (
+                  <Check className="stg:size-3.5" />
+                ) : (
+                  <Link className="stg:size-3.5" />
+                )
+              }
               onClick={() => copyLink()}
             />
           )}
@@ -922,19 +950,32 @@ function LoadedViewer({
                     <Button
                       size="xs"
                       variant="outline"
-                      icon={<Link className="stg:size-3.5" />}
+                      icon={
+                        shown === "link" ? (
+                          <Check className="stg:size-3.5" />
+                        ) : (
+                          <Link className="stg:size-3.5" />
+                        )
+                      }
                       onClick={() => copyLink(picked)}
                     >
-                      Copy link
+                      {shown === "link" ? "Link copied" : "Copy link"}
                     </Button>
                   )}
                   <Button
                     size="xs"
                     variant="ghost"
-                    icon={<Copy className="stg:size-3.5" />}
+                    icon={
+                      shown === "lines" ? (
+                        <Check className="stg:size-3.5" />
+                      ) : (
+                        <Copy className="stg:size-3.5" />
+                      )
+                    }
                     onClick={() =>
                       text !== undefined &&
-                      void copy(
+                      copyAs(
+                        "lines",
                         text
                           .split("\n")
                           .slice(picked.from - 1, picked.to)
@@ -942,7 +983,7 @@ function LoadedViewer({
                       )
                     }
                   >
-                    Copy lines
+                    {shown === "lines" ? "Copied" : "Copy lines"}
                   </Button>
                   <IconButton
                     label="Clear the picked lines"

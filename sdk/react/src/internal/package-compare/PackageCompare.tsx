@@ -279,7 +279,7 @@ function LoadedCompare({
   const narrow = useIsNarrowerThan(frame, 768);
   const [layoutChoice, setLayoutChoice] = useState<DiffLayout | "rendered">(readRememberedLayout);
   const [wrap, setWrap] = useState(true);
-  const { copy } = useCopyFeedback();
+  const { copy, copied } = useCopyFeedback();
   const kind = getTextRenderMode(path, null);
   const pairNow = texts.get(path);
   // A CSV whose header changed is compared as lines, so the header's change shows.
@@ -398,7 +398,7 @@ function LoadedCompare({
       <span className="stg:inline-flex stg:items-center">
         <IconButton label="Wrap lines" size="xs" icon={<WrapText className="stg:size-3.5" />} aria-pressed={wrap} onClick={() => setWrap((was) => !was)} />
         {linkTo !== undefined && (
-          <IconButton label="Copy a link to this file's changes" size="xs" icon={<Link className="stg:size-3.5" />} onClick={() => void copy(linkTo(path))} />
+          <IconButton label={copied ? "Link copied" : "Copy a link to this file's changes"} size="xs" icon={copied ? <Check className="stg:size-3.5" /> : <Link className="stg:size-3.5" />} onClick={() => void copy(linkTo(path))} />
         )}
         <IconButton
           label="Download the file"
