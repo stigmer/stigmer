@@ -87,6 +87,7 @@ vi.mock("@stigmer/react-sdk", async () => {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => undefined }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/domain/library/library-navigation", () => ({

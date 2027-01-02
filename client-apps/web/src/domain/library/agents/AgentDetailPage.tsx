@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AgentDetailView,
   useCopyResource,
@@ -18,37 +18,26 @@ import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
 import { useJourneyLinks, renderJourneyLink } from "@/domain/journey/journey-links";
 
-/**
- * Read the `?tab=` deep-link target once, at mount.
- *
- * Lets external surfaces (the desktop app's Connect action, docs links)
- * land directly on a specific tab — e.g. `?tab=channels`. Read from
- * `window.location` instead of `useSearchParams()` because tab state is
- * deliberately local after landing and the static-export prerender has no
- * URL to read (the `useStaticRouteParam` idiom).
- */
-function initialTabFromUrl(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  return new URLSearchParams(window.location.search).get("tab") ?? undefined;
-}
-
-/**
- * The `?evalRun=` deep-link target, beside `?tab=`: the eval run the
- * Quality tab opens at Runs, as a conversation's case links to its run
- * (`?tab=quality&evalRun=<id>`; the Evals tab's old `?tab=evals&evalRun=`
- * lands the same). Read on every render, as `?tab=` is.
- */
-function initialEvalRunFromUrl(): string | undefined {
-  // The static-export prerender has no address to read: no run named.
-  return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("evalRun") ?? undefined;
-}
-
 interface AgentDetailPageInnerProps {
   readonly org: string;
   readonly slug: string;
 }
 
-export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
+/**
+ * Thin shell around the page body: `useSearchParams()` suspends the
+ * static-export prerender, where there is no URL to read, so the body sits
+ * inside a `Suspense` boundary, as the OAuth callback page's does.
+ */
+export function AgentDetailPageInner(props: AgentDetailPageInnerProps) {
+  return (
+    <Suspense fallback={null}>
+      <AgentDetailPageContent {...props} />
+    </Suspense>
+  );
+}
+
+/** The page body, which reads its `?tab=` and `?evalRun=` deep links from the router's query. */
+function AgentDetailPageContent({ org, slug }: AgentDetailPageInnerProps) {
   const router = useRouter();
   const { setLabel } = useBreadcrumbOverride();
   const { navigateToDetail, canonicalSlug } = useLibraryNavigation();
@@ -57,27 +46,46 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
   const { copyId, copyQualifiedSlug } = useCopyResource();
   const { tryAgent } = useConsoleSidePanel();
 
-  // Controlled tab state, seeded from the ?tab= deep link so cross-surface
-  // handoffs land on the right tab.
+  // The `?tab=` deep link, e.g. `?tab=channels` from the desktop app's
+  // Connect action or `?tab=in-app` from the journey's "Put it in your
+  // app". Read through `useSearchParams()` rather than `window.location`:
+  // a same-page link that changes only the query (the journey's, on the
+  // page the person is already on) moves the address without a remount,
+  // and only the router's query re-renders the page when it moves. Tab
+  // state stays local after landing: a `?tab=` not seen before moves the
+  // tab (set during render, as React allows for a component's own state),
+  // and a tab the person picks later stays.
+  const searchParams = useSearchParams();
+  const linkedTab = searchParams.get("tab") ?? undefined;
   const [activeTab, setActiveTab] = useState<string>(
-    () => initialTabFromUrl() ?? "overview",
+    () => linkedTab ?? "overview",
   );
-  // A client-side arrival (the journey's "Make it yours" links) can first
-  // render before the address holds its `?tab=`; the next render reads it,
-  // and a `?tab=` not seen before moves the tab (set during render, as React
-  // allows for a component's own state). A tab the person picks later stays.
-  const linkedTab = initialTabFromUrl();
   const [seenLinkedTab, setSeenLinkedTab] = useState(linkedTab);
   if (linkedTab !== seenLinkedTab) {
     setSeenLinkedTab(linkedTab);
-    if (linkedTab !== undefined) setActiveTab(linkedTab);
+    setActiveTab(linkedTab ?? "overview");
   }
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      const next = new URLSearchParams(searchParams.toString());
+      if (tab === "overview") next.delete("tab");
+      else next.set("tab", tab);
+      const qs = next.toString();
+      const url = qs
+        ? `${window.location.pathname}?${qs}`
+        : window.location.pathname;
+      window.history.replaceState(null, "", url);
+    },
+    [searchParams],
+  );
   const journeyLinks = useJourneyLinks();
-  // The eval run a `?evalRun=` link names, read as `?tab=` is: a
-  // client-side arrival (a conversation's "See the run") first renders
-  // before the address holds it, so each render reads it again, and one not
-  // seen before is the run the Quality tab opens at Runs.
-  const linkedEvalRun = initialEvalRunFromUrl();
+  // The eval run a `?evalRun=` link names, beside `?tab=`: the run the
+  // Quality tab opens at Runs, as a conversation's case links to its run
+  // (`?tab=quality&evalRun=<id>`; the Evals tab's old `?tab=evals&evalRun=`
+  // lands the same). Read as `?tab=` is: one not seen before is the run the
+  // Quality tab opens at Runs.
+  const linkedEvalRun = searchParams.get("evalRun") ?? undefined;
   const [seenEvalRun, setSeenEvalRun] = useState(linkedEvalRun);
   const [evalRunId, setEvalRunId] = useState(linkedEvalRun);
   if (linkedEvalRun !== seenEvalRun) {
@@ -163,7 +171,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
       // SessionViewer renders them read-only (observer audience).
       sessionHref={(id) => `/sessions/${id}`}
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       initialEvalRunId={evalRunId}
       // The journey's tab, for an agent the journey made.
       makeItYours={journeyLinks}

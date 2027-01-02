@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 import { RoutineDetailView, useBreadcrumbOverride } from "@stigmer/react-sdk";
 import {
@@ -12,23 +12,22 @@ import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { renderJourneyLink } from "@/domain/journey/journey-links";
 
-/**
- * Read the `?tab=` deep-link target once, at mount.
- *
- * Lets external surfaces land directly on a specific tab — e.g.
- * `?tab=history`. Read from `window.location` instead of `useSearchParams()`
- * because tab state is deliberately local after landing (the
- * AgentDetailPage precedent) and the static-export prerender has no URL
- * to read (the `useStaticRouteParam` idiom).
- */
-function initialTabFromUrl(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  return new URLSearchParams(window.location.search).get("tab") ?? undefined;
-}
-
 interface RoutineDetailPageInnerProps {
   readonly org: string;
   readonly slug: string;
+}
+
+/**
+ * Thin shell for the static-export prerender: `useSearchParams()` suspends
+ * where there is no URL to read, so the page body sits inside a `Suspense`
+ * boundary, as the agent page and the OAuth callback page do.
+ */
+export function RoutineDetailPageInner(props: RoutineDetailPageInnerProps) {
+  return (
+    <Suspense fallback={null}>
+      <RoutineDetailPageContent {...props} />
+    </Suspense>
+  );
 }
 
 /**
@@ -37,7 +36,7 @@ interface RoutineDetailPageInnerProps {
  * delete): the page contributes only breadcrumb label sync, tab
  * deep-linking, and the navigation seams.
  */
-export function RoutineDetailPageInner({
+function RoutineDetailPageContent({
   org,
   slug,
 }: RoutineDetailPageInnerProps) {
@@ -46,10 +45,36 @@ export function RoutineDetailPageInner({
   const { navigateToDetail, canonicalSlug } = useLibraryNavigation();
   const { navigateToRun } = useRunNavigation();
 
-  // Controlled tab state seeded from the ?tab= deep link so cross-surface
-  // handoffs land on the right tab (the AgentDetailPage precedent).
+  // The `?tab=` deep link (e.g. `?tab=history` from a cross-surface link),
+  // read through `useSearchParams()` as the agent page reads its own: the
+  // router's query re-renders the page when a same-page link changes only
+  // the query, where `window.location` during render never saw it. Tab
+  // state stays local after landing: a `?tab=` not seen before moves the
+  // tab (set during render, as React allows for a component's own state),
+  // and a tab the person picks later stays.
+  const searchParams = useSearchParams();
+  const linkedTab = searchParams.get("tab") ?? undefined;
   const [activeTab, setActiveTab] = useState<string>(
-    () => initialTabFromUrl() ?? "overview",
+    () => linkedTab ?? "overview",
+  );
+  const [seenLinkedTab, setSeenLinkedTab] = useState(linkedTab);
+  if (linkedTab !== seenLinkedTab) {
+    setSeenLinkedTab(linkedTab);
+    setActiveTab(linkedTab ?? "overview");
+  }
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      const next = new URLSearchParams(searchParams.toString());
+      if (tab === "overview") next.delete("tab");
+      else next.set("tab", tab);
+      const qs = next.toString();
+      const url = qs
+        ? `${window.location.pathname}?${qs}`
+        : window.location.pathname;
+      window.history.replaceState(null, "", url);
+    },
+    [searchParams],
   );
 
   useEffect(() => () => setLabel(null), [setLabel]);
@@ -72,7 +97,7 @@ export function RoutineDetailPageInner({
       slug={slug}
       editable
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       onResourceLoad={handleResourceLoad}
       onNavigateToAgent={(agentOrg, agentSlug) =>
         navigateToDetail("agents", agentOrg, agentSlug)
