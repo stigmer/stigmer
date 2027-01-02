@@ -12,8 +12,10 @@
  * {@link workspaceResourcesOf} leaves it out before anything here counts
  * or provisions the resources.
  *
- * Multi-resource sessions provision each repository or folder into its own
- * subdirectory of the workspace root, named by the resource's `name`.
+ * Each repository is cloned into a folder of its own under the workspace
+ * root, named from its URL (`session-root.ts` `repositoryDirOf`). In a
+ * multi-resource session that folder holds the clone in a directory of the
+ * resource's `name`, and a local folder is linked at the root by its `name`.
  *
  * Scope: the local backend only; there is no remote (sandbox-hosted)
  * backend.
@@ -23,6 +25,7 @@ import type { ProvisionResult, WorkspaceBackend } from "./types.js";
 import { provisionEmpty } from "./sources/empty.js";
 import { provisionLocalPath } from "./sources/local-path.js";
 import { provisionGit } from "./sources/git.js";
+import { repositoryDirOf } from "./session-root.js";
 import { repositoryTokenFor, type RepositoryToken } from "../run-values.js";
 
 /**
@@ -115,7 +118,8 @@ export class WorkspaceProvisioner {
     const results: ProvisionResult[] = [];
 
     for (const entry of entries) {
-      const targetSubdir = useSubdirs ? entry.name : undefined;
+      const name = useSubdirs ? entry.name : undefined;
+      const targetSubdir = entry.resource.case === "gitRepository" ? repositoryDirOf(entry.resource.value.url, name) : name;
       const result = await this.provision(
         entry,
         backend,

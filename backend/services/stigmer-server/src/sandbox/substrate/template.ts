@@ -43,9 +43,9 @@
  * engine's transcripts, the platform folder with the agent's outputs and
  * its set-aside context), so a sleep keeps the agent's memory as well as
  * its files (stigmer#3349). The home is its own volume, not a folder of
- * the workspace: a Session that clones its repository in place works at
- * `/workspace` itself, where any other folder would show in the person's
- * tree. The volume starts empty, and the runner makes the home the agent's
+ * the workspace: a Session whose repository an older runner cloned in place
+ * holds it at `/workspace` itself, where any other folder would show in the
+ * person's tree. The volume starts empty, and the runner makes the home the agent's
  * at every boot (the runner's src/shared/agent-handover.ts). Substrate
  * moves a sleeping actor to a new template only when the two have the
  * same volumes and mounts, so a sandbox made before the home volume was

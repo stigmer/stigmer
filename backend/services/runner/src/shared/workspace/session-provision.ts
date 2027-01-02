@@ -58,7 +58,8 @@ export interface SessionWorkspaceProvision {
  * session-root.ts) — never the shared root, which would leak other sessions'
  * files into it.
  *
- * provisionGit is idempotent (it reuses an existing clone), so this is safe
+ * Each repository has a folder of its own, named from its URL, and
+ * provisionGit is idempotent (it reuses the clone it finds there), so this is safe
  * to call on every execution, including multi-turn and HITL reinvocations.
  */
 export async function provisionSessionWorkspace(

@@ -6,8 +6,8 @@
  * turn's change set as `git diff baselineTree candidateTree`, where both trees
  * are live snapshots of the working directory at turn start/end. That model is
  * correct for a single writer, but nothing scopes a working tree to one
- * execution: sessions declaring the same `localPath` (or sharing the runner's
- * `workspaceRootDir`) resolve to the SAME directory, and the runner happily
+ * execution: sessions declaring the same `localPath` (or the same repository,
+ * which has one clone per runner) resolve to the SAME directory, and the runner happily
  * runs activities concurrently. A concurrent turn's write landing between
  * another turn's baseline and candidate gets misattributed to that other turn
  * (a run has been seen reviewing a notes.md it never wrote). The same race lets a reject-reconcile in one session silently
