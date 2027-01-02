@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { cn } from "@stigmer/design-tokens";
+import { isComposingKey } from "../internal/composing-key.js";
 import { TextInput } from "../internal/form/index.js";
 
 /** Props for {@link TimeZoneField}. */
@@ -83,6 +84,7 @@ export function TimeZoneField({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
+      if (isComposingKey(e)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close();
