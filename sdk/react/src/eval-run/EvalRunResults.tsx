@@ -41,9 +41,9 @@
  * of 3" or "Failed 2 of 3: <why>" each, With and Without columns when it
  * compared a plugin, "Running, 1 of 3 tries done" or "Waiting its turn"
  * while it goes, "Didn't run" for a case a stopped run never reached,
- * "Not graded on all 3 tries: <why>" for one that ran and wasn't graded; why
- * a run on another model or with a plugin the agent doesn't use isn't the
- * version's result; "It couldn't start: …" with nothing charged; and
+ * "Not graded on all 3 tries: <why>" for each side that ran but got no grade;
+ * why a run on another model or with a plugin the agent does not use
+ * is not the version's result; "It couldn't start: …" with nothing charged; and
  * Download results and Close at its foot, with Cancel for an editor while
  * it runs. Where the host opens conversations, a case's title opens its
  * finished tries, each with Open, as the section variant's rows do (the
@@ -423,7 +423,7 @@ interface DialogCell {
 }
 
 /** A case's result in one arm, in words: graded, running, waiting, or never reached. */
-function dialogCellOf(test: EvalRunCase, result: VersionCaseResult | undefined, active: boolean): DialogCell {
+function dialogCellOf(test: EvalRunCase, arm: "with" | "without", result: VersionCaseResult | undefined, active: boolean): DialogCell {
   const states = test.targets.flatMap((target) => [...(target.withPlugin?.tries ?? []), ...(target.withoutPlugin?.tries ?? [])]);
   // While the run goes, a case with a try still to finish says how far it got,
   // never a result read from the tries graded so far.
@@ -434,9 +434,9 @@ function dialogCellOf(test: EvalRunCase, result: VersionCaseResult | undefined, 
   }
   if (result !== undefined) return { words: resultWordsOf(result, { why: true }), tone: result.passed ? "ok" : "fail" };
   // It ran and no try was graded: never "Didn't run", and why, try by try.
-  const withTries = test.targets.flatMap((target) => target.withPlugin?.tries ?? []);
-  if (test.notRunReason === "" && withTries.length > 0 && withTries.every((attempt) => attempt.state === EvalRunTryState.not_graded)) {
-    const line = notGradedLineOf(withTries);
+  const tries = test.targets.flatMap((target) => (arm === "with" ? target.withPlugin : target.withoutPlugin)?.tries ?? []);
+  if (test.notRunReason === "" && tries.length > 0 && tries.every((attempt) => attempt.state === EvalRunTryState.not_graded)) {
+    const line = notGradedLineOf(tries);
     return { words: line.detail === "" ? line.status : `${line.status}: ${line.detail}`, tone: "half" };
   }
   return { words: test.notRunReason !== "" ? `Didn\u2019t run: ${test.notRunReason.replace(/\.$/, "")}` : "Didn\u2019t run", tone: "none" };
@@ -451,8 +451,8 @@ export function dialogCaseRowsOf(evalRun: EvalRun): readonly DialogCaseRow[] {
   const comparing = isComparing(evalRun);
   const active = isEvalActive(evalRun);
   const cellsOf = (test: EvalRunCase, source: { set: "agent" | "plugin"; plugin: string; slug: string }) => {
-    const withCell = dialogCellOf(test, caseResultOf(test, source, runId, "with"), active);
-    return comparing ? [withCell, dialogCellOf(test, caseResultOf(test, source, runId, "without"), active)] : [withCell];
+    const cellOf = (arm: "with" | "without") => dialogCellOf(test, arm, caseResultOf(test, source, runId, arm), active);
+    return comparing ? [cellOf("with"), cellOf("without")] : [cellOf("with")];
   };
   const own = (evalRun.status?.evals ?? []).flatMap((source) =>
     source.cases.map((test) => ({
