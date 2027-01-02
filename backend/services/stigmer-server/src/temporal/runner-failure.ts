@@ -35,7 +35,12 @@
  * Bundle-safe: only @temporalio/common failure classes (workflow-sandbox
  * legal), imported by workflow code.
  */
-import { CancelledFailure, ApplicationFailure } from "@temporalio/common";
+import {
+  CancelledFailure,
+  ApplicationFailure,
+  TimeoutFailure,
+  TimeoutType,
+} from "@temporalio/common";
 
 /**
  * The honest status.error copy for a worker-shutdown-interrupted turn.
@@ -146,4 +151,28 @@ export function isTurnContinuation(err: unknown): boolean {
  */
 export function endsAsWorkerShutdown(err: unknown): boolean {
   return isWorkerShutdown(err) || turnContinuationCauseOf(err) === "drain";
+}
+
+/**
+ * Whether `err` (anywhere in its cause chain) is a Temporal
+ * ScheduleToStart timeout: no worker polled the activity's task queue
+ * before its schedule-to-start window ran out. When a failure write is
+ * caused by this timeout, a pre-stamped status.error — such as a sandbox
+ * provisioning failure — should be preserved instead of overwritten by
+ * the generic "No worker available" text.
+ */
+export function isScheduleToStartTimeout(err: unknown): boolean {
+  for (
+    let e: unknown = err;
+    e instanceof Error;
+    e = (e as { cause?: unknown }).cause
+  ) {
+    if (
+      e instanceof TimeoutFailure &&
+      e.timeoutType === TimeoutType.SCHEDULE_TO_START
+    ) {
+      return true;
+    }
+  }
+  return false;
 }

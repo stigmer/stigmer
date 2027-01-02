@@ -5,11 +5,17 @@
  * (stigmer#2428), matched by its type and never its text. The invoke
  * workflow's recovery loop and failure-path persist both key on these.
  */
-import { ApplicationFailure, CancelledFailure } from "@temporalio/common";
+import {
+  ApplicationFailure,
+  CancelledFailure,
+  TimeoutFailure,
+  TimeoutType,
+} from "@temporalio/common";
 import { describe, expect, it } from "vitest";
 
 import {
   endsAsWorkerShutdown,
+  isScheduleToStartTimeout,
   modelStallCopyOf,
   isTurnContinuation,
   isWorkerShutdown,
@@ -104,6 +110,48 @@ describe("endsAsWorkerShutdown", () => {
     expect(endsAsWorkerShutdown(new CancelledFailure("Activity cancelled (worker shutdown, not user pause)"))).toBe(true);
     expect(endsAsWorkerShutdown(continues("something-new"))).toBe(false);
     expect(endsAsWorkerShutdown(new Error("agent blew up"))).toBe(false);
+  });
+});
+
+describe("isScheduleToStartTimeout", () => {
+  it("matches a ScheduleToStart TimeoutFailure anywhere in the cause chain", () => {
+    const timeout = new TimeoutFailure(
+      "schedule-to-start timed out",
+      undefined,
+      TimeoutType.SCHEDULE_TO_START,
+    );
+    expect(isScheduleToStartTimeout(timeout)).toBe(true);
+    // As the Temporal server delivers it through ActivityFailure, and after
+    // wrapActivityError adds its own cause wrapper.
+    const wrapped = new Error("activity 'ExecuteDeepAgent' failed", {
+      cause: new ApplicationFailure(
+        "schedule-to-start timed out",
+        "ActivityTaskFailed",
+        true,
+        undefined,
+        timeout,
+      ),
+    });
+    expect(isScheduleToStartTimeout(wrapped)).toBe(true);
+  });
+
+  it("does not match other timeout types or ordinary failures", () => {
+    expect(
+      isScheduleToStartTimeout(
+        new TimeoutFailure("no heartbeat", undefined, TimeoutType.HEARTBEAT),
+      ),
+    ).toBe(false);
+    expect(
+      isScheduleToStartTimeout(
+        new TimeoutFailure(
+          "start to close elapsed",
+          undefined,
+          TimeoutType.START_TO_CLOSE,
+        ),
+      ),
+    ).toBe(false);
+    expect(isScheduleToStartTimeout(new Error("agent blew up"))).toBe(false);
+    expect(isScheduleToStartTimeout(undefined)).toBe(false);
   });
 });
 

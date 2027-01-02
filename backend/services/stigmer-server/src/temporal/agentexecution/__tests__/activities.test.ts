@@ -210,6 +210,142 @@ describe("UpdateExecutionStatus activity", () => {
       )("run_missing", { phase: "RUN_FAILED" }),
     ).rejects.toThrow(/not.?found/i);
   });
+
+  it("preserves a pre-stamped provisioning error on a schedule-to-start timeout failure write", async () => {
+    const { store, activities, writes } = newFixture();
+    await store.saveResource(
+      ApiResourceKind.run,
+      "run_stamped_error",
+      RunSchema,
+      create(RunSchema, {
+        metadata: { id: "run_stamped_error", name: "run_stamped_error" },
+        status: {
+          phase: RunPhase.RUN_IN_PROGRESS,
+          error: "Sandbox provisioning failed: quota exhausted: count/secrets",
+        },
+      }),
+    );
+    const timeoutStatus = create(RunStatusSchema, {
+      phase: RunPhase.RUN_FAILED,
+      error: "activity 'ExecuteDeepAgent' failed: No worker available to execute activity.",
+      stopCause: "failed",
+      stopDetail: { kind: "internal" },
+    });
+
+    await (
+      activities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME] as (
+        id: string,
+        status: JsonValue,
+        preserveExistingError?: boolean,
+      ) => Promise<void>
+    )(
+      "run_stamped_error",
+      toJson(RunStatusSchema, timeoutStatus),
+      true,
+    );
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.status?.phase).toBe(RunPhase.RUN_FAILED);
+    expect(writes[0]?.status?.error).toBe(
+      "Sandbox provisioning failed: quota exhausted: count/secrets",
+    );
+    expect(writes[0]?.status?.stopCause).toBe("failed");
+    expect(writes[0]?.status?.stopDetail?.kind).toBe("internal");
+  });
+
+  it("keeps the timeout error when the run has no saved error to preserve", async () => {
+    const { store, activities, writes } = newFixture();
+    await store.saveResource(
+      ApiResourceKind.run,
+      "run_no_error",
+      RunSchema,
+      create(RunSchema, {
+        metadata: { id: "run_no_error", name: "run_no_error" },
+        status: { phase: RunPhase.RUN_IN_PROGRESS },
+      }),
+    );
+    const timeoutError =
+      "activity 'ExecuteDeepAgent' failed: No worker available to execute activity.";
+    const timeoutStatus = create(RunStatusSchema, {
+      phase: RunPhase.RUN_FAILED,
+      error: timeoutError,
+      stopCause: "failed",
+    });
+
+    await (
+      activities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME] as (
+        id: string,
+        status: JsonValue,
+        preserveExistingError?: boolean,
+      ) => Promise<void>
+    )("run_no_error", toJson(RunStatusSchema, timeoutStatus), true);
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.status?.error).toBe(timeoutError);
+  });
+
+  it("still writes the failure status when preserving an error for a missing run", async () => {
+    const { activities, writes } = newFixture();
+    const timeoutStatus = create(RunStatusSchema, {
+      phase: RunPhase.RUN_FAILED,
+      error: "activity 'ExecuteDeepAgent' failed: No worker available to execute activity.",
+    });
+
+    await (
+      activities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME] as (
+        id: string,
+        status: JsonValue,
+        preserveExistingError?: boolean,
+      ) => Promise<void>
+    )("run_gone", toJson(RunStatusSchema, timeoutStatus), true);
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.runId).toBe("run_gone");
+    expect(writes[0]?.status?.error).toBe(
+      "activity 'ExecuteDeepAgent' failed: No worker available to execute activity.",
+    );
+  });
+
+  it("surfaces a store read fault when preserving an error", async () => {
+    const { store } = newFixture();
+    const failingStore = Object.create(store) as Store;
+    failingStore.getResource = async (kind, id, schema) => {
+      if (kind === ApiResourceKind.run && id === "run_store_fault") {
+        throw new Error("store unavailable");
+      }
+      return store.getResource(kind, id, schema);
+    };
+    const faultActivities = createAgentExecutionActivities({
+      ...WITHOUT_SANDBOX,
+      store: failingStore,
+      logger: silentLogger,
+      statusWriter: () => ({
+        updateStatus: () => Promise.resolve(create(UpdateStatusResponseSchema)),
+      }),
+      sessionEventBroker: new SessionEventBroker(silentLogger),
+      queuedTurns: async () => undefined,
+    });
+
+    await expect(
+      (
+        faultActivities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME] as (
+          id: string,
+          status: JsonValue,
+          preserveExistingError?: boolean,
+        ) => Promise<void>
+      )(
+        "run_store_fault",
+        toJson(
+          RunStatusSchema,
+          create(RunStatusSchema, {
+            phase: RunPhase.RUN_FAILED,
+            error: "timeout",
+          }),
+        ),
+        true,
+      ),
+    ).rejects.toThrow("store unavailable");
+  });
 });
 
 describe("StartQueuedTurn activity", () => {
