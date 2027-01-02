@@ -15,7 +15,8 @@
  * for a poll, where rows only arrive. An explicit `refetch` follows a
  * change the caller made (a row deleted, renamed): it walks the list again
  * from the first page, following the fresh tokens, for as many pages as
- * were loaded, and replaces what they held. A deleted row leaves the list,
+ * were loaded, and replaces what they held. Reads started before that
+ * refetch can no longer add rows. A deleted row leaves the list,
  * the reader keeps their depth, and a walk that follows its own tokens has
  * no gap for a row to fall into.
  *
@@ -186,6 +187,12 @@ export function useCursorPages<T, P extends CursorPage<T> = CursorPage<T>>(
   }, []);
 
   const refetch = useCallback(() => {
+    // A pending Load more holds the old rows and cursor, even when only
+    // the first page has loaded. Retire it before either refresh starts.
+    epochRef.current += 1;
+    inFlightRef.current = false;
+    setIsLoadingMore(false);
+    setLoadMoreError(null);
     refetchFirstPage();
     const read = fetchPageRef.current;
     const held = loadedRef.current;
