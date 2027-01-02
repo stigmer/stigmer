@@ -4,9 +4,8 @@
  * offers the delete only on the server's yes), and the page says where to
  * go once it is gone, the skills list; the page's own menu holds only the
  * copies, which declare nothing (CON-01); each agent the view names links
- * to its page at its organization's slug; "Upload a new version" goes to
- * Upload skill (the view offers it only to who may upload to the
- * organization). The open file lives in the page's address (`?file=` and
+ * to its page at its organization's slug; "Upload a new version" is the
+ * view's own dialog, so the page passes no way elsewhere. The open file lives in the page's address (`?file=` and
  * `#L2-L3`): read from it, written back in place, and linked to. So does
  * the comparison (`?compare=1..2`): opening or closing it is a step in the
  * history and starts the file over; picking other versions replaces it. The view
@@ -82,11 +81,10 @@ beforeEach(() => {
 });
 
 describe("web SkillDetailPageInner", () => {
-  it("sends Upload a new version to the Upload skill page", () => {
+  it("leaves Upload a new version to the view's own dialog", () => {
     render(<SkillDetailPageInner org="acme" slug="triage" />);
 
-    act(() => view().onUploadNewVersion?.());
-    expect(page.pushed).toEqual(["/library/skills/new"]);
+    expect(view().onUploadNewVersion).toBeUndefined();
   });
 
   it("CON-01 leaves Delete to the view, and its own copies declare nothing", () => {

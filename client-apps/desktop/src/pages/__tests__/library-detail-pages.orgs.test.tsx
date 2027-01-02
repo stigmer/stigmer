@@ -140,12 +140,10 @@ describe("desktop SkillDetailPage — who is offered each act", () => {
 });
 
 describe("desktop SkillDetailPage — organizations", () => {
-  it("sends Upload a new version to the Upload skill page", () => {
+  it("leaves Upload a new version to the view's own dialog", () => {
     renderDetail(SkillDetailPage);
 
-    act(() => last<{ onUploadNewVersion: () => void }>("SkillDetailView").onUploadNewVersion());
-
-    expect(location()).toBe("/library/skills/new");
+    expect(last<{ onUploadNewVersion?: () => void }>("SkillDetailView").onUploadNewVersion).toBeUndefined();
   });
 
   it("links each agent the skill names at its organization's slug", () => {

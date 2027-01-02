@@ -1,10 +1,12 @@
 import { test, expect } from "../../fixtures";
-import { createTestSkill } from "../../fixtures/seed-helpers";
+import { createTestSkill, testSkillZip } from "../../fixtures/seed-helpers";
 
 /**
  * The skill library list: its heading, search, view switcher and header
  * actions, the empty state of an organization with no skill, and a seeded
- * skill listed as a card that opens its detail page.
+ * skill listed as a card that opens its detail page. A skill's page
+ * uploads a new version through the uploader, which says the version's
+ * number before it is sent, and its What changed reaches the Versions tab.
  *
  * The empty and seeded states each run in an organization of their own
  * (the `freshOrg` fixture), so neither depends on what other specs seeded.
@@ -67,6 +69,33 @@ test.describe("Skills list page", () => {
         timeout: 15_000,
       });
       await expect(page).toHaveURL(new RegExp(`/library/skills/${freshOrg.slug}/${skill.slug}$`));
+    } finally {
+      await skill.cleanup();
+    }
+  });
+
+  test("a skill's page uploads a new version, numbered before it is sent, and What changed reaches Versions", async ({ page, stigmerClient }) => {
+    const skill = await createTestSkill(stigmerClient, { body: "Initial version body." });
+    try {
+      await page.goto(`/library/skills/${skill.org}/${skill.slug}`);
+      await page.getByRole("button", { name: "Upload a new version" }).click();
+      const dialog = page.getByRole("dialog", { name: `Upload a new version of ${skill.slug}` });
+      await dialog.locator('[aria-label="Upload skill package"] input[type="file"]').setInputFiles({
+        name: `${skill.slug}.zip`,
+        mimeType: "application/zip",
+        buffer: Buffer.from(testSkillZip(skill.slug, "A second version, with a rule for bills paid ahead.")),
+      });
+      await expect(dialog.getByRole("heading", { name: `A new version of ${skill.slug}` })).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByText("SKILL.md").first()).toBeVisible();
+      await dialog.getByRole("textbox", { name: /What changed/ }).fill("Adds a rule for bills paid ahead.");
+      await dialog.getByRole("button", { name: "Upload Version 2" }).click();
+      await expect(page.getByText(`Version 2 of ${skill.slug} is up`)).toBeVisible({ timeout: 15_000 });
+      await expect(dialog).toBeHidden();
+
+      await page.getByRole("tab", { name: /Versions/ }).click();
+      const timeline = page.getByRole("list", { name: "Version history" });
+      await expect(timeline.getByRole("listitem")).toHaveCount(2, { timeout: 15_000 });
+      await expect(timeline.getByText("Adds a rule for bills paid ahead.")).toBeVisible();
     } finally {
       await skill.cleanup();
     }

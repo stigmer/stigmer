@@ -144,7 +144,7 @@ const SITES: readonly Site[] = [
   {
     name: "SkillDetailView",
     label: "Loading the skill",
-    client: { skill: { getByReference: pending, listVersions: pending } },
+    client: { skill: { getByReference: pending, listVersions: pending }, grant: { checkMyPermission: pending } },
     ui: <SkillDetailView org="acme" slug="triage" />,
   },
   {

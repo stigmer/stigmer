@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ArrowRight, Cpu, Download } from "lucide-react";
 import { useStigmer } from "@stigmer/react-core";
 import { Select } from "../internal/form/controls.js";
@@ -100,24 +100,9 @@ export function SkillCompareView({
   const fromLabel = from?.label ?? "the first version";
   const toLabel = to?.label ?? "the second version";
 
-  const fileNote = useCallback(
-    (path: string, change: FileChange): ReactNode => {
-      if (!isScript(path) || change === "removed") return null;
-      const who = users !== undefined && users !== null ? computerWords(users) : "";
-      return (
-        <>
-          <Cpu className={NOTE_ICON} aria-hidden="true" />
-          <span>
-            <span className="stg:font-medium stg:text-foreground">Runs only for an agent with a computer.</span> Without one, the agent reads it as text and can&rsquo;t run it.
-            {who !== "" && ` ${who}`}
-          </span>
-        </>
-      );
-    },
-    [users],
-  );
+  const fileNote = useMemo(() => scriptNote(users), [users]);
 
-  const rowNote = useCallback((path: string) => (path === MANIFEST ? { text: "what it teaches; read when a task matches" } : undefined), []);
+  const rowNote = skillRowNote;
 
   const download = (version: SkillCompareVersion | undefined) =>
     version?.artifactStorageKey === undefined || version.artifactStorageKey === ""
@@ -206,4 +191,26 @@ export function SkillCompareView({
       className={className}
     />
   );
+}
+
+/** SKILL.md's note in a comparison's tree: what it is for. */
+export function skillRowNote(path: string): { readonly text: string } | undefined {
+  return path === MANIFEST ? { text: "what it teaches; read when a task matches" } : undefined;
+}
+
+/** The note over a script's diff: it runs only for an agent with a computer, and which of `users` have one. */
+export function scriptNote(users: readonly SkillUser[] | null | undefined): (path: string, change: FileChange) => ReactNode {
+  return (path, change) => {
+    if (!isScript(path) || change === "removed") return null;
+    const who = users !== undefined && users !== null ? computerWords(users) : "";
+    return (
+      <>
+        <Cpu className={NOTE_ICON} aria-hidden="true" />
+        <span>
+          <span className="stg:font-medium stg:text-foreground">Runs only for an agent with a computer.</span> Without one, the agent reads it as text and can&rsquo;t run it.
+          {who !== "" && ` ${who}`}
+        </span>
+      </>
+    );
+  };
 }

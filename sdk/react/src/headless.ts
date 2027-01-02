@@ -522,6 +522,7 @@ export type {
   UsePushSkillReturn,
   SkillUploadPreview,
   SkillFileEntry,
+  SkillPackageProblem,
   UseSkillUploadReturn,
   UseSkillArtifactReturn,
   UseSkillPackageReturn,

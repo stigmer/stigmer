@@ -199,11 +199,8 @@ export async function createTestSkill(
   const name = opts?.name ?? `e2e-skill-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const org = opts?.org ?? DEFAULT_ORG;
 
-  const buildMd = (body: string) =>
-    `---\nname: ${name}\ndescription: E2E seeded skill for version history\n---\n\n# ${name}\n\n${body}\n`;
-
   const push = async (body: string) => {
-    const artifact = buildStoredZip("SKILL.md", buildMd(body));
+    const artifact = testSkillZip(name, body);
     return client.skill.push({
       org,
       artifact,
@@ -232,6 +229,15 @@ export async function createTestSkill(
       });
     },
   };
+}
+
+/**
+ * A seeded skill's package as a .zip: one SKILL.md naming `name`, with
+ * `body` under its heading. The browser specs hand it to the uploader as a
+ * file a person would choose.
+ */
+export function testSkillZip(name: string, body: string): Uint8Array {
+  return buildStoredZip("SKILL.md", `---\nname: ${name}\ndescription: E2E seeded skill for version history\n---\n\n# ${name}\n\n${body}\n`);
 }
 
 /**

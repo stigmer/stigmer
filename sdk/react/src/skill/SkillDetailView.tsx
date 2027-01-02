@@ -40,6 +40,9 @@ import { SkillCompareView, type SkillComparePair } from "./SkillCompareView.js";
 import type { SkillCompareAddress } from "./skill-file-address.js";
 import { Button } from "../button/Button.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
+import { DialogBody, DialogHeader, DialogShell } from "../internal/DialogShell.js";
+import { toast } from "../feedback/toast.js";
+import { SkillUploader, type SkillUploadOutcome } from "./SkillUploader.js";
 import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
 import type { RenderLink } from "../button/LinkButton.js";
 
@@ -121,9 +124,9 @@ export interface SkillDetailViewProps {
    */
   readonly onVersionSelect?: (versionHash: string) => void;
   /**
-   * Called when the person chooses "Upload a new version"; the host owns the
-   * route to its Upload skill page, where a skill of the same name is a new
-   * version. Given, the header offers the act to someone the server lets
+   * Called when the person chooses "Upload a new version", in place of the
+   * page's own upload dialog, for a host that keeps the upload elsewhere.
+   * Either way the header offers the act only to someone the server lets
    * upload to the organization (`can_create_skill`, asked fail closed), and
    * only when no `primaryAction` is passed.
    */
@@ -262,16 +265,17 @@ export function SkillDetailView({
   const skillDelete = useSkillDelete(agentHref, renderLink);
   // A new version is a fresh upload of the same name, which the server allows
   // only to who may upload to the organization.
-  const uploadCheck = useCanCreateSkill(onUploadNewVersion ? org : null);
+  const uploadCheck = useCanCreateSkill(primaryAction === undefined ? org : null);
+  const [uploading, setUploading] = useState(false);
   const headerPrimary = useMemo<DetailAction | undefined>(() => {
     if (primaryAction) return primaryAction;
-    if (!onUploadNewVersion || !uploadCheck.allowed) return undefined;
+    if (!uploadCheck.allowed) return undefined;
     return {
       id: "upload-new-version",
       label: "Upload a new version",
       icon: <Upload className="stg:size-3.5" aria-hidden="true" />,
       buttonVariant: "outline",
-      onAction: onUploadNewVersion,
+      onAction: onUploadNewVersion ?? (() => setUploading(true)),
     };
   }, [primaryAction, onUploadNewVersion, uploadCheck.allowed]);
   const versionPages = useSkillVersions(org, slug);
@@ -554,6 +558,19 @@ export function SkillDetailView({
       </ResourceDetailShell>
       {access.dialog}
       {skillDelete.dialog}
+      <UploadNewVersion
+        open={uploading}
+        onOpenChange={setUploading}
+        org={skill?.metadata?.org ?? org}
+        name={skill?.metadata?.name || slug}
+        onUploaded={(outcome) => {
+          setUploading(false);
+          toast.success(outcome.title, { description: outcome.detail });
+          refetch();
+          versionPages.refetch();
+          users.refetch();
+        }}
+      />
     </>
   );
 }
@@ -699,4 +716,38 @@ export function resolvePair(versions: readonly VersionEntry[], address: SkillCom
   const from = find(address.from);
   const to = find(address.to);
   return from !== undefined && to !== undefined ? { from: from.id, to: to.id } : null;
+}
+
+/** The page's Upload a new version: the uploader in a dialog, knowing the skill, widening while a file's changes are open. */
+function UploadNewVersion({
+  open,
+  onOpenChange,
+  org,
+  name,
+  onUploaded,
+}: {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly org: string;
+  readonly name: string;
+  readonly onUploaded: (outcome: SkillUploadOutcome) => void;
+}) {
+  const [wide, setWide] = useState(false);
+  return (
+    <DialogShell open={open} onOpenChange={onOpenChange} width={wide ? "4xl" : "2xl"}>
+      <DialogHeader title={`Upload a new version of ${name}`} description="Before you confirm, it says which of its agents get the new version." />
+      <DialogBody className="stg:pb-5">
+        {open && (
+          <SkillUploader
+            org={org}
+            forSkill={name}
+            variant="plain"
+            onComparingChange={setWide}
+            onComplete={(_skill, outcome) => onUploaded(outcome)}
+            onCancel={() => onOpenChange(false)}
+          />
+        )}
+      </DialogBody>
+    </DialogShell>
+  );
 }

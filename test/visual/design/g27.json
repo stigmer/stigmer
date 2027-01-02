@@ -1,11 +1,11 @@
 {
-  "screen": "G27",
+  "screen": "g27",
   "title": "Upload skill",
-  "source": "the Library page, version 5",
+  "source": "the Skills page, version 1798811295-5ee4",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "Upload skill: Nothing chosen yet",
+      "caption": "Upload skill: Before a file",
       "narrow": false,
       "built": [
         {
@@ -23,7 +23,7 @@
           ]
         },
         {
-          "text": "Every agent in acme can load a skill when a task needs it.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
@@ -31,7 +31,7 @@
           ]
         },
         {
-          "text": "Drop a skill's .zip here",
+          "text": "Drop a skill package here",
           "type": [
             14,
             20,
@@ -39,7 +39,7 @@
           ]
         },
         {
-          "text": "A folder with a SKILL.md at its top, zipped. Up to 10 MB.",
+          "text": "or choose a .zip from your computer",
           "type": [
             12,
             16,
@@ -47,19 +47,115 @@
           ]
         },
         {
-          "text": "Choose a file",
+          "text": "What the .zip holds",
           "type": [
-            14,
-            20,
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
             500
           ]
         },
         {
-          "text": "Upload skill",
+          "text": "the folder; zip what is inside it",
           "type": [
-            14,
-            20,
-            500
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From a repository:",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "stigmer push skill ./chart-of-accounts",
+          "type": [
+            12,
+            16,
+            400
           ]
         },
         {
@@ -69,34 +165,38 @@
             20,
             500
           ]
+        },
+        {
+          "text": "Upload",
+          "type": [
+            14,
+            20,
+            500
+          ]
         }
       ],
       "buttons": [
         {
-          "name": "Choose a file",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        },
-        {
           "name": "Cancel",
-          "height": 32
+          "height": 34
+        },
+        {
+          "name": "Upload",
+          "height": 34
         }
       ],
-      "sample": {
-        "word Every agent in acme can load a skill when a task needs it.": "the scene's data differs (skill-upload-first)",
-        "word Drop a skill's .zip here": "the scene's data differs (skill-upload-first)"
-      },
+      "sample": {},
       "ruled": {
-        "word A folder with a SKILL.md at its top, zipped. Up to 10 MB.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Choose a file": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Choose a file": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type What the .zip holds": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. A skill's slug must start with a letter (metadata.proto), so the rule says so.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {}
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there.",
+        "word chart-of-accounts/": "A departure for the Built look: the Upload skill page names no skill yet, so its folder and CLI line read my-skill, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts).",
+        "word stigmer push skill ./chart-of-accounts": "A departure for the Built look: the Upload skill page names no skill yet, so its folder and CLI line read my-skill, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
     },
     {
       "caption": "Upload skill: A file dragged over",
@@ -117,7 +217,7 @@
           ]
         },
         {
-          "text": "Every agent in acme can load a skill when a task needs it.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
@@ -125,7 +225,7 @@
           ]
         },
         {
-          "text": "Drop it to upload",
+          "text": "Drop to read it",
           "type": [
             14,
             20,
@@ -133,7 +233,7 @@
           ]
         },
         {
-          "text": "A folder with a SKILL.md at its top, zipped. Up to 10 MB.",
+          "text": "or choose a .zip from your computer",
           "type": [
             12,
             16,
@@ -141,7 +241,119 @@
           ]
         },
         {
-          "text": "Choose a file",
+          "text": "What the .zip holds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "the folder; zip what is inside it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From a repository:",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "stigmer push skill ./chart-of-accounts",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
           "type": [
             14,
             20,
@@ -149,7 +361,81 @@
           ]
         },
         {
+          "text": "Upload",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type What the .zip holds": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. A skill's slug must start with a letter (metadata.proto), so the rule says so.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there.",
+        "word chart-of-accounts/": "A departure for the Built look: the Upload skill page names no skill yet, so its folder and CLI line read my-skill, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts).",
+        "word stigmer push skill ./chart-of-accounts": "A departure for the Built look: the Upload skill page names no skill yet, so its folder and CLI line read my-skill, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
+    },
+    {
+      "caption": "Upload skill: Reading the zip",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-reading",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
           "text": "Upload skill",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Reading chart-of-accounts.zip…",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checking what's inside, then whether Acme already has a skill by its name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
           "type": [
             14,
             20,
@@ -163,36 +449,45 @@
             20,
             500
           ]
+        },
+        {
+          "text": "Upload",
+          "type": [
+            14,
+            20,
+            500
+          ]
         }
       ],
       "buttons": [
         {
-          "name": "Choose a file",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
+          "name": "Choose another file",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
+        },
+        {
+          "name": "Upload",
+          "height": 34
         }
       ],
-      "sample": {},
-      "ruled": {
-        "word Drop it to upload": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word A folder with a SKILL.md at its top, zipped. Up to 10 MB.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Choose a file": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Choose a file": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word Every agent in acme can load a skill when a task needs it.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+      "sample": {
+        "word Reading chart-of-accounts.zip…": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold.",
+        "word Checking what's inside, then whether Acme already has a skill by its name.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
       },
-      "pending": {}
+      "ruled": {
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
     },
     {
-      "caption": "Upload skill: Chosen, before upload",
+      "caption": "Upload skill: A new skill",
       "narrow": false,
       "built": [
         {
@@ -210,7 +505,7 @@
           ]
         },
         {
-          "text": "Every agent in acme can load a skill when a task needs it.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
@@ -218,39 +513,31 @@
           ]
         },
         {
-          "text": "month-end-close.zip",
+          "text": "A new skill, intercompany-rules",
           "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "14 KB \u00b7 SKILL.md and 2 more files",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "What it adds",
-          "type": [
-            14,
-            20,
+            18,
+            28,
             600
+          ]
+        },
+        {
+          "text": "No skill in Acme is named intercompany-rules. It reaches no agent until an agent names it.",
+          "type": [
+            14,
+            20,
+            400
           ]
         },
         {
           "text": "Name",
           "type": [
-            12,
-            16,
+            14,
+            20,
             400
           ]
         },
         {
-          "text": "month-end-close",
+          "text": "intercompany-rules",
           "type": [
             14,
             20,
@@ -258,15 +545,7 @@
           ]
         },
         {
-          "text": "Description",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "The line agents see",
           "type": [
             14,
             20,
@@ -274,15 +553,7 @@
           ]
         },
         {
-          "text": "Files",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "SKILL.md, checklist.md, signoff.csv",
+          "text": "Which Acme companies trade with each other, and how each side books it.",
           "type": [
             14,
             20,
@@ -290,7 +561,47 @@
           ]
         },
         {
-          "text": "Upload skill",
+          "text": "2 files",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "31 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/entities.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "8 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
           "type": [
             14,
             20,
@@ -304,40 +615,330 @@
             20,
             500
           ]
+        },
+        {
+          "text": "Upload intercompany-rules",
+          "type": [
+            14,
+            20,
+            500
+          ]
         }
       ],
       "buttons": [
         {
-          "name": "Remove the file",
-          "height": 28
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
+          "name": "Choose another file",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
+        },
+        {
+          "name": "Upload intercompany-rules",
+          "height": 34
         }
       ],
-      "sample": {},
-      "ruled": {
-        "word Every agent in acme can load a skill when a task needs it.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word month-end-close.zip": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word 14 KB · SKILL.md and 2 more files": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word What it adds": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Name": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type month-end-close": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type Description": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word SKILL.md, checklist.md, signoff.csv": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Remove the file": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+      "sample": {
+        "word No skill in Acme is named intercompany-rules. It reaches no agent until an agent names it.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 31 lines": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold.",
+        "word 8 rows": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
       },
-      "pending": {}
+      "ruled": {
+        "type 2 files": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload intercompany-rules": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
     },
     {
-      "caption": "Upload skill: A file that isn't a skill",
+      "caption": "Upload skill: No description",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-no-description",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload skill",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A new skill, receipt-rules",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "No skill in Acme is named receipt-rules. It reaches no agent until an agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "receipt-rules",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The line agents see",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "None",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "No description. Agents will see only \"Skill: receipt-rules\" and may never reach for it. Add a description to SKILL.md's header.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "2 files",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "31 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/limits.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "12 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload receipt-rules",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload receipt-rules",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word No skill in Acme is named receipt-rules. It reaches no agent until an agent names it.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 31 lines": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold.",
+        "word 12 lines": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
+      },
+      "ruled": {
+        "type 2 files": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload receipt-rules": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there.",
+        "word No description. Agents will see only \"Skill: receipt-rules\" and may never reach for it. Add a description to SKILL.md's header.": "A departure for the Built look: the kit's Notice draws its headline (No description) apart from its line; the words are the drawing's."
+      }
+    },
+    {
+      "caption": "Upload skill: Couldn't check the name",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-check-failed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload skill",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't check whether chart-of-accounts exists",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The server didn't answer, so this can't say yet whether the upload makes a new skill or a new version, or who gets it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Couldn't check whether chart-of-accounts exists": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
+      },
+      "ruled": {
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
+    },
+    {
+      "caption": "Upload skill: No SKILL.md at the top",
       "narrow": false,
       "built": [
         {
@@ -355,7 +956,7 @@
           ]
         },
         {
-          "text": "Every agent in acme can load a skill when a task needs it.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
@@ -363,23 +964,7 @@
           ]
         },
         {
-          "text": "Drop a skill's .zip here",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "A folder with a SKILL.md at its top, zipped. Up to 10 MB.",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Choose a file",
+          "text": "There's no SKILL.md at the top of this .zip",
           "type": [
             14,
             20,
@@ -387,7 +972,23 @@
           ]
         },
         {
-          "text": "month-end.pdf isn't a skill package: choose a .zip with a SKILL.md at its top.",
+          "text": "A skill package starts with its SKILL.md; put it at the top of the folder you zip.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Drop a skill package here",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "or choose a .zip from your computer",
           "type": [
             12,
             16,
@@ -395,7 +996,7 @@
           ]
         },
         {
-          "text": "Upload skill",
+          "text": "Choose another file",
           "type": [
             14,
             20,
@@ -413,33 +1014,217 @@
       ],
       "buttons": [
         {
-          "name": "Choose a file",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
+          "name": "Choose another file",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
         }
       ],
       "sample": {},
       "ruled": {
-        "word Every agent in acme can load a skill when a task needs it.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Drop a skill's .zip here": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word A folder with a SKILL.md at its top, zipped. Up to 10 MB.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Choose a file": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word month-end.pdf isn't a skill package: choose a .zip with a SKILL.md at its top.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Choose a file": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type There's no SKILL.md at the top of this .zip": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {}
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
     },
     {
-      "caption": "Upload skill: For a member",
+      "caption": "Upload skill: SKILL.md one folder down",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-nested",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload skill",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md is one folder down, in chart-of-accounts/",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Zip the folder's contents, not the folder itself.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Drop a skill package here",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "or choose a .zip from your computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type SKILL.md is one folder down, in chart-of-accounts/": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
+    },
+    {
+      "caption": "Upload skill: A name the server refuses",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-bad-name",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload skill",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "\"Chart of Accounts\" can't be a skill's name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Use lowercase letters and digits, with hyphens between words and dots between parts, 2 to 63 characters, starting and ending with a letter or digit: chart-of-accounts, or finance.chart-of-accounts.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Drop a skill package here",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "or choose a .zip from your computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type \"Chart of Accounts\" can't be a skill's name": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Use lowercase letters and digits, with hyphens between words and dots between parts, 2 to 63 characters, starting and ending with a letter or digit: chart-of-accounts, or finance.chart-of-accounts.": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. A skill's slug must start with a letter (metadata.proto), so the rule says so.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
+    },
+    {
+      "caption": "Upload skill: Someone who can't upload",
       "narrow": false,
       "built": [
         {
@@ -457,32 +1242,142 @@
           ]
         },
         {
-          "text": "Only an admin can upload skills here",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "Admins of acme upload skills. Ask one to add the know-how your agents need.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme Lab has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
             400
           ]
+        },
+        {
+          "text": "Only admins of Acme Lab upload skills",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Ask an admin of Acme Lab to upload the know-how your agents need. You'll see it on Skills once it's up; an agent uses it once someone adds it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What an admin will need: a .zip that holds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "the folder; zip what is inside it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.",
+          "type": [
+            12,
+            16,
+            400
+          ]
         }
       ],
       "buttons": [],
-      "sample": {},
-      "ruled": {
-        "word Only an admin can upload skills here": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Admins of acme upload skills. Ask one to add the know-how your agents need.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+      "sample": {
+        "word Only admins of Acme Lab upload skills": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Ask an admin of Acme Lab to upload the know-how your agents need. You'll see it on Skills once it's up; an agent uses it once someone adds it.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
       },
-      "pending": {}
+      "ruled": {
+        "type What an admin will need: a .zip that holds": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting and ending with a letter or digit.": "Ruled by accepting the build plan, 2027-01-01: where the server's truth differs from the drawn words, the words change and are shown at the Built look. A skill's slug must start with a letter (metadata.proto), so the rule says so."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme Lab has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there.",
+        "word chart-of-accounts/": "A departure for the Built look: the Upload skill page names no skill yet, so its folder and CLI line read my-skill, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
     },
     {
-      "caption": "Upload skill: At 390 wide",
+      "caption": "Upload skill: A new skill, at 390 wide",
       "narrow": true,
       "built": [
         {
@@ -500,7 +1395,7 @@
           ]
         },
         {
-          "text": "Every agent in acme can load a skill when a task needs it.",
+          "text": "A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.",
           "type": [
             14,
             20,
@@ -508,39 +1403,31 @@
           ]
         },
         {
-          "text": "month-end-close.zip",
+          "text": "A new skill, intercompany-rules",
           "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "14 KB \u00b7 SKILL.md and 2 more files",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "What it adds",
-          "type": [
-            14,
-            20,
+            18,
+            28,
             600
+          ]
+        },
+        {
+          "text": "No skill in Acme is named intercompany-rules. It reaches no agent until an agent names it.",
+          "type": [
+            14,
+            20,
+            400
           ]
         },
         {
           "text": "Name",
           "type": [
-            12,
-            16,
+            14,
+            20,
             400
           ]
         },
         {
-          "text": "month-end-close",
+          "text": "intercompany-rules",
           "type": [
             14,
             20,
@@ -548,15 +1435,7 @@
           ]
         },
         {
-          "text": "Description",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "The line agents see",
           "type": [
             14,
             20,
@@ -564,15 +1443,7 @@
           ]
         },
         {
-          "text": "Files",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "SKILL.md, checklist.md, signoff.csv",
+          "text": "Which Acme companies trade with each other, and how each side books it.",
           "type": [
             14,
             20,
@@ -580,7 +1451,47 @@
           ]
         },
         {
-          "text": "Upload skill",
+          "text": "2 files",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "31 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/entities.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "8 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
           "type": [
             14,
             20,
@@ -594,37 +1505,3629 @@
             20,
             500
           ]
+        },
+        {
+          "text": "Upload intercompany-rules",
+          "type": [
+            14,
+            20,
+            500
+          ]
         }
       ],
       "buttons": [
         {
-          "name": "Remove the file",
-          "height": 28
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
+          "name": "Choose another file",
+          "height": 34
         },
         {
           "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload intercompany-rules",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word No skill in Acme is named intercompany-rules. It reaches no agent until an agent names it.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 31 lines": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold.",
+        "word 8 rows": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
+      },
+      "ruled": {
+        "type 2 files": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload intercompany-rules": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word A skill package is a folder with a SKILL.md. Uploading it makes a new skill, or a new version of one Acme has; an agent uses it once the agent names it.": "A departure for the Built look: the apps draw the Upload skill page's header where the organization's name is not read (useOrganization is the kit's headless export), so the line says \"your organization\". His ruling either moves this line to ruled or reads the name there."
+      }
+    },
+    {
+      "caption": "Upload a new version: Version 4, who gets it",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-version",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Who gets Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: gets Version 4 at its next message",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "gets it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: keeps Version 3, since this upload carries no tag",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1: keeps it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3 agents use chart-of-accounts: 1 gets this at its next message, 2 keep the version they're on.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What changed (optional, one line)",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Say what this version adds or fixes, for the Versions tab",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "4 files · 2 changed from Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +6 −0 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +7 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open a file to see what changes, line by line, before you upload. Read on your computer; nothing is uploaded yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
           "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word M +7 rows": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 4 files · 2 changed from Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word M +6 −0 lines": "A departure for the Built look: the build hides a zero count (+6 lines), as the drawing's own accounts.csv row does (+7 rows)."
+      }
+    },
+    {
+      "caption": "Upload a new version: What changed, written",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-typed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Who gets Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: gets Version 4 at its next message",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "gets it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: keeps Version 3, since this upload carries no tag",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1: keeps it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3 agents use chart-of-accounts: 1 gets this at its next message, 2 keep the version they're on.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What changed (optional, one line)",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Adds a rule for bills paid months ahead.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "4 files · 2 changed from Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +6 −0 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +7 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open a file to see what changes, line by line, before you upload. Read on your computer; nothing is uploaded yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Adds a rule for bills paid months ahead.": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block.",
+        "word M +7 rows": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 4 files · 2 changed from Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word M +6 −0 lines": "A departure for the Built look: the build hides a zero count (+6 lines), as the drawing's own accounts.csv row does (+7 rows)."
+      }
+    },
+    {
+      "caption": "Upload a new version: Nothing changed",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-same",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing changed from Version 3",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "This package is chart-of-accounts's current version, file for file. Uploading it makes no version any agent would notice.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "45 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "212 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "18 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "runs only with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload anyway",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload anyway",
+          "height": 34
         }
       ],
       "sample": {},
       "ruled": {
-        "word Every agent in acme can load a skill when a task needs it.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word month-end-close.zip": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word 14 KB · SKILL.md and 2 more files": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word What it adds": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Name": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type month-end-close": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "type Description": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word SKILL.md, checklist.md, signoff.csv": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "type Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Remove the file": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "button Upload skill": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Nothing changed from Version 3": "Ruled by accepting the build plan, 2027-01-01: a package equal to the current version has nothing to upload, so it says so and offers no upload; the drawn Upload anyway would only point the version at itself.",
+        "word This package is chart-of-accounts's current version, file for file. Uploading it makes no version any agent would notice.": "Ruled by accepting the build plan, 2027-01-01: a package equal to the current version has nothing to upload, so it says so and offers no upload; the drawn Upload anyway would only point the version at itself.",
+        "word Upload anyway": "Ruled by accepting the build plan, 2027-01-01: a package equal to the current version has nothing to upload, so it says so and offers no upload; the drawn Upload anyway would only point the version at itself.",
+        "button Upload anyway": "Ruled by accepting the build plan, 2027-01-01: a package equal to the current version has nothing to upload, so it says so and offers no upload; the drawn Upload anyway would only point the version at itself.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
+    },
+    {
+      "caption": "Upload a new version: A package named otherwise",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-other-name",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "This package is named vendor-terms, not chart-of-accounts: uploading it makes or updates vendor-terms, and chart-of-accounts stays as it is.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A new version of vendor-terms",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Its current version: Version 1, uploaded 29 Dec by Ada Lovelace",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Who gets Version 2",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: gets Version 2 at its next message",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "gets it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "1 agent uses vendor-terms, and it gets this at its next message.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What changed (optional, one line)",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Say what this version adds or fixes, for the Versions tab",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "1 file · changed from Version 1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "changed",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload to vendor-terms",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload to vendor-terms",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word A new version of vendor-terms": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word Its current version: Version 1, uploaded 29 Dec by Ada Lovelace": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word Who gets Version 2": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word follows the newest: gets Version 2 at its next message": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word gets it": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word 1 agent uses vendor-terms, and it gets this at its next message.": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word What changed (optional, one line)": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word Say what this version adds or fixes, for the Versions tab": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "word 1 file · changed from Version 1": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "button Close": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "button Choose another file": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "button Cancel": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn.",
+        "button Upload to vendor-terms": "The gallery's vendor-terms is not a skill of Acme Corp, so below the notice the build shows a new skill's plan; the drawing's vendor-terms already has a version. The button says where the package goes, as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word This package is named vendor-terms, not chart-of-accounts: uploading it makes or updates vendor-terms, and chart-of-accounts stays as it is.": "A departure for the Built look: once the name check has answered, the notice says which it does (a new skill, or a new version of it), and the kit's Notice draws its headline apart from its line."
+      }
+    },
+    {
+      "caption": "Upload a new version: The server refused it",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-server-refused",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't upload chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The server said: the archive unzips to 612 MB, over the 500 MB limit. Nothing was saved.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Couldn't upload chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Upload a new version: Uploading",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-uploading",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Uploading Version 4 of chart-of-accounts…",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "4 files, 86 KB. Agents keep the version they're on until it's done.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Uploading…",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Uploading…",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word 4 files, 86 KB. Agents keep the version they're on until it's done.": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Uploading…": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Upload a new version: SKILL.md's changes opened",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-diff",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Back to the upload",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What your .zip changes, before anything is uploaded",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "your .zip",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "2 of 4 files changed · +13 −0 · read on your computer; nothing is uploaded yet",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "All 4",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Changed 2",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "read when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Changed only. 2 unchanged files hidden.",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "+6 −0 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "One column",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Side by side",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Rendered",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "12 unchanged lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| Range | What belongs there |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| 1000 to 1999 | Assets: cash, receivables, equipment |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| 1400 to 1499 | Prepaid expenses: bills paid months ahead |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| 2000 to 2999 | Liabilities: payables, accruals, loans |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| 3000 to 3999 | Equity |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "| 4000 to 4999 | Revenue |",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "8 unchanged lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "- 6420 Meals: meals while travelling or with customers.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "- A receipt with both is split by line, never coded whole.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "## Bills paid ahead",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "A bill paid for several months ahead goes to the 1400s first,",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "then moves to its expense month by month. Never expense it whole.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "## Finding an account",
+          "type": [
+            12,
+            16,
+            600
+          ]
+        },
+        {
+          "text": "1. Look the vendor up in `references/accounts.csv`.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "13 unchanged lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "N",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "next and previous change",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Back to the upload",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word M": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 12 unchanged lines": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 8 unchanged lines": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 13 unchanged lines": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to the upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "type ## Finding an account": "A departure listed at the comparison's build: Compare's tree filters with All and Changed, its keys line says the arrows and N/P, and Markdown headings in the diff are not bold (the grey code has no bold).",
+        "word next and previous change": "A departure listed at the comparison's build: Compare's tree filters with All and Changed, its keys line says the arrows and N/P, and Markdown headings in the diff are not bold (the grey code has no bold)."
+      }
+    },
+    {
+      "caption": "Upload a new version: accounts.csv's changes opened",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-diff-csv",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Back to the upload",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What your .zip changes, before anything is uploaded",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "your .zip",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "2 of 4 files changed · +13 −0 · read on your computer; nothing is uploaded yet",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "All 4",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Changed 2",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "read when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Changed only. 2 unchanged files hidden.",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "+7 −0 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Row",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "vendor",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "account",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "name",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "30 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cedar Systems",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cedar Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "CityCab",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cloudline Annual",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid software",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Corner Bistro",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Meals",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Delta Labs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Materials",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Delta Legal",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "76 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Kestrel Supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Office supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Kestrel Systems",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Kestrel Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Keystone Insurance",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid insurance",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Lakeside Inn",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Linden Labs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Materials",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Linden Legal",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "18 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Maple Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Metro Cars",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Noodle House",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Meals",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Northgate Offices",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid rent",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Northwind Air",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Nova Labs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Materials",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Nova Legal",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "26 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Pine Supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Office supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Pine Systems",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Pine Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plaza Leases",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid rent",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Quarry Labs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Materials",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Quarry Legal",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Quarry Logistics",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Postage and delivery",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "15 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "River Supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Office supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "River Systems",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "River Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Safeguard Cover",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid insurance",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Shield Insurance",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid insurance",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Skyline Air",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Summit Labs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Materials",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Summit Legal",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "15 unchanged rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Tide Supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Office supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Tide Systems",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Tide Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Subcontractors",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Tower Offices",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Prepaid rent",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "N",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "next and previous change",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Back to the upload",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word M": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn.",
+        "word 30 unchanged rows": "The gallery's packages, not the drawing's: each scene drops a package of its own (intercompany-rules, receipt-rules, Version 4 of chart-of-accounts), so its file counts, sizes and names are what those bytes hold."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type accounts.csv": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Row": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to the upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word next and previous change": "A departure listed at the comparison's build: Compare's tree filters with All and Changed, its keys line says the arrows and N/P, and Markdown headings in the diff are not bold (the grey code has no bold)."
+      }
+    },
+    {
+      "caption": "Upload a new version: A file that didn't change, opened",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-upload-diff-same",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Back to the upload",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What your .zip changes, before anything is uploaded",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Version 3",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "your .zip",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "2 of 4 files changed · +13 −0 · read on your computer; nothing is uploaded yet",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "All 4",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Changed 2",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "what it teaches; read when a task matches",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "read when SKILL.md points to them",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M",
+          "type": [
+            11,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Changed only. 2 unchanged files hidden.",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "examples.md",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "unchanged · 18 lines · Markdown",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "No change from Version 3. Shown whole below.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Worked codings",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Expense",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Account",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Flight to a customer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Hotel for a conference",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Parking at a client",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6410 Travel",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Dinner with a customer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6420 Meals",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Laptop for a new hire",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "1510 Equipment",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Office rent, one month",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6110 Rent",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cloud hosting",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6230 Software and hosting",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Legal advice",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6310 Professional fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Courier",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6520 Postage and delivery",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Stationery",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6510 Office supplies",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Bank charges",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6610 Bank fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Staff training",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6720 Training",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Customer refund",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "4900 Refunds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Card payment fee",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "6610 Bank fees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "go to file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "find in this file",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "⇧⌘F",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "search all files",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "N",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "P",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "next and previous change",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "L",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "link to the lines picked",
+          "type": [
+            11,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Back to the upload",
+          "height": 22
+        },
+        {
+          "name": "Wrap lines",
+          "height": 28
+        },
+        {
+          "name": "Copy a link to this file",
+          "height": 28
+        },
+        {
+          "name": "Download the file",
+          "height": 28
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word M": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to the upload": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Changed only. 2 unchanged files hidden.": "A departure listed at the comparison's build: Compare's tree filters with All and Changed, its keys line says the arrows and N/P, and Markdown headings in the diff are not bold (the grey code has no bold).",
+        "word next and previous change": "A departure listed at the comparison's build: Compare's tree filters with All and Changed, its keys line says the arrows and N/P, and Markdown headings in the diff are not bold (the grey code has no bold)."
+      }
+    },
+    {
+      "caption": "Upload a new version: Version 4, at 390 wide",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "skill-upload-version",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "Upload a new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Before you confirm, it says which of its agents get the new version.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "A new version of chart-of-accounts",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Who gets Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the newest: gets Version 4 at its next message",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "gets it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "follows the tag stable: keeps Version 3, since this upload carries no tag",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Month-end close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "held at Version 1: keeps it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "keeps its version",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "3 agents use chart-of-accounts: 1 gets this at its next message, 2 keep the version they're on.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What changed (optional, one line)",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Say what this version adds or fixes, for the Versions tab",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "4 files · 2 changed from Version 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +6 −0 lines",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/accounts.csv",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "M +7 rows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/examples.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/lookup_account.py",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "same",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open a file to see what changes, line by line, before you upload. Read on your computer; nothing is uploaded yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Choose another file",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Upload Version 4",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Close",
+          "height": 32
+        },
+        {
+          "name": "Choose another file",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Upload Version 4",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Its current version: Version 3, uploaded 28 Dec by Grace Hopper, tag stable": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word M +7 rows": "The mark's letter is hidden from screen readers, which hear its word (changed) in its place, so no read block holds the letter; it shows as drawn."
+      },
+      "ruled": {
+        "type Upload a new version of chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type 4 files · 2 changed from Version 3": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose another file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload Version 4": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word M +6 −0 lines": "A departure for the Built look: the build hides a zero count (+6 lines), as the drawing's own accounts.csv row does (+7 rows)."
+      }
+    },
+    {
+      "caption": "A skill's page: after uploading Version 4",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "skill-uploaded",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Version 4 of chart-of-accounts is up",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The Ledger reviewer gets it at its next message. Variance Reporter stays on Version 3 (tag stable); Month-end close stays on Version 1.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [],
+      "sample": {},
+      "ruled": {
+        "type Version 4 of chart-of-accounts is up": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word The Ledger reviewer gets it at its next message. Variance Reporter stays on Version 3 (tag stable); Month-end close stays on Version 1.": "A departure for the Built look: agents are named as they are, with no article (\"Ledger reviewer gets it\"), as the drawing names Variance Reporter."
+      }
     }
   ]
 }

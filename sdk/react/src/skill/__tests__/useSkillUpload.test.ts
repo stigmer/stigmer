@@ -41,10 +41,8 @@ describe("useSkillUpload", () => {
 
     expect(result.current.preview).toBeNull();
     expect(result.current.artifact).toBeNull();
-    expect(result.current.validationError).toBe(
-      "Found my-skill/SKILL.md — SKILL.md must be at the archive root. " +
-        "Zip the skill folder's contents, not the folder itself.",
-    );
+    expect(result.current.problem).toEqual({ kind: "nested", folder: "my-skill" });
+    expect(result.current.validationError).toBe("SKILL.md is one folder down, in my-skill/. Zip the folder's contents, not the folder itself.");
   });
 
   it("detects a deeply nested SKILL.md for the hint (any depth, server parity)", async () => {
@@ -53,7 +51,7 @@ describe("useSkillUpload", () => {
     });
 
     expect(result.current.preview).toBeNull();
-    expect(result.current.validationError).toContain("Found wrapper/my-skill/SKILL.md");
+    expect(result.current.problem).toEqual({ kind: "nested", folder: "wrapper/my-skill" });
   });
 
   it("rejects an archive with no SKILL.md anywhere with the plain root-level message", async () => {
@@ -62,8 +60,25 @@ describe("useSkillUpload", () => {
     });
 
     expect(result.current.preview).toBeNull();
+    expect(result.current.problem).toEqual({ kind: "no-skill-md" });
     expect(result.current.validationError).toBe(
-      "ZIP must contain a SKILL.md file at the root level",
+      "There's no SKILL.md at the top of this .zip. A skill package starts with its SKILL.md; put it at the top of the folder you zip.",
     );
+  });
+
+  it("keeps the chosen file's name and each file's bytes, folders left out", async () => {
+    const result = await process({ "SKILL.md": strToU8(SKILL_MD), "references/": new Uint8Array(), "references/schema.md": strToU8("# Schema") });
+    expect(result.current.preview?.fileName).toBe("skill.zip");
+    expect([...(result.current.preview?.contents.keys() ?? [])]).toEqual(["SKILL.md", "references/schema.md"]);
+  });
+
+  it("says a file it couldn't unzip in the library's words, and clears on reset", async () => {
+    const { result } = renderHook(() => useSkillUpload());
+    const broken = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
+    await act(() => result.current.processFile(new File([broken], "broken.zip")));
+    expect(result.current.problem?.kind).toBe("unreadable");
+    expect(result.current.validationError).toMatch(/^This \.zip couldn't be read\. It says: .+\. Zip the skill's folder again, then choose the new \.zip\.$/);
+    act(() => result.current.reset());
+    expect(result.current.problem).toBeNull();
   });
 });

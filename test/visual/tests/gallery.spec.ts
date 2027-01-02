@@ -24,6 +24,7 @@ import { draw } from "./draw.ts";
 const KNOWN_VIOLATIONS: Readonly<Partial<Record<`${SceneId} ${Mode}`, readonly KnownViolation[]>>> = {
   "agent-new-file light": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
   "agent-new-file dark": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
+  "skill-uploaded light": [{ rule: "color-contrast", issue: "stigmer#4486" }],
 };
 
 const SCREENSHOTS = fileURLToPath(new URL("./__screenshots__/", import.meta.url));

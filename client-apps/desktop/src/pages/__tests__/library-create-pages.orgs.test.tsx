@@ -190,7 +190,7 @@ describe("desktop SkillNewPage — organizations", () => {
     const uploader = last<Creator<MetadataResult>>("SkillUploader");
     expect(uploader.org).toBe("org_acme");
 
-    act(() => uploader.onComplete({ metadata: SHARED }));
+    act(() => (uploader.onComplete as (skill: unknown, outcome: { title: string; detail: string }) => void)({ metadata: SHARED }, { title: "made is up", detail: "" }));
 
     expect(location()).toBe("/library/skills/shared-team/made");
   });

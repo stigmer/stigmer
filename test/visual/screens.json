@@ -380,14 +380,32 @@
         "skill-delete-unused",
         "skill-page-loading",
         "skill-page-failed",
-        "skill-page-not-found"
+        "skill-page-not-found",
+        "skill-upload-version",
+        "skill-upload-typed",
+        "skill-upload-diff",
+        "skill-upload-diff-csv",
+        "skill-upload-diff-same",
+        "skill-upload-same",
+        "skill-upload-earlier",
+        "skill-upload-other-name",
+        "skill-upload-uploading",
+        "skill-upload-server-refused",
+        "skill-uploaded"
       ]
     },
     "/library/skills/new": {
       "scenes": [
         "skill-upload-first",
+        "skill-upload-dragover",
+        "skill-upload-member",
         "skill-upload-chosen",
-        "skill-upload-refused"
+        "skill-upload-refused",
+        "skill-upload-no-description",
+        "skill-upload-bad-name",
+        "skill-upload-nested",
+        "skill-upload-reading",
+        "skill-upload-check-failed"
       ]
     },
     "/login": {

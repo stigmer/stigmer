@@ -186,6 +186,7 @@ export function SkillsEditor(props: SkillsEditorProps) {
     props.org !== "" ? props.org : null,
   ).allowed;
   const [uploading, setUploading] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const orgName = useOrgName(props.org);
   const down = search.error !== null;
 
@@ -216,7 +217,7 @@ export function SkillsEditor(props: SkillsEditorProps) {
             words={
               down
                 ? "Upload a skill: a .zip with a SKILL.md inside. Upload still works while the list is down."
-                : "Upload a skill: a .zip with a SKILL.md inside. It joins your organization's skills, so any agent can use it."
+                : `Upload a skill: a .zip with a SKILL.md inside. It joins ${orgName} skills and is added to this agent; other agents get it only when they name it.`
             }
           >
             <Button
@@ -236,7 +237,7 @@ export function SkillsEditor(props: SkillsEditorProps) {
           </p>
         )}
       </PartPicker>
-      <DialogShell open={uploading} onOpenChange={setUploading} width="2xl">
+      <DialogShell open={uploading} onOpenChange={setUploading} width={comparing ? "4xl" : "2xl"}>
         <DialogHeader
           title="Upload a skill"
           description={`The skill joins ${orgName} skills, then is added to ${props.agentName}.`}
@@ -245,6 +246,9 @@ export function SkillsEditor(props: SkillsEditorProps) {
           {uploading && (
             <SkillUploader
               org={props.org}
+              addTo={props.agentName}
+              variant="plain"
+              onComparingChange={setComparing}
               onComplete={uploaded}
               onCancel={() => setUploading(false)}
             />
