@@ -209,6 +209,34 @@ describe("OrgPreferencesPanel", () => {
     expect(sent.paths).toEqual(["spec.preferences.memory_enabled"]);
   });
 
+  it("memory toggle keeps text not saved yet, through the read that follows it; another organization starts from its own", async () => {
+    const OTHER_ID = "org_01jbbbbbbbbbbbbbbbbbbbbbbb";
+    const stored = (id: string, memoryEnabled: boolean) =>
+      create(OrganizationSchema, { metadata: { id, name: id, slug: id }, spec: { preferences: { memoryEnabled } } });
+    let memoryEnabled = false;
+    const client = createMockStigmer({ update: vi.fn(async () => ((memoryEnabled = true), stored(ACME_ID, true))) }) as { organization: { get: unknown } };
+    client.organization.get = vi.fn(async (id: string) => stored(id, id === ACME_ID && memoryEnabled));
+    const panel = (org: string) => (
+      <StigmerContext.Provider value={client as never}>
+        <DeploymentModeContext.Provider value="local">
+          <OrgPreferencesPanel org={org} />
+        </DeploymentModeContext.Provider>
+      </StigmerContext.Provider>
+    );
+    const view = render(panel(ACME_ID));
+    const field = await screen.findByLabelText("Standing context");
+    fireEvent.change(field, { target: { value: "A long note, not saved yet." } });
+
+    const memorySwitch = () => screen.getByRole("switch", { name: "Agents may remember confirmed facts" });
+    fireEvent.click(memorySwitch());
+    await waitFor(() => expect(memorySwitch().getAttribute("aria-checked")).toBe("true"));
+    expect(field).toHaveProperty("value", "A long note, not saved yet.");
+
+    view.rerender(panel(OTHER_ID));
+    await waitFor(() => expect(memorySwitch().getAttribute("aria-checked")).toBe("false"));
+    await findSyncedField("");
+  });
+
   it("saving standing context does not name memory_enabled, so it stays (the wipe-hazard regression)", async () => {
     const orgWithMemoryOn = create(OrganizationSchema, {
       metadata: { id: ACME_ID, name: "Acme Corp", slug: "acme" },

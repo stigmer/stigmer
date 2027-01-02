@@ -114,13 +114,12 @@ export function OrgPreferencesPanel({
   const serverStandingContext =
     organization?.spec?.preferences?.standingContext ?? "";
 
-  // Sync the form field when server data changes.
-  useEffect(() => {
-    if (!organization) return;
-    setStandingContext(
-      organization.spec?.preferences?.standingContext ?? "",
-    );
-  }, [organization]);
+  // The field follows its own stored value, not the organization read: the
+  // memory switch and the default Environment save at once and read the
+  // organization again, and text the person has not saved yet stays. Another
+  // organization starts from its own.
+  const organizationId = organization?.metadata?.id;
+  useEffect(() => setStandingContext(serverStandingContext), [organizationId, serverStandingContext]);
 
   const hasChanges = useMemo(
     () => standingContext.trim() !== serverStandingContext,

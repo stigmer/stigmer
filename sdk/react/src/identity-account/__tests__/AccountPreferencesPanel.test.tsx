@@ -240,6 +240,31 @@ describe("AccountPreferencesPanel", () => {
       expect(sent.id).toBe("ia-1");
     });
 
+    it("memory toggle keeps what the form has not saved yet, through the read that follows it", async () => {
+      let stored = ACCOUNT;
+      const whoAmI = vi.fn(async () => stored);
+      const update = vi.fn(async () => {
+        stored = create(IdentityAccountSchema, {
+          metadata: { id: "ia-1", name: "Ada Lovelace", slug: "ada", org: "acme" },
+          spec: { preferences: { standingContext: "Keep answers terse.", memoryEnabled: true } },
+        });
+        return stored;
+      });
+      renderPanel(createMockStigmer({ whoAmI, update }));
+      const field = await findSyncedField("Keep answers terse.");
+      const memory = screen.getByRole("switch", { name: "Agents may remember confirmed facts about me" });
+      const approve = screen.getAllByRole("switch").find((control) => control !== memory)!;
+      fireEvent.change(field, { target: { value: "A long note, not saved yet." } });
+      fireEvent.click(approve);
+
+      fireEvent.click(memory);
+
+      await waitFor(() => expect(memory.getAttribute("aria-checked")).toBe("true"));
+      expect(whoAmI).toHaveBeenCalledTimes(2);
+      expect(field).toHaveProperty("value", "A long note, not saved yet.");
+      expect(approve.getAttribute("aria-checked")).toBe("true");
+    });
+
     it("saving the form does not name memory_enabled, so the consent stays (the wipe-hazard regression)", async () => {
       const accountWithMemoryOn = create(IdentityAccountSchema, {
         metadata: { id: "ia-1", name: "Ada Lovelace", slug: "ada", org: "acme" },
