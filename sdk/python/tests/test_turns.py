@@ -7,7 +7,8 @@ fails naming the case. The driver runs against a gRPC server served on a free
 local port, the only way to see that it cancels its call: it checks the org
 and the session before any call, names the run ``run-<epoch ms>``, reads from
 the newest place of an existing session, reconnects from the last place
-delivered after a drop, ends on a code a reconnect cannot fix, cancels its
+delivered after a drop, caps the wait through a long outage,
+ends on a code a reconnect cannot fix, cancels its
 stream once the turn is decided, and stops at its timeout across
 reconnections.
 """
@@ -290,3 +291,15 @@ def test_a_deadline_the_server_ends_a_stream_with_is_a_drop_not_the_callers_time
     outcome = client.wait_for_turn("ses_1", "run_1", 0, timeout=10)
     assert (outcome.phase, outcome.answer, len(fake.requests)) == ("completed", "Hi.", 2)
     assert fake.cancelled.wait(5)
+
+
+def test_reconnect_delay_stays_capped_through_a_long_outage(serve, monkeypatch) -> None:
+    drops = [_Step(code=grpc.StatusCode.UNAVAILABLE) for _ in range(1025)]
+    client = serve(_Fake([*drops, _Step([_status(1, "st1", "completed")])]))
+    pauses: list[float] = []
+    monkeypatch.setattr(turns.time, "sleep", pauses.append)
+
+    outcome = client.wait_for_turn("ses_1", "run_1", 0, timeout=30)
+
+    assert outcome.phase == "completed"
+    assert pauses == [0.01, 0.02, 0.04] + [0.05] * (len(drops) - 3)
