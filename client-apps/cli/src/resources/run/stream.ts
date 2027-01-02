@@ -155,10 +155,20 @@ async function downloadHeadless(deps: StreamDeps, run: Run): Promise<Run> {
   return run;
 }
 
-/** Save one turn's outputs under `outputDir`, saying so through `say`; a turn that saved none says that. */
+/**
+ * Save one turn's outputs under `outputDir`, saying so through `say`; a turn
+ * that saved none says that, and one whose files only partly saved fails the
+ * command with how many were saved, as `stigmer download run` does.
+ */
 export async function saveTurnOutputs(client: Stigmer, runId: string, outputDir: string, say?: ProgressSink): Promise<void> {
   const outcome = await downloadRunOutputs(client, runId, { outputPath: "", outputDir }, say);
-  if (outcome.noOutputs) say?.("No outputs saved in this turn.");
+  if (outcome.noOutputs) {
+    say?.("No outputs saved in this turn.");
+    return;
+  }
+  if (outcome.downloaded !== outcome.total) {
+    throw new CliExitError(`downloaded ${outcome.downloaded} of ${outcome.total} outputs`, ExitCode.General);
+  }
 }
 
 // Drive a headless renderer over the session's log, with Ctrl-C wired to stop
