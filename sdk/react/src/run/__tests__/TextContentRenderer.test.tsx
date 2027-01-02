@@ -268,6 +268,15 @@ describe("TextContentRenderer — a file's reading size", () => {
     expect(container.querySelector("td")!.className).toContain("stg:py-1.5");
   });
 
+  it("draws every block of a dense file at its reading size", () => {
+    const all = "## Two\n\n### Three\n\n#### Four\n\n1. one\n2. two\n\n- a\n- b\n\n> quoted\n";
+    const { container } = render(<TextContentRenderer content={all} fileName="notes.md" dense />);
+    for (const tag of ["h3", "h4", "ol", "ul", "blockquote"]) {
+      expect(container.querySelector(tag)!.className).toContain("stg:text-xs");
+    }
+    expect(container.querySelector("h2")!.className).toContain("stg:text-sm");
+  });
+
   it("keeps chat's size when not dense", () => {
     const { container } = render(<TextContentRenderer content={md} fileName="SKILL.md" />);
     expect(container.querySelector("p")!.className).toContain("stg:text-sm");

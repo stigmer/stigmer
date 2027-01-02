@@ -66,9 +66,9 @@ export function VersionTimeline({
     setTicked((was) => (on ? [...was.filter((one) => one !== id), id].slice(-2) : was.filter((one) => one !== id)));
   }, []);
 
+  // Compare is pressable only with two ticked.
   const compare = useCallback(() => {
-    if (onCompare === undefined || ticked.length !== 2) return;
-    onCompare(ticked[0]!, ticked[1]!);
+    onCompare?.(ticked[0]!, ticked[1]!);
     setTicked([]);
   }, [onCompare, ticked]);
 
@@ -91,7 +91,7 @@ export function VersionTimeline({
   const comparing = onCompare !== undefined;
   const fromShown = entries.some((entry) => entry.gitProvenance !== undefined);
   const changedShown = showNotes || entryLines !== undefined;
-  const tickedNames = ticked.map((id) => versionName(entries.find((entry) => entry.id === id), id));
+  const tickedNames = ticked.flatMap((id) => entries.filter((entry) => entry.id === id).map(versionName));
 
   return (
     <div className={cn("stg:@container/versions stg:flex stg:flex-col stg:gap-3 stg:pt-2", className)}>
@@ -137,7 +137,7 @@ export function VersionTimeline({
             {entries.map((entry) => {
               const isSelected = entry.id === selectedId;
               const isTicked = ticked.includes(entry.id);
-              const name = versionName(entry, entry.id);
+              const name = versionName(entry);
               const lines = entryLines?.(entry) ?? [];
               const who = versionAuthorName(entry);
               const open = (event: MouseEvent) => {
@@ -251,8 +251,7 @@ const BODY_CELL = "stg:border-b stg:border-border stg:px-3 stg:py-3 stg:align-to
 const GIVES_WAY = "stg:@max-[40rem]/versions:hidden";
 
 /** A version's name: "Version 3", else its short code. */
-function versionName(entry: VersionEntry | undefined, id: string): string {
-  if (entry === undefined) return id.slice(0, 12);
+function versionName(entry: VersionEntry): string {
   return entry.number !== undefined ? `Version ${entry.number}` : entry.label;
 }
 

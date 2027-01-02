@@ -133,6 +133,21 @@ describe("a long Markdown file's changes", () => {
     expect(first.text.endsWith("Paragraph 4, reworded.")).toBe(true);
   });
 
+  it("ends the cut at the blank line after a block that runs on", () => {
+    const longBefore = Array.from(
+      { length: 24 },
+      (_, i) => `Line ${i}.\nstill paragraph ${i}.`,
+    ).join("\n\n");
+    const longAfter = Array.from(
+      { length: 24 },
+      (_, i) => `Line ${i}, reworded.\nstill paragraph ${i}.`,
+    ).join("\n\n");
+    const { text, marks } = mergedMarkdown(longBefore, longAfter);
+    const first = firstMarkdownChanges(text, marks);
+    expect(first.shown).toBe(10);
+    expect(first.text.endsWith("still paragraph 4.")).toBe(true);
+  });
+
   it("open at their first changes, and Show draws the rest", () => {
     const { container } = render(
       <MarkdownDiff before={before} after={after} />,

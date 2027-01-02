@@ -13,7 +13,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { VersionTimeline, shortWho } from "../VersionTimeline";
+import { VersionTimeline, normalizeGitUrl, shortWho } from "../VersionTimeline";
 import type { VersionEntry } from "../types";
 
 afterEach(cleanup);
@@ -198,5 +198,18 @@ describe("shortWho", () => {
     expect(shortWho("Ada Lovelace")).toBe("Ada");
     expect(shortWho("ada@acme.example")).toBe("ada");
     expect(shortWho("Grace")).toBe("Grace");
+  });
+});
+
+describe("normalizeGitUrl", () => {
+  it("gives https as is, an ssh remote as https, and nothing for anything else", () => {
+    expect(normalizeGitUrl("https://github.com/acme/skills.git")).toBe(
+      "https://github.com/acme/skills",
+    );
+    expect(normalizeGitUrl("git@github.com:acme/skills.git")).toBe(
+      "https://github.com/acme/skills",
+    );
+    expect(normalizeGitUrl("")).toBeNull();
+    expect(normalizeGitUrl("/srv/git/skills")).toBeNull();
   });
 });
