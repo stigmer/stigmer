@@ -29,6 +29,7 @@ import {
   parseProtoEnumNumbers,
   parseProtoFieldEnumRule,
   protoCapCamel,
+  resolveFieldEnumValue,
   selectEnumValue,
 } from "../sdk-docs-examples.js";
 import { runSDKDocsGeneration } from "../sdk-docs.js";
@@ -175,9 +176,11 @@ describe("the SDK resource pages' examples", () => {
 
 describe("enum validation rule selection", () => {
   const SAMPLE_ENUM_PROTO = `
+/* Block comment ignored during parsing. */
 enum Mode {
+  option allow_alias = true;
   MODE_UNSPECIFIED = 0;
-  MODE_FIRST = 1;
+  MODE_FIRST = 1 [deprecated = true];
   MODE_SECOND = 2;
   MODE_THIRD = 3;
 }
@@ -191,6 +194,7 @@ message Target {
   message Nested {
     Mode mode = 1 [(buf.validate.field).enum = { not_in: [2] }];
   }
+  string meta = 1 [(ext) = { mode = 99 [x] }];
   Mode mode = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [1]
@@ -202,6 +206,7 @@ message Target {
   Mode dotted_rule = 4 [(buf.validate.field).enum.not_in = 1];
   Mode const_block = 5 [(buf.validate.field).enum = { const: 2 }];
   Mode const_dotted = 6 [(buf.validate.field).enum.const = 2];
+  Mode dotted_in = 7 [(buf.validate.field).enum.in = [2, 3]];
 }
 `;
 
@@ -224,6 +229,10 @@ message Target {
     const rule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "dotted_rule");
     expect(rule).toEqual({ notIn: [1] });
     expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, rule)).toBe("MODE_SECOND");
+
+    const inRule = parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Target", "dotted_in");
+    expect(inRule).toEqual({ in: [2, 3] });
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND", "MODE_THIRD"], numbers, inRule)).toBe("MODE_SECOND");
   });
 
   it("supports block and dotted const enum options", () => {
@@ -239,12 +248,31 @@ message Target {
 
   it("throws when validation rules disallow every named enum value or enum numbers are missing", () => {
     const numbers = parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Mode");
+    expect(selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], numbers, null)).toBe("MODE_FIRST");
+    expect(() => selectEnumValue("pkg.Mode", [], numbers, null)).toThrow(/lists no named value/);
     expect(() => selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], numbers, { notIn: [1, 2] })).toThrow(
       /no named value allowed/,
     );
     expect(() => selectEnumValue("pkg.Mode", ["MODE_FIRST", "MODE_SECOND"], new Map(), { notIn: [1] })).toThrow(
       /no named value allowed/,
     );
+  });
+
+  it("handles missing declarations, malformed blocks, and unresolved enum files", () => {
+    expect(parseProtoEnumNumbers(SAMPLE_ENUM_PROTO, "Missing")).toEqual(new Map());
+    expect(parseProtoFieldEnumRule(SAMPLE_MSG_PROTO, "Missing", "mode")).toBeNull();
+    expect(
+      parseProtoFieldEnumRule("message Bad { Mode m = 1 [(buf.validate.field).enum = { ]; }", "Bad", "m"),
+    ).toBeNull();
+    expect(
+      resolveFieldEnumValue({ kind: "string", enumType: "pkg.Mode", enumValues: ["MODE_FIRST", "MODE_SECOND"] }),
+    ).toBe("MODE_FIRST");
+    expect(() =>
+      resolveFieldEnumValue(
+        { kind: "string", enumType: "ai.stigmer.missing.v1.NoSuchEnum", enumValues: ["VAL_A"] },
+        { protoFile: "apis/ai/stigmer/agentic/run/v1/spec.proto", messageName: "RunSpec", fieldName: "approval_mode" },
+      ),
+    ).toThrow(/no \.proto declares enum/);
   });
 });
 

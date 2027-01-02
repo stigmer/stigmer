@@ -408,16 +408,13 @@ function stripNestedProtoDecls(messageBody: string): string {
   let pos = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(messageBody)) !== null) {
-    if (match.index < pos) continue;
     out += messageBody.slice(pos, match.index);
     const openIdx = match.index + match[0].length - 1;
     const block = extractBalanced(messageBody, openIdx, "{", "}");
-    if (block === null) {
-      pos = messageBody.length;
-      break;
+    if (block !== null) {
+      pos = block.end;
+      re.lastIndex = pos;
     }
-    pos = block.end;
-    re.lastIndex = pos;
   }
   return out + messageBody.slice(pos);
 }
@@ -548,7 +545,7 @@ function readRepoProto(protoFile: string): string {
   return fs.readFileSync(path.join(repoApisDir, protoFile.replace(/^apis\//, "")), "utf8");
 }
 
-function resolveFieldEnumValue(ts: TypeSpec, fieldRef?: EnumFieldRef): string {
+export function resolveFieldEnumValue(ts: TypeSpec, fieldRef?: EnumFieldRef): string {
   const enumType = ts.enumType ?? "";
   const values = ts.enumValues ?? [];
   if (values.length === 0) throw new Error(`sdk-docs: enum ${enumType} lists no named value`);
