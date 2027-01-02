@@ -18,7 +18,7 @@ test.describe("Skills list page", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Skills" })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/^Know-how an agent loads when a task needs it/)).toBeVisible();
+    await expect(page.getByText(/^Know-how an agent reads when a task calls for it/)).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Search skills" })).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: "View mode" })).toHaveCount(0);
   });
@@ -43,12 +43,13 @@ test.describe("Skills list page", () => {
       { timeout: 15_000 },
     );
 
-    const empty = page.getByRole("status").filter({ hasText: "No skills yet" });
+    const empty = page.getByRole("status").filter({ hasText: /^No skills in .+ yet/ });
     await expect(empty).toBeVisible({ timeout: 15_000 });
     await expect(empty.getByRole("link", { name: "Upload skill" })).toHaveAttribute(
       "href",
       "/library/skills/new",
     );
+    await expect(empty.getByText("What a skill package holds")).toBeVisible();
     await expect(page.getByRole("list", { name: "Resource list" })).toHaveCount(0);
   });
 
@@ -65,7 +66,10 @@ test.describe("Skills list page", () => {
       await expect(cards.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
       await cards.getByRole("listitem").filter({ hasText: skill.slug }).click();
 
-      await expect(page.getByRole("heading", { name: skill.slug })).toBeVisible({
+      // The page's title comes before its files, and the seeded SKILL.md opens
+      // with a heading of the same words: the first such heading is the title,
+      // whether or not the file has rendered yet.
+      await expect(page.getByRole("heading", { name: skill.slug, exact: true }).first()).toBeVisible({
         timeout: 15_000,
       });
       await expect(page).toHaveURL(new RegExp(`/library/skills/${freshOrg.slug}/${skill.slug}$`));

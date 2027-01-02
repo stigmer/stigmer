@@ -350,8 +350,13 @@
     "/library/skills": {
       "scenes": [
         "library-skills",
+        "library-skills-one",
         "library-skills-empty",
-        "library-skills-failed"
+        "library-skills-empty-member",
+        "library-skills-loading",
+        "library-skills-failed",
+        "library-skills-no-match",
+        "library-skills-delete"
       ]
     },
     "/library/skills/[org]/[slug]": {

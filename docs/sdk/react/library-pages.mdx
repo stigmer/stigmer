@@ -126,14 +126,16 @@ their status, New routine and Apply YAML.
 ### LibrarySkillsSection
 
 The Library's Skills page: the active organization's skills as rows, with
-Apply YAML and, for an admin, Upload skill.
+Upload skill for an admin.
 
 **Props** — `LibrarySkillsSectionProps`
 
 <TypeTable
   type={{
+    agentHref: { type: "(ref: ResourceRef) => string", description: "An agent's page, for the Delete confirmation's links to the agents using a skill." },
     createHref: { type: "string", description: "Where Upload skill goes." },
     onOpen: { type: "(resource: LibraryResourceRef) => void", description: "Opens a resource's page: a row, or a resource just made.", required: true },
+    pluginsHref: { type: "string", description: "Where the line about plugins' skills points." },
     renderLink: { type: "RenderLink", description: "Draws a link to a console address with the host's router; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />

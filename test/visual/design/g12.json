@@ -1,11 +1,11 @@
 {
   "screen": "G12",
   "title": "Skills",
-  "source": "the Library page, version 5",
+  "source": "the Skills page, version 1798811295-5ee4",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "Skills: Full",
+      "caption": "Skills: Many skills",
       "narrow": false,
       "built": [
         {
@@ -23,19 +23,19 @@
           ]
         },
         {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
           "text": "Upload skill",
           "type": [
             14,
             20,
             500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
           ]
         },
         {
@@ -47,7 +47,15 @@
           ]
         },
         {
-          "text": "chart-of-accounts",
+          "text": "9 skills · each line is what an agent that names the skill always sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "purchase-orders",
           "type": [
             14,
             20,
@@ -55,7 +63,15 @@
           ]
         },
         {
-          "text": "How acme codes expenses: every account, what goes in it, and the usual mistakes.",
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "How a purchase order is read, line by line.",
           "type": [
             12,
             16,
@@ -63,7 +79,7 @@
           ]
         },
         {
-          "text": "3d",
+          "text": "29 Dec",
           "type": [
             12,
             16,
@@ -71,7 +87,7 @@
           ]
         },
         {
-          "text": "month-end-close",
+          "text": "vendor-terms",
           "type": [
             14,
             20,
@@ -79,7 +95,15 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Each vendor's payment terms.",
           "type": [
             12,
             16,
@@ -87,7 +111,71 @@
           ]
         },
         {
-          "text": "Jul 18",
+          "text": "29 Dec",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "vendor-onboarding",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What a new vendor must send before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "29 Dec",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "tax-codes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Acme's tax codes by country.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "29 Dec",
           "type": [
             12,
             16,
@@ -103,7 +191,7 @@
           ]
         },
         {
-          "text": "Public",
+          "text": "Child organizations",
           "type": [
             12,
             16,
@@ -111,7 +199,7 @@
           ]
         },
         {
-          "text": "Hands back a table as a .csv file anyone can open in a spreadsheet.",
+          "text": "Hands back a table as a .csv file anyone can open.",
           "type": [
             12,
             16,
@@ -119,70 +207,15 @@
           ]
         },
         {
-          "text": "Jul 2",
+          "text": "29 Dec",
           "type": [
             12,
             16,
             400
           ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
         },
         {
-          "name": "Upload skill",
-          "height": 32
-        },
-        {
-          "name": "Actions for chart-of-accounts",
-          "height": 28
-        },
-        {
-          "name": "Actions for month-end-close",
-          "height": 28
-        },
-        {
-          "name": "Actions for spreadsheet-export",
-          "height": 28
-        }
-      ],
-      "sample": {
-        "word chart-of-accounts": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word How acme codes expenses: every account, what goes in it, and the usual mistakes.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word 3d": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word month-end-close": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 18": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word spreadsheet-export": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Public": "the scene's skills are all organization-wide; the kit tags only a Private one",
-        "word Hands back a table as a .csv file anyone can open in a spreadsheet.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 2": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for chart-of-accounts": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for month-end-close": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for spreadsheet-export": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
-      },
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: A row's acts, for someone who may delete it (someone who may not sees Copy ID only)",
-      "narrow": false,
-      "built": [],
-      "unbuilt": "Not pictured for this kind: the gallery pictures this state once, on the Agents list (the same part), so its facts are read there.",
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Upload skill",
+          "text": "capitalization-rules",
           "type": [
             14,
             20,
@@ -190,23 +223,31 @@
           ]
         },
         {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
+          "text": "Child organizations",
           "type": [
-            14,
-            20,
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "When a purchase is an asset, not an expense.",
+          "type": [
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "Search skills",
+          "text": "29 Dec",
           "type": [
-            14,
-            20,
+            12,
+            16,
             400
           ]
         },
         {
-          "text": "chart-of-accounts",
+          "text": "expense-policy",
           "type": [
             14,
             20,
@@ -214,7 +255,15 @@
           ]
         },
         {
-          "text": "How acme codes expenses: every account, what goes in it, and the usual mistakes.",
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What staff may claim, and the limits.",
           "type": [
             12,
             16,
@@ -222,26 +271,10 @@
           ]
         },
         {
-          "text": "3d",
+          "text": "29 Dec",
           "type": [
             12,
             16,
-            400
-          ]
-        },
-        {
-          "text": "Copy ID",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Delete",
-          "type": [
-            14,
-            20,
             400
           ]
         },
@@ -254,7 +287,15 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "The close, step by step, with who signs off.",
           "type": [
             12,
             16,
@@ -262,7 +303,7 @@
           ]
         },
         {
-          "text": "Jul 18",
+          "text": "29 Dec",
           "type": [
             12,
             16,
@@ -270,7 +311,7 @@
           ]
         },
         {
-          "text": "spreadsheet-export",
+          "text": "chart-of-accounts",
           "type": [
             14,
             20,
@@ -278,7 +319,7 @@
           ]
         },
         {
-          "text": "Public",
+          "text": "Child organizations",
           "type": [
             12,
             16,
@@ -286,7 +327,7 @@
           ]
         },
         {
-          "text": "Hands back a table as a .csv file anyone can open in a spreadsheet.",
+          "text": "How Acme numbers its accounts and what belongs in each.",
           "type": [
             12,
             16,
@@ -294,7 +335,23 @@
           ]
         },
         {
-          "text": "Jul 2",
+          "text": "28 Dec",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
           "type": [
             12,
             16,
@@ -304,390 +361,57 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Actions for purchase-orders",
           "height": 32
         },
         {
-          "name": "Upload skill",
+          "name": "Actions for vendor-terms",
+          "height": 32
+        },
+        {
+          "name": "Actions for vendor-onboarding",
+          "height": 32
+        },
+        {
+          "name": "Actions for tax-codes",
+          "height": 32
+        },
+        {
+          "name": "Actions for spreadsheet-export",
+          "height": 32
+        },
+        {
+          "name": "Actions for capitalization-rules",
+          "height": 32
+        },
+        {
+          "name": "Actions for expense-policy",
+          "height": 32
+        },
+        {
+          "name": "Actions for month-end-close",
           "height": 32
         },
         {
           "name": "Actions for chart-of-accounts",
-          "height": 28
-        },
-        {
-          "name": "Actions for month-end-close",
-          "height": 28
-        },
-        {
-          "name": "Actions for spreadsheet-export",
-          "height": 28
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: None yet, for someone who may add one",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "library-skills-empty",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Upload skill",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "No skills yet",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "Upload a skill package to give your agents reusable instructions and context.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Upload skill",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
           "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: None yet, for a member who may not add one",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "library-skills-empty-member",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "No skills yet",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "Admins of acme upload skills. Once one does, every agent here can use it.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: A search that matches nothing",
-      "narrow": false,
-      "built": [],
-      "unbuilt": "Not pictured for this kind: the gallery pictures this state once, on the Agents list (the same part), so its facts are read there.",
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Upload skill",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "payroll",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "No skills match “payroll”.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Clear search",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        },
-        {
-          "name": "Clear search",
-          "height": 28
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: Didn't load",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "library-skills-failed",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Upload skill",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Couldn't load the skills.",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "the server did not answer in time",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Try again",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Copy details",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Stuck? Ask IT on Slack",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        },
-        {
-          "name": "Try again",
-          "height": 32
-        },
-        {
-          "name": "Copy details",
-          "height": 28
         }
       ],
       "sample": {
-        "word the server did not answer in time": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Stuck? Ask IT on Slack": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
+        "word 29 Dec": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word 28 Dec": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
       },
       "ruled": {
-        "word Couldn't load the skills.": "Ruled 2026-12-21 (every Library list now): the shared list frame's failure names the list as the Agents page draws it, \"Couldn't load your <list>.\""
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "Skills: Loading",
-      "narrow": false,
-      "built": [],
-      "unbuilt": "Not pictured for this kind: the gallery pictures this state once, on the Agents list (the same part), so its facts are read there.",
-      "words": [
-        {
-          "text": "Skills",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Upload skill",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Search skills",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Upload skill",
-          "height": 32
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Skills: At 390 wide",
+      "caption": "Skills: Many skills, at 390 wide",
       "narrow": true,
       "built": [
         {
@@ -705,19 +429,19 @@
           ]
         },
         {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
           "text": "Upload skill",
           "type": [
             14,
             20,
             500
-          ]
-        },
-        {
-          "text": "Know-how an agent loads when a task needs it: instructions, examples and scripts, packaged once for every agent in the organization.",
-          "type": [
-            14,
-            20,
-            400
           ]
         },
         {
@@ -729,15 +453,7 @@
           ]
         },
         {
-          "text": "chart-of-accounts",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "How acme codes expenses: every account, what goes in it, and the usual mistakes.",
+          "text": "9 skills · each line is what an agent that names the skill always sees",
           "type": [
             12,
             16,
@@ -745,7 +461,7 @@
           ]
         },
         {
-          "text": "month-end-close",
+          "text": "purchase-orders",
           "type": [
             14,
             20,
@@ -753,7 +469,55 @@
           ]
         },
         {
-          "text": "The month-end checklist, in order, with who signs off each step.",
+          "text": "How a purchase order is read, line by line.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "vendor-terms",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Each vendor's payment terms.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "vendor-onboarding",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What a new vendor must send before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "tax-codes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Acme's tax codes by country.",
           "type": [
             12,
             16,
@@ -769,15 +533,87 @@
           ]
         },
         {
-          "text": "Public",
+          "text": "Hands back a table as a .csv file anyone can open.",
           "type": [
             12,
             16,
+            400
+          ]
+        },
+        {
+          "text": "capitalization-rules",
+          "type": [
+            14,
+            20,
             500
           ]
         },
         {
-          "text": "Hands back a table as a .csv file anyone can open in a spreadsheet.",
+          "text": "When a purchase is an asset, not an expense.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "expense-policy",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What staff may claim, and the limits.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "month-end-close",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "The close, step by step, with who signs off.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
           "type": [
             12,
             16,
@@ -787,39 +623,1060 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Actions for purchase-orders",
           "height": 32
         },
         {
-          "name": "Upload skill",
+          "name": "Actions for vendor-terms",
+          "height": 32
+        },
+        {
+          "name": "Actions for vendor-onboarding",
+          "height": 32
+        },
+        {
+          "name": "Actions for tax-codes",
+          "height": 32
+        },
+        {
+          "name": "Actions for spreadsheet-export",
+          "height": 32
+        },
+        {
+          "name": "Actions for capitalization-rules",
+          "height": 32
+        },
+        {
+          "name": "Actions for expense-policy",
+          "height": 32
+        },
+        {
+          "name": "Actions for month-end-close",
           "height": 32
         },
         {
           "name": "Actions for chart-of-accounts",
-          "height": 28
+          "height": 32
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Skills: One skill",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-one",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
         },
         {
-          "name": "Actions for month-end-close",
-          "height": 28
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
         },
         {
-          "name": "Actions for spreadsheet-export",
-          "height": 28
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "1 skill · each line is what an agent that names the skill always sees",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Child organizations",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "How Acme numbers its accounts and what belongs in each.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "28 Dec",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Actions for chart-of-accounts",
+          "height": 32
         }
       ],
       "sample": {
-        "word chart-of-accounts": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word How acme codes expenses: every account, what goes in it, and the usual mistakes.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word month-end-close": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word The month-end checklist, in order, with who signs off each step.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word spreadsheet-export": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Public": "the scene's skills are all organization-wide; the kit tags only a Private one",
-        "word Hands back a table as a .csv file anyone can open in a spreadsheet.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for chart-of-accounts": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for month-end-close": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for spreadsheet-export": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
+        "word 28 Dec": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Skills: None yet, for an admin",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-empty",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "No skills in Acme yet",
+          "type": [
+            16,
+            24,
+            500
+          ]
+        },
+        {
+          "text": "Package know-how once, then name it in an agent's Skills. An upload reaches no agent by itself.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What a skill package holds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "the folder; zip what is inside it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From a repository:",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "stigmer push skill ./chart-of-accounts",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Upload skill",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word No skills in Acme yet": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word chart-of-accounts/": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts).",
+        "word stigmer push skill ./chart-of-accounts": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
+    },
+    {
+      "caption": "Skills: None yet, for an admin, at 390 wide",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "library-skills-empty",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "No skills in Acme yet",
+          "type": [
+            16,
+            24,
+            500
+          ]
+        },
+        {
+          "text": "Package know-how once, then name it in an agent's Skills. An upload reaches no agent by itself.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What a skill package holds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "the folder; zip what is inside it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From a repository:",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "stigmer push skill ./chart-of-accounts",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Upload skill",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word No skills in Acme yet": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
+      },
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word chart-of-accounts/": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts).",
+        "word stigmer push skill ./chart-of-accounts": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
+    },
+    {
+      "caption": "Skills: None yet, for someone who reads",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-empty-member",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "No skills in Acme yet",
+          "type": [
+            16,
+            24,
+            500
+          ]
+        },
+        {
+          "text": "Admins of Acme upload skills. An agent uses one only once someone adds it to the agent.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What a skill package holds",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "chart-of-accounts/",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "the folder; zip what is inside it",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "SKILL.md",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Required. Starts with a header holding its name and description, then what it teaches",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "references/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Documents it reads when SKILL.md points to them",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "scripts/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Code it runs, only for an agent with a computer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "assets/",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Optional. Templates and files it hands back",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From a repository:",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "stigmer push skill ./chart-of-accounts",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "10 more skills come with 4 plugins; they're on each plugin's page.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [],
+      "sample": {
+        "word No skills in Acme yet": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme.",
+        "word Admins of Acme upload skills. An agent uses one only once someone adds it to the agent.": "The gallery's world, not the drawing's: the samples' day is 2026-07-20 and their organization is named Acme Corp, where the drawing's day is 1 Jan 2027 and its organization Acme."
       },
       "ruled": {},
+      "pending": {
+        "word chart-of-accounts/": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts).",
+        "word stigmer push skill ./chart-of-accounts": "A departure for the Built look: an empty list names no skill yet, so its folder and CLI line read my-skill, as the Upload skill page's do, a placeholder any organization takes for one; a skill's page names its own (chart-of-accounts)."
+      }
+    },
+    {
+      "caption": "Skills: Loading",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-loading",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Skills: Couldn't read",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-failed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search skills",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't load your skills.",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer: the library service did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing about your skills changed; only this list's read failed.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Copy details",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Copy details",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type Couldn't load your skills.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Nothing about your skills changed; only this list's read failed.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Copy details": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Stigmer didn't answer: the library service did not answer.": "A departure for the Built look: every Library list shares one failure (resource-workbench ListFailure), which passed on the Agents list; it quotes the server's words as they come, with no full stop added."
+      }
+    },
+    {
+      "caption": "Skills: A search with no match",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-no-match",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Skills",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Know-how an agent reads when a task calls for it. A skill reaches an agent when the agent names it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Upload skill",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "zqx",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "No skill matches \"zqx\"",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search looks at each skill's name and line. Skills that come with plugins are on each plugin's page.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Clear search",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Upload skill",
+          "height": 34
+        },
+        {
+          "name": "Clear search",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "button Upload skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Clear search": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Skills: Delete from a row",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-skills-delete",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Delete chart-of-accounts?",
+          "type": [
+            18,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "3 agents use chart-of-accounts: Ledger reviewer, Variance Reporter, Month-end close. Deleting it removes it from them at their next message.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Every version goes with it, and it can't be undone.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Delete chart-of-accounts",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Delete chart-of-accounts",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type Delete chart-of-accounts?": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word 3 agents use chart-of-accounts: Ledger reviewer, Variance Reporter, Month-end close. Deleting it removes it from them at their next message.": "Ruled by accepting the build plan, 2027-01-01: a skill an agent of its organization still names can't be deleted (the server refuses it, as it does for plugins and agents), so the dialog names the agents and says to remove it from them first, where the drawing said it would be removed from them.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Delete chart-of-accounts": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
       "pending": {}
     }
   ]

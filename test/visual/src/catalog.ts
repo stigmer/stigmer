@@ -1466,10 +1466,28 @@ const LIBRARY_SCENES = [
       { see: "is still in use." },
     ],
   },
-  { id: "library-skills", title: "Library, Skills: the organization's three skills", widths: ["desktop", "narrow"] },
-  { id: "library-skills-empty", title: "Library, Skills: none yet", widths: ["desktop"] },
+  { id: "library-skills", title: "Library, Skills: the organization's nine skills, and the ten that come with plugins counted", widths: ["desktop", "narrow"] },
+  { id: "library-skills-one", title: "Library, Skills: one skill", widths: ["desktop"] },
+  { id: "library-skills-empty", title: "Library, Skills: none yet, with what a package holds", widths: ["desktop", "narrow"] },
   { id: "library-skills-empty-member", title: "Library, Skills: none yet, for a member, told an admin uploads", widths: ["desktop"] },
+  { id: "library-skills-loading", title: "Library, Skills: while the list is read", widths: ["desktop"] },
   { id: "library-skills-failed", title: "Library, Skills: the list could not be read", widths: ["desktop"] },
+  {
+    id: "library-skills-no-match",
+    title: "Library, Skills: a search that matches no skill",
+    widths: ["desktop"],
+    opens: [{ fill: "Search skills", with: "zqx" }, { see: "No skill matches" }],
+  },
+  {
+    id: "library-skills-delete",
+    title: "Library, Skills: Delete from chart-of-accounts's row, the three agents that use it named",
+    widths: ["desktop"],
+    opens: [
+      { press: "Actions for chart-of-accounts", role: "button", exact: true },
+      { press: "Delete", role: "menuitem", exact: true },
+      { see: "Can\u2019t delete it yet" },
+    ],
+  },
   { id: "library-plugins", title: "Library, Plugins: the organization's two installed plugins", widths: ["desktop", "narrow"] },
   // The MCP server page's step 2 shows this scene, so the form holds the page's server.
   {

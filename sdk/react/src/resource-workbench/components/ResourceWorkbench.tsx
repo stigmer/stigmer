@@ -146,6 +146,12 @@ export interface ResourceWorkbenchProps<TData = SearchResult> {
    */
   readonly emptyAction?: ReactNode;
   /**
+   * The first-use empty state whole, in place of the icon, title,
+   * description and action: for a list whose empty state teaches more
+   * than one line can (what a package holds, the command that adds one).
+   */
+  readonly emptyContent?: ReactNode;
+  /**
    * Called when the user presses "Try again" after the list failed to load.
    * Without it, Try again reads the list again itself.
    */
@@ -167,6 +173,18 @@ export interface ResourceWorkbenchProps<TData = SearchResult> {
    * the search box holds text.
    */
   readonly orderLabel?: string;
+  /**
+   * A line over the rows, saying what they are ("3 skills · each line is
+   * what an agent that names the skill always sees"): only while there are
+   * rows and nothing is searched, since a search's rows are its matches.
+   */
+  readonly caption?: ReactNode;
+  /**
+   * A line under the rows or the empty state, once the list is read and
+   * nothing is searched: what the list leaves out and where it is ("10 more
+   * skills come with 4 plugins").
+   */
+  readonly footer?: ReactNode;
   /**
    * A search that matches nothing, in the list's own words: its headline for
    * the query ("No agent matches “ledgr”.") and the sentence under it ("Search
@@ -285,6 +303,9 @@ export function ResourceWorkbench<TData = SearchResult>({
   onRetry,
   itemsLabel,
   orderLabel,
+  caption,
+  footer,
+  emptyContent,
   noMatch,
   headerAction,
   searchable = true,
@@ -370,6 +391,9 @@ export function ResourceWorkbench<TData = SearchResult>({
   const showEmpty =
     !collection.isLoading && !collection.error && collection.items.length === 0;
   const showContent = collection.items.length > 0;
+  // Nothing searched, in the box or in the rows: a cleared search's rows stay
+  // its matches until the delayed search catches up.
+  const unsearched = filtersHook.query.trim() === "" && !filtersHook.debouncedQuery;
   // A page that couldn't be read offers its own way back, so the pager goes with its rows.
   const showPagination = (collection.hasNextPage || collection.hasPreviousPage) && !showError;
 
@@ -427,6 +451,10 @@ export function ResourceWorkbench<TData = SearchResult>({
         onClearAll={filtersHook.clearFilters}
       />
 
+      {caption != null && caption !== false && showContent && !showError && unsearched && (
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{caption}</p>
+      )}
+
       {/* --- Main content area with optional inspector --- */}
       <div className="stg:flex stg:min-h-0 stg:flex-1">
         <div
@@ -467,6 +495,8 @@ export function ResourceWorkbench<TData = SearchResult>({
                 description={noMatch !== undefined && filtersHook.query.trim() !== "" ? noMatch.description : undefined}
                 action={{ label: "Clear search", onClick: clearSearch }}
               />
+            ) : emptyContent != null && emptyContent !== false ? (
+              emptyContent
             ) : (
               <EmptyState
                 variant="first-use"
@@ -527,6 +557,10 @@ export function ResourceWorkbench<TData = SearchResult>({
               onPreviousPage={collection.previousPage}
               onNextPage={collection.nextPage}
             />
+          )}
+
+          {footer != null && footer !== false && !showSkeletons && !showError && unsearched && (
+            <div className="stg:mt-3 stg:text-xs stg:text-muted-foreground">{footer}</div>
           )}
         </div>
 

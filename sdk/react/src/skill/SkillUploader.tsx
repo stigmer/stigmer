@@ -38,6 +38,7 @@ import { skillSlugOf } from "./skill-name.js";
 import { packageProblemWords, useSkillUpload, type SkillPackageProblem, type SkillUploadPreview } from "./useSkillUpload.js";
 import { usePushSkill } from "./usePushSkill.js";
 import { useUploadPlan, type UploadPlan, type UploadUsers } from "./internal/useUploadPlan.js";
+import { PackageShape } from "./internal/PackageShape.js";
 import { SKILL_USERS_UNSUPPORTED } from "./SkillAnatomy.js";
 import { followedVersion, type SkillUser } from "./skill-users.js";
 import { skillVersionName } from "./skill-version-words.js";
@@ -367,42 +368,6 @@ function DropZone({ onFile }: { readonly onFile: (file: File) => void }) {
           event.target.value = "";
         }}
       />
-    </div>
-  );
-}
-
-/**
- * What a skill package holds, and its limits: the folder, SKILL.md and the
- * folders it may keep, then the server's limits (`docs/skills.mdx`, "Size
- * limits") and its name rule.
- */
-export function PackageShape({ className }: { readonly className?: string }) {
-  const rows: readonly (readonly [string, ReactNode, boolean])[] = [
-    ["my-skill/", "the folder; zip what is inside it", true],
-    [
-      MANIFEST,
-      <>
-        <span className="stg:font-medium stg:text-foreground">Required.</span> Starts with a header holding its <code className="stg:font-mono">name</code> and{" "}
-        <code className="stg:font-mono">description</code>, then what it teaches
-      </>,
-      false,
-    ],
-    ["references/", "Optional. Documents it reads when SKILL.md points to them", false],
-    ["scripts/", "Optional. Code it runs, only for an agent with a computer", false],
-    ["assets/", "Optional. Templates and files it hands back", false],
-  ];
-  return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-1.5 stg:rounded-lg stg:border stg:border-border stg:px-3 stg:py-2", className)}>
-      {rows.map(([path, note, folder]) => (
-        <div key={path} className="stg:grid stg:grid-cols-[7rem_minmax(0,1fr)] stg:gap-3 stg:text-xs">
-          <code className={cn("stg:font-mono stg:text-foreground", folder && "stg:font-medium")}>{path}</code>
-          <span className={folder || path !== MANIFEST ? "stg:text-muted-foreground" : "stg:text-foreground"}>{note}</span>
-        </div>
-      ))}
-      <p className="stg:m-0 stg:mt-1 stg:text-xs stg:text-muted-foreground">
-        Up to 100 MB zipped and 500 MB unzipped, 10,000 files; SKILL.md up to 1 MB. A name of 2 to 63 characters: lowercase letters, digits, hyphens and dots, starting with
-        a letter and ending with a letter or digit.
-      </p>
     </div>
   );
 }
