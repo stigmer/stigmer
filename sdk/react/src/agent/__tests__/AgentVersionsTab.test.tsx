@@ -309,7 +309,7 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(within(newest).getByText("Current")).toBeTruthy();
     expect(within(newest).getByText("drops jira")).toBeTruthy();
     // The row says who by first name; its tooltip says the whole name.
-    expect(within(newest).getByText(/ · Grace$/)).toBeTruthy();
+    expect(newest.querySelector("time")!.textContent).toMatch(/ · Grace$/);
     // Its own note says what changed: the computed summary stands in only where a save said nothing.
     expect(within(newest).queryByText("MCP server removed: jira")).toBeNull();
     expect(await within(newest).findByText("12 answers, 3 with a problem · 4 of 6 cases pass")).toBeTruthy();

@@ -122,7 +122,7 @@ export function VersionTimeline({
                   <span className="stg:sr-only">Compare</span>
                 </th>
               )}
-              <th scope="col" className={cn(HEAD_CELL, !comparing && "stg:pl-3.5")}>Version</th>
+              <th scope="col" className={cn(HEAD_CELL, !comparing && EDGE_LEFT)}>Version</th>
               {changedShown && <th scope="col" className={HEAD_CELL}>What changed</th>}
               {columns.map((column) => (
                 <th key={column.header} scope="col" className={cn(HEAD_CELL, GIVES_WAY)}>
@@ -130,7 +130,7 @@ export function VersionTimeline({
                 </th>
               ))}
               {fromShown && <th scope="col" className={cn(HEAD_CELL, GIVES_WAY)}>From</th>}
-              <th scope="col" className={cn(HEAD_CELL, "stg:pr-3.5")}>{whenHeader}</th>
+              <th scope="col" className={cn(HEAD_CELL, EDGE_RIGHT)}>{whenHeader}</th>
             </tr>
           </thead>
           <tbody>
@@ -156,7 +156,7 @@ export function VersionTimeline({
                   )}
                 >
                   {comparing && (
-                    <td className={cn(BODY_CELL, "stg:pl-3.5 stg:pr-0")}>
+                    <td className={cn(BODY_CELL, EDGE_LEFT, "stg:pr-0 stg:@max-[40rem]/versions:pr-0")}>
                       <Checkbox
                         checked={isTicked}
                         onChange={(event) => tick(entry.id, event.target.checked)}
@@ -165,15 +165,15 @@ export function VersionTimeline({
                       />
                     </td>
                   )}
-                  <th scope="row" className={cn(BODY_CELL, "stg:whitespace-nowrap stg:font-medium", !comparing && "stg:pl-3.5")}>
-                    {/* The name and its marks read as one label, on one line. */}
-                    <span className="stg:flex stg:items-center stg:gap-1.5">
+                  <th scope="row" className={cn(BODY_CELL, "stg:whitespace-nowrap stg:font-medium", NARROW_WRAPS, !comparing && EDGE_LEFT)}>
+                    {/* The name and its marks read as one label, on one line; in a narrow list the marks go under the name. */}
+                    <span className={cn("stg:flex stg:items-center stg:gap-1.5", NARROW_FLEX_WRAPS)}>
                       <button
                         type="button"
                         onClick={() => onEntrySelect?.(entry.id)}
                         aria-pressed={onEntrySelect !== undefined ? isSelected : undefined}
                         className={cn(
-                          "stg:rounded-sm stg:text-left stg:text-sm stg:font-medium stg:text-foreground",
+                          "stg:whitespace-nowrap stg:rounded-sm stg:text-left stg:text-sm stg:font-medium stg:text-foreground",
                           "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
                           entry.number === undefined && "stg:font-mono",
                         )}
@@ -220,11 +220,17 @@ export function VersionTimeline({
                       <FromCell entry={entry} />
                     </td>
                   )}
-                  <td className={cn(BODY_CELL, "stg:whitespace-nowrap stg:pr-3.5 stg:text-xs stg:text-muted-foreground")}>
+                  <td className={cn(BODY_CELL, "stg:whitespace-nowrap stg:text-xs stg:text-muted-foreground", EDGE_RIGHT)}>
                     <Tooltip>
                       <TooltipTrigger render={<time dateTime={entry.timestamp.toISOString()} />}>
                         {versionSavedWhen(entry.timestamp)}
-                        {who !== undefined && ` · ${shortWho(who)}`}
+                        {/* In a narrow list who goes under when, so every column stays in the box. */}
+                        {who !== undefined && (
+                          <>
+                            <span className={NARROW_HIDDEN}> · </span>
+                            <span className={NARROW_BLOCK}>{shortWho(who)}</span>
+                          </>
+                        )}
                       </TooltipTrigger>
                       <TooltipContent side="top">
                         {formatDateTime(entry.timestamp)}
@@ -244,11 +250,19 @@ export function VersionTimeline({
 }
 
 /** A heading cell: small, quiet, on the table's top rule. */
-const HEAD_CELL = "stg:whitespace-nowrap stg:border-b stg:border-border stg:px-3 stg:py-2 stg:font-medium";
-/** A row's cell: the row's rule under it, the last row's none. */
-const BODY_CELL = "stg:border-b stg:border-border stg:px-3 stg:py-3 stg:align-top stg:group-last:border-b-0";
+const HEAD_CELL = "stg:whitespace-nowrap stg:border-b stg:border-border stg:px-3 stg:py-2 stg:font-medium stg:@max-[40rem]/versions:px-2";
+/** A row's cell: the row's rule under it, the last row's none; tighter in a narrow list. */
+const BODY_CELL = "stg:border-b stg:border-border stg:px-3 stg:py-3 stg:align-top stg:group-last:border-b-0 stg:@max-[40rem]/versions:px-2";
 /** A page's column, and From: gone below 40rem, where the row keeps its name, what changed and when. */
 const GIVES_WAY = "stg:@max-[40rem]/versions:hidden";
+/** Below 40rem: a cell's words may wrap, a separator goes, a second part takes its own line. */
+const NARROW_WRAPS = "stg:@max-[40rem]/versions:whitespace-normal";
+const NARROW_HIDDEN = "stg:@max-[40rem]/versions:hidden";
+const NARROW_BLOCK = "stg:@max-[40rem]/versions:block";
+/** The box's first and last cells keep 14px from its sides at every width. */
+const EDGE_LEFT = "stg:pl-3.5 stg:@max-[40rem]/versions:pl-3.5";
+const EDGE_RIGHT = "stg:pr-3.5 stg:@max-[40rem]/versions:pr-3.5";
+const NARROW_FLEX_WRAPS = "stg:@max-[40rem]/versions:flex-wrap";
 
 /** A version's name: "Version 3", else its short code. */
 function versionName(entry: VersionEntry): string {
