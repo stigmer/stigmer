@@ -600,14 +600,13 @@ export class WriteBackCoordinator {
 
 /**
  * Extract GitHub owner and repo from a clone URL.
- * Supports HTTPS (with or without .git) and SSH formats.
+ * Keep dots in HTTPS and SSH repository names. Strip only a final .git and optional slash.
  */
 export function parseGithubRepo(repoUrl: string): { owner: string; repo: string } {
-  const httpsMatch = repoUrl.match(
-    /github\.com[/:]([^/]+)\/([^/.]+?)(?:\.git)?$/,
-  );
-  if (httpsMatch) {
-    return { owner: httpsMatch[1], repo: httpsMatch[2] };
+  const match = repoUrl.match(/github\.com[/:]([^/]+)\/([\w.-]+)\/?$/);
+  if (match) {
+    const repo = match[2].replace(/\.git$/, "");
+    if (repo && repo !== "." && repo !== "..") return { owner: match[1], repo };
   }
   throw new Error(`Cannot parse GitHub owner/repo from URL: ${repoUrl}`);
 }

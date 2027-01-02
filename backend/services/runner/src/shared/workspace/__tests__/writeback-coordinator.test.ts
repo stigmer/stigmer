@@ -2,7 +2,7 @@
  * Pins the write-back coordinator against a mocked clone and a stand-in for
  * the runner's own repository: eligibility, the session-scoped branch and
  * pull request across turns, the one base every turn's pull request merges
- * into (#4289), the agent identity on commits, failure phases
+ * into (#4289), GitHub repository URL parsing, the agent identity on commits, failure phases
  * split by what succeeded, and where the repository's token goes — to the
  * runner's repository and the pull-request API alone, never to a clone
  * command (#2095). Real git is pinned in writeback-coordinator-git.test.ts
@@ -623,6 +623,20 @@ describe("WriteBackCoordinator", () => {
 });
 
 describe("parseGithubRepo", () => {
+  it.each([
+    "https://github.com/acme/docs.site",
+    "https://github.com/acme/docs.site.git/",
+    "git@github.com:acme/docs.site.git",
+    "https://github.com/acme/docs.site/",
+    "https://github.com/acme/docs.site.git",
+  ])("keeps dots in the repository name for %s", (url) => {
+    expect(parseGithubRepo(url)).toEqual({ owner: "acme", repo: "docs.site" });
+  });
+
+  it.each([".", "..", ".git", "docs.site/extra"])("rejects an invalid repository path %s", (path) => {
+    expect(() => parseGithubRepo(`https://github.com/acme/${path}`)).toThrow();
+  });
+
   it("parses HTTPS URL with .git suffix", () => {
     const result = parseGithubRepo("https://github.com/acme/my-app.git");
     expect(result).toEqual({ owner: "acme", repo: "my-app" });

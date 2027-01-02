@@ -1,7 +1,22 @@
+/** Pin GitHub clone URLs for the workspace file reader and tree list. */
 import { describe, it, expect } from "vitest";
 import { parseGitUrl } from "../parseGitUrl";
 
 describe("parseGitUrl", () => {
+  it.each([
+    "https://github.com/acme/docs.site",
+    "https://github.com/acme/docs.site.git/",
+    "git@github.com:acme/docs.site.git",
+    "https://github.com/acme/docs.site/",
+    "https://github.com/acme/docs.site.git",
+  ])("keeps dots in the repository name for %s", (url) => {
+    expect(parseGitUrl(url)).toEqual({ owner: "acme", repo: "docs.site" });
+  });
+
+  it.each([".", "..", ".git", "docs.site/extra"])("rejects an invalid repository path %s", (path) => {
+    expect(parseGitUrl(`https://github.com/acme/${path}`)).toBeNull();
+  });
+
   it("parses a standard HTTPS GitHub URL", () => {
     expect(parseGitUrl("https://github.com/acme/api")).toEqual({
       owner: "acme",
