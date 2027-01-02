@@ -9,7 +9,12 @@
  *    `message_delta` (the output so far, the last one the call's total);
  *    the whole assistant messages carry an output of zero. So a main-loop
  *    call is reported once, when its `message_stop` arrives, and the cost
- *    cap holds from the first call.
+ *    cap holds from the first call. A call cut off mid-reply has no
+ *    `message_stop`: it is reported with the counts it had streamed when the
+ *    next call starts, or at the result when none does (stigmer#3524). Its
+ *    output is not held against the result's figure, which nothing says
+ *    covers it: if it does, that output is counted twice, the right error
+ *    for a cap.
  *  - A sub-agent's calls are not streamed to the turn. Each arrives as a
  *    whole assistant message carrying the call's input and cache buckets
  *    exactly and an output of zero, and the engine's per-agent figure (the
@@ -106,6 +111,7 @@ export class ClaudeUsage {
     const event = message.event;
     switch (event.type) {
       case "message_start": {
+        const cutOff = this.takeCutOff();
         const usage = event.message.usage;
         this.current = {
           input: usage.input_tokens ?? 0,
@@ -113,7 +119,7 @@ export class ClaudeUsage {
           cacheRead: usage.cache_read_input_tokens ?? 0,
           output: usage.output_tokens ?? 0,
         };
-        return undefined;
+        return cutOff;
       }
       case "message_delta":
         if (this.current !== undefined) this.current.output = event.usage.output_tokens ?? this.current.output;
@@ -121,11 +127,20 @@ export class ClaudeUsage {
       case "message_stop": {
         const call = this.current;
         this.current = undefined;
-        return call === undefined ? undefined : this.priced(this.turn, call);
+        if (call === undefined) return undefined;
+        this.turn.outputReported += call.output;
+        return this.priced(this.turn, call);
       }
       default:
         return undefined;
     }
+  }
+
+  /** The main loop's call that started and never stopped, if there is one: reported once, and no longer open. */
+  private takeCutOff(): UsageDelta | undefined {
+    const call = this.current;
+    this.current = undefined;
+    return call === undefined ? undefined : this.priced(this.turn, call);
   }
 
   /** A sub-agent's call, counted once by its message id (the header). */
@@ -133,11 +148,13 @@ export class ClaudeUsage {
     if (this.counted.has(id)) return undefined;
     this.counted.add(id);
     const tally = this.tallyOf(this.subagents.get(type ?? "")?.apiId);
+    tally.outputReported += usage.output_tokens ?? 0;
     return this.priced(tally, { input: usage.input_tokens ?? 0, cacheWrite: usage.cache_creation_input_tokens ?? 0, cacheRead: usage.cache_read_input_tokens ?? 0, output: usage.output_tokens ?? 0 });
   }
 
   /** At a result: the output the cumulative figures hold and no call reported, each model's at its own rates (the header). */
   private atResult(modelUsage: Readonly<Record<string, { readonly outputTokens: number }>>): UsageDelta | undefined {
+    const cutOff = this.takeCutOff();
     const totals = new Map<Tally, number>();
     for (const [reportedId, { outputTokens }] of Object.entries(modelUsage)) {
       const tally = this.tallyOf(reportedId.replace(LONG_WINDOW_MARK, ""));
@@ -152,8 +169,15 @@ export class ClaudeUsage {
       tally.outputReported += unreported;
       tally.longestPrompt = 0;
     }
-    if (outputTokens === 0) return undefined;
-    return { inputTokens: 0, outputTokens, cacheReadTokens: 0, cacheWriteTokens: 0, estimatedCostUsd, model: this.model };
+    if (outputTokens === 0) return cutOff;
+    return {
+      inputTokens: cutOff?.inputTokens ?? 0,
+      outputTokens: outputTokens + (cutOff?.outputTokens ?? 0),
+      cacheReadTokens: cutOff?.cacheReadTokens ?? 0,
+      cacheWriteTokens: cutOff?.cacheWriteTokens ?? 0,
+      estimatedCostUsd: estimatedCostUsd + (cutOff?.estimatedCostUsd ?? 0),
+      model: this.model,
+    };
   }
 
   /** The tally of the model the engine asks for by `apiId`: the turn's own for every id that is no sub-agent's. */
@@ -164,7 +188,6 @@ export class ClaudeUsage {
   /** One call's report, at its model's rates for its own prompt. */
   private priced(tally: Tally, call: CallCounts): UsageDelta {
     const prompt = call.input + call.cacheWrite + call.cacheRead;
-    tally.outputReported += call.output;
     tally.longestPrompt = Math.max(tally.longestPrompt, prompt);
     return {
       inputTokens: prompt,

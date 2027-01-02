@@ -9,7 +9,7 @@
  * What this pins is the stream loop (`middleware/model-retry.ts`) in the
  * graph the runner really builds, the parent's and a sub-agent's.
  *
- * Three arms:
+ * Four arms:
  *  - The parent's first call streams some thinking and text and fails with
  *    the provider's mid-reply overload (the SDK's own status-less
  *    `APIError`); the retry answers with a tool call, then the reply. The
@@ -19,6 +19,8 @@
  *    thinking still streaming (a call that threw never finishes; the next
  *    run's start closes it), and the runner's log holds one
  *    `phase=stream decision=retry` line.
+ *  - The failed call's usage, where the provider had streamed some, is in the
+ *    run's estimate beside the retry's (stigmer#3524).
  *  - A call failing with a 401 fails the turn once, as before, with the
  *    authentication wording.
  *  - The same overload inside a sub-agent is retried there, and the
@@ -138,6 +140,25 @@ describe("ExecuteDeepAgent hermetic — a model reply that fails after it began"
 
     expect(retryLines()).toHaveLength(1);
     expect(retryLines()[0]).toMatch(/^\[MODEL-RETRY\] phase=stream decision=retry reason=overloaded attempt=1\/3 delay_ms=\d+$/);
+  });
+
+  it("counts what the cut-off reply used beside what the retry used", { timeout: 30_000 }, async () => {
+    clock.reset();
+    const record = deepAgentExecutionRecord({ message: "Does the suite pass?" });
+    const parent = failOnceThen({ text: PARTIAL, usage: { inputTokens: 1_000, outputTokens: 20 } }, midReplyOverload, {
+      text: REPLY,
+      usage: { inputTokens: 3_000, outputTokens: 50 },
+    });
+    const scenario = beginDeepAgentScenario({ env, clock, record, script: () => parent.play });
+
+    const invocation = await runDeepAgentTurn(scenario);
+
+    expect((invocation.outcome as { value: Record<string, unknown> }).value.phase).toBe("RUN_COMPLETED");
+    expect(parent.requests).toHaveLength(2);
+    const usage = record.lastFullStatus!.streamingUsage!;
+    expect(usage).toMatchObject({ inputTokens: 4_000n, outputTokens: 70n });
+    // 4,000 in at the fixture's $1 per million and 70 out at $5.
+    expect(usage.estimatedCostUsd).toBeCloseTo(0.00435, 10);
   });
 
   it("fails the turn once on a failure that cannot pass", { timeout: 30_000 }, async () => {

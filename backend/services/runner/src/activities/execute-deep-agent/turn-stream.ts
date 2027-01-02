@@ -9,7 +9,8 @@
  * runtime's stall watchdog measures the engine; `reportUsage()` per
  * `message_finish`, a sub-agent's included (`usageOf`, translator.ts), priced
  * here at the registry's rates for the model that made the call
- * (`shared/model-pricing.ts`), so the runtime accounts and
+ * (`shared/model-pricing.ts`), and per call the provider cut off, which has
+ * usage and no finish (`model-calls.ts`), so the runtime accounts and
  * enforces the cost cap and writes `streamingUsage`; `requestPersist()`
  * where a discrete change or the streaming cadence says so
  * (`shared/persist-decision.ts` over the builder's one dirty flag), AWAITED,
@@ -126,7 +127,7 @@ export function createDeepAgentTranscript(engine: DeepAgentEngine): DeepAgentTra
 }
 
 /**
- * Price one `message-finish`'s usage and report it to
+ * Price one model call's usage, a finished one's or a cut-off one's, and report it to
  * the sink, which accounts, enforces the cost cap and writes `streamingUsage`
  * (one writer of the summary). LangChain's `input_tokens` already INCLUDES the cache buckets
  * (the Anthropic adapter folds them in; the cost advisory reads them the same
@@ -206,6 +207,7 @@ export async function consumeDeepAgentStream(deps: DeepAgentStreamDeps): Promise
     forceAbort = setTimeout(abortRun, STOP_GRACE_MS);
   };
   sink.stopSignal.addEventListener("abort", onStop, { once: true });
+  const stopListening = engine.modelCalls.onCutOff(({ model, usage }) => reportUsage(sink, engine, { ...usage, model }));
 
   let eventsProcessed = 0;
   /** The stop, taken at a boundary: abort the run now and settle. */
@@ -299,6 +301,7 @@ export async function consumeDeepAgentStream(deps: DeepAgentStreamDeps): Promise
     return { reason: "completed", eventsProcessed, runOutput };
   } finally {
     sink.stopSignal.removeEventListener("abort", onStop);
+    stopListening();
     if (forceAbort !== undefined) clearTimeout(forceAbort);
     await recorder?.flush();
   }

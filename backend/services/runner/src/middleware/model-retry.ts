@@ -17,8 +17,9 @@
  * which a stop aborts). Each retry is a whole new call: its own request
  * retries, a fresh reply. A partial reply already on the person's screen
  * stays there and the fresh one follows it; the model never sees the
- * partial, because the graph keeps only the message a call returns. A
- * failed call reports no usage, so nothing is counted twice.
+ * partial, because the graph keeps only the message a call returns. What the
+ * provider said a failed call used is counted apart from the retry's own
+ * usage, by the model's recorder (`execute-deep-agent/model-calls.ts`).
  *
  * Last in Stigmer's stacks (`middleware/index.ts`, `subagent-wiring.ts`):
  * a retry re-runs none of Stigmer's own bookkeeping (loop detection, the

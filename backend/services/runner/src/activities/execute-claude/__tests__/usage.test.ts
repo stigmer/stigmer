@@ -114,6 +114,34 @@ describe("ClaudeUsage", () => {
     expect([second?.inputTokens, second?.outputTokens]).toEqual([20, 7]);
   });
 
+  it("reports a call cut off mid-reply once, with the counts it had streamed, when the retry starts (#3524)", () => {
+    const usage = new ClaudeUsage(PRICING, "m");
+    usage.observe(start({ input: 1000, cacheWrite: 0, cacheRead: 500, output: 2 }));
+    expect(usage.observe(start({ input: 1000, cacheWrite: 0, cacheRead: 500, output: 1 })), "the cut-off call").toEqual({
+      inputTokens: 1500,
+      outputTokens: 2,
+      cacheReadTokens: 500,
+      cacheWriteTokens: 0,
+      estimatedCostUsd: (1000 * 3 + 2 * 15 + 500 * 0.3) / 1_000_000,
+      model: "m",
+    });
+    usage.observe(delta(40));
+    expect(usage.observe(stop()), "the retry").toMatchObject({ inputTokens: 1500, outputTokens: 40 });
+    expect(usage.observe(resultWith({ "claude-sonnet-4-6": 40 }))).toBeUndefined();
+  });
+
+  it("reports a cut-off call that nothing followed at the result, apart from the output the result adds", () => {
+    const usage = new ClaudeUsage(PRICING, "m");
+    usage.observe(start({ input: 100, cacheWrite: 20, cacheRead: 300, output: 2 }));
+    expect(usage.observe(resultWith({ "claude-sonnet-4-6": 0 }))).toMatchObject({ inputTokens: 420, outputTokens: 2 });
+
+    usage.observe(start({ input: 100, cacheWrite: 20, cacheRead: 300, output: 2 }));
+    const both = usage.observe(resultWith({ "claude-sonnet-4-6": 30 }));
+    expect(both).toMatchObject({ inputTokens: 420, outputTokens: 32, cacheReadTokens: 300, cacheWriteTokens: 20 });
+    expect(both?.estimatedCostUsd).toBeCloseTo((100 * 3 + 20 * 3.75 + 300 * 0.3 + 32 * 15) / 1_000_000, 12);
+    expect(usage.observe(resultWith({ "claude-sonnet-4-6": 30 })), "nothing is left open").toBeUndefined();
+  });
+
   it("keeps the start's output when no delta arrives", () => {
     const usage = new ClaudeUsage(PRICING, "m");
     usage.observe(start({ input: 1, cacheWrite: 0, cacheRead: 0, output: 4 }));
