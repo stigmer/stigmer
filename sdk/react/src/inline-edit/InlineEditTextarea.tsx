@@ -5,6 +5,7 @@ import { cn } from "@stigmer/design-tokens";
 import type { InlineEditBaseProps } from "./types.js";
 import { useInlineDraft } from "./useInlineDraft.js";
 import { Button } from "../button/Button.js";
+import { isComposingKey } from "../internal/composing-key.js";
 import { FieldError, TextArea } from "../internal/form/index.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
 import { BoundedContent } from "../internal/BoundedContent.js";
@@ -121,6 +122,7 @@ export function InlineEditTextarea({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isComposingKey(e)) return;
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         handleConfirm();

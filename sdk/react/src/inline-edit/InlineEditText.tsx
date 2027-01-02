@@ -5,6 +5,7 @@ import { cn } from "@stigmer/design-tokens";
 import type { InlineEditBaseProps } from "./types.js";
 import { useInlineDraft } from "./useInlineDraft.js";
 import { IconButton } from "../button/IconButton.js";
+import { isComposingKey } from "../internal/composing-key.js";
 import { FieldError, TextInput } from "../internal/form/index.js";
 
 /** Props for {@link InlineEditText}. */
@@ -78,6 +79,7 @@ export function InlineEditText({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isComposingKey(e)) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleConfirm();

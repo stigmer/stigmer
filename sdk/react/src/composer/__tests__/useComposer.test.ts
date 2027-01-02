@@ -15,6 +15,7 @@ function makeKeyEvent(
   return {
     key,
     shiftKey: opts?.shiftKey ?? false,
+    nativeEvent: { isComposing: false },
     preventDefault: () => {
       prevented.current = true;
     },

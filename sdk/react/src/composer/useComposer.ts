@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
+import { isComposingKey } from "../internal/composing-key.js";
 
 /** Options for {@link useComposer}. */
 export interface UseComposerOptions {
@@ -52,7 +53,10 @@ export interface UseComposerReturn {
     readonly value: string;
     /** Change handler that updates message state and triggers auto-resize. */
     readonly onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-    /** Key handler that submits on Enter and allows Shift+Enter for newlines. */
+    /**
+     * Key handler that submits on Enter and allows Shift+Enter for newlines.
+     * An Enter that accepts a word in an input method does not submit.
+     */
     readonly onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
     /** Whether the textarea is disabled (prevents typing and submission). */
     readonly disabled: boolean;
@@ -162,6 +166,7 @@ export function useComposer({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isComposingKey(e)) return;
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         submit();

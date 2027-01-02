@@ -18,6 +18,7 @@ import { thinkingLocked, thinkingSelectable } from "@stigmer/react-core";
 import { type ThinkingModeOption } from "@stigmer/react-core";
 import { needsKeyLabel } from "./provider-presentation.js";
 import type { ModelReadinessLookup } from "./readiness.js";
+import { isComposingKey } from "../internal/composing-key.js";
 import { TextInput } from "../internal/form/index.js";
 
 const COST_TIER_LABEL: Record<CostTier, string> = {
@@ -428,6 +429,7 @@ export function ModelSelector({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isComposingKey(e)) return;
       const len = visibleModels.length;
       if (len === 0) return;
 
