@@ -14,6 +14,7 @@
  * and can run exactly that case afterwards; the server checks the name
  * again.
  *
+ * A graded try follows the same pass rule as the full eval results.
  * Pinned by `__tests__/test-case-view.test.ts`.
  */
 
@@ -26,7 +27,7 @@ import {
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
-import { failureReasonOf } from "../eval-run/eval-view.js";
+import { failureReasonOf, tryFailureOf, tryPassed } from "../eval-run/eval-view.js";
 
 /** The longest slug a resource holds (`commons/apiresource/metadata.proto`). */
 const MAX_SLUG = 63;
@@ -188,16 +189,16 @@ export function caseRunViewOf(evalRun: EvalRun, caseName: string): CaseRunView {
 
 function tryViewOf(entry: EvalRunTry): TryView {
   const base = { index: entry.index, runId: entry.runId };
-  if (entry.error !== "")
-    return { ...base, verdict: "error", why: entry.error };
   switch (entry.state) {
     case EvalRunTryState.graded:
-      return entry.failure === ""
-        ? { ...base, verdict: "passed", why: "" }
-        : // The failing check's name stays, except the answer's rubric; a judge's vote count is lifted out (eval-view.ts).
-          { ...base, verdict: "failed", why: failureReasonOf(entry.failure) };
+      if (tryPassed(entry)) return { ...base, verdict: "passed", why: "" };
+      return {
+        ...base,
+        verdict: entry.error !== "" && entry.failure === "" && !entry.aborted ? "error" : "failed",
+        why: tryFailureOf(entry),
+      };
     case EvalRunTryState.not_graded:
-      return { ...base, verdict: "not graded", why: entry.notGradedReason };
+      return { ...base, verdict: "not graded", why: entry.notGradedReason || entry.error };
     case EvalRunTryState.running:
       return { ...base, verdict: "running", why: "" };
     default:

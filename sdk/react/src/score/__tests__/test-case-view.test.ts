@@ -5,7 +5,8 @@
  * than its agent's, is download only, and says why; refusals read as who
  * may; what went wrong prefers the person's own thumbs-down note over the
  * judge; an eval run's one case reads as running, ended or not run, each
- * try with its reason. The case is named after the conversation's title
+ * try with its reason, including a mock abort or a graded timeout.
+ * The case is named after the conversation's title
  * when it has one and called by it; a running test shows one mark per try;
  * a finished one's first reason is its first failed try's. What a
  * conversation holds up to a turn lists each file sent so far once, in the
@@ -138,6 +139,8 @@ describe("an eval run's one case", () => {
     phase: EvalRunPhase,
     tries: {
       state: EvalRunTryState;
+      score?: number;
+      aborted?: { server: string; tool: string; reason: string };
       failure?: string;
       error?: string;
       notGradedReason?: string;
@@ -174,7 +177,7 @@ describe("an eval run's one case", () => {
   it("reads as running while the eval run runs, counting finished tries", () => {
     const view = caseRunViewOf(
       evalRun(EvalRunPhase.running, [
-        { state: EvalRunTryState.graded },
+        { state: EvalRunTryState.graded, score: 1 },
         { state: EvalRunTryState.running },
         { state: EvalRunTryState.pending },
       ]),
@@ -186,7 +189,7 @@ describe("an eval run's one case", () => {
   it("reads each try's verdict and reason once it has ended", () => {
     const view = caseRunViewOf(
       evalRun(EvalRunPhase.completed, [
-        { state: EvalRunTryState.graded },
+        { state: EvalRunTryState.graded, score: 1 },
         { state: EvalRunTryState.graded, failure: "criteria: no report" },
         {
           state: EvalRunTryState.not_graded,
@@ -216,6 +219,28 @@ describe("an eval run's one case", () => {
           verdict: "error",
           why: "the sandbox did not start",
         },
+      ],
+    });
+  });
+
+  it("counts a graded timeout that passed and explains a mock abort and an ungraded try", () => {
+    const view = caseRunViewOf(
+      evalRun(EvalRunPhase.completed, [
+        { state: EvalRunTryState.graded, score: 1, error: "timed out" },
+        { state: EvalRunTryState.graded, aborted: { server: "tracker", tool: "create", reason: "missing title" } },
+        { state: EvalRunTryState.graded, score: 0.5 },
+        { state: EvalRunTryState.not_graded, error: "timed out", notGradedReason: "judge unavailable" },
+      ]),
+      "mine",
+    );
+    expect(view).toMatchObject({
+      kind: "ended",
+      passedTries: 1,
+      tries: [
+        { verdict: "passed", why: "" },
+        { verdict: "failed", why: "aborted by tracker.create: missing title" },
+        { verdict: "failed", why: "" },
+        { verdict: "not graded", why: "judge unavailable" },
       ],
     });
   });
