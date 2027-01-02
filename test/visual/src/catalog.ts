@@ -3380,7 +3380,7 @@ const LISTED: readonly Scene[] = [
   {
     id: "skill-files-versions",
     title: "Skill page: chart-of-accounts's Versions tab, each version marked with the agents on it",
-    widths: ["desktop"],
+    widths: ["desktop", "narrow"],
   },
   { id: "skill-files-failed", title: "Skill page: the package could not be read", widths: ["desktop"] },
   {
