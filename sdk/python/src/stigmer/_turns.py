@@ -356,7 +356,7 @@ def wait_for_turn(
     stub = query_pb2_grpc.SessionQueryControllerStub(channel)
     reader = _TurnReader(run_id)
     place = after_seq
-    failures = 0
+    pause = _BACKOFF_BASE
     while True:
         call = stub.streamEvents(
             io_pb2.StreamSessionEventsRequest(session_id=session_id, after_seq=place),
@@ -364,7 +364,7 @@ def wait_for_turn(
         )
         try:
             for frame in call:
-                failures = 0
+                pause = _BACKOFF_BASE
                 if frame.WhichOneof("frame") == "event" and frame.event.seq > place:
                     place = frame.event.seq
                 if reader.read(frame):
@@ -377,7 +377,6 @@ def wait_for_turn(
                 raise wrap_error(err) from err
         finally:
             call.cancel()
-        pause = min(_BACKOFF_MAX, _BACKOFF_BASE * 2**failures)
         if deadline is not None:
             remaining = deadline - time.monotonic()
             if remaining <= pause:
@@ -385,7 +384,7 @@ def wait_for_turn(
                     time.sleep(remaining)
                 raise _timed_out()
         time.sleep(pause)
-        failures += 1
+        pause = min(_BACKOFF_MAX, pause * 2)
 
 
 def _timed_out() -> TimeoutError:
