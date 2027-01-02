@@ -15,10 +15,9 @@
  * (post-write) bytes as the baseline, corrupting the reviewed diff and breaking
  * the "reviewed == applied" invariant.
  *
- * Making ONE observer own the before-map AND the reservation set fixes this by
- * construction: `reserving.add` is synchronous (executes before the first
- * `await` in {@link recordBefore}), so first-touch-wins holds across every
- * backend instance that delegates here — the parent and all sub-agents.
+ * All writers to the same path wait for one shared before-read. Reserving
+ * the read alone would let a second writer change the file during the first
+ * writer's ignore check. Different paths can still proceed independently.
  *
  * WHAT IT OWNS
  * ------------
@@ -55,7 +54,7 @@ export class CasCaptureObserver {
   readonly before: CasBeforeMap = new Map();
 
   /** Paths whose before-read is in flight — the synchronous first-touch lock. */
-  private readonly reserving = new Set<string>();
+  private readonly pending = new Map<string, Promise<void>>();
   /** Memoized `git check-ignore` results (one classification per distinct path). */
   private readonly ignoredCache = new Map<string, boolean>();
   /** Gitignored paths hard-blocked as secret-like (never applied, never captured). */
@@ -87,23 +86,27 @@ export class CasCaptureObserver {
 
   /**
    * Record the pre-turn bytes of `rawPath` when it is a first-touched gitignored
-   * path. First-touch-wins across ALL backends sharing this observer: the slot is
-   * reserved SYNCHRONOUSLY (before the first `await`), so two concurrent
-   * mutations of the same path — even from different graphs — cannot both read a
-   * post-write "before". Non-gitignored paths (git-tracked) are ignored here; the
+   * path. Non-gitignored paths (git-tracked) are ignored here; the
    * turn-boundary git diff captures them.
    */
   async recordBefore(rawPath: string): Promise<void> {
     const { path: relPath, absolutePath } = resolveWorkspacePath(rawPath, this.rootDir, true);
-    if (this.before.has(relPath) || this.reserving.has(relPath)) return;
-    this.reserving.add(relPath);
+    if (this.before.has(relPath)) return;
+    const pending = this.pending.get(relPath);
+    if (pending) return pending;
+
+    const read = this.readBefore(relPath, absolutePath);
+    this.pending.set(relPath, read);
     try {
-      if (!(await this.isPathIgnored(relPath))) return;
-      // Re-check after the await: a concurrent call may have won the slot.
-      if (this.before.has(relPath)) return;
-      this.before.set(relPath, await readBytesOrNull(absolutePath));
+      await read;
     } finally {
-      this.reserving.delete(relPath);
+      this.pending.delete(relPath);
+    }
+  }
+
+  private async readBefore(relPath: string, absolutePath: string): Promise<void> {
+    if (await this.isPathIgnored(relPath)) {
+      this.before.set(relPath, await readBytesOrNull(absolutePath));
     }
   }
 
