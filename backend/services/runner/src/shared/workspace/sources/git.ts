@@ -2,7 +2,8 @@
  * Git workspace source — clones a repository into the workspace.
  *
  * Key behaviors:
- * - Idempotent: detects existing .git and skips re-clone
+ * - Idempotent: detects existing .git and skips re-clone; a clone that
+ *   fails is undone (undoClone), so the next turn clones again
  * - A repository's token (the run's repository values, matched to this
  *   entry by its name and URL), only for a URL whose host is github.com
  *   itself (isGitHubHttpsUrl), never reaches the clone: the runner fetches
@@ -151,11 +152,32 @@ async function cloneInPlace(
 
   const exec: CloneExec = (cmd) => backend.execute(cmd, { cwd: cloneDir, env: runtimeGitEnv() });
   await exec(`git remote add origin ${shellQuote(cloneUrl)}`);
-  if (token === "") {
-    await fetchFromOrigin(exec, target);
-    return;
+  try {
+    if (token === "") {
+      await fetchFromOrigin(exec, target);
+      return;
+    }
+    await withRunnerRepository(cloneDir, cloneUrl, token, (repository) => fetchThroughRunner(repository, exec, target));
+  } catch (err) {
+    await undoClone(exec);
+    throw err;
   }
-  await withRunnerRepository(cloneDir, cloneUrl, token, (repository) => fetchThroughRunner(repository, exec, target));
+}
+
+/**
+ * Removes what a failed clone left: the files it checked out, then `.git`.
+ * A `.git` left behind would read as a finished clone on the next turn,
+ * which would start in an empty folder. Anything the clone did not write
+ * (`lost+found`, another session's folder) stays. Called only once
+ * `git remote add` has passed: of two turns cloning into one folder it fails
+ * for the second, which must not remove the first one's clone. The git
+ * directory is named, so git never looks for one in a folder above. A failed
+ * removal is left alone: the clone's own error is the one to report.
+ */
+async function undoClone(exec: CloneExec): Promise<void> {
+  try {
+    await exec("git --git-dir=.git --work-tree=. rm -rqf --ignore-unmatch .; rm -rf .git");
+  } catch { /* non-fatal */ }
 }
 
 interface CloneTarget {

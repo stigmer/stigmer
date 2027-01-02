@@ -393,6 +393,27 @@ describe("provisionGit", () => {
     }
   });
 
+  it("leaves a clone another turn began in the same folder alone", async () => {
+    const backend = mockWorkspaceBackend({
+      execute: routingExecute({
+        fail: (cmd) => (cmd.startsWith("git remote add") ? new Error("remote origin already exists") : undefined),
+      }),
+    });
+
+    await expect(provisionGit(makeOptions({ backend }))).rejects.toThrow("remote origin already exists");
+    expect(calls(backend).some((c) => c.includes("rm "))).toBe(false);
+  });
+
+  it("reports the clone's own error when its removal fails too", async () => {
+    const backend = mockWorkspaceBackend({
+      execute: routingExecute({
+        fail: (cmd) => (cmd.startsWith("git fetch") ? new Error("could not resolve host") : cmd.includes("rm -rf .git") ? new Error("busy") : undefined),
+      }),
+    });
+
+    await expect(provisionGit(makeOptions({ backend }))).rejects.toThrow("could not resolve host");
+  });
+
   it("marks clone errors as transient", async () => {
     const backend = mockWorkspaceBackend({
       execute: routingExecute({
