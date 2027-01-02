@@ -40,6 +40,11 @@
 //     the incoming server and one that follows through the front across the
 //     restart, sees every event of the session's log exactly once and in
 //     order, the turn's end included.
+//   - A server restart while a turn waits for tool approval: the wait
+//     survives the restart, the run stays RUN_WAITING_FOR_APPROVAL and the
+//     session still names the same waiting call by its tool use id; once
+//     allowed, the call runs once under its original id and the turn
+//     completes.
 //   - A `user.message` mid-turn, sent through the Managed Agents wire while
 //     the first turn's shell works (stigmer#2429). The message is queued:
 //     the send answers it with processed_at null and starts no second run.
@@ -66,15 +71,30 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
+import { anthropicText, anthropicToolUses } from "@stigmer/test-support/mock-llm";
 import { readTurnShapes } from "@stigmer/test-support/llm-wire";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { ConformanceClients } from "../harness/clients";
 import { FixtureTracker } from "../harness/fixtures";
+import type { McpToolFixture } from "../harness/mcp-server";
+import { DESTRUCTIVE_ECHO_TOOL_NAME, mcpToolName } from "../harness/mcp-server";
 import { agentRefOf, makeAgent } from "../support/agents";
 import { managedAgentsClient } from "../support/managed-agents";
 import { uniqueName } from "../support/naming";
-import { awaitPhase, awaitRunThatReadMessage, awaitTerminal, makeAgentExecution, requireLlmProxy, sessionIdOf } from "../support/runs";
+import {
+  awaitPhase,
+  awaitRunThatReadMessage,
+  awaitTerminal,
+  makeAgentExecution,
+  pushFixturePlugin,
+  requireLlmProxy,
+  requireMcpFixture,
+  sessionIdOf,
+} from "../support/runs";
+import { awaitRequiresAction, confirmPerContract } from "../support/answers";
+import { toolUseByCallId, toolUsesOf, turnOfRun } from "../support/turn";
+import { toolServerSegment } from "../support/plugins";
 import { CLAUDE_ARM, STIGMER_ARM, claudeTurnsOnly, type EngineArm } from "../support/engine-arms";
 import { createTarget, type TargetProfile } from "../targets";
 import type { RunnerRestartOptions } from "../targets/target";
@@ -85,6 +105,7 @@ const { capabilities } = createTarget();
 let target: TargetProfile;
 let clients: ConformanceClients;
 let mock: MockLlmProxy;
+let mcp: McpToolFixture;
 const fixtures = new FixtureTracker();
 
 /** How long a watcher may take to catch the log once the turn has ended: a tail read on the other server (15 s), with room. */
@@ -106,6 +127,7 @@ beforeAll(async () => {
   if (target.restartRunner === undefined || target.restartServer === undefined) {
     throw new Error(`${target.name} has no restartRunner or restartServer; this suite runs only where the target spawns its runner and server (exclude it by name elsewhere)`);
   }
+  mcp = requireMcpFixture(target);
 });
 
 afterEach(async () => {
@@ -266,6 +288,81 @@ describe("a long turn on a real runner", () => {
         expect(pinned.seqs.filter((seq) => seq <= last), "the watcher on the incoming server: every event once, in order").toEqual(logged);
         expect(pinned.endings, "the incoming server never ended its stream").toEqual([]);
       }
+    },
+    ARM_TIMEOUT_MS,
+  );
+
+  it(
+    "a server restart while a turn waits for approval keeps the waiting call, which once allowed runs once and completes",
+    async () => {
+      const { org } = await target.provisionTenancy();
+      const plugin = await pushFixturePlugin(clients, mcp, fixtures, {
+        org,
+        name: uniqueName("gated"),
+        tools: [DESTRUCTIVE_ECHO_TOOL_NAME],
+      });
+      const mcpSlug = toolServerSegment(plugin.metadata!.name);
+      const agent = await clients.agentCommand.create(
+        makeAgent({ org, name: uniqueName("long-turn-gated-agent"), plugins: [plugin.metadata!.slug] }),
+      );
+      fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }).catch(() => undefined));
+
+      const callId = uniqueName("call_approval_restart").replace(/-/g, "_");
+      mock.enqueue(
+        anthropicToolUses([
+          {
+            toolCallId: callId,
+            toolName: mcpToolName(mcpSlug, DESTRUCTIVE_ECHO_TOOL_NAME),
+            toolInput: { text: "after-restart" },
+          },
+        ]),
+      );
+      mock.enqueue(anthropicText("Done."));
+
+      const execution = await clients.agentExecutionCommand.create(
+        makeAgentExecution({ org, name: uniqueName("long-turn-approval-restart"), agentRef: agentRefOf(agent) }),
+      );
+      const executionId = execution.metadata!.id;
+      fixtures.defer(async () => {
+        await clients.agentExecutionCommand.delete({ value: executionId }).catch(() => undefined);
+      });
+
+      const gated = await awaitPhase(clients, executionId, RunPhase.RUN_WAITING_FOR_APPROVAL, {
+        label: "WAITING_FOR_APPROVAL before restart",
+      });
+      const sessionId = sessionIdOf(gated);
+      const [waitingId] = await awaitRequiresAction(clients, sessionId, 1);
+      expect(waitingId).toBe(`${executionId}.${callId}`);
+
+      await target.restartServer!();
+
+      const afterRestart = await clients.agentExecutionQuery.get({ value: executionId });
+      expect(afterRestart.status?.phase, "the waiting turn survives the server restart").toBe(
+        RunPhase.RUN_WAITING_FOR_APPROVAL,
+      );
+      const [stillWaitingId] = await awaitRequiresAction(clients, sessionId, 1);
+      expect(stillWaitingId, "the session still names the same waiting call").toBe(waitingId);
+
+      await confirmPerContract({
+        clients,
+        sessionId,
+        runId: executionId,
+        expectedRemaining: 0,
+        label: "the allow after restart clears the gate",
+        answer: () => clients.sessionCommand.confirmToolUse({ sessionId, toolUseId: stillWaitingId!, result: "allow" }),
+      });
+
+      const final = await awaitTerminal(clients, executionId, { timeoutMs: ARM_TIMEOUT_MS });
+      expect(final.status?.phase, `the resumed turn after restart: ${final.status?.error}`).toBe(
+        RunPhase.RUN_COMPLETED,
+      );
+      const turn = await turnOfRun(clients, final);
+      const resumed = toolUseByCallId(turn, callId);
+      expect(resumed, "the approved call appears in the turn").toBeDefined();
+      expect(resumed!.state, "the approved call completed").toBe("completed");
+      expect(resumed!.id, "under its original id").toBe(waitingId);
+      expect(toolUsesOf(turn), "the call appears once").toHaveLength(1);
+      expect(mock.consumed(), "the scripted model was asked exactly twice").toBe(2);
     },
     ARM_TIMEOUT_MS,
   );
