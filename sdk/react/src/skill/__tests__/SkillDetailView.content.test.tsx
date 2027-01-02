@@ -70,7 +70,9 @@ describe("SkillDetailView: its content", () => {
   it("says the repository, the branch and the short commit the skill was pushed from", async () => {
     renderView();
 
-    expect(await screen.findByText("Pushed from github.com/acme/skills, branch main, commit 1234567")).toBeTruthy();
+    const from = await screen.findByText((_, element) => element?.tagName === "SPAN" && element.textContent === "From acme/skillsmain · 1234567");
+    expect(from).toBeTruthy();
+    expect(screen.getByRole("link", { name: "acme/skills" }).getAttribute("href")).toBe("https://github.com/acme/skills");
     expect(screen.queryByText(/1234567890abcdef/)).toBeNull();
   });
 });

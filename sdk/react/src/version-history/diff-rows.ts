@@ -253,3 +253,41 @@ export function rowCounts(rows: readonly DiffRow[]): { readonly added: number; r
   }
   return { added, removed };
 }
+
+/** Past this many changed rows, a file's changes open at their first ones, whatever its kind. */
+export const LONG_CHANGES = 20;
+
+/** How many changed rows a long file's changes open with. */
+export const FIRST_CHANGES = 10;
+
+/**
+ * A long file's changes cut after its first {@link FIRST_CHANGES} changed
+ * rows (a removed row kept with the added row after it), and how many changed
+ * rows the rest holds. Every row, and none left, when it has
+ * {@link LONG_CHANGES} changes or fewer, or when `open`. Folds count as no
+ * change: the unchanged runs stay folded.
+ */
+export function firstChanges<T extends { readonly kind: string }>(
+  rows: readonly T[],
+  open: boolean,
+): { readonly rows: readonly T[]; readonly shown: number; readonly rest: number } {
+  const isChange = (row: T | undefined) => row !== undefined && (row.kind === "added" || row.kind === "removed");
+  const total = rows.filter(isChange).length;
+  if (open || total <= LONG_CHANGES) return { rows, shown: total, rest: 0 };
+  let seen = 0;
+  let cut = rows.length;
+  for (let at = 0; at < rows.length; at++) {
+    if (!isChange(rows[at])) continue;
+    seen += 1;
+    if (seen === FIRST_CHANGES) {
+      cut = at + 1;
+      break;
+    }
+  }
+  // A removed row and the added row that replaces it stay together.
+  if (rows[cut - 1]?.kind === "removed" && rows[cut]?.kind === "added") {
+    cut += 1;
+    seen += 1;
+  }
+  return { rows: rows.slice(0, cut), shown: seen, rest: total - seen };
+}

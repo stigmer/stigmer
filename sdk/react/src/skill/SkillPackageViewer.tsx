@@ -200,7 +200,7 @@ export function SkillPackageViewer({
     const fields = frontFields(text);
     if (fields === null) return null;
     return (
-      <dl className="stg:m-4 stg:mb-0 stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-4 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2 stg:text-sm">
+      <dl className="stg:mx-4.5 stg:mt-3.5 stg:mb-0 stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2 stg:text-xs">
         <dt className="stg:text-muted-foreground">name</dt>
         <dd className="stg:m-0 stg:font-mono">{fields.name}</dd>
         <dt className="stg:text-muted-foreground">description</dt>

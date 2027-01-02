@@ -1651,6 +1651,7 @@ Platform builders who want to render file content outside of
     className: { type: "string", description: "Additional CSS classes for the root element." },
     content: { type: "string", description: "The text content to render.", required: true },
     contentType: { type: "string | null", description: "Optional MIME content type from the server. Used as a fallback when the file extension is ambiguous or missing." },
+    dense: { type: "boolean", description: "Draws the file at a file's reading size: Markdown's text, tables and code at the scale's 12/16 with 28px table rows, a CSV table in the code face. For a package's files; chat's size otherwise." },
     fileName: { type: "string", description: "File name used to determine the rendering strategy (e.g., `\"README.md\"` → markdown, `\"config.yaml\"` → YAML).", required: true },
     hideFrontmatter: { type: "boolean", description: "Leaves a Markdown file's front matter out of its rendered face (a caller that shows it apart)." },
     isTruncated: { type: "boolean", description: "When `true`, shows a truncation warning below the content." },

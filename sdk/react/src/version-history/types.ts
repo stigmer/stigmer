@@ -69,6 +69,24 @@ export interface VersionTimelineProps {
   readonly currentLabel?: string;
   /** Drawn inside the list, under its last row: a Load more, or why it failed. */
   readonly footer?: ReactNode;
+  /**
+   * The page's own columns, drawn after What changed and before when each
+   * was saved: a skill's "Agents on it", an agent's "Its tests". They give
+   * way when the list is narrower than 40rem.
+   */
+  readonly columns?: readonly VersionColumn[];
+  /** The last column's heading, when each version was saved. @default "Saved" */
+  readonly whenHeader?: string;
+  /** The words beside Compare, such as "Newest first. Tick two to compare." */
+  readonly intro?: ReactNode;
+}
+
+/** One of a page's own columns in a {@link VersionTimeline}. */
+export interface VersionColumn {
+  /** Its heading ("Agents on it"). */
+  readonly header: string;
+  /** What a version's row shows in it. */
+  readonly cell: (entry: VersionEntry) => ReactNode;
 }
 
 // ---------------------------------------------------------------------------

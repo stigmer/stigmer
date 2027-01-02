@@ -378,6 +378,113 @@ export const MARKDOWN_COMPONENTS: Components = {
 };
 
 /**
+ * A file's reading size, for a package's files and their changes (the file
+ * viewer, Compare, an upload's before and after): the scale's 12/16 for text,
+ * tables and code, headings a step up, tables' rows 28px, tighter spacing.
+ * About twice as much of a file shows as at chat's size. Chat keeps
+ * {@link MARKDOWN_COMPONENTS}; links, code, emphasis and rules are theirs.
+ */
+export const FILE_MARKDOWN_COMPONENTS: Components = {
+  ...MARKDOWN_COMPONENTS,
+
+  p({ children, ...props }: MdProps<"p">) {
+    return (
+      <p className="stg:text-xs stg:text-foreground stg:mt-0 stg:mb-2 stg:last:mb-0 stg:break-words" {...props}>
+        {children}
+      </p>
+    );
+  },
+
+  h1({ children, ...props }: MdProps<"h1">) {
+    return (
+      <h1 className="stg:text-sm stg:font-semibold stg:text-foreground stg:mt-4 stg:mb-1.5 stg:first:mt-0 stg:break-words" {...props}>
+        {children}
+      </h1>
+    );
+  },
+
+  h2({ children, ...props }: MdProps<"h2">) {
+    return (
+      <h2 className="stg:text-sm stg:font-semibold stg:text-foreground stg:mt-4 stg:mb-1.5 stg:first:mt-0 stg:break-words" {...props}>
+        {children}
+      </h2>
+    );
+  },
+
+  h3({ children, ...props }: MdProps<"h3">) {
+    return (
+      <h3 className="stg:text-xs stg:font-semibold stg:text-foreground stg:mt-3 stg:mb-1 stg:first:mt-0 stg:break-words" {...props}>
+        {children}
+      </h3>
+    );
+  },
+
+  h4({ children, ...props }: MdProps<"h4">) {
+    return (
+      <h4 className="stg:text-xs stg:font-medium stg:text-foreground stg:mt-3 stg:mb-1 stg:first:mt-0 stg:break-words" {...props}>
+        {children}
+      </h4>
+    );
+  },
+
+  ul({ children, ...props }: MdProps<"ul">) {
+    return (
+      <ul className="stg:list-disc stg:pl-5 stg:mt-0 stg:mb-2 stg:last:mb-0 stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-foreground" {...props}>
+        {children}
+      </ul>
+    );
+  },
+
+  ol({ children, ...props }: MdProps<"ol">) {
+    return (
+      <ol className="stg:list-decimal stg:pl-5 stg:mt-0 stg:mb-2 stg:last:mb-0 stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-foreground" {...props}>
+        {children}
+      </ol>
+    );
+  },
+
+  blockquote({ children, ...props }: MdProps<"blockquote">) {
+    return (
+      <blockquote
+        className="stg:border-l-2 stg:border-border stg:mx-0 stg:mt-0 stg:mb-2 stg:pl-3 stg:last:mb-0 stg:text-xs stg:text-muted-foreground stg:italic"
+        {...props}
+      >
+        {children}
+      </blockquote>
+    );
+  },
+
+  table({ children, ...props }: MdProps<"table">) {
+    return (
+      // 2px inside the box, then a cell's 6px: text sits 8px from the box's
+      // top and bottom, and 12px from its sides, as the kit's layout rules ask.
+      <div className="stg:mb-2 stg:last:mb-0 stg:overflow-x-auto stg:rounded-md stg:border stg:border-border stg:py-0.5">
+        <table className="stg:w-full stg:border-collapse stg:text-xs stg:tabular-nums" {...props}>
+          {children}
+        </table>
+      </div>
+    );
+  },
+
+  // 6px, a 16px line and 6px: a 28px row.
+  th({ children, ...props }: MdProps<"th">) {
+    return (
+      <th className="stg:px-3 stg:py-1.5 stg:text-left stg:font-medium stg:text-muted-foreground" {...props}>
+        {children}
+      </th>
+    );
+  },
+
+  td({ children, ...props }: MdProps<"td">) {
+    return (
+      <td className="stg:border-t stg:border-border-muted stg:px-3 stg:py-1.5 stg:text-foreground" {...props}>
+        {children}
+      </td>
+    );
+  },
+};
+
+/**
  * Document-grade typography for a Plan-mode plan: one step up the heading
  * scale from the chat-tuned {@link MARKDOWN_COMPONENTS}, wider section
  * spacing, and a hairline under `##` section headings for scannability. The

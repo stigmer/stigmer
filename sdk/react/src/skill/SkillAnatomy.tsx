@@ -14,7 +14,7 @@
  */
 
 import type { ReactNode } from "react";
-import { Bot, GitCommitHorizontal } from "lucide-react";
+import { Bot } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { ResourceRef } from "@stigmer/client";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
@@ -22,6 +22,8 @@ import type { GitProvenance } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/st
 import { versionAuthorName } from "@stigmer/react-core";
 import type { RenderLink } from "../button/LinkButton.js";
 import { cardClasses } from "../internal/surface/Card.js";
+import { Tag } from "../internal/surface/Tag.js";
+import { normalizeGitUrl } from "../version-history/VersionTimeline.js";
 import { formatDate } from "../internal/format-date.js";
 import { useSectionHeadingLevel } from "../resource-detail/headingLevel.js";
 import type { VersionEntry } from "../version-history/types.js";
@@ -172,7 +174,7 @@ export function SkillAnatomy(props: SkillAnatomyProps) {
       <SkillPart id="teaches" name="What it teaches" purpose="SKILL.md and the files it points to">
         {teaches}
       </SkillPart>
-      <SkillPart id="version" name="This version" purpose="Numbered by the server, like an agent's">
+      <SkillPart id="version" name="This version" purpose="Numbered by the server">
         <ThisVersion current={props.current} provenance={skill.status?.gitProvenance} hash={skill.status?.versionHash ?? ""} />
       </SkillPart>
     </div>
@@ -264,14 +266,6 @@ export function repositoryName(remoteUrl: string): string {
   return cleaned.replace(/^https?:\/\//, "");
 }
 
-/** "Pushed from github.com/acme/finance-skills, branch main, commit 9f2c41d". */
-export function provenanceWords(provenance: GitProvenance): string {
-  const parts = [`Pushed from ${repositoryName(provenance.remoteUrl)}`];
-  if (provenance.ref !== "") parts.push(`branch ${provenance.ref}`);
-  if (provenance.commit !== "") parts.push(`commit ${provenance.commit.slice(0, 7)}`);
-  return parts.join(", ");
-}
-
 function ThisVersion({
   current,
   provenance,
@@ -282,46 +276,55 @@ function ThisVersion({
   readonly hash: string;
 }) {
   const by = current !== undefined ? versionAuthorName(current) : undefined;
-  const rows: { label: string; value: ReactNode }[] = [];
-  if (current !== undefined) {
-    rows.push({
-      label: "Version",
-      value: (
-        <span className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
-          <span className="stg:font-medium">{skillVersionName(current)}</span>
-          {current.tag && (
-            <span className="stg:rounded stg:border stg:border-border stg:px-1.5 stg:text-xs">tag {current.tag}</span>
-          )}
-        </span>
-      ),
-    });
-    rows.push({
-      label: "What changed",
-      value: current.sublabel !== undefined ? current.sublabel : <span className="stg:text-muted-foreground">Nothing said about what changed</span>,
-    });
-    rows.push({ label: "Uploaded", value: `${formatDate(current.timestamp)}${by !== undefined ? ` by ${by}` : ""}` });
-  }
-  if (provenance !== undefined && provenance.remoteUrl !== "") {
-    rows.push({
-      label: "From",
-      value: (
-        <span className="stg:flex stg:items-center stg:gap-1.5">
-          <GitCommitHorizontal className="stg:size-3.5 stg:shrink-0 stg:text-muted-foreground" aria-hidden="true" />
-          {provenanceWords(provenance)}
-        </span>
-      ),
-    });
-  }
   const shortHash = current !== undefined ? skillVersionShortHash(current) : hash.slice(0, 12);
-  if (shortHash !== "") rows.push({ label: "Hash", value: <code className="stg:font-mono stg:text-xs">{shortHash}</code> });
+  const pushed = provenance !== undefined && provenance.remoteUrl !== "";
+  const repoUrl = pushed ? normalizeGitUrl(provenance.remoteUrl) : null;
+  const at = pushed ? [provenance.ref, provenance.commit.slice(0, 7)].filter((part) => part !== "").join(" \u00B7 ") : "";
+  // Two lines: the version and what it changed; then its facts, quiet.
   return (
-    <dl className="stg:m-0 stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-0.5 stg:text-sm stg:@min-[37rem]/detail:grid-cols-[6rem_minmax(0,1fr)] stg:@min-[37rem]/detail:gap-y-2">
-      {rows.map((row) => (
-        <div key={row.label} className="stg:contents">
-          <dt className="stg:text-muted-foreground stg:mt-1.5 stg:first:mt-0 stg:@min-[37rem]/detail:mt-0">{row.label}</dt>
-          <dd className="stg:m-0 stg:text-foreground">{row.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-2.5">
+      {current !== undefined && (
+        <p className="stg:m-0 stg:flex stg:flex-wrap stg:items-center stg:gap-x-2 stg:gap-y-1 stg:text-sm">
+          <span className="stg:font-medium stg:text-foreground">{skillVersionName(current)}</span>
+          {current.tag && <Tag mono>{current.tag}</Tag>}
+          {current.sublabel !== undefined ? (
+            <span className="stg:text-foreground">{current.sublabel}</span>
+          ) : (
+            <span className="stg:text-muted-foreground">Nothing said about what changed</span>
+          )}
+        </p>
+      )}
+      <p className="stg:m-0 stg:flex stg:flex-wrap stg:items-center stg:gap-x-4.5 stg:gap-y-1 stg:text-xs stg:text-muted-foreground">
+        {current !== undefined && <span>{`${formatDate(current.timestamp)}${by !== undefined ? ` by ${by}` : ""}`}</span>}
+        {pushed ? (
+          <span>
+            {"From "}
+            {repoUrl !== null ? (
+              <a href={repoUrl} target="_blank" rel="noopener noreferrer" className="stg:text-foreground stg:underline-offset-2 stg:hover:underline">
+                {repositoryPath(provenance.remoteUrl)}
+              </a>
+            ) : (
+              <span className="stg:text-foreground">{repositoryPath(provenance.remoteUrl)}</span>
+            )}
+            {at !== "" && <span className="stg:ml-1.5 stg:font-mono">{at}</span>}
+          </span>
+        ) : (
+          current !== undefined && <span>Uploaded as a .zip</span>
+        )}
+        {shortHash !== "" && (
+          <span>
+            {"Hash "}
+            <code className="stg:font-mono">{shortHash}</code>
+          </span>
+        )}
+      </p>
+    </div>
   );
+}
+
+/** "acme/finance-skills" from a remote URL: its path on the host, else the whole name. */
+export function repositoryPath(remoteUrl: string): string {
+  const name = repositoryName(remoteUrl);
+  const slash = name.indexOf("/");
+  return slash > 0 ? name.slice(slash + 1) : name;
 }

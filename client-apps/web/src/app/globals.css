@@ -33,3 +33,27 @@ body {
     "rlig" 1,
     "calt" 1;
 }
+
+/* The app's own scrollbars (the page, its shell) match the kit's: 6px, a
+   grey thumb on no track (the kit draws the same inside its scope). */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: var(--stgm-border-prominent);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--stgm-muted-foreground);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--stgm-border-prominent) transparent;
+  }
+}

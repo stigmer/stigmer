@@ -108,7 +108,8 @@ function history(current = V3): Entry[] {
   return [
     entry(V3, 3, S3, { message: "drops jira", isCurrent: current === V3 }),
     entry(V2, 2, S2, { message: "adds jira", tag: "stable", isCurrent: current === V2 }),
-    entry(V1, 1, S1, { message: "first cut", isCurrent: current === V1 }),
+    // The first save said nothing: its row shows what it is instead.
+    entry(V1, 1, S1, { isCurrent: current === V1 }),
   ];
 }
 
@@ -296,19 +297,29 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(
       screen.getByText("Newest first, by when each was first saved. Each save that changes what the agent is adds one."),
     ).toBeTruthy();
-    const newest = await screen.findByRole("button", { name: /^Version 3\b/ });
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "Compare",
+      "Version",
+      "What changed",
+      "Its tests",
+      "Runs in",
+      "Saved",
+    ]);
+    const newest = (await screen.findByRole("button", { name: /^Version 3\b/ })).closest("tr")!;
     expect(within(newest).getByText("Current")).toBeTruthy();
     expect(within(newest).getByText("drops jira")).toBeTruthy();
-    expect(within(newest).getByText(/Grace Hopper/)).toBeTruthy();
-    expect(within(newest).getByText("MCP server removed: jira")).toBeTruthy();
+    // The row says who by first name; its tooltip says the whole name.
+    expect(within(newest).getByText(/ · Grace$/)).toBeTruthy();
+    // Its own note says what changed: the computed summary stands in only where a save said nothing.
+    expect(within(newest).queryByText("MCP server removed: jira")).toBeNull();
     expect(await within(newest).findByText("12 answers, 3 with a problem · 4 of 6 cases pass")).toBeTruthy();
 
-    const middle = screen.getByRole("button", { name: /^Version 2\b/ });
+    const middle = screen.getByRole("button", { name: /^Version 2\b/ }).closest("tr")!;
     expect(within(middle).getByText("stable")).toBeTruthy();
-    expect(within(middle).getByText(/Instructions: 1 line added · MCP server added: jira/)).toBeTruthy();
+    expect(within(middle).queryByText(/Instructions: 1 line added · MCP server added: jira/)).toBeNull();
     expect(within(middle).getByText("4 answers, 0 with a problem · No case ran on it")).toBeTruthy();
 
-    const oldest = screen.getByRole("button", { name: /^Version 1\b/ });
+    const oldest = screen.getByRole("button", { name: /^Version 1\b/ }).closest("tr")!;
     expect(within(oldest).getByText("Its first version.")).toBeTruthy();
     expect(within(oldest).getByText("Not used in the last 90 days · No case ran on it")).toBeTruthy();
   });
@@ -383,7 +394,9 @@ describe("AgentDetailView — the Versions tab", () => {
   it("compares two versions: what changed from the older to the newer, and how each did", async () => {
     renderTab();
     await openTab();
-    fireEvent.click(await screen.findByRole("button", { name: "Compare two versions" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Tick Version 3 to compare" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Version 2 to compare" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Version 2"), { target: { value: V1 } });
     expect(within(dialog).getByText("From version 1 to version 3")).toBeTruthy();
@@ -411,7 +424,9 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(screen.queryByText(/Not used/)).toBeNull();
     expect(screen.queryByText(/with a problem/)).toBeNull();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Compare two versions" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Tick Version 3 to compare" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Version 2 to compare" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "How each did" }));
     expect(within(dialog).queryByRole("row", { name: /Passed the checks/ })).toBeNull();
@@ -626,7 +641,7 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(notice.closest("[role=status]")?.textContent).toContain(
       "The agent was last saved Jul 20, by Grace Hopper. New conversations get version 2.",
     );
-    expect(within(screen.getByRole("button", { name: /^Version 2\b/ })).getByText("Current again")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: /^Version 2\b/ }).closest("tr")!).getByText("Current again")).toBeTruthy();
     const heading = await openVersion(3);
     expect(
       within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Make this version current" }),
@@ -636,9 +651,9 @@ describe("AgentDetailView — the Versions tab", () => {
   it("shows a guest their own organization's answers and no cases", async () => {
     renderTab({ org: GLOBEX_ID, editable: false });
     await openTab();
-    const newest = await screen.findByRole("button", { name: /^Version 3\b/ });
+    const newest = (await screen.findByRole("button", { name: /^Version 3\b/ })).closest("tr")!;
     expect(await within(newest).findByText("12 answers, 3 with a problem")).toBeTruthy();
-    const oldest = screen.getByRole("button", { name: /^Version 1\b/ });
+    const oldest = screen.getByRole("button", { name: /^Version 1\b/ }).closest("tr")!;
     expect(within(oldest).getByText("Not used in acme in the last 90 days")).toBeTruthy();
     const heading = await openVersion(3);
     expect(
@@ -696,7 +711,7 @@ describe("AgentDetailView — the Versions tab", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Couldn't load the next 1.");
     expect(alert.textContent).toContain("The 2 above are still here.");
-    expect(within(screen.getByRole("button", { name: /^Version 2\b/ })).getByText("Load more to see what it changed.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Version 2\b/ })).toBeTruthy();
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: /^Version 1\b/ })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

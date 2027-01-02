@@ -3,15 +3,17 @@
 /**
  * A CSV's changes by rows: the header once, each data row numbered on its
  * side, a removed row beside the added row with the same first cell (the
- * cells that changed marked), and long unchanged runs folded into a row that
- * says how many and opens on a click.
+ * cells that changed marked), long unchanged runs folded into a row that
+ * says how many and opens on a click, and a long file's changes opened at
+ * their first ones.
  */
 import { useMemo, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { diffArrays } from "diff";
 import { cn } from "@stigmer/design-tokens";
 import { parseCsv } from "../run/TextContentRenderer.js";
-import { foldRows, type FoldRow } from "./diff-rows.js";
+import { firstChanges, foldRows, type FoldRow } from "./diff-rows.js";
+import { MoreChanges } from "./MoreChanges.js";
 
 /** Props for {@link CsvDiff}. */
 export interface CsvDiffProps {
@@ -102,9 +104,14 @@ export function CsvDiff({ before, after, className }: CsvDiffProps) {
   const { head, rows } = useMemo(() => csvRows(before, after), [before, after]);
   const folded = useMemo(() => foldRows<CsvRow>(rows), [rows]);
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
-  const shown = folded.flatMap((row, index): (CsvRow | (FoldRow<CsvRow> & { readonly index: number }))[] =>
-    row.kind !== "fold" ? [row] : opened.has(index) ? [...row.rows] : [{ ...row, index }],
+  const [whole, setWhole] = useState(false);
+  const first = firstChanges(
+    folded.flatMap((row, index): (CsvRow | (FoldRow<CsvRow> & { readonly index: number }))[] =>
+      row.kind !== "fold" ? [row] : opened.has(index) ? [...row.rows] : [{ ...row, index }],
+    ),
+    whole,
   );
+  const shown = first.rows;
   const columns = head.length + 2;
 
   return (
@@ -185,6 +192,7 @@ export function CsvDiff({ before, after, className }: CsvDiffProps) {
           )}
         </tbody>
       </table>
+      {first.rest > 0 && <MoreChanges shown={first.shown} rest={first.rest} noun="row" onShow={() => setWhole(true)} />}
     </div>
   );
 }

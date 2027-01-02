@@ -6,10 +6,11 @@
  * with a bar beside it and each block made only of removed lines struck
  * through. The lines come from the same diff as the source view.
  */
-import { createElement, useMemo, type ComponentType, type ReactNode } from "react";
+import { createElement, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
-import { MARKDOWN_COMPONENTS, REMARK_PLUGINS, stripFrontmatter } from "../internal/markdown-components.js";
-import { lineRows } from "./diff-rows.js";
+import { FILE_MARKDOWN_COMPONENTS, REMARK_PLUGINS, stripFrontmatter } from "../internal/markdown-components.js";
+import { FIRST_CHANGES, LONG_CHANGES, lineRows } from "./diff-rows.js";
+import { MoreChanges } from "./MoreChanges.js";
 
 /** Props for {@link MarkdownDiff}. */
 export interface MarkdownDiffProps {
@@ -53,9 +54,9 @@ interface Positioned {
 }
 
 function markedComponents(marks: ReadonlyMap<number, Mark>): Components {
-  const components: Record<string, unknown> = { ...MARKDOWN_COMPONENTS };
+  const components: Record<string, unknown> = { ...FILE_MARKDOWN_COMPONENTS };
   for (const tag of MARKED) {
-    const base = (MARKDOWN_COMPONENTS as Record<string, ComponentType<Record<string, unknown>> | undefined>)[tag];
+    const base = (FILE_MARKDOWN_COMPONENTS as Record<string, ComponentType<Record<string, unknown>> | undefined>)[tag];
     components[tag] = ({ node, ...props }: Positioned & Record<string, unknown>) => {
       const mark = blockMark(marks, node?.position?.start.line, node?.position?.end.line);
       const shown = { ...props, "data-diff": mark };
@@ -65,16 +66,41 @@ function markedComponents(marks: ReadonlyMap<number, Mark>): Components {
   return components as Components;
 }
 
-/** A Markdown file's changes rendered: added blocks tinted with a bar, removed ones struck through. */
+/**
+ * A long document's first changes: its lines up to the end of the block that
+ * holds its {@link FIRST_CHANGES}th changed line (the next blank line), and
+ * how many changed lines that drew. The whole text when it has
+ * {@link LONG_CHANGES} changed lines or fewer.
+ */
+export function firstMarkdownChanges(text: string, marks: ReadonlyMap<number, Mark>): { readonly text: string; readonly shown: number; readonly rest: number } {
+  const changed = [...marks.keys()].sort((one, other) => one - other);
+  if (changed.length <= LONG_CHANGES) return { text, shown: changed.length, rest: 0 };
+  const lines = text.split("\n");
+  let end = changed[FIRST_CHANGES - 1]!;
+  while (end < lines.length && lines[end]!.trim() !== "") end += 1;
+  const shown = changed.filter((line) => line <= end).length;
+  return { text: lines.slice(0, end).join("\n"), shown, rest: changed.length - shown };
+}
+
+/**
+ * A Markdown file's changes rendered: added blocks tinted with a bar,
+ * removed ones struck through; a long file's opened at its first changes.
+ */
 export function MarkdownDiff({ before, after, className }: MarkdownDiffProps) {
   const { text, marks } = useMemo(() => mergedMarkdown(before, after), [before, after]);
   const components = useMemo(() => markedComponents(marks), [marks]);
+  const [whole, setWhole] = useState(false);
+  const first = useMemo(() => firstMarkdownChanges(text, marks), [text, marks]);
+  const cut = !whole && first.rest > 0;
   return (
-    // The blocks' marks are drawn by the kit's stylesheet (`[data-diff]` in styles.css).
-    <div className={className}>
-      <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
-        {text}
-      </Markdown>
-    </div>
+    <>
+      {/* The blocks' marks are drawn by the kit's stylesheet (`[data-diff]` in styles.css). */}
+      <div className={className}>
+        <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
+          {cut ? first.text : text}
+        </Markdown>
+      </div>
+      {cut && <MoreChanges shown={first.shown} rest={first.rest} noun="line" onShow={() => setWhole(true)} />}
+    </>
   );
 }
