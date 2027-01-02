@@ -639,8 +639,8 @@ export async function skillVersionsOf(
  * Pushes chart-of-accounts' Versions 2 and 3 past the ones it holds, each
  * by the person the design names, with what changed, the commit it came
  * from and (Version 3) the tag stable; returns every version's hash,
- * oldest first. Someone other than its maker is made an editor of the
- * skill first, as the agents' editors are.
+ * oldest first. Only an organization admin may push a skill, so each
+ * pusher is one.
  */
 export async function ensureChartHistory(
   api: Signers,
@@ -654,12 +654,6 @@ export async function ensureChartHistory(
       throw new Error(
         `${CHART}: holds ${held.length} versions, not ${v.n - 1}`,
       );
-    if (v.by !== CHART_FIRST.by) {
-      const skill = await api
-        .as(CHART_FIRST.by, SkillQueryController)
-        .getByReference(ref(org, ApiResourceKind.skill, CHART));
-      await grantEditor(api, skill.metadata?.id ?? "", v.by, "skill");
-    }
     await api.as(v.by, SkillCommandController).push({
       org,
       artifact: chartArchive(v.n),
@@ -749,15 +743,14 @@ export async function accountOf(api: Signers, who: string): Promise<string> {
 /** Gives the record person `who` an editor grant on the agent, from the organization's admin; a grant already there is kept. */
 async function grantEditor(
   api: Signers,
-  resourceId: string,
+  agent: string,
   who: string,
-  kind: "agent" | "skill" = "agent",
 ): Promise<void> {
   try {
     await api.as("ada", GrantCommandController).create({
       principal: { kind: "identity_account", id: await accountOf(api, who) },
       relation: "editor",
-      resource: { kind, id: resourceId },
+      resource: { kind: "agent", id: agent },
     });
   } catch (error) {
     // A server with no per-resource grants (a self-hosted library) decides who may save by role alone.

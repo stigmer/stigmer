@@ -28,13 +28,13 @@ The shipped open-source server holds one organization and refuses the second.
 
 chart-of-accounts is the skills' design drawn whole (`record/skills.ts`): three
 versions, the second and third each saying what changed and pushed from the
-finance team's repository (Version 3 by Grace, tagged stable), with the drawn
-package (the rules, `references/accounts.csv`, worked codings and, from Version
-3, `scripts/lookup_account.py`); and three agents naming it, each its own way:
-the ledger reviewer follows the newest, Support triage the tag stable, and
-Month-end close holds Version 1. Support triage and Month-end close name it in a
-version after their first, so a stack seeded before has the same history as a
-new one. The checklist reads each of these back.
+finance team's repository (Version 3 tagged stable), with the drawn package (the
+rules, `references/accounts.csv`, worked codings and, from Version 3,
+`scripts/lookup_account.py`); and three agents naming it, each its own way: the
+ledger reviewer follows the newest, Support triage the tag stable, and Month-end
+close holds Version 1. Support triage and Month-end close name it in a version
+after their first, so a stack seeded before has the same history as a new one.
+The checklist reads each of these back.
 
 Every organization is made with the label `sample-org: "true"`; the store phase
 refuses any organization without it, or with another slug.

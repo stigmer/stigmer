@@ -1,6 +1,7 @@
 // The skills' record: chart-of-accounts as the skills' design draws it.
 // Version 1 is the one-file skill every library skill starts as; Versions 2
-// and 3 each say what changed, come from the finance team's repository, and
+// and 3 each say what changed, come from the finance team's repository (all
+// three pushed by Ada: only an organization admin may push a skill), and
 // carry the package the design shows (the rules, the accounts list, worked
 // codings and, from Version 3, a lookup script), Version 3 tagged stable.
 // Three agents name it, each its own way: the ledger reviewer follows the
@@ -37,7 +38,8 @@ export const CHART_VERSIONS: readonly ChartVersion[] = [
   },
   {
     n: 3,
-    by: "grace",
+    // The design draws Grace; only an organization admin may push a skill, and Grace is Acme's editor.
+    by: "ada",
     d: "2026-07-16",
     note: "Splits travel from meals; adds the account-lookup script.",
     commit: "9f2c41d07ab3e85c2d19f6a40b7e3c8d5a21f096",
